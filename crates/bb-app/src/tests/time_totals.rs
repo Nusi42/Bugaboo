@@ -241,3 +241,39 @@ async fn time_03_time_spent_is_searchable_in_hours_and_minutes() -> Outcome {
     assert_eq!(world.store.lock().searches.len(), 3);
     Ok(())
 }
+
+/// A length that the reader may read on every issue the search looks at is added up everywhere,
+/// not with the list of every place: on PostgreSQL a statement prepared once compares the project
+/// of each issue with each place of such a list, which made the totals of the biggest project of
+/// 1 M issues four times slower (PRIV-13, PERF-01).
+#[tokio::test]
+async fn qry_08_a_length_readable_everywhere_is_added_up_without_the_places() -> Outcome {
+    use crate::search::{GroupOrder, ReadableWhere, SearchScope, SearchTotalsQuery, search_totals};
+    let world = World::new().await?;
+    an_issue_with_sub_issues(&world).await?;
+    let ask = |session_token: String| SearchTotalsQuery {
+        session_token,
+        text: String::new(),
+        scope: SearchScope::Everywhere,
+        by: Some("priority".to_owned()),
+        sums: ["estimated", "time_left", "time_spent"]
+            .map(str::to_owned)
+            .to_vec(),
+        order: GroupOrder::Key,
+        cursor: None,
+    };
+    search_totals(&world.ctx(), ask(token(&world)))
+        .await
+        .map_err(|error| error.to_string())?;
+    let readable = |world: &World| -> Vec<ReadableWhere> {
+        world
+            .store
+            .lock()
+            .totals_asked
+            .last()
+            .map(|asked| asked.sums.iter().map(|sum| sum.readable.clone()).collect())
+            .unwrap_or_default()
+    };
+    assert_eq!(readable(&world), vec![ReadableWhere::Everywhere; 3]);
+    Ok(())
+}

@@ -328,9 +328,22 @@ pub(super) fn sums_of(
             FieldTarget::Own { kind, .. } => Unit::Own(at, kind),
             _ => Unit::Minutes(at),
         });
+        // A length among the fields of the request is readable on every issue the search looks
+        // at: the statement adds it up there without naming each place again. An own field keeps
+        // its places, which also hold where it is used.
+        let everywhere = matches!(summable, Summable::Length(_))
+            && prepared
+                .request
+                .fields
+                .iter()
+                .any(|each| each.target == target);
         sums.asked.push(SumAsked {
             target,
-            readable: ReadableWhere::In(places),
+            readable: if everywhere {
+                ReadableWhere::Everywhere
+            } else {
+                ReadableWhere::In(places)
+            },
         });
     }
     for reach in reaches {
