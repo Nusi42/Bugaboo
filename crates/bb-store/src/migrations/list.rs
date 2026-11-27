@@ -360,4 +360,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "proposal_by_rule",
         steps: || Ok(super::m0071_proposal_by_rule::steps()),
     },
+    Definition {
+        version: 72,
+        name: "create_agents_due",
+        steps: super::m0072_create_agents_due::steps,
+    },
 ];

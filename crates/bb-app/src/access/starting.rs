@@ -6,10 +6,10 @@
 //! person who was an administrator in M1 the Administrator role for the whole organization, one
 //! change, one event and one log entry each. A starting role that came later (*HR*, ADR-0025,
 //! amendment M6) is made once on a server whose roles were made before it, when its migration left
-//! a row that says so, and a permission that came later (*Manage releases*) is given to the copies
-//! of the starting roles that hold it at the start, the same way (below). It runs at
-//! every start and does only what is still to do, so it can be
-//! stopped half way and run again.
+//! a row that says so, and a permission that came later (*Create agents that work for you*,
+//! *Manage releases*, *Share dashboards*) is given to the copies of the starting roles that hold it
+//! at the start, the same way (below). It runs at every start and does only what is still to do,
+//! so it can be stopped half way and run again.
 
 use bb_core::access::{AppliesTo, Assignment, Role};
 use bb_core::event::{Actor, FieldChange, RecordKind};
