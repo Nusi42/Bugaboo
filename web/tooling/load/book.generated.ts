@@ -185,6 +185,94 @@ export interface Left {
   readonly refused_at_next_save: boolean;
 }
 
+/** A change of a view that came second (a card dropped, a day dragged, a date typed on the page, a dashboard saved): the server refused it and told the person the version the record has now and who made it, so the screen asks *Keep Ben's change* or *Use mine* (architecture §11, "Ten people on the views"). */
+export interface Told {
+  /** The readable ID of the issue, or the ID of the dashboard. */
+  readonly key: string;
+  /** The version the change was sent on. */
+  readonly sent_on: number;
+  /** The version the answer named: what *Use mine* sends again. */
+  readonly newer: number;
+  /** The ID of the person the answer named as the one who changed it; none when it named nobody. */
+  readonly by?: string;
+  /** The ID of the person whose kept change made the version `newer`, as the people know it. */
+  readonly keeper: string;
+}
+
+/** A card as the board showed it to a person once everybody had moved theirs. */
+export interface OnBoard {
+  /** The readable ID of the issue. */
+  readonly key: string;
+  /** The key of the status of the column the card was in. */
+  readonly status: string;
+}
+
+/** A move of a card sent after the workflow of its issue was changed, and what became of it. */
+export interface MovedUnderWorkflow {
+  /** The readable ID of the issue. */
+  readonly key: string;
+  /** The key of the status the card was dropped on. */
+  readonly to: string;
+  /** Whether the workflow as it was when the move was sent allows the change. */
+  readonly allowed: boolean;
+  /** The code of the refusal, when the move was refused. */
+  readonly refused?: string;
+}
+
+/** A change of a dashboard that the server kept, with what the dashboard held after it. */
+export interface DashboardKept {
+  /** The ID of the dashboard. */
+  readonly dashboard: string;
+  /** The version it had after the change. */
+  readonly version: number;
+  /** Its name after the change. */
+  readonly name: string;
+  /** The titles of its boxes after the change, in their order. */
+  readonly boxes: readonly string[];
+}
+
+/** A box that a tab of the maker added to a dashboard and that no later change took away. */
+export interface BoxAdded {
+  /** The ID of the dashboard. */
+  readonly dashboard: string;
+  /** The title of the box. */
+  readonly title: string;
+}
+
+/** A change of an issue sent while somebody retired a release (ISS-08): a choice of *Planned for release*, or a change of another field of an issue that names the release. */
+export interface PlannedFor {
+  /** The readable ID of the issue. */
+  readonly key: string;
+  /** The ID of the release the change chose; none for a change of another field. */
+  readonly release?: string;
+  /** Whether the change was sent after the retirement was answered. */
+  readonly after_retired: boolean;
+  /** The version the issue had after the change, when the server kept it. */
+  readonly version?: number;
+  /** The code of the refusal, when it was refused. */
+  readonly refused?: string;
+}
+
+/** A release that was retired while the people worked. */
+export interface Retired {
+  /** The ID of the release. */
+  readonly release: string;
+}
+
+/** The e-mails of a person's e-mailed search around the moment its saved search stopped being shared with them (QRY-07). */
+export interface Mailed {
+  /** The ID of the person. */
+  readonly person: string;
+  /** The ID of the saved search. */
+  readonly search: string;
+  /** Whether the person may still open the search after the share was stopped (its maker). */
+  readonly keeps: boolean;
+  /** How many of its e-mails went in the round of sending the stop came in. */
+  readonly while_stopped: number;
+  /** How many went in the rounds after it. */
+  readonly after: number;
+}
+
 /** Everything the people did that counts, in the order it happened to each of them. */
 export interface Book {
   /** The issues of the run. */
@@ -233,4 +321,20 @@ export interface Book {
   readonly backup?: BackedUp;
   /** The people who were switched off or removed while the others worked. */
   readonly left?: readonly Left[];
+  /** The changes of views that came second, and what they were told (architecture §11, "Ten people on the views"). */
+  readonly told?: readonly Told[];
+  /** The cards of the board as a person read it at the end. */
+  readonly board?: readonly OnBoard[];
+  /** The moves of cards sent after their workflow changed. */
+  readonly under_workflow?: readonly MovedUnderWorkflow[];
+  /** The changes of dashboards that the server kept. */
+  readonly dashboards?: readonly DashboardKept[];
+  /** The boxes the tabs added that nobody took away. */
+  readonly boxes_added?: readonly BoxAdded[];
+  /** The release retired while people planned issues for it. */
+  readonly retired?: Retired;
+  /** The changes of issues sent while the release was retired. */
+  readonly planned_for?: readonly PlannedFor[];
+  /** The e-mailed searches of a saved search whose share was stopped while they were sent. */
+  readonly mailed?: readonly Mailed[];
 }

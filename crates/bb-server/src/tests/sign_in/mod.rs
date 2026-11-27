@@ -38,6 +38,7 @@ mod comments_http;
 mod concurrent;
 mod concurrent_agents;
 mod concurrent_plan;
+mod concurrent_views;
 mod conflict_http;
 mod data_export_parts_http;
 mod data_exports_http;

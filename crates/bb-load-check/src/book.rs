@@ -232,6 +232,112 @@ pub struct Left {
     pub refused_at_next_save: bool,
 }
 
+/// A change of a view that came second (a card dropped, a day dragged, a date typed on the page, a
+/// dashboard saved): the server refused it and told the person the version the record has now and
+/// who made it, so the screen asks *Keep Ben's change* or *Use mine* (architecture §11, "Ten
+/// people on the views").
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Told {
+    /// The readable ID of the issue, or the ID of the dashboard.
+    pub key: String,
+    /// The version the change was sent on.
+    pub sent_on: i64,
+    /// The version the answer named: what *Use mine* sends again.
+    pub newer: i64,
+    /// The ID of the person the answer named as the one who changed it; none when it named nobody.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub by: Option<String>,
+    /// The ID of the person whose kept change made the version `newer`, as the people know it.
+    pub keeper: String,
+}
+
+/// A card as the board showed it to a person once everybody had moved theirs.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct OnBoard {
+    /// The readable ID of the issue.
+    pub key: String,
+    /// The key of the status of the column the card was in.
+    pub status: String,
+}
+
+/// A move of a card sent after the workflow of its issue was changed, and what became of it.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct MovedUnderWorkflow {
+    /// The readable ID of the issue.
+    pub key: String,
+    /// The key of the status the card was dropped on.
+    pub to: String,
+    /// Whether the workflow as it was when the move was sent allows the change.
+    pub allowed: bool,
+    /// The code of the refusal, when the move was refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<String>,
+}
+
+/// A change of a dashboard that the server kept, with what the dashboard held after it.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct DashboardKept {
+    /// The ID of the dashboard.
+    pub dashboard: String,
+    /// The version it had after the change.
+    pub version: i64,
+    /// Its name after the change.
+    pub name: String,
+    /// The titles of its boxes after the change, in their order.
+    pub boxes: Vec<String>,
+}
+
+/// A box that a tab of the maker added to a dashboard and that no later change took away.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct BoxAdded {
+    /// The ID of the dashboard.
+    pub dashboard: String,
+    /// The title of the box.
+    pub title: String,
+}
+
+/// A change of an issue sent while somebody retired a release (ISS-08): a choice of *Planned for
+/// release*, or a change of another field of an issue that names the release.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct PlannedFor {
+    /// The readable ID of the issue.
+    pub key: String,
+    /// The ID of the release the change chose; none for a change of another field.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub release: Option<String>,
+    /// Whether the change was sent after the retirement was answered.
+    pub after_retired: bool,
+    /// The version the issue had after the change, when the server kept it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub version: Option<i64>,
+    /// The code of the refusal, when it was refused.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub refused: Option<String>,
+}
+
+/// A release that was retired while the people worked.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Retired {
+    /// The ID of the release.
+    pub release: String,
+}
+
+/// The e-mails of a person's e-mailed search around the moment its saved search stopped being
+/// shared with them (QRY-07).
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct Mailed {
+    /// The ID of the person.
+    pub person: String,
+    /// The ID of the saved search.
+    pub search: String,
+    /// Whether the person may still open the search after the share was stopped (its maker).
+    pub keeps: bool,
+    /// How many of its e-mails went in the round of sending the stop came in.
+    pub while_stopped: u64,
+    /// How many went in the rounds after it.
+    pub after: u64,
+}
+
 /// Everything the people did that counts, in the order it happened to each of them.
 #[derive(Debug, Default, Deserialize, Serialize)]
 pub struct Book {
@@ -300,6 +406,31 @@ pub struct Book {
     /// The people who were switched off or removed while the others worked.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub left: Vec<Left>,
+    /// The changes of views that came second, and what they were told (architecture §11, "Ten
+    /// people on the views").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub told: Vec<Told>,
+    /// The cards of the board as a person read it at the end.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub board: Vec<OnBoard>,
+    /// The moves of cards sent after their workflow changed.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub under_workflow: Vec<MovedUnderWorkflow>,
+    /// The changes of dashboards that the server kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub dashboards: Vec<DashboardKept>,
+    /// The boxes the tabs added that nobody took away.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub boxes_added: Vec<BoxAdded>,
+    /// The release retired while people planned issues for it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retired: Option<Retired>,
+    /// The changes of issues sent while the release was retired.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub planned_for: Vec<PlannedFor>,
+    /// The e-mailed searches of a saved search whose share was stopped while they were sent.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mailed: Vec<Mailed>,
 }
 
 impl Book {

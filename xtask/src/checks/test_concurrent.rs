@@ -10,6 +10,10 @@
 //!   password (`mail-server.spec.ts`, `screenshots-notifications.spec.ts`) only: anywhere else it would hide defects;
 //! - the invariants test of the server (`test_concurrent_invariants_hold_after_a_run`, run on both
 //!   databases by `cargo xtask ci`) is a `#[tokio::test]` that is not switched off;
+//! - the cases of ten people on the views (M10) are each a rule of `bb-load-check` with its unit
+//!   test (`views.rs`) and a test of the server on both databases (`concurrent_views.rs`), found
+//!   by the one implementation of "these tests must exist" (`required_tests`), and a browser
+//!   scenario of the same name;
 //! - `cargo xtask ci` makes the short run of `cargo xtask load` (the API at speed, both databases);
 //! - the long run is planned and not switched off (architecture §11, "The long run"): the layout
 //!   of `cargo xtask load` gives it two hours at least and a database to restore into, the driver
@@ -19,6 +23,7 @@
 //! The long run itself is `cargo xtask load --people 10 --long 2h`, made by hand at the exit of a
 //! milestone on a quiet computer.
 
+use super::required_tests::{Required, crate_sources, evaluate};
 use super::{Check, Context, Finding};
 use crate::docs::source::sorted_files;
 use crate::docs::text::has_extension;
@@ -62,8 +67,41 @@ const MAY_TOLERATE: [&str; 4] = [
     "web/app/e2e/support/fixtures.ts",
 ];
 
+/// The cases of ten people on the views (architecture §11, "Ten people on the views"): each is a
+/// browser scenario, a rule of `bb-load-check` with a unit test and a test of the server, all of
+/// this name.
+const VIEW_CASES: [&str; 6] = [
+    "plan_06_ten_people_drag_cards_and_no_status_is_lost",
+    "plan_06_a_move_while_the_workflow_changes_is_judged_by_the_newer_workflow",
+    "plan_09_a_calendar_drag_and_a_page_edit_of_one_due_date_ask_keep_or_use_mine",
+    "cfg_03_two_tabs_changing_one_dashboard_lose_nothing",
+    "iss_08_a_retired_release_stays_on_its_issues_under_load",
+    "qry_07_an_unshared_search_pauses_its_schedules_while_they_send",
+];
+/// The file of the rules of the views and their unit tests.
+const VIEW_RULES: &str = "crates/bb-load-check/src/views.rs";
+/// The file of the tests of the server that drive them on both databases.
+const VIEW_SERVER_TESTS: &str = "crates/bb-server/src/tests/sign_in/concurrent_views.rs";
+
+/// The tests of the views that must exist and run: the unit test of each rule, and the test of the
+/// server of each case on both databases.
+const VIEW_TESTS: [Required; 12] = [
+    Required::anywhere(VIEW_CASES[0]).within(VIEW_RULES),
+    Required::anywhere(VIEW_CASES[1]).within(VIEW_RULES),
+    Required::anywhere(VIEW_CASES[2]).within(VIEW_RULES),
+    Required::anywhere(VIEW_CASES[3]).within(VIEW_RULES),
+    Required::anywhere(VIEW_CASES[4]).within(VIEW_RULES),
+    Required::anywhere(VIEW_CASES[5]).within(VIEW_RULES),
+    Required::both(VIEW_CASES[0]).within(VIEW_SERVER_TESTS),
+    Required::both(VIEW_CASES[1]).within(VIEW_SERVER_TESTS),
+    Required::both(VIEW_CASES[2]).within(VIEW_SERVER_TESTS),
+    Required::both(VIEW_CASES[3]).within(VIEW_SERVER_TESTS),
+    Required::both(VIEW_CASES[4]).within(VIEW_SERVER_TESTS),
+    Required::both(VIEW_CASES[5]).within(VIEW_SERVER_TESTS),
+];
+
 /// The browser scenarios the work packages name (architecture §11).
-pub(super) const SCENARIOS: [&str; 9] = [
+pub(super) const SCENARIOS: [&str; 15] = [
     "iss_17_three_people_edit_one_description_and_the_first_text_is_kept",
     "iss_17_a_lock_holders_network_drops_and_the_text_comes_back_with_compare_and_save",
     "iss_17_two_people_change_one_status_within_a_second_and_one_of_them_is_told",
@@ -73,6 +111,12 @@ pub(super) const SCENARIOS: [&str; 9] = [
     "priv_04_ten_people_work_while_a_person_is_removed_and_nothing_else_changes",
     "ops_07_ten_people_save_while_a_backup_is_made_and_every_save_up_to_its_moment_is_in_it",
     "priv_04_a_switched_off_persons_open_page_is_refused_at_its_next_save",
+    VIEW_CASES[0],
+    VIEW_CASES[1],
+    VIEW_CASES[2],
+    VIEW_CASES[3],
+    VIEW_CASES[4],
+    VIEW_CASES[5],
 ];
 
 pub(crate) struct TestConcurrent;
@@ -92,6 +136,11 @@ impl Check for TestConcurrent {
         findings.extend(server_test(server.as_deref()));
         findings.extend(ci_runs_the_load(&ci));
         findings.extend(long_run(&LongRun::read(repo)?));
+        findings.extend(evaluate(
+            &crate_sources(repo)?,
+            &VIEW_TESTS,
+            "A case of ten people on the views (architecture §11) is held by it;",
+        ));
         Ok(findings)
     }
 }
@@ -472,6 +521,39 @@ mod tests {
         let mut no_restore = the_full_plan();
         no_restore.load = "run_check(root, folder, checker, url, Judged::Run)".to_owned();
         assert_eq!(long_run(&no_restore).len(), 1);
+    }
+
+    #[test]
+    fn good_example_the_views_have_every_rule_and_server_test() {
+        super::super::required_tests::examples::this_repository_has_every_test(&VIEW_TESTS);
+    }
+
+    #[test]
+    fn bad_example_a_rule_or_a_server_test_of_the_views_is_missing_or_switched_off() {
+        super::super::required_tests::examples::without_the_sources_every_test_is_missing(
+            &VIEW_TESTS,
+        );
+        let repo = crate::repo::Repo::discover().unwrap();
+        let sources: Vec<_> = crate_sources(&repo)
+            .unwrap()
+            .into_iter()
+            .map(|(path, text)| {
+                let text = if path == VIEW_SERVER_TESTS {
+                    text.replacen(
+                        "#[tokio::test",
+                        "#[ignore]
+#[tokio::test",
+                        1,
+                    )
+                } else if path == VIEW_RULES {
+                    text.replace(&format!("fn {}()", VIEW_CASES[3]), "fn another_name()")
+                } else {
+                    text
+                };
+                (path, text)
+            })
+            .collect();
+        assert_eq!(evaluate(&sources, &VIEW_TESTS, "").len(), 2);
     }
 
     #[test]

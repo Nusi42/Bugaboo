@@ -12,7 +12,7 @@ use super::plan_site::{id_of_key, issue, under};
 use super::views_site::{CALENDAR, issue_in};
 
 /// The calendar of ACME by `dates_field` (none for *Due date*) over March 2027.
-fn march(site: &Site<'_>, dates_field: Option<&str>) -> Value {
+pub(super) fn march(site: &Site<'_>, dates_field: Option<&str>) -> Value {
     json!({
         "search_text": "",
         "project": site.acme,
@@ -23,7 +23,7 @@ fn march(site: &Site<'_>, dates_field: Option<&str>) -> Value {
 }
 
 /// The calendar of `body`, as `browser` reads it.
-async fn calendar(browser: &mut Browser, body: Value) -> Result<Value, Failure> {
+pub(super) async fn calendar(browser: &mut Browser, body: Value) -> Result<Value, Failure> {
     let reply = browser.send("POST", CALENDAR, Some(body)).await?;
     Ok(ok(&reply)?.clone())
 }

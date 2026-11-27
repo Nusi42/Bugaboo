@@ -141,6 +141,8 @@ pub struct Facts {
     pub away_times: Vec<AwayFacts>,
     /// The people who left while the others worked.
     pub left: Vec<LeftFacts>,
+    /// What the views of the run hold: releases, dashboards and e-mailed searches.
+    pub views: crate::views::ViewFacts,
 }
 
 pub(crate) fn describe(what: &str, error: impl std::fmt::Display) -> Failure {
@@ -332,6 +334,7 @@ pub async fn gather(database: &Database, book: &Book) -> Result<Facts, Failure> 
     facts.agents = crate::agents::gather(database, book).await?;
     facts.locks = lock_rows(database).await?;
     facts.left = who_left(database, book).await?;
+    facts.views = crate::views::gather(database, book).await?;
     for drafted in last_drafts(book) {
         if drafted.ending == DraftEnd::Saved {
             continue;

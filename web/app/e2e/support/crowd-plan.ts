@@ -112,6 +112,41 @@ export async function answerOf(request: Readonly<Promise<unknown>>): Promise<str
 /** The code of the refusal of a move that came second. */
 export const STALE = "edit.version-changed";
 
+/** What the server made of a change sent until it was kept: `kept` or the code of another refusal. */
+export interface Landed {
+  readonly answer: string;
+  /** The version the issue has after the change, when it was kept. */
+  readonly version: number;
+  /** How many sends were refused because somebody changed the issue first. */
+  readonly stale: number;
+}
+
+/**
+ * Changes an issue with these members on the version the person read; a change that came second is
+ * sent again on the newer version, as *Use mine* does. Any other refusal is answered as its code.
+ */
+export async function changeUntilKept(
+  session: ApiSession,
+  key: string,
+  members: Readonly<Record<string, unknown>>,
+  stale = 0,
+): Promise<Landed> {
+  const version = await versionOf(session, await issueOf(session, key));
+  const sent = session.client.PATCH("/api/v1/issues/{issue}", {
+    params: { path: { issue: key } },
+    body: { version, ...members },
+  });
+  const answer = await answerOf(sent);
+  if (answer === STALE) {
+    return changeUntilKept(session, key, members, stale + 1);
+  }
+  return {
+    answer,
+    version: answer === "kept" ? (dataOf(await sent).version ?? 0) : version,
+    stale,
+  };
+}
+
 /**
  * Moves the bar of an issue to these days, on the version the person read; a move that came second
  * is sent again on the newer version, as *Use mine* does. Answers the move the server kept and
@@ -121,22 +156,12 @@ export async function moveBar(
   session: ApiSession,
   key: string,
   to: { readonly start_date: string; readonly due_date: string },
-  stale = 0,
 ): Promise<{ readonly kept: KeptMove; readonly stale: number }> {
-  const version = await versionOf(session, await issueOf(session, key));
-  const sent = session.client.PATCH("/api/v1/issues/{issue}", {
-    params: { path: { issue: key } },
-    body: { version, ...to },
-  });
-  const answer = await answerOf(sent);
-  if (answer === STALE) {
-    return moveBar(session, key, to, stale + 1);
-  }
-  expect(answer).toBe("kept");
-  const issue = dataOf(await sent);
+  const landed = await changeUntilKept(session, key, to);
+  expect(landed.answer).toBe("kept");
   return {
-    kept: { key, version: issue.version ?? 0, start: to.start_date, due: to.due_date },
-    stale,
+    kept: { key, version: landed.version, start: to.start_date, due: to.due_date },
+    stale: landed.stale,
   };
 }
 

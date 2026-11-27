@@ -80,6 +80,32 @@ pub(crate) async fn delete_of_searches(
     Ok(())
 }
 
+impl crate::db::Database {
+    /// The e-mailed search of a saved search for a person: what the check after a run of ten
+    /// people reads (TEST-CONCURRENT).
+    ///
+    /// # Errors
+    /// Fails when the database fails or the row is unreadable.
+    #[cfg(any(test, feature = "testing"))]
+    pub async fn stored_search_mail(
+        &self,
+        holder: UserId,
+        search: SavedSearchId,
+    ) -> Result<Option<SearchMail>, StoreError> {
+        use crate::db::Reader as _;
+        let mut select = select();
+        select
+            .and_where(Expr::col(SearchMailRow::Holder).eq(holder.stored()))
+            .and_where(Expr::col(SearchMailRow::Search).eq(search.stored()));
+        (&mut &*self)
+            .fetch_optional(&select)
+            .await?
+            .as_ref()
+            .map(read_mail)
+            .transpose()
+    }
+}
+
 impl SearchMailStore for AuthStorage {
     async fn search_mail_in(
         transaction: &mut Transaction,
@@ -247,6 +273,21 @@ impl SearchMailStore for AuthStorage {
             .and_where(Expr::col(SearchMailRow::Id).eq(id.stored()));
         self.database().execute(&update).await?;
         Ok(())
+    }
+
+    async fn move_search_mail(
+        &self,
+        id: SearchMailId,
+        from: Timestamp,
+        to: Timestamp,
+    ) -> Result<bool, StoreError> {
+        let mut update = Query::update();
+        update
+            .table(SearchMailRow::Table)
+            .value(SearchMailRow::NextAt, to_micros(to))
+            .and_where(Expr::col(SearchMailRow::Id).eq(id.stored()))
+            .and_where(Expr::col(SearchMailRow::NextAt).eq(to_micros(from)));
+        Ok(self.database().execute(&update).await? == 1)
     }
 
     async fn put_search_mail(

@@ -391,6 +391,7 @@ pub fn judge(book: &Book, facts: &Facts, afterwards: &Afterwards) -> Vec<String>
     found.extend(crate::agents::agents_hold_the_rules(book, &facts.agents));
     found.extend(crate::plan::plans_hold_the_rules(book, facts));
     found.extend(crate::privacy::who_left_stays_out(book, &facts.left));
+    found.extend(crate::views::views_hold_the_rules(book, facts));
     found
 }
 
@@ -551,6 +552,7 @@ mod tests {
             agents: crate::agents::AgentFacts::default(),
             away_times: Vec::new(),
             left: Vec::new(),
+            views: crate::views::ViewFacts::default(),
         };
         (book, facts)
     }

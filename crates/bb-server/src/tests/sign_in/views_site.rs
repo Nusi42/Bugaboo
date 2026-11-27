@@ -62,13 +62,21 @@ pub(super) async fn project(browser: &mut Browser, short_name: &str) -> Result<S
 pub(super) async fn own_workflow(
     ada: &mut Browser,
     project: &str,
+    content: (Value, Value),
+) -> Result<(), Failure> {
+    ok(&ada
+        .send("POST", WORKFLOWS, Some(json!({"project": project})))
+        .await?)?;
+    publish_own_workflow(ada, project, content).await
+}
+
+/// Publishes these statuses and changes as the workflow of the project's own (by ID), as the
+/// administrator does in the editor.
+pub(super) async fn publish_own_workflow(
+    ada: &mut Browser,
+    project: &str,
     (statuses, changes): (Value, Value),
 ) -> Result<(), Failure> {
-    let editor = ok(&ada
-        .send("POST", WORKFLOWS, Some(json!({"project": project})))
-        .await?)?
-    .clone();
-    let workflow = text_in(&editor["workflow"], "id")?;
     let read = ada
         .send(
             "GET",
@@ -76,6 +84,7 @@ pub(super) async fn own_workflow(
             None,
         )
         .await?;
+    let workflow = text_in(&ok(&read)?["workflow"], "id")?;
     let version = ok(&read)?["workflow"]["version"].clone();
     let lock = lock_workflow(ada, &workflow).await?;
     ok(&ada

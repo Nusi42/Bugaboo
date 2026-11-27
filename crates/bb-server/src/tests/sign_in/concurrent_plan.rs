@@ -44,15 +44,17 @@ const DAYS: [(&str, &str); PEOPLE] = [
 ];
 const MOVE_DATES: &str = "/api/v1/issues/move-dates";
 
-type Shared = Arc<Mutex<Book>>;
+/// The book the people of a run write together.
+pub(super) type Shared = Arc<Mutex<Book>>;
 
-fn book(shared: &Shared) -> Result<std::sync::MutexGuard<'_, Book>, Failure> {
+/// The book, for one person to write.
+pub(super) fn book(shared: &Shared) -> Result<std::sync::MutexGuard<'_, Book>, Failure> {
     shared.lock().map_err(|_| "the book is poisoned".into())
 }
 
 /// Puts the issue with this readable ID in the book, with the changes it has had until now (a
 /// relation counts a version), which nobody races for.
-async fn register(ada: &mut Browser, shared: &Shared, key: &str) -> Result<(), Failure> {
+pub(super) async fn register(ada: &mut Browser, shared: &Shared, key: &str) -> Result<(), Failure> {
     let work = Work {
         id: id_of_key(ada, key).await?,
         key: key.to_owned(),

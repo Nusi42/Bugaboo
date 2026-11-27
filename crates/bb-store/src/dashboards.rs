@@ -277,15 +277,62 @@ async fn delete_boxes(
     transaction.execute(&delete).await.map(|_| ())
 }
 
+/// The dashboard with this ID, also one in the trash.
+fn dashboard_by_id(id: DashboardId) -> SelectStatement {
+    let mut select = dashboard_select();
+    select.and_where(Expr::col(DashboardRow::Id).eq(id.stored()));
+    select
+}
+
+/// The boxes of a dashboard, in its order.
+fn boxes_select(id: DashboardId) -> SelectStatement {
+    let mut select = Query::select();
+    select
+        .columns(BOX_COLUMNS)
+        .from(DashboardBoxRow::Table)
+        .and_where(Expr::col(DashboardBoxRow::Dashboard).eq(id.stored()))
+        .order_by(DashboardBoxRow::Position, Order::Asc);
+    select
+}
+
+impl crate::db::Database {
+    /// A dashboard with its boxes in their order, also one in the trash: what the check after a run
+    /// of ten people compares with the changes that were kept (TEST-CONCURRENT).
+    ///
+    /// # Errors
+    /// Fails when the database fails or a row is unreadable.
+    #[cfg(any(test, feature = "testing"))]
+    pub async fn stored_dashboard(
+        &self,
+        id: DashboardId,
+    ) -> Result<Option<(Dashboard, Vec<DashboardBox>)>, StoreError> {
+        use crate::db::Reader as _;
+        let Some(dashboard) = (&mut &*self)
+            .fetch_optional(&dashboard_by_id(id))
+            .await?
+            .as_ref()
+            .map(read_dashboard)
+            .transpose()?
+        else {
+            return Ok(None);
+        };
+        let boxes = (&mut &*self)
+            .fetch_all(&boxes_select(id))
+            .await?
+            .iter()
+            .map(read_box)
+            .collect::<Result<_, _>>()?;
+        Ok(Some((dashboard, boxes)))
+    }
+}
+
 impl DashboardStore for AuthStorage {
     async fn dashboard_in(
         transaction: &mut Transaction,
         id: DashboardId,
     ) -> Result<Option<Dashboard>, StoreError> {
-        let mut select = dashboard_select();
-        select.and_where(Expr::col(DashboardRow::Id).eq(id.stored()));
         transaction
-            .fetch_optional(&select)
+            .fetch_optional(&dashboard_by_id(id))
             .await?
             .as_ref()
             .map(read_dashboard)
@@ -296,14 +343,8 @@ impl DashboardStore for AuthStorage {
         transaction: &mut Transaction,
         id: DashboardId,
     ) -> Result<Vec<DashboardBox>, StoreError> {
-        let mut select = Query::select();
-        select
-            .columns(BOX_COLUMNS)
-            .from(DashboardBoxRow::Table)
-            .and_where(Expr::col(DashboardBoxRow::Dashboard).eq(id.stored()))
-            .order_by(DashboardBoxRow::Position, Order::Asc);
         transaction
-            .fetch_all(&select)
+            .fetch_all(&boxes_select(id))
             .await?
             .iter()
             .map(read_box)

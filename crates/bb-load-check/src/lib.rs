@@ -14,19 +14,22 @@ mod judge;
 mod plan;
 mod privacy;
 mod restored;
+mod views;
 
 pub use agents::{
     AgentEvent, AgentFacts, RunningFacts, UndoEvent, WorkFacts, agents_hold_the_rules,
 };
 pub use book::{
-    Accepted, Agented, AwayEntered, BackedUp, Book, Dayed, DraftEnd, Drafted, HandedOver, Kept,
-    Left, Lost, Moved, MovedAfter, NamedByMove, Raced, Seen, Work,
+    Accepted, Agented, AwayEntered, BackedUp, Book, BoxAdded, DashboardKept, Dayed, DraftEnd,
+    Drafted, HandedOver, Kept, Left, Lost, Mailed, Moved, MovedAfter, MovedUnderWorkflow,
+    NamedByMove, OnBoard, PlannedFor, Raced, Retired, Seen, Told, Work,
 };
 pub use facts::{
     AwayFacts, DayFacts, Facts, Failure, LeftFacts, LockRow, NotificationFacts, gather, lock_rows,
 };
 pub use judge::{Afterwards, judge, locks_beyond_lease};
 pub use restored::{check_restored, judge_restored};
+pub use views::{DashboardFacts, MailFacts, PlannedFacts, ViewFacts};
 
 use bb_store::Database;
 

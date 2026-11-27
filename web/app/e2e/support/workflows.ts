@@ -138,6 +138,26 @@ export async function giveOwnWorkflow(
   await publishChanged(admin, ownWorkflowOf(admin, project), () => content);
 }
 
+/** The editor of the workflow a project has of its own (given by its short name), as it is now. */
+function ownEditorOf(admin: ApiSession, project: string): () => Promise<Editor> {
+  return async () =>
+    dataOf(await admin.client.GET("/api/v1/workflows/editor", { params: { query: { project } } }));
+}
+
+/** Gives a project a workflow of its own, a copy of the one that counts there, as it is. */
+export async function copyWorkflowFor(admin: ApiSession, project: string): Promise<void> {
+  await publishChanged(admin, ownWorkflowOf(admin, project), (content) => content);
+}
+
+/** Changes the workflow a project has of its own the way the editor does, as `changeSimple` does. */
+export async function changeOwnWorkflow(
+  admin: ApiSession,
+  project: string,
+  change: (content: Content) => Content,
+): Promise<void> {
+  await publishChanged(admin, ownEditorOf(admin, project), change);
+}
+
 /**
  * Gives a project a workflow of its own, a copy of the one that counts there, in which the status
  * change from *Open* to *In progress* asks for who does the work (*Ask for*, WF-04).
