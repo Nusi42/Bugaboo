@@ -207,3 +207,42 @@ async fn plan_06_every_group_key_is_written_and_read_back_by_the_one_pair() -> T
     })
     .await
 }
+
+/// The cards of every cell are numbered from the placed rows and the values of their keys, and only
+/// the rows of the window are read whole: the statement reads the issues of a big project once,
+/// not again for the keys and the whole rows of the numbering (PERF-01).
+#[tokio::test]
+async fn plan_06_the_cards_of_the_cells_read_whole_issues_only_for_the_window() -> TestResult {
+    use sea_query::SqliteQueryBuilder;
+    each_database("plan_06_store_cells_window", async |db| {
+        let fixture = fixture(db).await?;
+        let data = seed(&fixture.storage).await;
+        let all = request(&data, "", None, 1);
+        let window = CellWindow {
+            skip: 0,
+            take: 2,
+            only: None,
+            rows: Vec::new(),
+        };
+        let (built, _) = super::cells::cell_pages_statement(
+            &all,
+            fixture.storage.database().dialect(),
+            &cells(),
+            &window,
+        )
+        .map_err(|error| format!("{error:?}"))?;
+        let super::statements::Built::Plain(select) = built else {
+            return Err("the cells are one plain statement".into());
+        };
+        let sql = select.to_string(SqliteQueryBuilder);
+        // The text of an issue is read in the outer step alone, where the window is cut.
+        assert_eq!(sql.matches("\"description\"").count(), 1, "{sql}");
+        let numbered = sql.split("ROW_NUMBER()").nth(1).ok_or("no numbering")?;
+        assert!(
+            !numbered.contains("JOIN \"issue\" ON \"issue\".\"id\" = \"placed\""),
+            "{sql}"
+        );
+        Ok(())
+    })
+    .await
+}

@@ -524,16 +524,29 @@ impl Compiler<'_> {
     /// Puts the order on the select (or the window of a board's cells), issues without a value
     /// last.
     pub(super) fn order_by(select: &mut impl sea_query::OrderedStatement, keys: &[Key]) {
-        for key in keys {
-            if !key.always {
-                select.order_by_expr(key.value.clone().is_null(), Order::Asc);
-            }
-            select.order_by_expr(key.value.clone(), key.order.clone());
-        }
-        select.order_by_expr(
-            Expr::col((IssueRow::Table, IssueRow::Id)),
-            Self::id_order(keys),
+        Self::order_by_values(
+            select,
+            keys.iter().map(|key| (key, key.value.clone())),
+            (
+                Expr::col((IssueRow::Table, IssueRow::Id)),
+                Self::id_order(keys),
+            ),
         );
+    }
+
+    /// The same order by the values of the keys and the ID where an inner statement holds them.
+    pub(super) fn order_by_values<'k>(
+        select: &mut impl sea_query::OrderedStatement,
+        keys: impl Iterator<Item = (&'k Key, Expr)>,
+        (id, id_order): (Expr, Order),
+    ) {
+        for (key, value) in keys {
+            if !key.always {
+                select.order_by_expr(value.clone().is_null(), Order::Asc);
+            }
+            select.order_by_expr(value, key.order.clone());
+        }
+        select.order_by_expr(id, id_order);
     }
 
     /// The issues that come after by this key, and those without a value (last) unless every issue
