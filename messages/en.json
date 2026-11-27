@@ -3272,6 +3272,7 @@
   "mail-server.sending-title": "Sending",
   "mail-server.sign-up-note": "Signing up without an invitation needs e-mail. While e-mail is off it is closed.",
   "mail-server.short-title": "What e-mails say",
+  "mail-server.search-mail-title": "E-mailed searches",
   "first-run.step.mail": "E-mail",
   "first-run.mail.title": "Set up e-mail (you can do this later)",
   "first-run.mail.intro": "Bugaboo can tell people by e-mail when something happens on issues they follow, and can let people sign up with their e-mail address. For that it needs your organization's mail server. You can skip this and do it later under Organization settings.",

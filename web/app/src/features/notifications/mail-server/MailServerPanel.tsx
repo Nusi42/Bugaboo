@@ -26,12 +26,19 @@ function Section({ title, children }: { readonly title: string; readonly childre
 }
 
 /**
+ * The settings of the organization the panel shows, by the start of their keys: those of the mail
+ * server, and *E-mail me this search*, which sends through it (QRY-07).
+ */
+const TOPICS = "mail.,search-mail.";
+
+/**
  * Everything about the mail server on one screen part: whether e-mail is on, the connection, *Send me
- * a test e-mail*, and *Short e-mails*. E-mail stays off until an administrator has entered the mail
- * server and switched it on (PRIV-08). Used by *Organization settings* and by the first start.
+ * a test e-mail*, *Short e-mails* and *E-mail me this search*. E-mail stays off until an
+ * administrator has entered the mail server and switched it on (PRIV-08). Used by *Organization
+ * settings* and by the first start.
  */
 export function MailServerPanel({ saveLook = buttonLook.primary }: MailServerPanelProps) {
-  const { settings, failed, edits } = useOrganizationSettings("mail.");
+  const { settings, failed, edits } = useOrganizationSettings(TOPICS);
   return (
     <QueryGate error={failed} data={settings} loading={null}>
       {(shown) => (
@@ -53,6 +60,13 @@ export function MailServerPanel({ saveLook = buttonLook.primary }: MailServerPan
           </Section>
           <Section title={t("mail-server.short-title")}>
             <SettingSwitch settings={shown} edits={edits} settingKey={settingKeys.mailShort} />
+          </Section>
+          <Section title={t("mail-server.search-mail-title")}>
+            <SettingSwitch
+              settings={shown}
+              edits={edits}
+              settingKey={settingKeys.searchMailAllowed}
+            />
           </Section>
         </div>
       )}

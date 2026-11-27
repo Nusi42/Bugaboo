@@ -5055,6 +5055,10 @@ pub const MAIL_SERVER_PASSWORD_SET: MessageKey = MessageKey::new("mail-server.pa
 /// The message `mail-server.save`.
 pub const MAIL_SERVER_SAVE: MessageKey = MessageKey::new("mail-server.save");
 
+/// The message `mail-server.search-mail-title`.
+pub const MAIL_SERVER_SEARCH_MAIL_TITLE: MessageKey =
+    MessageKey::new("mail-server.search-mail-title");
+
 /// The message `mail-server.sending-title`.
 pub const MAIL_SERVER_SENDING_TITLE: MessageKey = MessageKey::new("mail-server.sending-title");
 

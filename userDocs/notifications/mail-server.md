@@ -24,6 +24,10 @@ Bugaboo sends e-mail through your organization's mail server. E-mail is **off** 
 
 **Send e-mail** switches e-mail on. Nothing is sent before. **Short e-mails** leaves all issue text and the names of projects out of the e-mails.
 
+## E-mailed searches
+
+**E-mail me this search** lets people get a saved search by e-mail on the days and at the hour they choose (see [E-mailed searches](e-mailed-searches.md)). It is on at the start. Switched off, no e-mailed search sends anything until it is switched on again.
+
 ## Signing up
 
 Signing up without an invitation needs e-mail: Bugaboo sends the link that lets the person choose a name and a password. While e-mail is off, signing up is closed, and the switch under *People* says so.

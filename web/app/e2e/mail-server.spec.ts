@@ -139,6 +139,23 @@ test("ntf_02 with the right password the test e-mail reaches the mail server, an
   await expect(page.getByText(t("mail-server.password-set"))).toBeVisible();
 });
 
+test("qry_07 e-mailed searches are allowed at the start and switched on the same page", async ({
+  page,
+}) => {
+  await openMailServer(page, ada);
+  const allowed = page.getByRole("switch", { name: t("setting.search-mail.allowed.name") });
+  await expect(allowed).toBeChecked();
+  await expect(page.getByText(t("setting.search-mail.allowed.help"))).toBeVisible();
+  // The page is reloaded only when the server has the change.
+  const saved = page.waitForResponse(/\/api\/v1\/settings\/search-mail\.allowed$/u);
+  await page.getByText(t("setting.search-mail.allowed.name"), { exact: true }).click();
+  await saved;
+  await page.reload();
+  await expect(allowed).not.toBeChecked();
+  await page.getByText(t("setting.search-mail.allowed.name"), { exact: true }).click();
+  await expect(allowed).toBeChecked();
+});
+
 test("ntf_02 the page is good in every look", async ({ page }) => {
   await openMailServer(page, ada);
   await expectGoodInEveryLook(page);

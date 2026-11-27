@@ -4576,6 +4576,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("mail-server.password-remove", "Remove the password"),
     ("mail-server.password-set", "A password is set."),
     ("mail-server.save", "Save the mail server"),
+    ("mail-server.search-mail-title", "E-mailed searches"),
     ("mail-server.sending-title", "Sending"),
     ("mail-server.short-title", "What e-mails say"),
     (
