@@ -85,3 +85,24 @@ async fn iss_16_a_step_of_the_map_never_passes_through_a_hidden_issue() -> TestR
     })
     .await
 }
+
+/// A step asks whether the person reads each far end it finds by its ID, and never makes the list
+/// of every issue they read first: with the statistics of the large dataset SQLite made that list
+/// by reading the whole table of the issues (a million) for a step from one issue, and the plan of
+/// a small test database does not show it, so the statement is held to its shape (ISS-16, PERF-01).
+#[tokio::test]
+async fn iss_16_a_step_of_the_map_asks_about_each_far_end_by_its_id() -> TestResult {
+    use sea_query::SqliteQueryBuilder;
+    each_database("map_step_shape", async |db| {
+        let fixture = fixture(db).await?;
+        let data = seed(&fixture.storage).await;
+        let ask = request(&data, "", None, 0);
+        let select = crate::relation_map::step_statement(&ask, &step(&data, &[0], &[0], true, 10))
+            .ok_or("a step with lines chosen has a statement")?;
+        let sql = select.to_string(SqliteQueryBuilder);
+        assert!(!sql.contains("IN (SELECT \"issue\".\"id\""), "{sql}");
+        assert!(sql.contains("EXISTS(SELECT 1 FROM \"issue\""), "{sql}");
+        Ok(())
+    })
+    .await
+}

@@ -362,15 +362,16 @@ pub(crate) fn step(
         .into();
     let mut cond = Cond::all()
         .add(Cond::any().add(near(end(&one))).add(near(end(&other))))
-        .add(
-            far.clone().in_subquery(
-                Query::select()
-                    .column((IssueRow::Table, IssueRow::Id))
-                    .from(IssueRow::Table)
-                    .cond_where(read)
-                    .to_owned(),
-            ),
-        );
+        // Each far end is asked by its ID: a list of every issue the person reads would be made
+        // whole first, which SQLite does by reading the whole table of the issues.
+        .add(Expr::exists(
+            Query::select()
+                .expr(Expr::val(1_i64))
+                .from(IssueRow::Table)
+                .and_where(Expr::col((IssueRow::Table, IssueRow::Id)).eq(far.clone()))
+                .cond_where(read)
+                .to_owned(),
+        ));
     if let Line::Relations(Some(kinds)) = line {
         cond = cond.add(
             Expr::col((table.clone(), RelationRow::Kind))
