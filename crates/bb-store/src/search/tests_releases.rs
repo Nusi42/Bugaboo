@@ -366,3 +366,27 @@ fn iss_08_a_search_by_release_binds_no_value_for_each_release_known() -> TestRes
     }
     Ok(())
 }
+
+/// The rows of *Found in release* of an issue are each asked about their release by its ID, not
+/// with the list of the releases the person may know inside the join: with that list SQLite looked
+/// up every issue of a big project once for each release, about three million lookups on the
+/// biggest project of 1 M issues (ISS-08, PERF-01).
+#[test]
+fn iss_08_the_rows_of_found_in_release_ask_about_their_release_by_its_id() -> TestResult {
+    use super::statements::{Built, count_statement};
+    use crate::db::Dialect;
+    use sea_query::SqliteQueryBuilder;
+    let mut data = data_alone()?;
+    let me = data.me;
+    let made = vec![release(&mut data, "1.0", None, me)?];
+    let request = asked(&data, &made, "found in release is not empty");
+    let Built::Plain(select) =
+        count_statement(&request, Dialect::Sqlite).map_err(|error| error.to_string())?
+    else {
+        return Err("the count is one plain statement".into());
+    };
+    let sql = select.to_string(SqliteQueryBuilder);
+    assert!(!sql.contains("\"release\" IN (SELECT"), "{sql}");
+    assert!(sql.contains("EXISTS(SELECT"), "{sql}");
+    Ok(())
+}

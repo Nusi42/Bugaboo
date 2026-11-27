@@ -362,10 +362,7 @@ fn release_subject(
     known: Option<&ReleasesKnown>,
 ) -> Result<Subject, CompileError> {
     let known = known.ok_or(CompileError::ReleasesNotRead)?;
-    let one_of = |column: Expr| -> Cond {
-        if known.projects.is_empty() {
-            return super::nothing();
-        }
+    let releases = || {
         let mut releases = Query::select();
         releases
             .column(ReleaseRow::Id)
@@ -375,18 +372,30 @@ fn release_subject(
                     .is_in(known.projects.iter().map(|project| project.stored())),
             )
             .and_where(Expr::col(ReleaseRow::DeletedAt).is_null());
-        Cond::all().add(column.in_subquery(releases))
+        releases
+    };
+    // A release is one the person may know; none at all when they see no project.
+    let known_where = |condition: Expr| -> Cond {
+        if known.projects.is_empty() {
+            return super::nothing();
+        }
+        Cond::all().add(condition)
     };
     if target == FieldTarget::FoundInRelease {
         let value = Expr::col((IssueFoundInRow::Table, IssueFoundInRow::Release));
+        // Each row of the issue is asked about its release by ID: with the list of the releases
+        // in the join, SQLite looked up every issue once for each release known.
+        let mut known_one = releases();
+        known_one.and_where(Expr::col((ReleaseRow::Table, ReleaseRow::Id)).eq(value.clone()));
         Ok(Subject::Linked(
-            Rows::keyed(IssueFoundInRow::Table, IssueFoundInRow::Issue).and(one_of(value.clone())),
+            Rows::keyed(IssueFoundInRow::Table, IssueFoundInRow::Issue)
+                .and(known_where(Expr::exists(known_one))),
             value,
         ))
     } else {
         let column = issue_column(IssueRow::PlannedForRelease);
         Ok(Subject::Column(
-            Expr::case(one_of(column.clone()), column)
+            Expr::case(known_where(column.clone().in_subquery(releases())), column)
                 .finally(Expr::null())
                 .into(),
         ))
