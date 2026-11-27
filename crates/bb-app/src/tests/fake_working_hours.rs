@@ -77,6 +77,67 @@ impl OldRecordStore for FakeStore {
         Ok(u64::try_from(count).unwrap_or(u64::MAX))
     }
 
+    async fn purge_trashed_records(&self, before: Timestamp, limit: u64) -> Result<u64, FakeError> {
+        let mut shared = self.lock();
+        let state = &mut shared.state;
+        let past = |deleted: Option<Timestamp>| deleted.is_some_and(|at| at < before);
+        let mut left = usize::try_from(limit).unwrap_or(usize::MAX);
+        let mut take = |past: bool| {
+            let goes = past && left > 0;
+            if goes {
+                left -= 1;
+            }
+            goes
+        };
+        let searches: Vec<_> = state
+            .saved_searches
+            .iter()
+            .filter(|search| take(past(search.deleted_at)))
+            .map(|search| search.id)
+            .collect();
+        state
+            .saved_searches
+            .retain(|search| !searches.contains(&search.id));
+        state
+            .search_mails
+            .retain(|mail| !searches.contains(&mail.search));
+        let dashboards: Vec<_> = state
+            .dashboards
+            .records
+            .iter()
+            .filter(|dashboard| take(past(dashboard.deleted_at)))
+            .map(|dashboard| dashboard.id)
+            .collect();
+        let all = &mut state.dashboards;
+        all.records
+            .retain(|dashboard| !dashboards.contains(&dashboard.id));
+        all.boxes
+            .retain(|each| !dashboards.contains(&each.dashboard));
+        all.shares
+            .retain(|share| !dashboards.contains(&share.dashboard));
+        let named: Vec<_> = state
+            .found_in
+            .iter()
+            .map(|row| row.release)
+            .chain(
+                state
+                    .issues
+                    .iter()
+                    .filter_map(|issue| issue.planned_for_release),
+            )
+            .collect();
+        let releases: Vec<_> = state
+            .releases
+            .iter()
+            .filter(|release| take(past(release.deleted_at) && !named.contains(&release.id)))
+            .map(|release| release.id)
+            .collect();
+        state
+            .releases
+            .retain(|release| !releases.contains(&release.id));
+        Ok(u64::try_from(searches.len() + dashboards.len() + releases.len()).unwrap_or(u64::MAX))
+    }
+
     async fn delete_old_records(
         tx: &mut Tx,
         kind: KeepKind,

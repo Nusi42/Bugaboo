@@ -378,7 +378,7 @@ export const messages = {
     "How many days a notification is kept. Older notifications are deleted once a day.",
   "setting.keeping.trash-days.name": "Days to keep the trash",
   "setting.keeping.trash-days.help":
-    "How many days what was deleted stays in the trash, where it can still be brought back. After that it is deleted for good, except an issue whose time entries must still be kept.",
+    "How many days what was deleted stays in the trash, where it can still be brought back. After that it is deleted for good, except an issue whose time entries must still be kept and a release an issue names.",
   "setting.keeping.dead-job-days.name": "Days to keep background work that failed",
   "setting.keeping.dead-job-days.help":
     "How many days background work that gave up is kept, with what it was about, so you can see why it failed. After that it is deleted.",

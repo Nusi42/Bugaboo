@@ -31,6 +31,14 @@ impl OldRecordStore for AuthStorage {
         super::past::count_past(self.database(), kind, before).await
     }
 
+    async fn purge_trashed_records(
+        &self,
+        before: Timestamp,
+        limit: u64,
+    ) -> Result<u64, StoreError> {
+        super::trash_records::purge(self.database(), before, limit).await
+    }
+
     async fn delete_old_records(
         transaction: &mut Transaction,
         kind: KeepKind,

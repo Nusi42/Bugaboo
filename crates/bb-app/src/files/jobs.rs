@@ -28,7 +28,9 @@ fn attachment_of(payload: &Value) -> Result<AttachmentId, AppError> {
 }
 
 /// The most issues one step of the clean-up deletes for good: each takes its comments, files,
-/// history and events along, so a step takes fewer issues than rows to stay one short write.
+/// history and events along, so a step takes fewer issues than rows to stay one short write. The
+/// saved searches, dashboards and releases of the trash take their parts and events along too, and
+/// a step takes as many of them.
 pub(crate) const TRASH_STEP_ISSUES: u64 = KEEP_STEP_ROWS / 10;
 
 /// What a clean-up removed, for the log.
@@ -40,6 +42,8 @@ pub(crate) struct Cleaned {
     pub(crate) uploads: usize,
     /// Attachments that were in the trash for good.
     pub(crate) attachments: u64,
+    /// Saved searches, dashboards and releases that were in the trash for good.
+    pub(crate) records: u64,
     /// Files that nothing pointed to.
     pub(crate) files: usize,
 }
@@ -53,6 +57,7 @@ impl Cleaned {
         rows(self.uploads)
             .and(Step::of(self.issues, TRASH_STEP_ISSUES))
             .and(Step::of(self.attachments, KEEP_STEP_ROWS))
+            .and(Step::of(self.records, TRASH_STEP_ISSUES))
             .and(rows(self.files))
     }
 }
@@ -152,9 +157,10 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(())
     }
 
-    /// One step of the daily clean-up: unfinished uploads a day after their last part, issues and
-    /// attachments that stayed in the trash past its keep period with their events (at most
-    /// [`TRASH_STEP_ISSUES`] issues), and the files that no attachment points to, at most
+    /// One step of the daily clean-up: unfinished uploads a day after their last part, issues,
+    /// attachments, saved searches, dashboards and releases that stayed in the trash past its keep
+    /// period with their events (at most [`TRASH_STEP_ISSUES`] issues, and as many of the others),
+    /// and the files that no attachment points to, at most
     /// [`KEEP_STEP_ROWS`] of the others. The rows of the history are made from the events first, so
     /// a deleted file keeps its rows, without its name (M4-F93). The row of a file goes first, in one
     /// statement that looks for an attachment again, so a file that somebody added at the same
@@ -184,6 +190,12 @@ impl<S: AuthStore> Ctx<'_, S> {
         cleaned.attachments = self
             .store()
             .purge_trashed_attachments(trashed_before, KEEP_STEP_ROWS)
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        // After the issues: a release an issue named goes once the issue is gone.
+        cleaned.records = self
+            .store()
+            .purge_trashed_records(trashed_before, TRASH_STEP_ISSUES)
             .await
             .map_err(|error| internal::<S>(&error))?;
         let loose = self

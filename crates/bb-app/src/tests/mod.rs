@@ -184,6 +184,7 @@ mod tags;
 mod tags_hidden;
 mod themes;
 mod time_totals;
+mod trash_records;
 mod work_times;
 mod workflows;
 mod workflows_changers;

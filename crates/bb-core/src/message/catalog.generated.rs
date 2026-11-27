@@ -4076,7 +4076,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "keep-kind.count.trash",
-        "{count, plural, one {# issue or file in the trash} other {# issues and files in the trash}}",
+        "{count, plural, one {# item in the trash} other {# items in the trash}}",
     ),
     (
         "keep-kind.count.uploads",
@@ -4160,7 +4160,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "keep-kind.why.trash",
-        "Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays",
+        "Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays, and so does a release an issue names",
     ),
     ("keep-kind.why.uploads", "Time to finish an upload"),
     ("keep-kind.why.work-days", "German working-time recording"),
@@ -8969,7 +8969,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "setting.keeping.trash-days.help",
-        "How many days what was deleted stays in the trash, where it can still be brought back. After that it is deleted for good, except an issue whose time entries must still be kept.",
+        "How many days what was deleted stays in the trash, where it can still be brought back. After that it is deleted for good, except an issue whose time entries must still be kept and a release an issue names.",
     ),
     ("setting.keeping.trash-days.name", "Days to keep the trash"),
     (

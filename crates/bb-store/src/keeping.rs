@@ -6,6 +6,7 @@
 pub(crate) mod old_records;
 pub(crate) mod past;
 pub(crate) mod trash;
+pub(crate) mod trash_records;
 
 use bb_core::event::RecordKind;
 use sea_query::{

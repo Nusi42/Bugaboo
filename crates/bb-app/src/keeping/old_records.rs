@@ -55,6 +55,11 @@ pub trait OldRecordStore: ChangeStore + 'static {
         /// the cutoff `before`: the rows its purge chooses, without a limit. Counted when an
         /// administrator asks what a changed period would delete; no job counts.
         fn count_past(kind: KeepKind, before: Timestamp) -> u64;
+        /// Deletes for good at most `limit` saved searches, dashboards and releases that went into
+        /// the trash before `before`, each with its parts and the events about it, and says how
+        /// many went; a release that an issue names stays (ADR-0045, amendment 2026-11-24). The
+        /// issues and their files have purges of their own.
+        fn purge_trashed_records(before: Timestamp, limit: u64) -> u64;
     }
 
     writes! {

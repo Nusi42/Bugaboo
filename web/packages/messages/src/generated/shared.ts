@@ -845,7 +845,7 @@ export const messages = {
   "keep-kind.why.notifications": "Not needed longer",
   "keep-kind.name.trash": "Trash",
   "keep-kind.why.trash":
-    "Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays",
+    "Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays, and so does a release an issue names",
   "keep-kind.name.uploads": "Unfinished uploads",
   "keep-kind.why.uploads": "Time to finish an upload",
   "keep-kind.name.dead-jobs": "Background work that failed",
@@ -878,7 +878,7 @@ export const messages = {
   "keep-kind.count.drafts": "{count, plural, one {# draft} other {# drafts}}",
   "keep-kind.count.notifications": "{count, plural, one {# notification} other {# notifications}}",
   "keep-kind.count.trash":
-    "{count, plural, one {# issue or file in the trash} other {# issues and files in the trash}}",
+    "{count, plural, one {# item in the trash} other {# items in the trash}}",
   "keep-kind.count.uploads":
     "{count, plural, one {# unfinished upload} other {# unfinished uploads}}",
   "keep-kind.count.dead-jobs":

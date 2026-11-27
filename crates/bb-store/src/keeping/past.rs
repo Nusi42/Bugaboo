@@ -10,6 +10,7 @@ use jiff::Timestamp;
 use sea_query::{Asterisk, Condition, Expr, ExprTrait as _, IntoTableRef, Query};
 
 use super::trash::may_go;
+use super::trash_records::TrashedKind;
 use super::trashed_before;
 use crate::auth::{past_life, past_networks};
 use crate::db::{Database, count_of, to_micros};
@@ -77,7 +78,12 @@ pub(crate) async fn count_past(
                 trashed_before(AttachmentRow::DeletedAt, before),
             )
             .await?;
-            Ok(issues.saturating_add(attachments))
+            let mut records = 0_u64;
+            for kind in TrashedKind::ALL {
+                let (table, condition) = kind.past(before);
+                records = records.saturating_add(count_where(database, table, condition).await?);
+            }
+            Ok(issues.saturating_add(attachments).saturating_add(records))
         }
         KeepKind::DeadJobs => count_where(database, Job::Table, past_dead_jobs(before)).await,
         KeepKind::SecurityLog => database.count_prunable(before).await,
