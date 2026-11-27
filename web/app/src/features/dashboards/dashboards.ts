@@ -8,15 +8,12 @@ import { queryClient } from "../../shared/query-client.ts";
 import { queryKeys } from "../../shared/query-keys.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 import type { ShareTarget } from "../../shared/share.ts";
+import type { AskedBox } from "../../shared/box-body.ts";
+
+export { bodyOf, type AskedBox, type Box } from "../../shared/box-body.ts";
 
 /** A dashboard as the person sees it, with the boxes that check for them (ADR-0050). */
 export type Dashboard = Schema<"DashboardBody">;
-
-/** A box as the person sees it: its place packed for them. */
-export type Box = Schema<"BoxItem">;
-
-/** A box as a change or a preview asks for it. */
-export type AskedBox = Schema<"BoxBody">;
 
 /** What a box answers, by the read of its kind. */
 export type BoxAnswer = Schema<"BoxAnswerBody">;
@@ -133,24 +130,6 @@ export function useBoxPreview(box: AskedBox, enabled: boolean) {
     queryFn: async () =>
       dataOf(await api.client.POST("/api/v1/dashboards/box-preview", { body: box })),
   });
-}
-
-/** A box as a change asks for it: what the person sees of it, with its ID so the change keeps it. */
-export function bodyOf(box: Box): AskedBox {
-  return {
-    id: box.id,
-    kind: box.kind,
-    column: box.column,
-    row: box.row,
-    width: box.width,
-    height: box.height,
-    title: box.title,
-    by: box.by,
-    shape: box.shape,
-    span: box.span,
-    saved_search: box.saved_search,
-    search_text: box.search_text,
-  };
 }
 
 /** *Create a dashboard*: private and the person's own, with no boxes yet. */

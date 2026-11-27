@@ -1,12 +1,15 @@
-import { dataOf, pageSizeMax, type SearchWord } from "@bugaboo/api-client";
+import { dataOf, pageSizeMax, type Schema, type SearchWord } from "@bugaboo/api-client";
 
 import { statusNames } from "../../app/e2e/support/board.ts";
 import { timed } from "../../app/e2e/support/perf.ts";
+import { bodyOf, type AskedBox } from "../../app/src/shared/box-body.ts";
+import { type BudgetName } from "./budgets.generated.ts";
 import { utcDayFromToday } from "./reads.ts";
 import { type Context, type Scenario } from "./scenarios.ts";
 
 // The scenarios of the views of a project on the large dataset (PLAN-06, PLAN-09, ISS-08, PERF-01):
-// the board and the calendar of the biggest project, and the page *Releases* of it. They are
+// the board and the calendar of the biggest project, the page *Releases* of it, and the read of
+// each ready-made box of a dashboard (CFG-03), asked for that project and its first release. They are
 // registered in the list of `scenarios.ts` with the other views of a search. Their data is made by
 // the large dataset itself: the dates of a share of the issues of the biggest project
 // (`large.datedPercent` of `tools/dev/sample.json`) and its releases.
@@ -112,7 +115,74 @@ async function releaseCounts(context: Context): Promise<number> {
   ).ms;
 }
 
+/**
+ * The budget of the read of each ready-made box: a box that reads a search has the budget of a
+ * search, the small timeline that of the timeline, and the boxes of the person's own time and timer
+ * that of a page. The record names every ready-made box, so a new one cannot be left unmeasured.
+ */
+const BOX_BUDGETS = {
+  "my-open-issues": "search",
+  "due-soon": "search",
+  "open-bugs-by-priority": "search",
+  "issues-by-status-group": "search",
+  "progress-of-a-release": "search",
+  "my-time-this-week": "page",
+  "time-on-this-search": "search",
+  "small-timeline-of-a-search": "timeline",
+  "my-timer": "page",
+  "recent-changes-in-this-project": "search",
+} as const satisfies Record<Schema<"ReadyMade">, BudgetName>;
+
+/** The ready-made boxes as *Add box* adds them for the biggest project and its first release, read once. */
+let readyMade: Promise<ReadonlyMap<string, AskedBox>> | undefined;
+
+/** Asks the server for the ready-made boxes with the project and the release they ask for answered. */
+async function readyMadeOf(context: Context): Promise<ReadonlyMap<string, AskedBox>> {
+  const { client } = context.session;
+  const releases = dataOf(
+    await client.GET("/api/v1/projects/{project}/releases", {
+      params: { path: { project: context.big }, query: { limit: pageSizeMax } },
+    }),
+  );
+  const release = releases.items[0]?.id;
+  if (release === undefined) {
+    throw new Error(`${context.big} has no release: make the dataset again.`);
+  }
+  const listed = dataOf(
+    await client.GET("/api/v1/dashboards/ready-made-boxes", {
+      params: { query: { project: context.big, release } },
+    }),
+  );
+  return new Map(listed.boxes.map((item) => [item.which, bodyOf(item.box)]));
+}
+
+/** The read of one ready-made box, as the preview of *Add box* asks for it. */
+async function readyMadeBox(context: Context, which: string): Promise<number> {
+  readyMade ??= readyMadeOf(context);
+  const box = (await readyMade).get(which);
+  if (box === undefined) {
+    throw new Error(`The server offers no ready-made box ${which}.`);
+  }
+  const asked = await timed(() =>
+    context.session.client.POST("/api/v1/dashboards/box-preview", { body: box }),
+  );
+  dataOf(asked.value);
+  return asked.ms;
+}
+
+/** One scenario for each ready-made box, each on the budget of its read. */
+const boxScenarios: Scenario[] = [];
+for (const [which, budget] of Object.entries(BOX_BUDGETS)) {
+  boxScenarios.push({
+    name: `dashboard-box-${which}`,
+    budget,
+    runs: RUNS,
+    once: (context) => readyMadeBox(context, which),
+  });
+}
+
 export const viewScenarios: readonly Scenario[] = [
+  ...boxScenarios,
   {
     // The board of the biggest project with rows by person (PLAN-06): one search for the cells.
     name: "board-biggest-project",
