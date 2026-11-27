@@ -374,6 +374,23 @@ words! {
 
 words_in_api!(ReadyMade, "A ready-made box of a dashboard.");
 
+words! {
+    /// What a ready-made box asks before it is added (UX §4.10: "each asks only what it needs"):
+    /// the answers are written into its search, in place of the stand-in the list shows.
+    pub enum BoxAsks {
+        /// A project: the box reads the issues of the project and of the projects inside it.
+        Project => "project",
+        /// A project and a release offered there: the box reads the issues of the project that are
+        /// planned for that release.
+        Release => "release",
+    }
+}
+
+words_in_api!(
+    BoxAsks,
+    "What a ready-made box asks before it is added: a project, or a project and a release."
+);
+
 /// One ready-made box: data, never code of its own (ADR-0050, decision 4).
 #[derive(Clone, Copy, Debug)]
 pub struct ReadyMadeBox {
@@ -381,8 +398,11 @@ pub struct ReadyMadeBox {
     pub which: ReadyMade,
     /// The kind of box.
     pub kind: BoxKind,
-    /// The search text, in the canonical spelling; none for a box that reads no search.
+    /// The search text, in the canonical spelling; none for a box that reads no search. For a box
+    /// that asks something it stands in until the answers are written into it.
     pub text: Option<&'static str>,
+    /// What the box asks before it is added; none for a box that asks nothing.
+    pub asks: Option<BoxAsks>,
     /// The field the totals are grouped by.
     pub by: Option<&'static str>,
     /// How the totals are shown.
@@ -424,6 +444,7 @@ const fn ready(which: ReadyMade, kind: BoxKind, text: Option<&'static str>) -> R
         which,
         kind,
         text,
+        asks: None,
         by: None,
         shape: None,
         span: None,
@@ -474,6 +495,7 @@ pub const READY_MADE_BOXES: &[ReadyMadeBox] = &[
         )
     },
     ReadyMadeBox {
+        asks: Some(BoxAsks::Release),
         by: Some("status group"),
         shape: Some(ChartShape::Bars),
         height: CHART_HEIGHT,
@@ -509,11 +531,14 @@ pub const READY_MADE_BOXES: &[ReadyMadeBox] = &[
         height: BOX_HEIGHT_MIN,
         ..ready(ReadyMade::MyTimer, BoxKind::MyTimer, None)
     },
-    ready(
-        ReadyMade::RecentChangesInThisProject,
-        BoxKind::RecentChanges,
-        Some(""),
-    ),
+    ReadyMadeBox {
+        asks: Some(BoxAsks::Project),
+        ..ready(
+            ReadyMade::RecentChangesInThisProject,
+            BoxKind::RecentChanges,
+            Some(""),
+        )
+    },
 ];
 
 /// The ready-made box of a word.
@@ -668,6 +693,12 @@ mod tests {
             row += entry.height;
         }
         assert_eq!(READY_MADE_BOXES.len(), ReadyMade::ALL.len());
+        assert!(
+            READY_MADE_BOXES
+                .iter()
+                .all(|entry| entry.asks.is_none() || entry.text.is_some()),
+            "a box that asks something reads a search the answers are written into"
+        );
         for which in ReadyMade::ALL {
             assert!(ready_made(*which).is_some(), "{which:?}");
         }

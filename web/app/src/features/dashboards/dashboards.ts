@@ -135,14 +135,6 @@ export function useBoxPreview(box: AskedBox, enabled: boolean) {
   });
 }
 
-/** The ready-made boxes, in the order *Add box* offers them (ADR-0050, decision 4). */
-export function useReadyMadeBoxes() {
-  return useQuery({
-    queryKey: queryKeys.dashboards.readyMade(),
-    queryFn: async () => dataOf(await api.client.GET("/api/v1/dashboards/ready-made-boxes")),
-  });
-}
-
 /** A box as a change asks for it: what the person sees of it, with its ID so the change keeps it. */
 export function bodyOf(box: Box): AskedBox {
   return {

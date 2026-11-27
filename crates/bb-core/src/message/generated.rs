@@ -2301,6 +2301,9 @@ pub const DASHBOARDS_ADD_THE_BOX: MessageKey = MessageKey::new("dashboards.add-t
 /// The message `dashboards.as-table`.
 pub const DASHBOARDS_AS_TABLE: MessageKey = MessageKey::new("dashboards.as-table");
 
+/// The message `dashboards.ask-release`.
+pub const DASHBOARDS_ASK_RELEASE: MessageKey = MessageKey::new("dashboards.ask-release");
+
 /// The message `dashboards.box-by`.
 pub const DASHBOARDS_BOX_BY: MessageKey = MessageKey::new("dashboards.box-by");
 

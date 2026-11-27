@@ -15,6 +15,7 @@
 //! No route of dashboards takes an access key, and no tool of AI apps reaches them (ADR-0050,
 //! decision 10).
 
+mod asked;
 mod boxes;
 mod events;
 mod open;

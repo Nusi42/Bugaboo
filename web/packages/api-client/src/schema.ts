@@ -1606,7 +1606,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /** The ready-made boxes *Add box* offers, in order, each with the box it adds. */
+    /**
+     * The ready-made boxes *Add box* offers, in order, each with what it asks and the box it adds;
+     *     a box whose questions are all answered by `project` and `release` reads them in its search.
+     */
     get: operations["listReadyMadeBoxes"];
     put?: never;
     post?: never;
@@ -7336,6 +7339,11 @@ export interface components {
           changes: components["schemas"]["RecentChangeBody"][];
         };
     /**
+     * @description What a ready-made box asks before it is added: a project, or a project and a release.
+     * @enum {string}
+     */
+    BoxAsks: "project" | "release";
+    /**
      * @description A box as it is asked for: its kind, its place on the grid of 12 columns, its title, what it
      *     reads and the options of its kind. There is no option that sorts by size or ranks people.
      */
@@ -12635,7 +12643,11 @@ export interface components {
     };
     /** @description A ready-made box: which one, and the box it adds. */
     ReadyMadeItem: {
-      /** @description The box it adds, at the top left, with its title in the words of the catalog. */
+      asks?: components["schemas"]["BoxAsks"] | null;
+      /**
+       * @description The box it adds, at the top left, with its title in the words of the catalog, and the
+       *     answers in its search when everything it asks was answered.
+       */
       box: components["schemas"]["BoxItem"];
       /** @description Which one; its title is the message `ready-made-box.<which>`. */
       which: components["schemas"]["ReadyMade"];
@@ -18704,7 +18716,12 @@ export interface operations {
   };
   listReadyMadeBoxes: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description The project the boxes that ask for one read, by ID or short name. */
+        project?: string;
+        /** @description The release the boxes that ask for one read, by ID; only with `project`. */
+        release?: string;
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -18722,7 +18739,9 @@ export interface operations {
         };
       };
       304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["NotSignedIn"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

@@ -1,6 +1,6 @@
 //! What the dashboard use cases take and give back (CFG-03, ADR-0050).
 
-use bb_core::dashboard::{BoxSpec, ReadyMade};
+use bb_core::dashboard::{BoxAsks, BoxSpec, ReadyMade};
 use bb_core::id::{DashboardBoxId, DashboardId};
 use bb_core::saved_search::{SearchSet, ShareTarget};
 use bb_policy::{Authorized, Masked, PersonRef};
@@ -141,6 +141,10 @@ pub struct BoxPreviewQuery {
 pub struct ReadyMadeQuery {
     /// The secret of the session of the request.
     pub session_token: String,
+    /// The project the boxes that ask for one read, by ID or short name.
+    pub project: Option<String>,
+    /// The release the boxes that ask for one read, by ID; only with a project.
+    pub release: Option<String>,
 }
 
 /// A box as one viewer sees it: its place is packed for them.
@@ -255,8 +259,11 @@ pub enum BoxAnswer {
 pub struct ReadyMadeView {
     /// Which one; its title is the message of the word.
     pub which: ReadyMade,
-    /// The box it adds, at the top left, with its title in the words of the catalog.
+    /// The box it adds, at the top left, with its title in the words of the catalog, and the
+    /// answers in its search when everything it asks was answered.
     pub spec: BoxSpec,
+    /// What it asks before it is added.
+    pub asks: Option<BoxAsks>,
 }
 
 /// The ready-made boxes, in the order *Add box* offers them.

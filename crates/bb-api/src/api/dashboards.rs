@@ -12,7 +12,7 @@ use std::sync::Arc;
 use bb_app::dashboards::{BoxChange, BoxView, DashboardItem, DashboardView, RestoredDashboard};
 use bb_core::ErrorCode;
 use bb_core::dashboard::{
-    BoxKind, BoxOptions, BoxPlace, BoxSource, BoxSpec, ChartShape, ReadyMade, TimeSpan,
+    BoxAsks, BoxKind, BoxOptions, BoxPlace, BoxSource, BoxSpec, ChartShape, ReadyMade, TimeSpan,
 };
 use bb_core::id::{DashboardBoxId, DashboardId, SavedSearchId};
 use bb_policy::{Masked, PersonRef};
@@ -283,9 +283,22 @@ impl From<&RestoredDashboard> for OptionalDashboardBody {
 pub(crate) struct ReadyMadeItem {
     /// Which one; its title is the message `ready-made-box.<which>`.
     which: ReadyMade,
-    /// The box it adds, at the top left, with its title in the words of the catalog.
+    /// What it asks before it is added; none for a box that asks nothing.
+    asks: Option<BoxAsks>,
+    /// The box it adds, at the top left, with its title in the words of the catalog, and the
+    /// answers in its search when everything it asks was answered.
     #[serde(rename = "box")]
     ready_box: BoxItem,
+}
+
+/// What the boxes that ask something are given: a project, and a release offered there.
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct AskedParams {
+    /// The project the boxes that ask for one read, by ID or short name.
+    pub(crate) project: Option<String>,
+    /// The release the boxes that ask for one read, by ID; only with `project`.
+    pub(crate) release: Option<String>,
 }
 
 /// The ready-made boxes, in the order *Add box* offers them.

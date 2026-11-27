@@ -25,6 +25,8 @@ export { issueCells, priorityCell } from "./issue-cells.tsx";
 export { SlimIssueList } from "./SlimIssueList.tsx";
 export { lineOf } from "./issues.ts";
 export { AskFor, type AskForProps } from "./AskFor.tsx";
+export { ProjectChoice, type ProjectChoiceProps } from "./ProjectChoice.tsx";
+export { ChangeRelease } from "./ReleaseRows.tsx";
 export { needsAsking, type OfferedChange } from "./ask-for.ts";
 export { priorityChoices } from "./issue-choices.ts";
 export { useProjectStatusChanges } from "./use-project-status-changes.ts";

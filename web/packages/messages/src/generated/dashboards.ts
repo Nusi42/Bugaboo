@@ -19,6 +19,7 @@ export const messages = {
   "dashboards.own-box": "A box of your own",
   "dashboards.add-this": "Add {title}",
   "dashboards.add-the-box": "Add the box",
+  "dashboards.ask-release": "Release",
   "dashboards.added": "{title} was added.",
   "dashboards.box-changed": "{title} was changed.",
   "dashboards.full": "A dashboard holds at most {most, number} boxes.",

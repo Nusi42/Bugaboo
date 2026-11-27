@@ -5210,8 +5210,28 @@
     "/api/v1/dashboards/ready-made-boxes": {
       "get": {
         "tags": ["dashboards"],
-        "summary": "The ready-made boxes *Add box* offers, in order, each with the box it adds.",
+        "summary": "The ready-made boxes *Add box* offers, in order, each with what it asks and the box it adds;\na box whose questions are all answered by `project` and `release` reads them in its search.",
         "operationId": "listReadyMadeBoxes",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "query",
+            "description": "The project the boxes that ask for one read, by ID or short name.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "release",
+            "in": "query",
+            "description": "The release the boxes that ask for one read, by ID; only with `project`.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The ready-made boxes.",
@@ -5231,8 +5251,14 @@
           "304": {
             "$ref": "#/components/responses/NotModified"
           },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
           "401": {
             "$ref": "#/components/responses/NotSignedIn"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
           },
           "429": {
             "$ref": "#/components/responses/TooManyRequests"
@@ -25024,6 +25050,11 @@
         ],
         "description": "What a box answers, by the read of its kind."
       },
+      "BoxAsks": {
+        "type": "string",
+        "description": "What a ready-made box asks before it is added: a project, or a project and a release.",
+        "enum": ["project", "release"]
+      },
       "BoxBody": {
         "type": "object",
         "description": "A box as it is asked for: its kind, its place on the grid of 12 columns, its title, what it\nreads and the options of its kind. There is no option that sorts by size or ranks people.",
@@ -35494,9 +35525,20 @@
         "description": "A ready-made box: which one, and the box it adds.",
         "required": ["which", "box"],
         "properties": {
+          "asks": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/BoxAsks",
+                "description": "What it asks before it is added; none for a box that asks nothing."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "box": {
             "$ref": "#/components/schemas/BoxItem",
-            "description": "The box it adds, at the top left, with its title in the words of the catalog."
+            "description": "The box it adds, at the top left, with its title in the words of the catalog, and the\nanswers in its search when everything it asks was answered."
           },
           "which": {
             "$ref": "#/components/schemas/ReadyMade",

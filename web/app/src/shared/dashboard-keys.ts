@@ -13,7 +13,13 @@ export const dashboardKeys = {
   home: () => ["dashboards", "home"],
   /** What one box answers, for the version of its dashboard that placed it. */
   box: (dashboard: string, box: string) => ["dashboards", "box", dashboard, box],
-  readyMade: () => ["dashboards", "ready-made"],
+  /** The ready-made boxes, with the project and the release their questions were answered with. */
+  readyMade: (project?: string, release?: string) => [
+    "dashboards",
+    "ready-made",
+    project ?? null,
+    release ?? null,
+  ],
   /** The preview of a box that is not on a dashboard yet, by what it asks. */
   preview: (asked: string) => ["dashboards", "preview", asked],
   shareChoices: (kind: string) => ["dashboards", "share-choices", kind],

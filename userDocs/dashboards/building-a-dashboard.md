@@ -12,14 +12,14 @@ A new dashboard opens in **Change** by itself.
 - **Due soon**: issues due this week that are not done
 - **Open bugs by priority**: bars of the bugs that are not done, by priority
 - **Issues by status group**: bars of every issue by *Not started*, *In progress* and *Done*
-- **Progress of a release**: bars by status group of the issues planned for a release
+- **Progress of a release**: bars by status group of the issues of a project planned for one of its releases
 - **My time this week**: your own time, one bar for each day
 - **Time on this search**: *Estimated time*, *Time left* and *Time spent* of the issues that are not done
 - **Small timeline of a search**: the issues that are not done, with their dates
 - **My timer**: your timer and work day
-- **Recent changes in this project**: the newest changes
+- **Recent changes in this project**: the newest changes of the issues of a project
 
-Press **Add** under one to put it at the bottom of the dashboard. Under the ready-made boxes, **A box of your own** lets you choose the kind, the title and the search, in the search language of the search bar. For **Numbers and chart**, **Group by** chooses the field of the bars, or **Nothing: one number**. For **Time totals**, **Whose time** chooses the issues of the search or your own week.
+Press **Add** under one to put it at the bottom of the dashboard. A box that needs something asks for it first: **Recent changes in this project** asks for the project, and **Progress of a release** for the project and then the release (**Choose a release**). The preview then shows what the box will show, and **Add** puts it on the dashboard. Its search names the project and the release, so **Change box** shows them and can change them later. Under the ready-made boxes, **A box of your own** lets you choose the kind, the title and the search, in the search language of the search bar. For **Numbers and chart**, **Group by** chooses the field of the bars, or **Nothing: one number**. For **Time totals**, **Whose time** chooses the issues of the search or your own week.
 
 A dashboard holds at most 20 boxes, and boxes you cannot see now (their search names something you may no longer read) count too. A box whose search has a mistake is not added, and Bugaboo says why.
 

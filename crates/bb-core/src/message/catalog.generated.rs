@@ -2150,6 +2150,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("dashboards.add-this", "Add {title}"),
     ("dashboards.added", "{title} was added."),
     ("dashboards.as-table", "Show as table"),
+    ("dashboards.ask-release", "Release"),
     ("dashboards.box-by", "Group by"),
     ("dashboards.box-by-none", "Nothing: one number"),
     ("dashboards.box-changed", "{title} was changed."),

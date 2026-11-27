@@ -291,22 +291,34 @@ impl<S: AuthStore> Ctx<'_, S> {
 }
 
 /// The ready-made boxes *Add box* offers, in order, each with its title in the words of the
-/// catalog (ADR-0050, decision 4).
+/// catalog and what it asks (ADR-0050, decision 4). A box whose questions were all answered (a
+/// project, and a release offered there) has the answers written into its search.
 ///
 /// # Errors
-/// As every read of a person's own data: an access key is turned away.
+/// As every read of a person's own data: an access key is turned away. `request.invalid` for a
+/// release without a project; `resource.not-found` for a project the person does not see or a
+/// release not offered there.
 pub async fn ready_made_boxes<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: ReadyMadeQuery,
 ) -> Result<Authorized<ReadyMadeList>, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
-    let items = READY_MADE_BOXES
-        .iter()
-        .map(|entry| ReadyMadeView {
+    let answers = ctx
+        .answers(&actor, (input.project.as_deref(), input.release.as_deref()))
+        .await?;
+    let mut items = Vec::with_capacity(READY_MADE_BOXES.len());
+    for entry in READY_MADE_BOXES {
+        let spec = ready_spec(entry, 0);
+        let spec = match &answers {
+            Some(answers) => answers.applied(spec, entry.asks)?,
+            None => spec,
+        };
+        items.push(ReadyMadeView {
             which: entry.which,
-            spec: ready_spec(entry, 0),
-        })
-        .collect();
+            spec,
+            asks: entry.asks,
+        });
+    }
     Ok(ctx
         .evaluation_of(&actor, Place::Organization)
         .await?

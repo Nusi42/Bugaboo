@@ -63,7 +63,7 @@ fn is_project_test(fields: &[super::Searchable], expr: &Expr, key: &str) -> bool
 /// the filter. The rest of the search stays as it is.
 #[must_use]
 pub(crate) fn scoped_to(
-    mut search: Search,
+    search: Search,
     fields: &[super::Searchable],
     (word, key): (&str, &str),
     only_this_project: bool,
@@ -90,17 +90,33 @@ pub(crate) fn scoped_to(
             span,
         }
     };
+    first_in_filter(search, Expr::Field { field, test, span }, |item| {
+        is_project_test(fields, item, key)
+    })
+}
+
+/// `search` with `first` at the start of its filter, in place of the tests at the top of the
+/// filter that `replaced` names. The rest of the search stays as it is.
+#[must_use]
+pub(crate) fn first_in_filter(
+    mut search: Search,
+    first: Expr,
+    replaced: impl Fn(&Expr) -> bool,
+) -> Search {
     let mut items = match search.filter.take() {
         Some(Expr::And { items, .. }) => items,
         Some(other) => vec![other],
         None => Vec::new(),
     };
-    items.retain(|item| !is_project_test(fields, item, key));
-    items.insert(0, Expr::Field { field, test, span });
+    items.retain(|item| !replaced(item));
+    items.insert(0, first);
     search.filter = Some(if items.len() == 1 {
         items.remove(0)
     } else {
-        Expr::And { items, span }
+        Expr::And {
+            items,
+            span: Span::default(),
+        }
     });
     search
 }

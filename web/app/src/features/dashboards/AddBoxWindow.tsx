@@ -1,24 +1,13 @@
-import { boxHeightLeast, gridColumns, type Schema } from "@bugaboo/api-client";
+import { boxHeightLeast, gridColumns } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
-import { Button, buttonLook, part, partOf, Window } from "@bugaboo/ui";
+import { part, partOf, Window } from "@bugaboo/ui";
 
 import { windowLabels } from "../../shared/window-labels.ts";
-import { BoxContent } from "./BoxContent.tsx";
 import { BoxForm } from "./BoxForm.tsx";
-import {
-  bodyOf,
-  boxKind,
-  kindName,
-  useBoxPreview,
-  useReadyMadeBoxes,
-  type AskedBox,
-} from "./dashboards.ts";
-import { placeAtEnd, type GridPlace } from "./grid-layout.ts";
-
-/** A box asked for where a new box goes: under every box, in its own size. */
-function atEnd(box: AskedBox, places: readonly GridPlace[]): AskedBox {
-  return { ...box, id: null, ...placeAtEnd(places, box) };
-}
+import { boxKind, type AskedBox } from "./dashboards.ts";
+import type { GridPlace } from "./grid-layout.ts";
+import { ReadyMadeChoice } from "./ReadyMadeChoice.tsx";
+import { atEnd, useReadyMadeBoxes } from "./ready-made.ts";
 
 /** A box of your own as its form starts: the first issues of a search, half the grid wide. */
 const ownStart: AskedBox = {
@@ -30,39 +19,6 @@ const ownStart: AskedBox = {
   width: gridColumns / 2,
   height: boxHeightLeast * 2,
 };
-
-/** One ready-made box: its name, its kind, a live preview of it for the person, and *Add*. */
-function ReadyMadeChoice({
-  item,
-  places,
-  isOpen,
-  onAdd,
-}: {
-  readonly item: Schema<"ReadyMadeItem">;
-  readonly places: readonly GridPlace[];
-  readonly isOpen: boolean;
-  readonly onAdd: (box: AskedBox) => void;
-}) {
-  const asked = atEnd(bodyOf(item.box), places);
-  const preview = useBoxPreview(asked, isOpen);
-  return (
-    <li {...partOf(part.addBoxChoice)}>
-      <h3 {...partOf(part.formSectionTitle)}>{item.box.title}</h3>
-      <p {...partOf(part.addBoxCaption)}>{t(kindName[item.box.kind])}</p>
-      <div {...partOf(part.addBoxPreview)} inert>
-        <BoxContent box={item.box} read={preview} />
-      </div>
-      <Button
-        look={buttonLook.quiet}
-        onPress={() => {
-          onAdd(asked);
-        }}
-      >
-        {t("dashboards.add-this", { title: item.box.title })}
-      </Button>
-    </li>
-  );
-}
 
 export interface AddBoxWindowProps {
   readonly isOpen: boolean;

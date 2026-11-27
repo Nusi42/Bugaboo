@@ -29,8 +29,8 @@ use super::super::search_totals::SearchTotalsAnswer;
 use super::super::time::TimerItem;
 use super::super::time_entries::TimeEntryItem;
 use super::super::timeline::{TimelinePageBody, page_body};
-use super::{BoxBody, BoxItem, ReadyMadeBody, ReadyMadeItem, dashboard_id};
-use crate::errors::{ApiError, ApiJson, ApiPath};
+use super::{AskedParams, BoxBody, BoxItem, ReadyMadeBody, ReadyMadeItem, dashboard_id};
+use crate::errors::{ApiError, ApiJson, ApiPath, ApiQuery};
 use crate::limits::Limits;
 
 /// The name the answer of a timeline in a box is sealed under: a box shows one page and gives no
@@ -241,26 +241,38 @@ async fn preview_dashboard_box(
     box_answer(found)
 }
 
-/// The ready-made boxes *Add box* offers, in order, each with the box it adds.
+/// The ready-made boxes *Add box* offers, in order, each with what it asks and the box it adds;
+/// a box whose questions are all answered by `project` and `release` reads them in its search.
 #[utoipa::path(
     get,
     path = "/api/v1/dashboards/ready-made-boxes",
     operation_id = "listReadyMadeBoxes",
     tag = "dashboards",
+    params(AskedParams),
     responses(
         (status = 200, description = "The ready-made boxes.", body = ReadyMadeBody),
-        NotSignedInAnswer
+        InvalidAnswer,
+        NotSignedInAnswer,
+        NotFoundAnswer
     )
 )]
 async fn list_ready_made_boxes(
     State(auth): State<AuthHandle>,
     Info(info): Info,
     Session(session_token): Session,
+    asked: Result<ApiQuery<AskedParams>, ApiError>,
 ) -> Result<Response, ApiError> {
-    auth.after_who_asks(&info, &session_token, Ok(())).await?;
+    let ApiQuery(asked) = auth.after_who_asks(&info, &session_token, asked).await?;
     let list = auth
         .api()?
-        .ready_made_boxes(info, ReadyMadeQuery { session_token })
+        .ready_made_boxes(
+            info,
+            ReadyMadeQuery {
+                session_token,
+                project: asked.project,
+                release: asked.release,
+            },
+        )
         .await?;
     answer_authorized(&list.map(|list| {
         ReadyMadeBody {
@@ -269,6 +281,7 @@ async fn list_ready_made_boxes(
                 .iter()
                 .map(|entry| ReadyMadeItem {
                     which: entry.which,
+                    asks: entry.asks,
                     ready_box: BoxItem::of(None, &entry.spec),
                 })
                 .collect(),

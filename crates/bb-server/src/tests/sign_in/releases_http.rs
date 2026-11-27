@@ -16,7 +16,11 @@ const SEARCH: &str = "/api/v1/search/issues";
 const RELEASE_READS: usize = 2;
 
 /// Makes a release in `project`; its ID.
-async fn release(browser: &mut Browser, project: &str, name: &str) -> Result<String, Failure> {
+pub(super) async fn release(
+    browser: &mut Browser,
+    project: &str,
+    name: &str,
+) -> Result<String, Failure> {
     let made = browser
         .send(
             "POST",
@@ -48,7 +52,7 @@ async fn project(
 }
 
 /// Makes an issue in `project`; its readable ID.
-async fn issue_in(
+pub(super) async fn issue_in(
     site: &Site<'_>,
     browser: &mut Browser,
     project: &str,
@@ -65,7 +69,7 @@ async fn issue_in(
 }
 
 /// Sets the release an issue is planned for; the answer.
-async fn plan_for(
+pub(super) async fn plan_for(
     browser: &mut Browser,
     issue: &str,
     release: &str,

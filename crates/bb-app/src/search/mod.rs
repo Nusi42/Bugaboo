@@ -41,3 +41,4 @@ pub use totals::{
 };
 pub(crate) use totals::{KeyPair, key_place, search_totals_within};
 pub use view::ViewSearch;
+pub(crate) use view::{first_in_filter, scoped_to};
