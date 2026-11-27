@@ -142,22 +142,13 @@ impl<S: AuthStore> Ctx<'_, S> {
         })
     }
 
-    /// The saved search with its columns and shares, in the trash or not, if there is one. The
-    /// same reads whether it is there or not.
+    /// The saved search with its columns and shares, in the trash or not, if there is one: the
+    /// entry of [`Self::stored_searches`] for its ID, so one search is read the way many are.
     pub(crate) async fn stored_search(
         &self,
         id: SavedSearchId,
     ) -> Result<Option<Stored>, AppError> {
-        let store = self.store();
-        let failed = |error: &S::Error| internal::<S>(error);
-        let search = store.saved_search(id).await.map_err(|e| failed(&e))?;
-        let columns = store.search_columns(id).await.map_err(|e| failed(&e))?;
-        let shares = store.search_shares(id).await.map_err(|e| failed(&e))?;
-        Ok(search.map(|search| Stored {
-            search,
-            columns,
-            shares,
-        }))
+        Ok(self.stored_searches(&[id]).await?.remove(&id))
     }
 
     /// The saved searches with these IDs, each with its columns and shares, by ID: the same reads

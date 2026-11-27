@@ -218,22 +218,6 @@ impl SavedSearchStore for AuthStorage {
         Ok(found)
     }
 
-    async fn search_columns_in(
-        transaction: &mut Transaction,
-        id: SavedSearchId,
-    ) -> Result<Vec<SearchColumn>, StoreError> {
-        let mut select = column_select();
-        select
-            .and_where(Expr::col(SearchColumnRow::Search).eq(id.stored()))
-            .order_by(SearchColumnRow::Position, Order::Asc);
-        transaction
-            .fetch_all(&select)
-            .await?
-            .iter()
-            .map(read_column)
-            .collect()
-    }
-
     async fn search_shares_in(
         transaction: &mut Transaction,
         id: SavedSearchId,

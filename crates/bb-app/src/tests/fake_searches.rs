@@ -49,21 +49,6 @@ impl SavedSearchStore for FakeStore {
             .cloned())
     }
 
-    async fn search_columns_in(
-        tx: &mut Tx,
-        id: SavedSearchId,
-    ) -> Result<Vec<SearchColumn>, FakeError> {
-        let mut found: Vec<SearchColumn> = tx
-            .state
-            .search_columns
-            .iter()
-            .filter(|column| column.search == id)
-            .cloned()
-            .collect();
-        found.sort_by_key(|column| column.position);
-        Ok(found)
-    }
-
     async fn search_shares_in(
         tx: &mut Tx,
         id: SavedSearchId,

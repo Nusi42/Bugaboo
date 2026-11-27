@@ -31,8 +31,6 @@ pub trait SavedSearchStore: ChangeStore + 'static {
     queries! {
         /// The saved search with this ID, also one in the trash.
         fn saved_search(id: SavedSearchId) -> Option<SavedSearch> = saved_search_in;
-        /// The columns of one saved search, in order.
-        fn search_columns(id: SavedSearchId) -> Vec<SearchColumn> = search_columns_in;
         /// The groups and projects one saved search is shared with, in the order they were added.
         fn search_shares(id: SavedSearchId) -> Vec<SearchShare> = search_shares_in;
         /// How many saved searches a person made that are shared with a group or a project: the

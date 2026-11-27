@@ -150,7 +150,7 @@ async fn plan_06_a_saved_search_keeps_its_columns_its_board_and_its_calendar_and
         let made = search(&mut source, maker, "Open bugs", 1);
         insert(storage, &mut source, &made).await?;
         assert_eq!(storage.saved_search(made.id).await?, Some(made.clone()));
-        let columns = storage.search_columns(made.id).await?;
+        let columns = storage.columns_of_searches(&[made.id]).await?;
         assert_eq!(Presentation::of(&made, &columns), presentation());
         // A change from the version it has is written and counts the version up; from any other, not.
         let mut changed_search = made.clone();
@@ -170,7 +170,7 @@ async fn plan_06_a_saved_search_keeps_its_columns_its_board_and_its_calendar_and
             storage.saved_search(made.id).await?,
             Some(changed_search.clone())
         );
-        assert_eq!(storage.search_columns(made.id).await?, fewer);
+        assert_eq!(storage.columns_of_searches(&[made.id]).await?, fewer);
         let (stale, kept) = (changed_search.clone(), fewer.clone());
         let applied = changed(storage, &mut source, move |tx| {
             Box::pin(async move { AuthStorage::update_saved_search(tx, &stale, &kept, 1).await })
@@ -465,7 +465,7 @@ async fn qry_06_a_person_who_is_removed_takes_the_searches_shared_with_nobody_al
         .await?;
         assert_eq!(gone, [private.id]);
         assert_eq!(storage.saved_search(private.id).await?, None);
-        assert!(storage.search_columns(private.id).await?.is_empty());
+        assert!(storage.columns_of_searches(&[private.id]).await?.is_empty());
         assert!(storage.saved_search(shared.id).await?.is_some());
         assert!(storage.saved_search(theirs.id).await?.is_some());
         Ok(())
