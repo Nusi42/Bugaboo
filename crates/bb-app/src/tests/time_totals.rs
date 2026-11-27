@@ -4,6 +4,7 @@
 //! databases in `bb-store`.
 
 use bb_core::ErrorCode;
+use bb_core::access::FieldLevel;
 use bb_core::fields::{Field, FieldKey};
 use bb_core::given::SetTo;
 use bb_core::id::IssueId;
@@ -13,12 +14,15 @@ use serde_json::json;
 use super::scenarios::{a_project, token};
 use super::scenarios_issues::change_of;
 use super::scenarios_time::an_entry;
-use super::search_fields::{bob_with_a_role, every_field};
+use super::search_fields::{bob_with_a_role, every_field, set_field};
 use super::search_run::{asked, hit, issue_of};
 use super::world::{Outcome, World};
 use crate::auth::AppError;
 use crate::issues::{ChangeIssue, ChangedIssue, change_issue};
-use crate::search::{GroupKey, Sum, Total, search};
+use crate::search::{
+    GroupKey, GroupOrder, ReadableWhere, SearchScope, SearchTotalsQuery, Sum, Total, search,
+    search_totals,
+};
 use crate::time::totals::{IssueTimeQuery, ProjectTimeQuery, issue_time, project_time};
 
 const fn minutes(count: u32) -> Minutes {
@@ -242,38 +246,76 @@ async fn time_03_time_spent_is_searchable_in_hours_and_minutes() -> Outcome {
     Ok(())
 }
 
+/// Where the reader may read each sum that `session` asks the totals of a search for, as the use
+/// case hands it to the store.
+async fn readable_sums(
+    world: &World,
+    session: String,
+    sums: &[&str],
+) -> Result<Vec<ReadableWhere>, String> {
+    search_totals(
+        &world.ctx(),
+        SearchTotalsQuery {
+            session_token: session,
+            text: String::new(),
+            scope: SearchScope::Everywhere,
+            by: Some("priority".to_owned()),
+            sums: sums.iter().map(|sum| (*sum).to_owned()).collect(),
+            order: GroupOrder::Key,
+            cursor: None,
+        },
+    )
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(world
+        .store
+        .lock()
+        .totals_asked
+        .last()
+        .map(|asked| asked.sums.iter().map(|sum| sum.readable.clone()).collect())
+        .unwrap_or_default())
+}
+
 /// A length that the reader may read on every issue the search looks at is added up everywhere,
 /// not with the list of every place: on PostgreSQL a statement prepared once compares the project
 /// of each issue with each place of such a list, which made the totals of the biggest project of
 /// 1 M issues four times slower (PRIV-13, PERF-01).
 #[tokio::test]
 async fn qry_08_a_length_readable_everywhere_is_added_up_without_the_places() -> Outcome {
-    use crate::search::{GroupOrder, ReadableWhere, SearchScope, SearchTotalsQuery, search_totals};
     let world = World::new().await?;
     an_issue_with_sub_issues(&world).await?;
-    let ask = |session_token: String| SearchTotalsQuery {
-        session_token,
-        text: String::new(),
-        scope: SearchScope::Everywhere,
-        by: Some("priority".to_owned()),
-        sums: ["estimated", "time_left", "time_spent"]
-            .map(str::to_owned)
-            .to_vec(),
-        order: GroupOrder::Key,
-        cursor: None,
+    let sums = ["estimated", "time_left", "time_spent"];
+    assert_eq!(
+        readable_sums(&world, token(&world), &sums).await?,
+        vec![ReadableWhere::Everywhere; 3]
+    );
+    Ok(())
+}
+
+/// A length the reader may not read in one project is added up only in the places where they may
+/// (PRIV-13).
+#[tokio::test]
+async fn priv_13_a_length_hidden_in_one_project_is_added_up_only_where_it_is_readable() -> Outcome {
+    let world = World::new().await?;
+    an_issue_with_sub_issues(&world).await?;
+    let hidden_in = a_project(&world, "BETA").await?;
+    let (bob, role) = bob_with_a_role(&world, &every_field()).await?;
+    set_field(
+        &world,
+        role,
+        Some(hidden_in),
+        Field::EstimatedTime.into(),
+        Some(FieldLevel::Hidden),
+    )
+    .await?;
+    let readable = readable_sums(&world, bob, &["estimated"]).await?;
+    let [ReadableWhere::In(places)] = readable.as_slice() else {
+        return Err(format!("not added up by its places: {readable:?}").into());
     };
-    search_totals(&world.ctx(), ask(token(&world)))
-        .await
-        .map_err(|error| error.to_string())?;
-    let readable = |world: &World| -> Vec<ReadableWhere> {
-        world
-            .store
-            .lock()
-            .totals_asked
-            .last()
-            .map(|asked| asked.sums.iter().map(|sum| sum.readable.clone()).collect())
-            .unwrap_or_default()
-    };
-    assert_eq!(readable(&world), vec![ReadableWhere::Everywhere; 3]);
+    assert!(!places.is_empty());
+    assert!(
+        places.iter().all(|place| place.project != hidden_in),
+        "{places:?}"
+    );
     Ok(())
 }
