@@ -2589,7 +2589,8 @@ textarea,
 
 [data-part="board-card"][data-state~="dragging"],
 [data-part="board-card"][data-state~="moving"] {
-  opacity: var(--opacity-busy);
+  outline: var(--border-width) dashed var(--border-control);
+  outline-offset: calc(-1 * var(--border-width));
 }
 
 [data-part="board-card"][data-state~="picked"] {

@@ -3,7 +3,7 @@ import { expect, type Locator, type Page } from "@playwright/test";
 
 import { cardOf, gripOf, headOf, openMoveTo, statusNames } from "./board.ts";
 import { saveTheBoard } from "./demo-m10-cards.ts";
-import { good, heldPictures, type Instance, lea, views, withoutATimer } from "./demo-m10-common.ts";
+import { good, type Instance, lea, views, withoutATimer } from "./demo-m10-common.ts";
 import { signIn } from "./flows.ts";
 import { middleOf } from "./geometry.ts";
 import { letGoOn, takeUp } from "./hand-drag.ts";
@@ -51,7 +51,8 @@ async function dragAcross(page: Page, key: string, count: number): Promise<void>
       t("board.reason-no-change", { key, from: statusNames.open, column: statusNames.done }),
     ),
   ).toBeVisible();
-  await heldPictures(page, "03-a-column-fades-and-says-why");
+  // Held, the screen is good in the four themes too: the card in hand keeps the contrast of its words.
+  await good(page, "03-a-column-fades-and-says-why");
   await letGoOn(page, dropPlaceOf(row, statusNames.progress));
   await expect(cellOf(row, statusNames.progress).getByText(key)).toBeVisible();
   await overTheLimit(page, count + 1);

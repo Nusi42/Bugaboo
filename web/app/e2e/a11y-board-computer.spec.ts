@@ -1,11 +1,23 @@
 import { t } from "@bugaboo/messages";
 
 import { ada } from "./support/accounts.ts";
-import { cardOf, cards, actionsOf, openBoard, prepareBoard } from "./support/board.ts";
+import {
+  actionsOf,
+  cardOf,
+  cards,
+  columnOf,
+  gripOf,
+  headOf,
+  openBoard,
+  prepareBoard,
+  statusNames,
+} from "./support/board.ts";
 import { resetBoard } from "./support/board-reset.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { middleOf } from "./support/geometry.ts";
+import { takeUp } from "./support/hand-drag.ts";
 
 // The accessibility suite for the board on a computer (TEST-A11Y, UX §4.6): the columns and cards,
 // the window *Move to …*, a card picked up by its keys, and *Customize*, in the four themes. Every
@@ -41,5 +53,18 @@ test("a11y the board, a card in hand and its windows, with the keyboard only", a
   await page.getByRole("button", { name: t("board.customize"), exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("dialog", { name: t("board.customize-title") })).toBeVisible();
+  await expectGoodInEveryLook(page);
+});
+
+test("a11y a card carried by the mouse over a column it cannot go to", async ({ page }) => {
+  await signIn(page, ada);
+  await openBoard(page);
+  const key = cards.bug;
+  await takeUp(page, gripOf(page, key));
+  const over = await middleOf(columnOf(page, statusNames.done));
+  await page.mouse.move(over.x, over.y, { steps: 6 });
+  await expect(headOf(page, statusNames.done)).toHaveAttribute("data-state", /faded/u);
+  // The card in hand is seen while it is carried: its words keep their contrast, in every theme.
+  await expect(cardOf(page, key)).toHaveAttribute("data-state", /dragging/u);
   await expectGoodInEveryLook(page);
 });

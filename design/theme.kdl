@@ -3800,8 +3800,12 @@ part "board-card" {
     cursor grab
 }
 
+// The card in hand, and the card whose move waits for the answer, stand where they are with a dashed edge: never an
+// opacity, which would take the contrast of their words (WCAG 1.4.3), as a faded column does. The edge is an outline,
+// which takes no room, so nothing moves when it shows; a dashed edge also shows under forced colors.
 part "board-card[state=dragging]" "board-card[state=moving]" {
-    opacity "$opacity-busy"
+    outline "$border-width dashed $border-control"
+    outline-offset "calc(-1 * $border-width)"
 }
 
 part "board-card[state=picked]" {

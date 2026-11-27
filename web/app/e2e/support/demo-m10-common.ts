@@ -3,7 +3,7 @@ import { type Page } from "@playwright/test";
 
 import layout from "../../../../tools/dev/sample.json" with { type: "json" };
 import { signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
-import { goodWindowInFourThemes, picturesWhileHeld } from "./demo.ts";
+import { goodWindowInFourThemes } from "./demo.ts";
 import { daysOf, regionOfSession } from "./person-day.ts";
 import { sampleNamed, type SamplePerson } from "./sample.ts";
 import { changeIssue } from "./timeline.ts";
@@ -31,11 +31,6 @@ export const timelinePlan = layout.issues.work.timeline;
 /** The screen is good in the four themes and is in the pictures of this demo, as the window shows it. */
 export function good(page: Page, step: string): Promise<void> {
   return goodWindowInFourThemes(page, step, DEMO_M10);
-}
-
-/** The pictures of this demo while a drag is held, in the four themes. */
-export function heldPictures(page: Page, step: string): Promise<void> {
-  return picturesWhileHeld(page, step, DEMO_M10);
 }
 
 /** Ada Brandt, the first Administrator of the sample. */
