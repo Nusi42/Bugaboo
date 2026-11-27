@@ -24,6 +24,10 @@ use crate::schema::{
     TagRow,
 };
 
+/// What the place of a random code adds to its length in the order of readable IDs: more than the
+/// most digits of a counting number, so every random code comes after every counting number.
+const RANDOM_CODES_AFTER: i64 = 100;
+
 /// What a key holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum Kind {
@@ -129,11 +133,6 @@ fn names_of(domain: Domain) -> Option<(DynIden, DynIden, DynIden)> {
             FieldChoiceRow::Id.into_iden(),
             FieldChoiceRow::Name.into_iden(),
         ),
-        Domain::Issue => of(
-            IssueRow::Table.into_iden(),
-            IssueRow::Id.into_iden(),
-            IssueRow::Code.into_iden(),
-        ),
         Domain::Type => of(
             IssueTypeRow::Table.into_iden(),
             IssueTypeRow::Id.into_iden(),
@@ -161,11 +160,29 @@ impl Compiler<'_> {
         }
     }
 
-    /// The value of a field that stands for an issue in the order, and what it holds. An issue with
-    /// many values is placed by its smallest, or by its largest when the key runs the other way
-    /// (`desc`), so it is where the best of its values would put it.
-    fn sort_value(&self, target: FieldTarget, desc: bool) -> Result<(Expr, Kind), CompileError> {
+    /// The values of a field that stand for an issue in the order, and what each holds: one, or
+    /// the several of a readable ID ([`Self::readable_id`]). An issue with many values is placed by
+    /// its smallest, or by its largest when the key runs the other way (`desc`), so it is where the
+    /// best of its values would put it.
+    fn sort_values(
+        &self,
+        target: FieldTarget,
+        desc: bool,
+    ) -> Result<Vec<(Expr, Kind)>, CompileError> {
         let (subject, domain) = self.subject_of(target)?;
+        if domain == Domain::Issue {
+            return Ok(self.readable_id(&subject, desc));
+        }
+        Ok(vec![self.sort_value(&subject, domain, desc)?])
+    }
+
+    /// The value of a field that stands for an issue in the order, and what it holds.
+    fn sort_value(
+        &self,
+        subject: &Subject,
+        domain: Domain,
+        desc: bool,
+    ) -> Result<(Expr, Kind), CompileError> {
         let pick = |value: Expr| {
             if desc {
                 Func::max(value)
@@ -173,7 +190,7 @@ impl Compiler<'_> {
                 Func::min(value)
             }
         };
-        let first = |value: Expr| match &subject {
+        let first = |value: Expr| match subject {
             Subject::Column(_) => value,
             Subject::Linked(rows, _) => {
                 let mut rows = rows.select();
@@ -183,17 +200,17 @@ impl Compiler<'_> {
         };
         match domain {
             Domain::Priority | Domain::StatusGroup => {
-                Ok((bigint(self.rank(&subject, domain)?), Kind::Whole))
+                Ok((bigint(self.rank(subject, domain)?), Kind::Whole))
             }
             Domain::Text | Domain::Status => {
-                Ok((self.bytes(Self::plain(&subject, first)), Kind::Text))
+                Ok((self.bytes(Self::plain(subject, first)), Kind::Text))
             }
             Domain::Number(_)
             | Domain::Duration
             | Domain::Minutes
             | Domain::YesNo
             | Domain::Time(_) => {
-                let value = Self::plain(&subject, first);
+                let value = Self::plain(subject, first);
                 // A column of whole numbers is the same on both databases and stays the column, so an
                 // index of it can give the order.
                 let value = if matches!(subject, Subject::Column(_)) {
@@ -203,12 +220,12 @@ impl Compiler<'_> {
                 };
                 Ok((value, Kind::Whole))
             }
-            Domain::Choice(_) => Ok((self.choice_rank(&subject, domain, &pick)?, Kind::Whole)),
+            Domain::Choice(_) => Ok((self.choice_rank(subject, domain, &pick)?, Kind::Whole)),
             // A release sorts by its *Release date*: an issue that names several by the earliest
             // (or the latest, the other way), one with none of them dated last.
             Domain::Release => Ok((
                 bigint(Self::named(
-                    &subject,
+                    subject,
                     ReleaseRow::Table.into_iden(),
                     ReleaseRow::Id.into_iden(),
                     ReleaseRow::ReleaseDate.into_iden(),
@@ -220,11 +237,69 @@ impl Compiler<'_> {
                 let (table, id, name) =
                     names_of(named).ok_or(CompileError::Unsupported("sorting by this field"))?;
                 Ok((
-                    self.bytes(Self::named(&subject, table, id, name, pick)),
+                    self.bytes(Self::named(subject, table, id, name, pick)),
                     Kind::Text,
                 ))
             }
         }
+    }
+
+    /// The keys of the issue a field names, in the one order of readable IDs (ISS-01a, the order
+    /// of `IssueCode`): the short name of its project, then a counting number before a random code
+    /// and the shorter before the longer, then the code by its symbols, so `ACME-9` comes before
+    /// `ACME-10`. A field that names several issues is placed by the first of them in this order
+    /// (the last, the other way), the same issue for every key.
+    fn readable_id(&self, subject: &Subject, desc: bool) -> Vec<(Expr, Kind)> {
+        let (named, owner) = (Alias::new("named"), Alias::new("owner"));
+        let code = Expr::col((named.clone(), IssueRow::Code));
+        // A counting number has no letter and a random code always has one.
+        let counting = Expr::expr(Func::upper(code.clone())).eq(Func::lower(code.clone()));
+        let rank = Expr::expr(Func::char_length(code.clone()))
+            .add(Expr::case(counting, 0_i64).finally(RANDOM_CODES_AFTER));
+        let keys = [
+            (
+                self.bytes(Expr::col((owner.clone(), ProjectRow::ShortName))),
+                Kind::Text,
+            ),
+            (bigint(rank), Kind::Whole),
+            (self.bytes(code), Kind::Text),
+        ];
+        let order = if desc { Order::Desc } else { Order::Asc };
+        keys.iter()
+            .map(|(key, kind)| {
+                let mut one = match subject {
+                    Subject::Column(value) => {
+                        let mut one = Query::select();
+                        one.from_as(IssueRow::Table, named.clone())
+                            .and_where(Expr::col((named.clone(), IssueRow::Id)).eq(value.clone()));
+                        one
+                    }
+                    Subject::Linked(rows, value) => {
+                        let mut one = rows.select();
+                        one.join_as(
+                            JoinType::InnerJoin,
+                            IssueRow::Table,
+                            named.clone(),
+                            Expr::col((named.clone(), IssueRow::Id)).eq(value.clone()),
+                        );
+                        for (by, _) in &keys {
+                            one.order_by_expr(by.clone(), order.clone());
+                        }
+                        one.limit(1);
+                        one
+                    }
+                };
+                one.join_as(
+                    JoinType::InnerJoin,
+                    ProjectRow::Table,
+                    owner.clone(),
+                    Expr::col((owner.clone(), ProjectRow::Id))
+                        .equals((named.clone(), IssueRow::Project)),
+                );
+                one.clear_selects().expr(key.clone());
+                (super::scalar(one), *kind)
+            })
+            .collect()
     }
 
     /// The value as it is stored.
@@ -384,19 +459,19 @@ impl Compiler<'_> {
                 // Without a word: the newest, the highest, A to Z. What the key holds is found out
                 // first, as the direction it reads in without a word depends on it.
                 let desc = down || (!up && kind_of(self.subject_of(target)?.1) == Kind::Whole);
-                let (value, kind) = self.sort_value(target, desc)?;
-                let (value, always) = match target {
-                    FieldTarget::Created | FieldTarget::Changed => (value, true),
-                    _ => (value, false),
-                };
-                Ok(Key {
-                    value,
-                    kind,
-                    order: if desc { Order::Desc } else { Order::Asc },
-                    always,
-                })
+                let always = matches!(target, FieldTarget::Created | FieldTarget::Changed);
+                Ok(self
+                    .sort_values(target, desc)?
+                    .into_iter()
+                    .map(move |(value, kind)| Key {
+                        value,
+                        kind,
+                        order: if desc { Order::Desc } else { Order::Asc },
+                        always,
+                    }))
             })
-            .collect()
+            .collect::<Result<Vec<_>, CompileError>>()
+            .map(|keys| keys.into_iter().flatten().collect())
     }
 
     /// The words that decide the order by title hits: those of the first `contains` on its own that

@@ -347,6 +347,8 @@ mod tests_map_property;
 #[cfg(test)]
 mod tests_more;
 #[cfg(test)]
+mod tests_order_ids;
+#[cfg(test)]
 mod tests_releases;
 #[cfg(test)]
 mod tests_rest;
