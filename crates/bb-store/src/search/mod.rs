@@ -136,7 +136,7 @@ impl<'a> Compiler<'a> {
             target,
             &self.request.sight,
             &self.request.own_reach,
-            self.request.releases_known.as_deref(),
+            self.request.releases_known.as_ref(),
         )
     }
 

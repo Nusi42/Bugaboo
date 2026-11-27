@@ -342,11 +342,11 @@ async fn iss_08_an_agent_proposing_a_release_is_shown_it_only_when_it_may_know_i
 
 /// The releases the last search the store was asked for read as the ones the reader may know.
 fn known_by_last_search(world: &World) -> Result<Option<Vec<ReleaseId>>, String> {
-    let request = world.store.lock().searches.pop().ok_or("no search ran")?;
-    Ok(request.releases_known.map(|mut known| {
-        known.sort_unstable();
-        known
-    }))
+    let mut shared = world.store.lock();
+    let request = shared.searches.pop().ok_or("no search ran")?;
+    Ok(request
+        .releases_known
+        .map(|known| super::fake_search::releases_read_as_known(&shared.state, &known)))
 }
 
 #[tokio::test]
@@ -514,7 +514,7 @@ async fn iss_08_a_search_reads_the_releases_known_once_for_names_ids_and_groups(
 
 #[tokio::test]
 async fn iss_08_the_ai_totals_by_release_name_no_release_kept_from_it() -> Outcome {
-    use crate::search::{GroupKey, SearchRequest};
+    use crate::search::GroupKey;
     let (world, _, secret) = kept_world().await?;
     let open = a_release(&world, "APP", "1.0").await?.id;
     // What the statement would count: one issue for each release, one without.
@@ -540,8 +540,7 @@ async fn iss_08_the_ai_totals_by_release_name_no_release_kept_from_it() -> Outco
     assert!(said.contains("1.0"), "{said}");
     assert!(!said.contains("Classified"), "{said}");
     assert!(!said.contains(&secret.to_string()), "{said}");
-    let request: SearchRequest = world.store.lock().searches.pop().ok_or("no search ran")?;
-    assert_eq!(request.releases_known, Some(vec![open]));
+    assert_eq!(known_by_last_search(&world)?, Some(vec![open]));
     let grouped = world
         .store
         .lock()
@@ -606,14 +605,11 @@ async fn iss_08_a_board_and_a_calendar_of_a_search_by_release_answer_as_any_othe
         .await;
         assert!(days.is_ok(), "{text}: {:?}", days.err());
         // The search the view ran read the releases Tea may know, so no release field went unread.
-        let request = split
-            .world
-            .store
-            .lock()
-            .searches
-            .pop()
-            .ok_or("no search ran")?;
-        assert_eq!(request.releases_known, Some(vec![split.web]), "{text}");
+        assert_eq!(
+            known_by_last_search(&split.world)?,
+            Some(vec![split.web]),
+            "{text}"
+        );
     }
     // A text that names a release Tea may not know is refused like an unknown name.
     let unknown = board(

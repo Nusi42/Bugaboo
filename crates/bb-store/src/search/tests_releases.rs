@@ -5,8 +5,10 @@
 use bb_app::issues::IssueStore as _;
 use bb_app::ports::ChangeStore;
 use bb_app::releases::ReleaseStore as _;
-use bb_app::search::{FieldTarget, GroupKey, SearchRequest, SearchStore as _, Searchable};
-use bb_core::id::{ReleaseId, UserId};
+use bb_app::search::{
+    FieldTarget, GroupKey, ReleasesKnown, SearchRequest, SearchStore as _, Searchable,
+};
+use bb_core::id::{ProjectId, ReleaseId, UserId};
 use bb_core::names::name_key;
 use bb_core::project_release::{Release, ReleaseState, found_in_rows};
 use bb_core::version::{FIRST_VERSION, Version};
@@ -72,7 +74,8 @@ async fn with_releases(storage: &AuthStorage, data: &mut Data) -> Result<Vec<Rel
         release(data, "2.5", Some("2026-11-01"), data.me)?,
         release(data, "3.0", None, data.me)?,
     ];
-    let secret = release(data, "Secret", Some("2026-10-01"), data.me)?;
+    let mut secret = release(data, "Secret", Some("2026-10-01"), data.me)?;
+    secret.project = data.hidden.project;
     let mut planned = data.issues.clone();
     planned[0].planned_for_release = Some(made[0].id);
     planned[1].planned_for_release = Some(made[1].id);
@@ -113,7 +116,9 @@ fn asked(data: &Data, made: &[Release], text: &str) -> SearchRequest {
         .iter()
         .map(|each| (name_key(&each.name), vec![each.id]))
         .collect();
-    request.releases_known = Some(made.iter().map(|each| each.id).collect());
+    request.releases_known = Some(ReleasesKnown {
+        projects: vec![data.project],
+    });
     request
 }
 
@@ -253,7 +258,7 @@ async fn iss_08_the_store_keeps_a_release_and_tells_only_that_an_issue_names_it(
         let read = storage.release(made[0].id).await?.ok_or("no release")?;
         assert_eq!(read, made[0]);
         let of_acme = storage.releases_of_projects(vec![data.project]).await?;
-        assert_eq!(of_acme.len(), 4, "{of_acme:?}");
+        assert_eq!(of_acme.len(), 3, "{of_acme:?}");
         assert!(storage.release_named(made[0].id).await?);
         assert!(storage.release_named(made[2].id).await?);
         let me = data.me;
@@ -289,4 +294,75 @@ async fn iss_08_the_store_keeps_a_release_and_tells_only_that_an_issue_names_it(
         Ok(())
     })
     .await
+}
+
+/// What the compiler needs of the data, with nothing stored.
+fn data_alone() -> Result<Data, Failure> {
+    use bb_core::id::{IssueTypeId, ProjectId, RelationKindId};
+    let mut source = crate::test_support::ids();
+    let project = ProjectId::generate(&mut source)?;
+    let issue_type = IssueTypeId::generate(&mut source)?;
+    let hidden = crate::test_support::issue(&mut source, project, issue_type, 1);
+    Ok(Data {
+        tags: Vec::new(),
+        project,
+        me: UserId::generate(&mut source),
+        blocks: RelationKindId::generate(&mut source)?,
+        hidden,
+        issues: Vec::new(),
+        issue_type,
+        source,
+    })
+}
+
+/// The values the statement that counts the issues of `request` binds, on each database.
+fn bound_values(request: &SearchRequest) -> Result<[usize; 2], Failure> {
+    use super::statements::{Built, count_statement};
+    use crate::db::Dialect;
+    use sea_query::{PostgresQueryBuilder, SqliteQueryBuilder};
+    let mut counts = [0; 2];
+    for (at, dialect) in [Dialect::Sqlite, Dialect::Postgres].into_iter().enumerate() {
+        let built = count_statement(request, dialect).map_err(|error| error.to_string())?;
+        counts[at] = match (built, dialect) {
+            (Built::Plain(select), Dialect::Sqlite) => select.build(SqliteQueryBuilder).1.0.len(),
+            (Built::Plain(select), Dialect::Postgres) => {
+                select.build(PostgresQueryBuilder).1.0.len()
+            }
+            (Built::With(query), Dialect::Sqlite) => query.build(SqliteQueryBuilder).1.0.len(),
+            (Built::With(query), Dialect::Postgres) => query.build(PostgresQueryBuilder).1.0.len(),
+        };
+    }
+    Ok(counts)
+}
+
+#[test]
+fn iss_08_a_search_by_release_binds_no_value_for_each_release_known() -> TestResult {
+    let mut data = data_alone()?;
+    let me = data.me;
+    let made: Vec<Release> = (0..500)
+        .map(|at| release(&mut data, &format!("1.{at}"), None, me))
+        .collect::<Result<_, _>>()?;
+    let other = ProjectId::generate(&mut data.source)?;
+    // The text, and how many release fields it reads.
+    for (text, fields) in [
+        ("planned for release is empty", 1),
+        (
+            "found in release is not empty or planned for release is empty",
+            2,
+        ),
+    ] {
+        let one = bound_values(&asked(&data, &made, text))?;
+        let mut more = asked(&data, &made, text);
+        more.releases_known = Some(ReleasesKnown {
+            projects: vec![data.project, other],
+        });
+        // Five hundred releases bind nothing; a project more binds one value for each field.
+        assert_eq!(
+            bound_values(&more)?,
+            one.map(|count| count + fields),
+            "{text}"
+        );
+        assert!(one.iter().all(|count| *count < 50), "{text}: {one:?}");
+    }
+    Ok(())
 }

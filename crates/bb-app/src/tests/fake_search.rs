@@ -2,16 +2,29 @@
 //! made, so a test sees exactly what the person's rights turned into, and answers what the test
 //! put there. The compiler itself is tested on both databases in `bb-store`.
 
-use bb_core::id::IssueId;
+use bb_core::id::{IssueId, ReleaseId};
 
 use bb_core::agent_records::GivingState;
 
 use super::fake::{FakeStore, State};
 use super::fake_offers::reads;
 use crate::search::{
-    GroupKey, GroupTotal, MapStep, SearchFailure, SearchHit, SearchRequest, SearchStore, Total,
-    Totals, TotalsAsked, WorkOf,
+    GroupKey, GroupTotal, MapStep, ReleasesKnown, SearchFailure, SearchHit, SearchRequest,
+    SearchStore, Total, Totals, TotalsAsked, WorkOf,
 };
+
+/// The releases the statement reads as known for `known`, as the store reads them: those of its
+/// projects that are not in the trash, by ID.
+pub(crate) fn releases_read_as_known(state: &State, known: &ReleasesKnown) -> Vec<ReleaseId> {
+    let mut read: Vec<ReleaseId> = state
+        .releases
+        .iter()
+        .filter(|release| known.projects.contains(&release.project) && release.deleted_at.is_none())
+        .map(|release| release.id)
+        .collect();
+    read.sort_unstable();
+    read
+}
 
 /// Whether the work of an agent reaches the issue at its moment: open work whose hand-over has not
 /// run out, or a match of an open rule of the agent that works then (`issues_of_agent` of the store).
@@ -135,10 +148,9 @@ impl SearchStore for FakeStore {
                         .and_then(|at| u32::try_from(at).ok())
                         .map_or(GroupKey::Person(person), GroupKey::People),
                     GroupKey::Release(release)
-                        if !request
-                            .releases_known
-                            .as_ref()
-                            .is_some_and(|known| known.contains(&release)) =>
+                        if !request.releases_known.as_ref().is_some_and(|known| {
+                            releases_read_as_known(&shared.state, known).contains(&release)
+                        }) =>
                     {
                         GroupKey::Empty
                     }

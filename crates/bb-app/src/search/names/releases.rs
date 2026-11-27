@@ -50,7 +50,8 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// The releases the person may know where the search looks (those of the projects they see,
     /// and the AI may see, also the retired ones), by name: read once for the request, for its
-    /// names, the IDs a release field reads and the names of its groups.
+    /// names and the names of its groups. A release field reads them in the statement itself
+    /// (`ReleasesKnown`).
     pub(crate) async fn releases_known_to<'l>(
         &self,
         looked: &'l Looked,

@@ -60,14 +60,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// The releases of the projects the person sees, also the retired ones: what the names of a
     /// search can stand for (ADR-0049, decision 4).
     pub(crate) async fn releases_seen(&self, shown: &Shown) -> Result<Vec<Release>, AppError> {
-        let seen: Vec<ProjectId> = shown
-            .everything()
-            .into_iter()
-            .map(|project| project.id)
-            .filter(|project| shown.sees(*project))
-            .collect();
         self.store()
-            .releases_of_projects(seen)
+            .releases_of_projects(projects_with_releases_seen(shown))
             .await
             .map_err(|error| internal::<S>(&error))
     }
@@ -76,6 +70,17 @@ impl<S: AuthStore> Ctx<'_, S> {
     pub(crate) async fn release_sight(&self, actor: &Actor) -> Result<Shown, AppError> {
         self.shown_to(actor).await
     }
+}
+
+/// The projects whose releases the person may know: those they see (ADR-0049, decision 4). The one
+/// place of this rule, for the releases read and for a search that the store narrows itself.
+pub(crate) fn projects_with_releases_seen(shown: &Shown) -> Vec<ProjectId> {
+    shown
+        .everything()
+        .into_iter()
+        .map(|project| project.id)
+        .filter(|project| shown.sees(*project))
+        .collect()
 }
 
 /// The releases offered in a project, a page at a time.

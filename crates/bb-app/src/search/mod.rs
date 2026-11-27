@@ -23,8 +23,8 @@ pub use readable::{FieldName, ReadableFieldsQuery, SearchFields, SearchScope, re
 pub(crate) use readable::{Looked, lengths_readable_in, readable_of, word_is_taken};
 pub use request::{
     CellAt, CellHit, CellWindow, Cells, FieldPlace, GroupBy, GroupKey, GroupPage, GroupPlace,
-    GroupTotal, KeyedChoice, MapStep, Names, OwnReach, ProjectLink, ReadableWhere, SUMS_MAX,
-    SearchFailure, SearchHit, SearchRequest, SearchStore, Sum, SumAsked, Total, Totals,
+    GroupTotal, KeyedChoice, MapStep, Names, OwnReach, ProjectLink, ReadableWhere, ReleasesKnown,
+    SUMS_MAX, SearchFailure, SearchHit, SearchRequest, SearchStore, Sum, SumAsked, Total, Totals,
     TotalsAsked, UnknownName, WithheldText, WorkOf,
 };
 pub use run::{

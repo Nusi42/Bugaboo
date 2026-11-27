@@ -160,10 +160,10 @@ pub struct SearchRequest {
     /// What the names of statuses, types and choices stand for.
     pub names: Names,
     /// The releases the person may know, those of the projects they see (ADR-0049, decision 4): a
-    /// release field reads only these, so another release is no value for them. Read only for a
-    /// search that names a release field (in its filter, its order or its groups); none (not read)
-    /// else, and a release field cannot be read without them.
-    pub releases_known: Option<Vec<ReleaseId>>,
+    /// release field reads only these, so another release is no value for them. Given only for a
+    /// search that names a release field (in its filter, its order or its groups); none else, and a
+    /// release field cannot be read without them.
+    pub releases_known: Option<ReleasesKnown>,
     /// The keys of the statuses of each status group, in the order of the groups.
     pub status_groups: Vec<(StatusGroup, Vec<String>)>,
     /// The kinds of relation that mean *blocks*.
@@ -182,6 +182,15 @@ pub struct SearchRequest {
     pub after: Option<IssueId>,
     /// How many issues a page holds at most.
     pub limit: u64,
+}
+
+/// The releases a person may know (ADR-0049, decision 4): those of these projects that are not in
+/// the trash. The store reads them inside the statement, so a search binds the projects and never
+/// one value for each release, however many there are.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ReleasesKnown {
+    /// The projects the person sees.
+    pub projects: Vec<ProjectId>,
 }
 
 /// Whose work a search is cut to, and when it is read.

@@ -21,7 +21,9 @@ use serde::Serialize;
 
 use super::names::status_groups;
 use super::readable::{Looked, SearchScope, readable_of};
-use super::request::{GroupKey, SearchFailure, SearchRequest, SearchStore, WithheldText};
+use super::request::{
+    GroupKey, ReleasesKnown, SearchFailure, SearchRequest, SearchStore, WithheldText,
+};
 use crate::access::Actor;
 use crate::ai::Withheld;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
@@ -304,11 +306,10 @@ impl<S: AuthStore> Ctx<'_, S> {
             .retain(|project| looked.projects.contains(project));
         let region = Region::of(&self.setting_layers_of(Some(actor.person.id)).await?);
         let blocking = self.blocking_kinds().await?;
-        let releases_known = if names_a_release(&checked, &looked, grouped_by) {
-            Some(self.releases_known(&looked).await?)
-        } else {
-            None
-        };
+        let releases_known =
+            names_a_release(&checked, &looked, grouped_by).then(|| ReleasesKnown {
+                projects: crate::releases::projects_with_releases_seen(&looked.seen),
+            });
         let request = SearchRequest {
             search: checked,
             fields: looked.fields.clone(),
@@ -388,22 +389,6 @@ fn is_release(looked: &Looked, word: &str) -> bool {
         super::target::target_of(&looked.fields, word),
         Some(super::FieldTarget::FoundInRelease | super::FieldTarget::PlannedForRelease)
     )
-}
-
-impl<S: AuthStore> Ctx<'_, S> {
-    /// The IDs of the releases the person may know where the search looks: those of the projects
-    /// they see (and the AI may see), also the retired ones.
-    async fn releases_known(
-        &self,
-        looked: &Looked,
-    ) -> Result<Vec<bb_core::id::ReleaseId>, AppError> {
-        Ok(self
-            .releases_known_to(looked)
-            .await?
-            .iter()
-            .map(|(_, id)| *id)
-            .collect())
-    }
 }
 
 /// What a person is answered when a search did not run.
