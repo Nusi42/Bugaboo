@@ -694,6 +694,10 @@ mod tests;
 #[path = "removal_pending_tests.rs"]
 pub(crate) mod pending_tests;
 
+#[cfg(test)]
+#[path = "removal_parts_tests.rs"]
+mod parts_tests;
+
 /// The name of the one value the sweep reads.
 #[cfg(any(test, feature = "testing"))]
 #[derive(Clone, Copy, Iden)]
