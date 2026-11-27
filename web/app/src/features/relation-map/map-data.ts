@@ -1,4 +1,4 @@
-import { dataOf } from "@bugaboo/api-client";
+import { dataOf, type Schema } from "@bugaboo/api-client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { api } from "../../shared/api.ts";
@@ -83,7 +83,7 @@ export function useSearchMap({ text, within, shown, kinds }: SearchMapAsk) {
   });
 }
 
-/** The readable ID of the start of an answer; none before it is read. */
-export function startKeyOf(answer: MapAnswer | undefined): string | undefined {
-  return answer?.issues.find((each) => each.issue.id === answer.start)?.issue.readable_id;
+/** The issue an answer starts from; none before it is read. */
+export function startOf(answer: MapAnswer | undefined): Schema<"IssueRef"> | undefined {
+  return answer?.issues.find((each) => each.issue.id === answer.start)?.issue;
 }

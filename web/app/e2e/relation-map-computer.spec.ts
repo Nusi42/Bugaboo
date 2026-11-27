@@ -285,3 +285,12 @@ test("iss_16_the_start_and_the_chain_keep_the_edge_of_their_priority", async ({ 
   expect(await startEdge(mapped.start)).toBe(await tokenColor(page, "danger"));
   expect(await startEdge(mapped.notes)).toBe(await tokenColor(page, "edge-high"));
 });
+
+test("iss_16_the_top_bar_says_the_map_stands_under_its_issue", async ({ page }) => {
+  await signIn(page, ada);
+  await openMap(page, mapped.start);
+  // Where you are, as on the issue: the project, the issue, then the map itself.
+  const trail = page.getByRole("navigation", { name: t("shell.trail") });
+  await expect(trail.getByRole("link", { name: mapped.start, exact: true })).toBeVisible();
+  await expect(trail.getByText(t("relation-map.place"), { exact: true })).toBeVisible();
+});

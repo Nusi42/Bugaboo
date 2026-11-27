@@ -2,11 +2,10 @@ import { t } from "@bugaboo/messages";
 import { Alert, alertTone, Card, DelayedSkeleton, part, partOf } from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
-import { issueAddress } from "../../shared/paths.ts";
-import { usePageTitle } from "../../shared/use-page.ts";
 import { relationKindLinesOf, useRelationKinds } from "../relation-kinds/index.ts";
 import type { KindsShown, StepsAway } from "../../shared/relation-map-view.ts";
-import { startKeyOf, useIssueMap } from "./map-data.ts";
+import { startOf, useIssueMap } from "./map-data.ts";
+import { useMapPlace } from "./map-place.ts";
 import { cutWords } from "./map-view.ts";
 import { RelationMap } from "./RelationMap.tsx";
 
@@ -38,11 +37,7 @@ export function IssueMapPage({ address, ask, onAsk }: IssueMapPageProps) {
     shown: ask.shown,
     kinds: kindsRead.data === undefined ? undefined : kinds,
   });
-  // The start as the answer names it: an issue that moved to another project has its key now.
-  const startKey = startKeyOf(map.data) ?? address;
-  const title = t("relation-map.title", { key: startKey });
-  usePageTitle(title);
-  const back = { href: issueAddress(startKey), label: t("relation-map.back", { key: startKey }) };
+  const { key: startKey, title, back } = useMapPlace(startOf(map.data), address);
   return (
     // A wide page from its first frame: the picture takes the room the window leaves (UX §6.4).
     <div {...partOf(part.mapPage)}>
