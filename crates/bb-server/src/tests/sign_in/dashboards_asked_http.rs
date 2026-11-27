@@ -90,7 +90,7 @@ async fn cfg_03_a_ready_made_box_asks_only_what_it_needs_and_reads_only_the_answ
         // Without answers each box says what it asks and keeps the text of the list.
         let plain = ready_made(&mut ada, "").await?;
         for (entry, item) in READY_MADE_BOXES.iter().zip(&plain) {
-            let asks = entry.asks.map(|asks| asks.code());
+            let asks = entry.asks.map(bb_core::dashboard::BoxAsks::code);
             assert_eq!(item["asks"].as_str(), asks, "{:?}", entry.which);
             assert_eq!(
                 item["box"]["search_text"].as_str(),

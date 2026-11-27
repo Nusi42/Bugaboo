@@ -97,12 +97,11 @@ fn the_board_shows_each_status(book: &Book, facts: &Facts) -> Vec<String> {
                 "{}: a card that was moved is not on the board",
                 issue.key
             )),
-            [] => {}
             [status] if *status != issue.status => found.push(format!(
                 "{}: the board shows it in {status}, the issue is in {}",
                 issue.key, issue.status
             )),
-            [_] => {}
+            [] | [_] => {}
             more => found.push(format!(
                 "{}: the board shows {} cards of it",
                 issue.key,

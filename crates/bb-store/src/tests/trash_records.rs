@@ -15,6 +15,7 @@ use bb_core::event::{EntityRef, RecordKind};
 use bb_core::id::{
     DashboardBoxId, DashboardId, EntityId, IdSource, ReleaseId, SavedSearchId, SearchMailId, UserId,
 };
+use bb_core::issue::Issue;
 use bb_core::keeping::KeepKind;
 use bb_core::project_release::{Release, ReleaseState};
 use bb_core::saved_search::{
@@ -240,6 +241,58 @@ async fn trashed_release(
     Ok(id)
 }
 
+/// A table, the column that names a record and the ID of the record, as `assert_rows` takes them.
+type Rows = (sea_query::TableRef, sea_query::ColumnRef, Vec<u8>);
+
+/// The rows of a record in a table.
+fn rows_of(table: impl IntoTableRef, column: impl IntoColumnRef, id: impl AsRef<[u8]>) -> Rows {
+    (
+        table.into_table_ref(),
+        column.into_column_ref(),
+        id.as_ref().to_vec(),
+    )
+}
+
+/// Holds that each of them has `expected` rows.
+async fn assert_rows(
+    storage: &AuthStorage,
+    places: impl IntoIterator<Item = Rows>,
+    expected: i64,
+) -> Result<(), Failure> {
+    for (table, column, id) in places {
+        assert_eq!(
+            rows(storage, table.clone(), column, id).await?,
+            expected,
+            "{table:?}"
+        );
+    }
+    Ok(())
+}
+
+/// Plans `issue` for `release`, as a change of the issue does.
+async fn plan_for(
+    storage: &AuthStorage,
+    source: &mut impl IdSource,
+    mut issue: Issue,
+    release: ReleaseId,
+) -> Result<(), Failure> {
+    let version = issue.version;
+    issue.planned_for_release = Some(release);
+    ChangeStore::record_change(storage, &event(source, 6), move |tx| {
+        Box::pin(async move {
+            <AuthStorage as bb_app::issues::IssueStore>::update_issue(
+                tx,
+                &issue,
+                Version::new(version),
+            )
+            .await
+            .map(drop)
+        })
+    })
+    .await?;
+    Ok(())
+}
+
 #[tokio::test]
 async fn priv_05_the_trash_empties_saved_searches_dashboards_and_releases_after_its_period()
 -> TestResult {
@@ -257,73 +310,45 @@ async fn priv_05_the_trash_empties_saved_searches_dashboards_and_releases_after_
         let named = trashed_release(storage, &mut source, owner, 11).await?;
         let new_release = trashed_release(storage, &mut source, owner, 100).await?;
         // An issue still names one of the old releases.
-        let mut issue = place.issues[0].clone();
-        let version = issue.version;
-        issue.planned_for_release = Some(named);
-        ChangeStore::record_change(storage, &event(&mut source, 6), move |tx| {
-            Box::pin(async move {
-                <AuthStorage as bb_app::issues::IssueStore>::update_issue(
-                    tx,
-                    &issue,
-                    Version::new(version),
-                )
-                .await
-                .map(drop)
-            })
-        })
-        .await?;
+        plan_for(storage, &mut source, place.issues[0].clone(), named).await?;
         // The count of a changed period counts what the purge deletes.
         assert_eq!(storage.count_past(KeepKind::Trash, at(50)).await?, 3);
         assert_eq!(storage.purge_trashed_records(at(50), 100).await?, 3);
         let gone = [
-            (
-                SavedSearchRow::Table.into_table_ref(),
-                SavedSearchRow::Id.into_column_ref(),
-                old_search.to_bytes().to_vec(),
+            rows_of(
+                SavedSearchRow::Table,
+                SavedSearchRow::Id,
+                old_search.to_bytes(),
             ),
-            (
-                SearchColumnRow::Table.into_table_ref(),
-                SearchColumnRow::Search.into_column_ref(),
-                old_search.to_bytes().to_vec(),
+            rows_of(
+                SearchColumnRow::Table,
+                SearchColumnRow::Search,
+                old_search.to_bytes(),
             ),
-            (
-                SearchShareRow::Table.into_table_ref(),
-                SearchShareRow::Search.into_column_ref(),
-                old_search.to_bytes().to_vec(),
+            rows_of(
+                SearchShareRow::Table,
+                SearchShareRow::Search,
+                old_search.to_bytes(),
             ),
-            (
-                SearchMailRow::Table.into_table_ref(),
-                SearchMailRow::Search.into_column_ref(),
-                old_search.to_bytes().to_vec(),
+            rows_of(
+                SearchMailRow::Table,
+                SearchMailRow::Search,
+                old_search.to_bytes(),
             ),
-            (
-                DashboardRow::Table.into_table_ref(),
-                DashboardRow::Id.into_column_ref(),
-                old_board.to_bytes().to_vec(),
+            rows_of(DashboardRow::Table, DashboardRow::Id, old_board.to_bytes()),
+            rows_of(
+                DashboardBoxRow::Table,
+                DashboardBoxRow::Dashboard,
+                old_board.to_bytes(),
             ),
-            (
-                DashboardBoxRow::Table.into_table_ref(),
-                DashboardBoxRow::Dashboard.into_column_ref(),
-                old_board.to_bytes().to_vec(),
+            rows_of(
+                DashboardShareRow::Table,
+                DashboardShareRow::Dashboard,
+                old_board.to_bytes(),
             ),
-            (
-                DashboardShareRow::Table.into_table_ref(),
-                DashboardShareRow::Dashboard.into_column_ref(),
-                old_board.to_bytes().to_vec(),
-            ),
-            (
-                ReleaseRow::Table.into_table_ref(),
-                ReleaseRow::Id.into_column_ref(),
-                old_release.to_bytes().to_vec(),
-            ),
+            rows_of(ReleaseRow::Table, ReleaseRow::Id, old_release.to_bytes()),
         ];
-        for (table, column, id) in gone {
-            assert_eq!(
-                rows(storage, table.clone(), column.clone(), id).await?,
-                0,
-                "{table:?}"
-            );
-        }
+        assert_rows(storage, gone, 0).await?;
         for id in [
             old_search.to_bytes(),
             old_board.to_bytes(),
@@ -336,49 +361,27 @@ async fn priv_05_the_trash_empties_saved_searches_dashboards_and_releases_after_
         }
         // What went into the trash later, and the release an issue names, stay with their events.
         let kept = [
-            (
-                SavedSearchRow::Table.into_table_ref(),
-                SavedSearchRow::Id.into_column_ref(),
-                new_search.to_bytes().to_vec(),
+            rows_of(
+                SavedSearchRow::Table,
+                SavedSearchRow::Id,
+                new_search.to_bytes(),
             ),
-            (
-                SearchColumnRow::Table.into_table_ref(),
-                SearchColumnRow::Search.into_column_ref(),
-                new_search.to_bytes().to_vec(),
+            rows_of(
+                SearchColumnRow::Table,
+                SearchColumnRow::Search,
+                new_search.to_bytes(),
             ),
-            (
-                DashboardRow::Table.into_table_ref(),
-                DashboardRow::Id.into_column_ref(),
-                new_board.to_bytes().to_vec(),
+            rows_of(DashboardRow::Table, DashboardRow::Id, new_board.to_bytes()),
+            rows_of(
+                DashboardBoxRow::Table,
+                DashboardBoxRow::Dashboard,
+                new_board.to_bytes(),
             ),
-            (
-                DashboardBoxRow::Table.into_table_ref(),
-                DashboardBoxRow::Dashboard.into_column_ref(),
-                new_board.to_bytes().to_vec(),
-            ),
-            (
-                ReleaseRow::Table.into_table_ref(),
-                ReleaseRow::Id.into_column_ref(),
-                new_release.to_bytes().to_vec(),
-            ),
-            (
-                ReleaseRow::Table.into_table_ref(),
-                ReleaseRow::Id.into_column_ref(),
-                named.to_bytes().to_vec(),
-            ),
-            (
-                Event::Table.into_table_ref(),
-                Event::EntityId.into_column_ref(),
-                named.to_bytes().to_vec(),
-            ),
+            rows_of(ReleaseRow::Table, ReleaseRow::Id, new_release.to_bytes()),
+            rows_of(ReleaseRow::Table, ReleaseRow::Id, named.to_bytes()),
+            rows_of(Event::Table, Event::EntityId, named.to_bytes()),
         ];
-        for (table, column, id) in kept {
-            assert_eq!(
-                rows(storage, table.clone(), column.clone(), id).await?,
-                1,
-                "{table:?}"
-            );
-        }
+        assert_rows(storage, kept, 1).await?;
         assert_eq!(storage.purge_trashed_records(at(50), 100).await?, 0);
         Ok(())
     })
