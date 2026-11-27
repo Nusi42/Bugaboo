@@ -102,6 +102,17 @@ async fn plan_06_a_card_may_not_move_to_a_status_its_workflow_lacks_and_the_answ
         // The status change itself refuses what the board faded, with the reason of the workflow.
         let refused = change(&mut ada, &defect, json!({"status": "testing"})).await?;
         assert!(refused.code().starts_with("workflow."), "{}", refused.body);
+        // A Viewer may change no status: every column fades for them because of their rights,
+        // never with a reason of the workflow.
+        let (mut viewer, _) = site.person(StartingRole::Viewer, "viewer").await?;
+        let theirs = board(&mut viewer, acme_board(&site, &json!({}))).await?;
+        for name in ["Testing", "In progress"] {
+            assert_eq!(
+                move_to(&theirs, &defect, name)?["refused"],
+                "cannot-change",
+                "{name}: {theirs}"
+            );
+        }
         Ok(())
     })
     .await

@@ -12,7 +12,7 @@
 use std::collections::HashMap;
 
 use bb_core::ErrorCode;
-use bb_core::fields::FieldKey;
+use bb_core::fields::{Field, FieldKey};
 use bb_core::id::{IssueId, IssueTypeId, ProjectId};
 use bb_core::issue::Issue;
 use bb_core::readable_id::ReadableId;
@@ -34,6 +34,7 @@ use crate::search::{
     CellAt, CellWindow, Cells, FieldTarget, GroupKey, KeyPair, Looked, Prepared, SearchStore,
     ShownKey, key_place, stopped, target_of,
 };
+use crate::workflows::StatusCheck;
 
 impl<S: AuthStore + SearchStore> Ctx<'_, S> {
     /// The issue types of the issues the search finds, when the reader may search by the type:
@@ -175,9 +176,21 @@ impl<S: AuthStore + SearchStore> Ctx<'_, S> {
                 let workflow = self
                     .workflow_in_force(&chain, Some(issue.issue_type))
                     .await?;
+                // The field of the columns the reader may change on the issue: its own field, or the
+                // status by the one rule of the status change.
                 let changeable = match by {
                     ColumnsBy::Choice(_) => self.changeable_fields(&held, issue).await?,
-                    ColumnsBy::Status | ColumnsBy::StatusGroup => Vec::new(),
+                    ColumnsBy::Status | ColumnsBy::StatusGroup => {
+                        if StatusCheck::may_change_status(
+                            &held,
+                            issue.issue_type,
+                            issue.reported_by,
+                        ) {
+                            vec![FieldKey::from(Field::Status)]
+                        } else {
+                            Vec::new()
+                        }
+                    }
                 };
                 let moves = card_moves(
                     (by, columns),

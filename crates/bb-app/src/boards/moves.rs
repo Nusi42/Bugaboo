@@ -73,9 +73,20 @@ pub(crate) fn card_moves(
         .enumerate()
         .filter(|(at, _)| *at != own)
         .filter_map(|(at, column)| match by {
-            ColumnsBy::Status | ColumnsBy::StatusGroup => {
-                reads_status.then(|| status_move(workflow, view, column, at))
-            }
+            // A reader who may not change the status is told so for every column: no change of
+            // the workflow is the reason then.
+            ColumnsBy::Status | ColumnsBy::StatusGroup => reads_status.then(|| {
+                if changeable.contains(&FieldKey::from(Field::Status)) {
+                    status_move(workflow, view, column, at)
+                } else {
+                    CardMove {
+                        column: at,
+                        to: None,
+                        needs: Vec::new(),
+                        refused: Some(MoveRefused::CannotChange),
+                    }
+                }
+            }),
             ColumnsBy::Choice(field) => Some(CardMove {
                 column: at,
                 to: None,
