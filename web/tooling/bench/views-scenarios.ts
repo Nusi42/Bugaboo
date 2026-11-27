@@ -144,7 +144,7 @@ async function readyMadeOf(context: Context): Promise<ReadonlyMap<string, AskedB
       params: { path: { project: context.big }, query: { limit: pageSizeMax } },
     }),
   );
-  const release = releases.items[0]?.id;
+  const release = releases.items[0]?.id ?? undefined;
   if (release === undefined) {
     throw new Error(`${context.big} has no release: make the dataset again.`);
   }
