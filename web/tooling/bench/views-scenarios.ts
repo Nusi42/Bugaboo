@@ -153,7 +153,8 @@ async function readyMadeOf(context: Context): Promise<ReadonlyMap<string, AskedB
       params: { query: { project: context.big, release } },
     }),
   );
-  return new Map(listed.boxes.map((item) => [item.which, bodyOf(item.box)]));
+  // A box that is not on a dashboard yet has no ID, as *Add box* asks for its preview.
+  return new Map(listed.boxes.map((item) => [item.which, { ...bodyOf(item.box), id: null }]));
 }
 
 /** The read of one ready-made box, as the preview of *Add box* asks for it. */
