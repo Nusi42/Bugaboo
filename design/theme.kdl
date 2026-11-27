@@ -3801,11 +3801,11 @@ part "board-card" {
 }
 
 // The card in hand, and the card whose move waits for the answer, stand where they are with a dashed edge: never an
-// opacity, which would take the contrast of their words (WCAG 1.4.3), as a faded column does. The edge is an outline,
-// which takes no room, so nothing moves when it shows; a dashed edge also shows under forced colors.
+// opacity, which would take the contrast of their words (WCAG 1.4.3), as a faded column does. The edge is an outline
+// around the card, in the room between the cards, so nothing moves when it shows and the line of a hovered card inside
+// it does not hide it; a dashed edge also shows under forced colors.
 part "board-card[state=dragging]" "board-card[state=moving]" {
     outline "$border-width dashed $border-control"
-    outline-offset "calc(-1 * $border-width)"
 }
 
 part "board-card[state=picked]" {
