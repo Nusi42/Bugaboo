@@ -43,14 +43,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         shown: &Shown,
         chain: &[ProjectId],
     ) -> Result<Vec<Release>, AppError> {
-        let seen: Vec<ProjectId> = chain
-            .iter()
-            .copied()
-            .filter(|project| shown.sees(*project))
-            .collect();
         let mut releases = self
             .store()
-            .releases_of_projects(seen)
+            .releases_of_projects(seen_among(shown, chain.iter().copied()))
             .await
             .map_err(|error| internal::<S>(&error))?;
         in_order(&mut releases);
@@ -72,13 +67,20 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
-/// The projects whose releases the person may know: those they see (ADR-0049, decision 4). The one
-/// place of this rule, for the releases read and for a search that the store narrows itself.
+/// The projects whose releases the person may know, of all the projects: those they see
+/// (ADR-0049, decision 4), for the releases read and for a search that the store narrows itself.
 pub(crate) fn projects_with_releases_seen(shown: &Shown) -> Vec<ProjectId> {
-    shown
-        .everything()
+    seen_among(
+        shown,
+        shown.everything().into_iter().map(|project| project.id),
+    )
+}
+
+/// The projects of `among` whose releases the person may know: those they see. The one place of
+/// this rule.
+fn seen_among(shown: &Shown, among: impl IntoIterator<Item = ProjectId>) -> Vec<ProjectId> {
+    among
         .into_iter()
-        .map(|project| project.id)
         .filter(|project| shown.sees(*project))
         .collect()
 }

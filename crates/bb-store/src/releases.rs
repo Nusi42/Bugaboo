@@ -5,7 +5,7 @@ use bb_app::releases::ReleaseStore;
 use bb_core::id::{IssueId, ProjectId, ReleaseId, UserId};
 use bb_core::project_release::{IssueFoundIn, Release, ReleaseState};
 use bb_core::version::Version;
-use sea_query::{Expr, ExprTrait as _, Order, Query, SelectStatement};
+use sea_query::{Cond, Condition, Expr, ExprTrait as _, Order, Query, SelectStatement};
 
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction, sorted_chunks, to_micros};
@@ -33,6 +33,15 @@ fn select() -> SelectStatement {
         ])
         .from(ReleaseRow::Table);
     select
+}
+
+/// The releases a person may know of these projects, the projects they see: those made in one of
+/// them and not in the trash (ADR-0049, decision 4). The one place of this rule in the store, for
+/// the releases read and for the statement of a search that reads them itself.
+pub(crate) fn kept_in(projects: impl IntoIterator<Item = Vec<u8>>) -> Condition {
+    Cond::all()
+        .add(Expr::col(ReleaseRow::Project).is_in(projects))
+        .add(Expr::col(ReleaseRow::DeletedAt).is_null())
 }
 
 fn read_release(row: &Row) -> Result<Release, StoreError> {
@@ -98,8 +107,7 @@ impl ReleaseStore for AuthStorage {
         for chunk in sorted_chunks(&projects) {
             let mut select = select();
             select
-                .and_where(Expr::col(ReleaseRow::Project).is_in(chunk))
-                .and_where(Expr::col(ReleaseRow::DeletedAt).is_null())
+                .cond_where(kept_in(chunk))
                 .order_by(ReleaseRow::Id, Order::Asc);
             found.extend(releases_where(transaction, &select).await?);
         }

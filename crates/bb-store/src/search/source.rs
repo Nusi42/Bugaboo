@@ -367,11 +367,9 @@ fn release_subject(
         releases
             .column(ReleaseRow::Id)
             .from(ReleaseRow::Table)
-            .and_where(
-                Expr::col(ReleaseRow::Project)
-                    .is_in(known.projects.iter().map(|project| project.stored())),
-            )
-            .and_where(Expr::col(ReleaseRow::DeletedAt).is_null());
+            .cond_where(crate::releases::kept_in(
+                known.projects.iter().map(|project| project.stored()),
+            ));
         releases
     };
     // A release is one the person may know; none at all when they see no project.
