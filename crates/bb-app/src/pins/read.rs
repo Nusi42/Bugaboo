@@ -50,6 +50,14 @@ impl<S: AuthStore> Ctx<'_, S> {
         } else {
             None
         };
+        let searches: Vec<_> = targets
+            .iter()
+            .filter_map(|target| match target {
+                PinTarget::SavedSearch(id) => Some(*id),
+                _ => None,
+            })
+            .collect();
+        let mut stored = self.stored_searches(&searches).await?;
         let mut views = Vec::with_capacity(targets.len());
         for target in targets {
             let view = match *target {
@@ -59,7 +67,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                     name: project.name.clone(),
                     short_name: Some(project.short_name.as_str().to_owned()),
                 }),
-                PinTarget::SavedSearch(id) => match (self.stored_search(id).await?, &mut judge) {
+                PinTarget::SavedSearch(id) => match (stored.remove(&id), &mut judge) {
                     (Some(found), Some(judged)) => self
                         .may_open(judged, &reaching, &found)
                         .await?

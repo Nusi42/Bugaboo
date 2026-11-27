@@ -156,6 +156,22 @@ impl SavedSearchStore for FakeStore {
         Ok(u64::try_from(count).unwrap_or(u64::MAX))
     }
 
+    async fn saved_searches_by_ids(
+        &self,
+        ids: &[SavedSearchId],
+    ) -> Result<Vec<SavedSearch>, FakeError> {
+        Ok(self.read(|state| {
+            let mut found: Vec<SavedSearch> = state
+                .saved_searches
+                .iter()
+                .filter(|search| ids.contains(&search.id))
+                .cloned()
+                .collect();
+            found.sort_by_key(|search| search.id);
+            found
+        }))
+    }
+
     async fn columns_of_searches(
         &self,
         ids: &[SavedSearchId],

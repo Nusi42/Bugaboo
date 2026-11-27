@@ -160,6 +160,51 @@ impl<S: AuthStore> Ctx<'_, S> {
         }))
     }
 
+    /// The saved searches with these IDs, each with its columns and shares, by ID: the same reads
+    /// for all of them, however many and whether they are there or not (PERF-05). An ID of none is
+    /// not in the answer.
+    pub(crate) async fn stored_searches(
+        &self,
+        ids: &[SavedSearchId],
+    ) -> Result<std::collections::BTreeMap<SavedSearchId, Stored>, AppError> {
+        let store = self.store();
+        let failed = |error: &S::Error| internal::<S>(error);
+        let searches = store
+            .saved_searches_by_ids(ids)
+            .await
+            .map_err(|e| failed(&e))?;
+        // The parts are read for every ID asked, so a search that is not there runs the reads of
+        // one that is (ADR-0034, decision 4).
+        let columns = store
+            .columns_of_searches(ids)
+            .await
+            .map_err(|e| failed(&e))?;
+        let shares = store
+            .shares_of_searches(ids)
+            .await
+            .map_err(|e| failed(&e))?;
+        Ok(searches
+            .into_iter()
+            .map(|search| {
+                let id = search.id;
+                let stored = Stored {
+                    columns: columns
+                        .iter()
+                        .filter(|column| column.search == id)
+                        .cloned()
+                        .collect(),
+                    shares: shares
+                        .iter()
+                        .filter(|share| share.search == id)
+                        .cloned()
+                        .collect(),
+                    search,
+                };
+                (id, stored)
+            })
+            .collect())
+    }
+
     /// The saved search the actor may open, or `resource.not-found`: a search that does not
     /// exist, is in the trash, is not theirs and not shared with them, or does not check cleanly
     /// for them is one and the same answer; a search that is not there and one that does not reach the

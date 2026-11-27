@@ -63,6 +63,9 @@ pub trait SavedSearchStore: ChangeStore + 'static {
             skip: u64,
             limit: u64
         ) -> Vec<SavedSearch>;
+        /// The saved searches with these IDs, also those in the trash, by ID; an ID of none is
+        /// left out. One read for all of them, however many (PERF-05).
+        fn saved_searches_by_ids(ids: &[SavedSearchId]) -> Vec<SavedSearch>;
         /// The columns of these saved searches, each search's in order.
         fn columns_of_searches(ids: &[SavedSearchId]) -> Vec<SearchColumn>;
         /// The shares of these saved searches.

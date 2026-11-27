@@ -2,8 +2,9 @@
 //!
 //! A list endpoint must run as many statements for forty rows as for five, and the database counts
 //! them itself. The tests of the issue page, the list of issues, tag suggestions, the types and
-//! groups of a project, the notifications and the saved searches are named below; one that is renamed, deleted or
-//! switched off without the list changing fails here (the one implementation is `required_tests`).
+//! groups of a project, the notifications, the saved searches, the pins and the e-mailed searches
+//! are named below; one that is renamed, deleted or switched off without the list changing fails
+//! here (the one implementation is `required_tests`).
 //! The suites run on both databases in `cargo xtask ci`.
 
 use super::required_tests::{Required, crate_sources, evaluate};
@@ -17,9 +18,10 @@ const TIME_ENTRIES: &str = "crates/bb-server/src/tests/sign_in/time_perf_http.rs
 const TOTALS: &str = "crates/bb-server/src/tests/sign_in/search_totals_more_http.rs";
 const WORK_TIMES: &str = "crates/bb-server/src/tests/sign_in/work_times_perf.rs";
 const DASHBOARDS: &str = "crates/bb-server/src/tests/sign_in/dashboards_boxes_http.rs";
+const PINS_AND_MAILS: &str = "crates/bb-server/src/tests/sign_in/perf_pins_and_mails.rs";
 
 /// The reads that must not grow with the number of rows.
-pub(super) const REQUIRED: [Required; 20] = [
+pub(super) const REQUIRED: [Required; 22] = [
     // A stretch of work days reads its days, periods, breaks and changed days once each, however long.
     Required::both("perf_05_a_stretch_of_forty_work_days_runs_as_many_statements_as_one_of_five")
         .within("crates/bb-server/src/tests/sign_in/working_hours_perf.rs"),
@@ -90,6 +92,13 @@ pub(super) const REQUIRED: [Required; 20] = [
         "perf_05_a_page_of_forty_dashboards_runs_as_many_statements_as_a_page_of_five",
     )
     .within(DASHBOARDS),
+    // The pins and the e-mailed searches of a person read their saved searches at once.
+    Required::both("perf_05_a_page_of_thirty_pins_runs_as_many_statements_as_a_page_of_five")
+        .within(PINS_AND_MAILS),
+    Required::both(
+        "perf_05_the_list_of_e_mailed_searches_runs_as_many_statements_for_twenty_as_for_five",
+    )
+    .within(PINS_AND_MAILS),
 ];
 
 pub(crate) struct PerfN1;

@@ -104,6 +104,7 @@ mod people_http;
 mod perf_agent_changes;
 mod perf_many_changes;
 mod perf_notifications;
+mod perf_pins_and_mails;
 mod perf_queries;
 mod perf_timeline_http;
 mod permissions_http;

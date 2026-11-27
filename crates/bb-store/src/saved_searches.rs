@@ -362,6 +362,27 @@ impl SavedSearchStore for AuthStorage {
         u64::try_from(total).map_err(|_| StoreError::Corrupt("a count"))
     }
 
+    async fn saved_searches_by_ids(
+        &self,
+        ids: &[SavedSearchId],
+    ) -> Result<Vec<SavedSearch>, StoreError> {
+        if ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut select = search_select();
+        select
+            .and_where(Expr::col(SavedSearchRow::Id).is_in(stored_ids(ids)))
+            .order_by(SavedSearchRow::Id, Order::Asc);
+        let mut reader = self.database();
+        let found = limits::limited(&mut reader, &select).await?;
+        if found.is_empty()
+            && let Some(first) = ids.first()
+        {
+            limits::read_for_missing(&mut reader, *first).await?;
+        }
+        Ok(found)
+    }
+
     async fn columns_of_searches(
         &self,
         ids: &[SavedSearchId],

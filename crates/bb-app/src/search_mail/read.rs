@@ -26,11 +26,13 @@ pub async fn search_mails<S: AuthStore>(
         .map_err(|error| internal::<S>(&error))?;
     let reaching = ctx.reaching(&actor).await?;
     let mut judge = ctx.judge(&actor, &reaching).await?;
+    let searches: Vec<_> = mails.iter().map(|mail| mail.search).collect();
+    let mut stored = ctx.stored_searches(&searches).await?;
     let mut items = Vec::with_capacity(mails.len());
     for mail in &mails {
         // The name is the person's to read only while the search opens for them: a search they
         // lost tells them nothing new, not even its new name.
-        let name = match ctx.stored_search(mail.search).await? {
+        let name = match stored.remove(&mail.search) {
             Some(found) if ctx.may_open(&mut judge, &reaching, &found).await? => {
                 Some(found.search.name)
             }
