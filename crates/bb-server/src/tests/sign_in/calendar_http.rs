@@ -2,6 +2,7 @@
 //! window of days by the chosen date field, the move of a date with its version check, and the due
 //! dates of goals as marks. Every flow runs on SQLite and PostgreSQL.
 
+use bb_app::access::StartingRole;
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
@@ -9,7 +10,7 @@ use super::http::{Browser, rig_and_app};
 use super::issues_site::{ISSUES, Site, ok};
 use super::perf_queries::{Counter, assert_as_many_statements};
 use super::plan_site::{id_of_key, issue, under};
-use super::views_site::{CALENDAR, issue_in};
+use super::views_site::{CALENDAR, board, issue_in};
 
 /// The calendar of ACME by `dates_field` (none for *Due date*) over March 2027.
 pub(super) fn march(site: &Site<'_>, dates_field: Option<&str>) -> Value {
@@ -245,6 +246,38 @@ async fn plan_09_a_window_answers_at_most_two_hundred_issues_with_a_fixed_number
         assert_eq!(entries(&full).len(), 200, "{}", full["more"]);
         assert_eq!(full["more"], true);
         assert_as_many_statements(on_ten, on_full, CALENDAR_AT_MOST, "a fuller window");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn plan_09_a_board_and_a_calendar_of_nothing_the_reader_may_see_are_empty() -> TestResult {
+    each_database("plan_09_nothing_seen", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, _ada) = Site::start(&rig, &app).await?;
+        site.outsider("nobody").await?;
+        let mut nobody = Browser::signed_in_as(&app, "nobody@example.test").await?;
+        let (mut guest, _) = site.person(StartingRole::Guest, "guest").await?;
+        // The starting board and calendar of everything the reader sees: a person in no project
+        // sees no issue and no field, and a Guest may not read *Due date*. Each is an empty view,
+        // as the list of the same search is, never a mistake of the request.
+        let everywhere = json!({
+            "search_text": "",
+            "calendar": {"dates_field": null, "span": "month"},
+            "first": "2027-03-01",
+            "last": "2027-03-31",
+        });
+        for reader in [&mut nobody, &mut guest] {
+            let read = calendar(reader, everywhere.clone()).await?;
+            assert_eq!(read["entries"], json!([]), "{read}");
+        }
+        let read = board(
+            &mut nobody,
+            json!({"search_text": "", "board": {"columns": null, "rows": null}}),
+        )
+        .await?;
+        assert_eq!(read["cells"], json!([]), "{read}");
         Ok(())
     })
     .await

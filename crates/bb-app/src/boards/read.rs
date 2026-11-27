@@ -310,6 +310,16 @@ pub async fn board<S: AuthStore + SearchStore>(
         return Err(AppError::Refused(ErrorCode::BadCursor));
     }
     let mut base = view.prepared;
+    if base.sees_nothing() {
+        let organization = ctx.evaluation_of(&actor, Where::Organization).await?;
+        return Ok(organization.authorize(BoardPage {
+            search_text: view.text,
+            columns: Vec::new(),
+            rows: Vec::new(),
+            rows_truncated: false,
+            cells: Vec::new(),
+        }));
+    }
     let by = columns_by(&base.looked, &options).ok_or_else(invalid)?;
     let word = columns_word(&options);
     let found_types = match by {

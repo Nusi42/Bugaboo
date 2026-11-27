@@ -163,6 +163,15 @@ pub(crate) struct Prepared {
     pub(crate) looked: Looked,
 }
 
+impl Prepared {
+    /// Whether the search looks at no project the person sees: then no field can be read, and a
+    /// view of it (a board, a calendar) is empty, as a list of it is, never a mistake of the
+    /// request.
+    pub(crate) fn sees_nothing(&self) -> bool {
+        self.looked.projects.is_empty()
+    }
+}
+
 /// What a search is prepared for besides its text and where it looks.
 #[derive(Clone, Copy, Default)]
 pub(crate) struct Shape<'a> {

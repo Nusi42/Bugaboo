@@ -188,13 +188,25 @@ pub async fn calendar<S: AuthStore + SearchStore>(
         )
         .await?;
     let mut prepared = view.prepared;
-    let word = query
-        .options
-        .dates
+    let asked = query.options.dates.clone();
+    let word = asked
         .clone()
         .unwrap_or_else(|| Field::DueDate.search_word());
-    let target: FieldTarget =
-        DateTargets::of_word(&prepared.looked.fields, &word).ok_or_else(invalid)?;
+    let target = DateTargets::of_word(&prepared.looked.fields, &word);
+    // The calendar's own field (*Due date*) that the reader may not read, or a search that looks at
+    // no project they see, shows nothing, as the timeline does; a field they named is a mistake.
+    let Some(target) = target.filter(|_| !prepared.sees_nothing()) else {
+        if asked.is_some() && !prepared.sees_nothing() {
+            return Err(invalid());
+        }
+        let organization = ctx.evaluation_of(&actor, Where::Organization).await?;
+        return Ok(organization.authorize(CalendarPage {
+            search_text: view.text,
+            entries: Vec::new(),
+            more: false,
+            marks: Vec::new(),
+        }));
+    };
     window_search(&mut prepared, &word, days)?;
     let (issues, more) = ctx.window_issues(&mut prepared).await?;
     let items = ctx
