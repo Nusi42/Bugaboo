@@ -18,7 +18,7 @@ the shortest period that kind allows.
 | Requests for agents | 7 days | Showing you what a program asked for and what you answered; a request waits a day for your answer and a day for its keys |
 | Drafts | 30 days | Not losing text that was not saved |
 | Notifications | 90 days | Not needed longer |
-| Trash | 30 days | Time to bring back what was deleted by mistake (issues, files, saved searches, dashboards and releases); an issue whose time entries must still be kept stays, and so does a release an issue names |
+| Trash | 30 days | Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays, and so does a release an issue names |
 | Unfinished uploads | 24 hours | Time to finish an upload |
 | Background work that failed | 30 days | Seeing why it failed |
 | Ended access of AI apps | 30 days | Seeing which app had access |
