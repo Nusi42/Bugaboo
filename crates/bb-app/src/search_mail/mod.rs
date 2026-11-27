@@ -14,12 +14,14 @@
 //! - `write.rs`: set (make, change, start again) and stop.
 //! - `read.rs`: the person's list.
 //! - `job.rs`: the hourly round that queues the e-mails that are due, and the job of one e-mail.
+//! - `zone.rs`: when the next e-mails are due again after the person changes their time zone.
 
 mod job;
 mod read;
 mod store;
 mod types;
 mod write;
+mod zone;
 
 pub use read::search_mails;
 pub use store::SearchMailStore;

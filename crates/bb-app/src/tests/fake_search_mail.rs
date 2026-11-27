@@ -151,6 +151,21 @@ impl SearchMailStore for FakeStore {
         Ok(())
     }
 
+    async fn move_search_mail(
+        &self,
+        id: SearchMailId,
+        from: Timestamp,
+        to: Timestamp,
+    ) -> Result<bool, FakeError> {
+        let mut shared = self.lock();
+        let found = shared
+            .state
+            .search_mails
+            .iter_mut()
+            .find(|mail| mail.id == id && mail.next_at == from);
+        Ok(found.map(|mail| mail.next_at = to).is_some())
+    }
+
     async fn pause_search_mail(&self, id: SearchMailId, pause: MailPause) -> Result<(), FakeError> {
         let mut shared = self.lock();
         if let Some(mail) = shared

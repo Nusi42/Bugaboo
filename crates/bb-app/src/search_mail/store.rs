@@ -55,6 +55,9 @@ pub trait SearchMailStore: ChangeStore + 'static {
         fn search_mail_sent(id: SearchMailId, at: Timestamp) -> ();
         /// Makes the e-mailed search wait for its person, for `pause`.
         fn pause_search_mail(id: SearchMailId, pause: MailPause) -> ();
+        /// Moves the next e-mail from `from` to `to`; `false` (and nothing written) when the
+        /// e-mailed search is gone or was given another time meanwhile.
+        fn move_search_mail(id: SearchMailId, from: Timestamp, to: Timestamp) -> bool;
     }
 
     writes! {
