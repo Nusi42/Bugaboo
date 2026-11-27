@@ -66,21 +66,7 @@ impl AuthStorage {
         &self,
         request: &SearchRequest,
     ) -> Result<LengthTotals, bb_app::search::SearchFailure> {
-        let asked = TotalsAsked {
-            by: None,
-            sums: [
-                FieldTarget::EstimatedTime,
-                FieldTarget::TimeLeft,
-                FieldTarget::TimeSpent,
-            ]
-            .map(|target| SumAsked {
-                target,
-                readable: ReadableWhere::Everywhere,
-            })
-            .to_vec(),
-            all: true,
-        };
-        let all = self.search_totals(request, &asked).await?.all;
+        let all = self.search_totals(request, &lengths_asked()).await?.all;
         let minutes = |at: usize| {
             all.sums
                 .get(at)
@@ -93,6 +79,25 @@ impl AuthStorage {
             time_left: minutes(1),
             time_spent: minutes(2),
         })
+    }
+}
+
+/// The total of all the issues with the sums of the three lengths, each where it is a readable
+/// field.
+fn lengths_asked() -> TotalsAsked {
+    TotalsAsked {
+        by: None,
+        sums: [
+            FieldTarget::EstimatedTime,
+            FieldTarget::TimeLeft,
+            FieldTarget::TimeSpent,
+        ]
+        .map(|target| SumAsked {
+            target,
+            readable: ReadableWhere::Everywhere,
+        })
+        .to_vec(),
+        all: true,
     }
 }
 
@@ -388,6 +393,38 @@ async fn qry_08_the_store_reads_a_page_of_groups_after_the_place_of_the_last() -
             once.dedup();
             assert_eq!(once, expected, "{by}");
         }
+        Ok(())
+    })
+    .await
+}
+
+/// The minutes spent on an issue are read by a subquery for *Time left* and for *Time spent*. The
+/// outer statement adds up and counts each value, and a database that pulls the inner statement up
+/// into it would work each subquery out once for the sum and once for the count: on the biggest
+/// project of 1 M issues that read the entries of about 245,000 issues twice. The plan holds one
+/// read of the entries for each of the two values (PERF-01, M6-F186).
+#[tokio::test]
+async fn qry_08_the_totals_read_the_time_spent_once_for_each_value() -> TestResult {
+    each_database("qry_08_spent_once", async |db| {
+        let fixture = fixture(db).await?;
+        let storage = &fixture.storage;
+        let (_, request) = estimated_issues(storage).await?;
+        let database = storage.database();
+        let plan = super::totals::totals_statements(&request, database.dialect(), &lengths_asked())
+            .map_err(|error| format!("{error:?}"))?;
+        let Some(super::statements::Built::Plain(select)) = plan.all else {
+            return Err("the total of all is one plain statement".into());
+        };
+        let lines = database.plan_for_tests(&select, true).await?;
+        // A read of the table, not of one of its indexes (`time_entry_by_issue`).
+        let reads = lines
+            .iter()
+            .filter(|line| {
+                line.match_indices("time_entry")
+                    .any(|(at, word)| !line[at + word.len()..].starts_with('_'))
+            })
+            .count();
+        assert_eq!(reads, 2, "{lines:#?}");
         Ok(())
     })
     .await

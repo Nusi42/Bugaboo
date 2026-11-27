@@ -23,7 +23,9 @@ use sea_query::{
 
 use super::order::{GroupValue, Grouping, bigint};
 use super::source::{Repeats, Rows};
-use super::statements::{Built, GROUP_COLUMN, Sorted, finish, found, read_key, read_key_at};
+use super::statements::{
+    Built, GROUP_COLUMN, Sorted, finish, found, read_key, read_key_at, worked_out_once,
+};
 use super::{CompileError, Compiler, nothing};
 use crate::db::{Dialect, Row, StoredId as _};
 use crate::error::StoreError;
@@ -262,7 +264,12 @@ impl Compiler<'_> {
         sums: &[SumAsked],
         page: Option<&GroupPage>,
     ) -> Result<Built, CompileError> {
-        let inner = self.inner(split, sums)?;
+        let mut inner = self.inner(split, sums)?;
+        if !sums.is_empty() {
+            // Each sum is added up and counted: its value, with the subqueries of the time spent
+            // or of an own field in it, is worked out once.
+            worked_out_once(&mut inner, self.dialect);
+        }
         let mut outer = Query::select();
         if let Some(split) = split {
             outer.column(GROUP_COLUMN);

@@ -90,6 +90,22 @@ fn only_condition(request: &SearchRequest) -> Cond {
     }
 }
 
+/// The most rows a statement may give: a limit that cuts nothing.
+const NO_LIMIT: u64 = i64::MAX.unsigned_abs();
+
+/// Keeps `inner` a statement of its own inside the one that reads from it, so each of its columns
+/// is worked out once for each row. Without it both databases pull a simple inner statement up into
+/// the outer one, and a column the outer statement reads twice (a sum and a count of the same value)
+/// is worked out twice, with every subquery in it. A limit keeps it apart: on PostgreSQL an offset
+/// of nothing, which leaves no step in the plan; SQLite has no offset without a limit, so there it
+/// is a limit that cuts nothing, which SQLite reads as a co-routine, row by row.
+pub(super) fn worked_out_once(inner: &mut SelectStatement, dialect: Dialect) {
+    match dialect {
+        Dialect::Sqlite => inner.limit(NO_LIMIT),
+        Dialect::Postgres => inner.offset(0),
+    };
+}
+
 pub(super) fn finish(compiler: &Compiler<'_>, select: SelectStatement) -> Built {
     let tables = compiler.take_tables();
     if tables.is_empty() {
