@@ -4,11 +4,14 @@
 //! the person may know (its project they see), offered where the issue is and not retired; a
 //! release the issue names already stays, whatever happened to it since, so an issue that moved out
 //! of the tree keeps its releases. A release the person may not know is refused like one that does
-//! not exist (`release.not-offered`), and one the issue names that the person may not know is kept
-//! at its place when they set the others, and *Planned for release* keeps one they may not know when
-//! they set none, so a change never takes away or reorders what they cannot see. For the AI, a
-//! release of a project kept from AI is one the person may not know (`AskedBy::Ai`). *Undo my run*
-//! puts back a release the issue named before, also one retired since (`AskedBy::Undo`).
+//! not exist (`release.not-offered`), also when the issue names it already, so the answer tells
+//! nothing of what the issue holds. One the issue names that the person may not know is kept at its
+//! place when they set the others, and *Planned for release* keeps one they may not know when they
+//! set none, so a change never takes away or reorders what they cannot see; their form sends only
+//! the releases they see, so it saves. For the AI, a release of a project kept from AI is one the
+//! person may not know (`AskedBy::Ai`). *Undo my run* puts back what the issue named before, also a
+//! release retired since and one the person may not know, which the record holds and the person
+//! never named (`AskedBy::Undo`).
 
 use bb_core::ErrorCode;
 use bb_core::id::{ProjectId, ReleaseId};
@@ -63,37 +66,37 @@ fn once_each(releases: &[ReleaseId]) -> Vec<ReleaseId> {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// Refuses (`release.not-offered`) a release the issue does not name already that the person
-    /// may not choose where the issue is.
+    /// Refuses (`release.not-offered`) a release the person may not know, whether the issue names
+    /// it already or not, and a release the issue does not name yet that may not be chosen where the
+    /// issue is. *Undo my run* puts back what the issue names as it is.
     async fn ensure_choosable(
         &self,
         shown: &Shown,
         choice: &ReleaseChoice<'_>,
         wanted: &[ReleaseId],
     ) -> Result<(), AppError> {
-        let new: Vec<ReleaseId> = wanted
-            .iter()
-            .copied()
-            .filter(|release| {
-                !choice.found_now.contains(release) && choice.planned_now != Some(*release)
-            })
-            .collect();
-        if new.is_empty() {
+        if wanted.is_empty() {
             return Ok(());
         }
         let found = self
             .store()
-            .releases_by_ids(new.clone())
+            .releases_by_ids(wanted.to_vec())
             .await
             .map_err(|error| internal::<S>(&error))?;
+        let held = |release: ReleaseId| {
+            choice.found_now.contains(&release) || choice.planned_now == Some(release)
+        };
         let choosable = |release: &ReleaseId| {
             found.iter().any(|each: &Release| {
                 each.id == *release
-                    && shown.sees(each.project)
-                    && choice.naming.allows(each, choice.chain)
+                    && if held(each.id) {
+                        choice.naming == Naming::PuttingBack || shown.sees(each.project)
+                    } else {
+                        shown.sees(each.project) && choice.naming.allows(each, choice.chain)
+                    }
             })
         };
-        if new.iter().all(choosable) {
+        if wanted.iter().all(choosable) {
             Ok(())
         } else {
             Err(ErrorCode::ReleaseNotOffered.into())
@@ -123,8 +126,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// The releases the issue was found in after the person sets `wanted`: the ones they may know
     /// in the order given, each once, with every one they may not know kept at its place, so an
     /// order the person cannot see never changes. `release.too-many` when they name more than the
-    /// limit (the ones they may not know are not counted, so the refusal tells nothing of them),
-    /// `release.not-offered` for a new one that is not offered.
+    /// limit (counted as named, so a release they may not know counts like an ID of none),
+    /// `release.not-offered` for one they may not know or a new one that is not offered.
     pub(crate) async fn found_in_after(
         &self,
         shown: &Shown,
@@ -133,7 +136,11 @@ impl<S: AuthStore> Ctx<'_, S> {
     ) -> Result<Vec<ReleaseId>, AppError> {
         let hidden = self.hidden_of(shown, choice.found_now).await?;
         let mut visible = once_each(wanted);
-        visible.retain(|release| !hidden.contains(release));
+        // What *Undo my run* puts back comes from the record: one the person may not know stays at
+        // its place like any other.
+        if choice.naming == Naming::PuttingBack {
+            visible.retain(|release| !hidden.contains(release));
+        }
         if visible.len() > FOUND_IN_RELEASES_MAX {
             return Err(ErrorCode::ReleasesTooMany.into());
         }
@@ -144,7 +151,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// The release the issue is planned for after the person sets `wanted`: one they may know, or
     /// none. A release the issue is planned for that they may not know stays when they set none,
     /// as they see none either way; naming one they may know takes its place.
-    /// `release.not-offered` for a new one that is not offered.
+    /// `release.not-offered` for one they may not know or a new one that is not offered.
     pub(crate) async fn planned_for_after(
         &self,
         shown: &Shown,

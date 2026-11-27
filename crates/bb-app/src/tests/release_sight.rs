@@ -20,15 +20,15 @@ use crate::issues::{ChangeIssue, IssueView, MoveIssue, change_issue, move_issue}
 
 /// A project APP with a sub-project WEB, a release of each, an issue of WEB that Ada put into both
 /// fields with the release of APP, and Tea, who sees only WEB.
-struct Split {
-    world: World,
-    issue: IssueId,
-    top: ReleaseId,
-    web: ReleaseId,
-    tea: Started,
+pub(super) struct Split {
+    pub(super) world: World,
+    pub(super) issue: IssueId,
+    pub(super) top: ReleaseId,
+    pub(super) web: ReleaseId,
+    pub(super) tea: Started,
 }
 
-async fn split() -> Result<Split, String> {
+pub(super) async fn split() -> Result<Split, String> {
     let world = World::new().await?;
     let app = a_project(&world, "APP").await?;
     let web_project = a_sub_project(&world, app, "WEB").await?;
