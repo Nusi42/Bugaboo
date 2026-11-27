@@ -593,7 +593,7 @@ pub async fn change_setting<S: AuthStore>(
         return Err(ctx.version_conflict_of(scope, definition).await);
     }
     written?;
-    ctx.follow_the_zone(scope, definition).await?;
+    ctx.follow_the_zone(scope, definition).await;
     ctx.note_security(&actor, definition, SecurityAction::SettingChanged, entity)
         .await;
     let view = ctx.view_after(&actor, scope, definition).await?;
@@ -720,7 +720,7 @@ pub async fn reset_setting<S: AuthStore>(
         })
         .await
         .map_err(|error| change_failed::<S>(&error, Stops::NONE))?;
-    ctx.follow_the_zone(scope, definition).await?;
+    ctx.follow_the_zone(scope, definition).await;
     ctx.note_security(&actor, definition, SecurityAction::SettingReset, entity)
         .await;
     let view = ctx.view_after(&actor, scope, definition).await?;

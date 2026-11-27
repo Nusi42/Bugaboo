@@ -17,12 +17,12 @@ use bb_core::id::{JobId, SavedSearchId, UserId};
 use bb_core::job::Job;
 use bb_core::saved_search::SavedSearch;
 use bb_core::search_mail::{
-    MailPause, SEARCH_MAIL_ISSUES_MAX, SearchMail, next_due, place_in_hour,
+    MailPause, SEARCH_MAIL_ISSUES_MAX, SearchMail, just_before, next_due, place_in_hour,
 };
 use bb_core::settings::MAIL_SHORT;
 use bb_core::wording::Region;
 use bb_searchlang::{Direction, FieldRef, SortKey, Span, check};
-use jiff::{SignedDuration, Timestamp};
+use jiff::Timestamp;
 use serde::{Deserialize, Serialize};
 
 use super::sending;
@@ -214,10 +214,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         let zone = Region::of(&self.setting_layers_of(Some(mail.holder)).await?)
             .zone()
             .clone();
-        let just_before = due
-            .checked_sub(SignedDuration::from_secs(1))
-            .map_err(|error| AppError::Internal(error.to_string()))?;
-        Ok(next_due(mail.days, mail.hour, &zone, just_before) == Some(due))
+        let before = just_before(due)
+            .ok_or_else(|| AppError::Internal("no moment before a due time".to_owned()))?;
+        Ok(next_due(mail.days, mail.hour, &zone, before) == Some(due))
     }
 
     /// Sends the e-mail of the due time `due` when this job claims it: each due time goes at most

@@ -184,6 +184,13 @@ pub fn next_due(
         .find(|moment| *moment > after)
 }
 
+/// The moment just before the due time `due`, from which [`next_due`] finds `due` itself again
+/// when it is still a time of the choice. `None` only at the first moment `jiff` knows.
+#[must_use]
+pub fn just_before(due: Timestamp) -> Option<Timestamp> {
+    due.checked_sub(SignedDuration::from_secs(1)).ok()
+}
+
 /// The fixed point of its hour an e-mailed search goes at: from the random end of its ID, so the
 /// e-mails of one hour are spread evenly over it and each always goes at the same minute.
 #[must_use]
