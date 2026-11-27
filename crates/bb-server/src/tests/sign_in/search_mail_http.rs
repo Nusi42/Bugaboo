@@ -578,3 +578,6 @@ async fn priv_03_download_my_data_holds_the_persons_schedules() -> TestResult {
     })
     .await
 }
+
+#[path = "../exit_demo_m10.rs"]
+mod exit_demo_m10;
