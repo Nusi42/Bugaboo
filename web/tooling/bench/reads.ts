@@ -8,6 +8,7 @@ import { peopleIn } from "../../app/e2e/support/sample.ts";
 import { agentsIn } from "../../app/e2e/support/sample-agents.ts";
 import { type Instance } from "../../app/e2e/support/server.ts";
 import { type Context } from "./scenarios.ts";
+import { SignedIn } from "./signed-in.ts";
 
 /** How many projects the issues to read are taken from, and how many pages of each. */
 const PROJECTS_READ = 8;
@@ -111,8 +112,8 @@ export async function lastWeek(session: ApiSession): Promise<Context["week"]> {
   return { first: addDays(last, 1 - WEEK_DAYS), last };
 }
 
-/** The server and the key of the first agent of the dataset in `folder`. */
-export async function agentOf(folder: string, server: Instance): Promise<Context["agent"]> {
+/** The server and the key of the first agent of the dataset in `folder`, and the person it works for. */
+export function agentOf(folder: string, server: Instance): Context["agent"] {
   const agent = agentsIn(folder)[0];
   const person = peopleIn(folder).find((each) => each.email === agent?.email);
   if (agent === undefined || person === undefined) {
@@ -121,5 +122,10 @@ export async function agentOf(folder: string, server: Instance): Promise<Context
   const keys = agentsIn(folder)
     .filter((each) => each.email === agent.email)
     .map((each) => each.key);
-  return { server, key: agent.key, keys, person: await signInThroughApi(server, person) };
+  return {
+    server,
+    key: agent.key,
+    keys,
+    person: new SignedIn(() => signInThroughApi(server, person)),
+  };
 }

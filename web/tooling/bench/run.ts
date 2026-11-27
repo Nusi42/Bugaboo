@@ -40,7 +40,7 @@ export async function run(folder: string, database: string, server: Instance): P
     issues: await someIssues(session, projects),
     many: await firstIssues(session, places.big, manyChangesIssuesMax),
     week,
-    agent: await agentOf(folder, server),
+    agent: agentOf(folder, server),
     ...places,
   };
   const measured: Record<string, unknown> = {};

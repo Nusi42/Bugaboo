@@ -36,8 +36,10 @@ export interface Context {
      * (ADR-0042), so the scenarios take the keys in turn: a refused call is fast and must not count.
      */
     readonly keys: readonly string[];
-    /** The person the agents work for, signed in. */
-    readonly person: ApiSession;
+    /** The person the agents work for, signed in again when their session ends (`SignedIn`). */
+    readonly person: {
+      readonly use: <T>(read: (session: ApiSession) => Promise<T>) => Promise<T>;
+    };
   };
 }
 

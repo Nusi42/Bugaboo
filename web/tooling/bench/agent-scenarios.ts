@@ -45,7 +45,11 @@ async function searchAgentState(context: Context): Promise<number> {
 
 /** *My agents* of the person who has the agents: what waits for them and the work in progress (AI-37). */
 async function myAgents(context: Context): Promise<number> {
-  return (await timed(() => context.agent.person.client.GET("/api/v1/me/agents/work"))).ms;
+  return (
+    await context.agent.person.use((session) =>
+      timed(() => session.client.GET("/api/v1/me/agents/work")),
+    )
+  ).ms;
 }
 
 export const agentScenarios: readonly Scenario[] = [

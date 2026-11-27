@@ -19,7 +19,7 @@ const BACKUP_RUNS = 3;
  * its window opens, for the person with the agents of the dataset.
  */
 async function personDataWalk(context: Context): Promise<number> {
-  const person = await ownId(context.agent.person);
+  const person = await context.agent.person.use(ownId);
   return (
     await timed(() =>
       context.session.client.GET("/api/v1/people/{person}/removal-plan", {
