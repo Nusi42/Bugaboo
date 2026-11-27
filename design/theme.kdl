@@ -8124,7 +8124,9 @@ part "sidebar" {
     display flex
     flex none
     flex-direction column
-    gap "$space-4"
+    // The gap between its parts, which the shadows of the box of its sections take back (`sidebar.middle`).
+    --sidebar-gap "$space-4"
+    gap "var(--sidebar-gap)"
     width "$size-sidebar"
     height "$size-viewport"
     // Its sections scroll in a box of their own (`sidebar.middle`); the top, the bottom group and the person always fit.
@@ -8141,7 +8143,7 @@ part "sidebar" {
 
 // In a window too low for the whole sidebar the sections stand closer, so the timer and the work day fit (M5-F150).
 part "sidebar[variant=short]" {
-    gap "$space-1"
+    --sidebar-gap "$space-1"
     padding-block "$space-2"
     overflow-y auto
 }
@@ -8198,6 +8200,28 @@ part "sidebar.middle" {
     gap inherit
     min-height 0
     overflow-y auto
+}
+
+// Where more of the sections follows below or above the box, it says so with the shadow of every box that scrolls
+// (UX §6.5), so a heading at its edge is not taken for a section with nothing in it. The shadows are its first and last
+// item and take back the gap of the box, so the sections stand where they stand without them. A menu that scrolls as
+// one box (short, below) or in the drawer has no box of its sections, and no shadows of it.
+part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]) sidebar.middle::before" {
+    supports "(animation-timeline: scroll())" {
+        use "edge-block"
+        use "edge-from-start"
+        top 0
+        margin-block-end "calc(-1 * var(--sidebar-gap))"
+    }
+}
+
+part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]) sidebar.middle::after" {
+    supports "(animation-timeline: scroll())" {
+        use "edge-block"
+        use "edge-from-end"
+        bottom 0
+        margin-block-start "calc(-1 * var(--sidebar-gap))"
+    }
 }
 
 // In the drawer the menu is as long as it is, and the drawer scrolls it: its sections take no box that scrolls.
