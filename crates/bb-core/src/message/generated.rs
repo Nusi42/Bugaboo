@@ -11707,6 +11707,9 @@ pub const SHORTCUT_OR: MessageKey = MessageKey::new("shortcut.or");
 /// The message `shortcut.quick-search`.
 pub const SHORTCUT_QUICK_SEARCH: MessageKey = MessageKey::new("shortcut.quick-search");
 
+/// The message `shortcut.relation-map`.
+pub const SHORTCUT_RELATION_MAP: MessageKey = MessageKey::new("shortcut.relation-map");
+
 /// The message `shortcut.show-shortcuts`.
 pub const SHORTCUT_SHOW_SHORTCUTS: MessageKey = MessageKey::new("shortcut.show-shortcuts");
 

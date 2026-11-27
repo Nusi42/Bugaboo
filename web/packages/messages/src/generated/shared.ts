@@ -676,6 +676,7 @@ export const messages = {
   "shortcut.assign": "Choose who the open issue is assigned to",
   "shortcut.edit-description": "Edit the description of the open issue",
   "shortcut.timer": "Start or stop the timer on the open issue",
+  "shortcut.relation-map": "Open the relation map of the open issue",
   "shortcut.on-issue": "On an open issue",
   "many-changes-skip.not-found": "It was deleted, or you can no longer see it",
   "many-changes-skip.not-allowed": "You may not change it this way",

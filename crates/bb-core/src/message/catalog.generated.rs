@@ -9702,6 +9702,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("shortcut.on-issue", "On an open issue"),
     ("shortcut.or", "or"),
     ("shortcut.quick-search", "Open quick search"),
+    (
+        "shortcut.relation-map",
+        "Open the relation map of the open issue",
+    ),
     ("shortcut.show-shortcuts", "Show all keyboard shortcuts"),
     ("shortcut.then", "then"),
     (

@@ -10,6 +10,10 @@ Press `?` to open the list of all keyboard shortcuts, or press "Keyboard shortcu
 
 On an open issue, `t` starts the timer, or opens **Stop** while it runs on that issue. See [Time](../time/README.md).
 
+## The relation map
+
+On an open issue, `m` opens its relation map, like **Show relation map** under *Related issues*. See [the relation map](../issues/relation-map.md).
+
 ## Sequences
 
 Some shortcuts are two keys in a row. Press the first key, let go, and press the second within a second. For example `g` and then `h` goes to the start page.

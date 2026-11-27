@@ -109,6 +109,13 @@ export const shortcutDefinitions = [
     where: "issues",
     button: "time.timer.start",
   },
+  {
+    id: "relation-map",
+    keys: ["m"],
+    message: "shortcut.relation-map",
+    where: "issues",
+    button: "relation-map.show",
+  },
 ] as const satisfies readonly ShortcutDefinition[];
 
 /** Where a shortcut works. */

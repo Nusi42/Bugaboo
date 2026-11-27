@@ -1,53 +1,18 @@
 import { t } from "@bugaboo/messages";
-import { Button, Link, ListGrid, partOf, part, ShowMoreOf, useHoldWhileReading } from "@bugaboo/ui";
-import { useId, useState } from "react";
+import { ListGrid, partOf, part, ShowMoreOf, useHoldWhileReading } from "@bugaboo/ui";
+import { useId } from "react";
 
 import { IssueReadProblem } from "../../shared/IssueReadProblem.tsx";
-import { issueMapAddress } from "../../shared/paths.ts";
 import { itemsOf } from "../../shared/paged.ts";
-import { AddRelation } from "./AddRelation.tsx";
+import { RelatedActions } from "./RelatedActions.tsx";
 import { RelatedLine } from "./RelatedLine.tsx";
 import { useHeldWhileChanging } from "./relation-change.ts";
 import { useIssueRelations, useRelatedIssues, type BlockProps } from "./relations.ts";
 
 /**
- * *Add relation* where the person may add one, and the three steps behind it once it is pressed;
- * and *Show relation map* (UX §4.4), which everybody who sees the issue may open.
- */
-function Actions({ readableId, mayChange }: BlockProps & { readonly mayChange: boolean }) {
-  const [adding, setAdding] = useState(false);
-  if (adding) {
-    return (
-      <AddRelation
-        readableId={readableId}
-        onClose={() => {
-          setAdding(false);
-        }}
-      />
-    );
-  }
-  return (
-    <div {...partOf(part.row)}>
-      {mayChange ? (
-        <Button
-          onPress={() => {
-            setAdding(true);
-          }}
-        >
-          {t("related-issues.add")}
-        </Button>
-      ) : null}
-      <Link href={issueMapAddress(readableId)} button>
-        {t("relation-map.show")}
-      </Link>
-    </div>
-  );
-}
-
-/**
  * *Related issues* (ISS-04): each relation in the words of this issue's end (*blocks*, *is blocked
  * by*), only where the viewer may see the issue at the other end, with *Add relation* and *Show
- * relation map*.
+ * relation map* (also the key `m`).
  */
 export function RelatedIssuesBlock({ readableId }: BlockProps) {
   const heading = useId();
@@ -76,7 +41,7 @@ export function RelatedIssuesBlock({ readableId }: BlockProps) {
         )}
       </div>
       <ShowMoreOf label={t("related-issues.more")} list={list} />
-      <Actions readableId={readableId} mayChange={mayChange} />
+      <RelatedActions readableId={readableId} mayChange={mayChange} />
     </section>
   );
 }
