@@ -32,33 +32,49 @@ use crate::issues::{ReadOnRequest, WithAgent};
 use crate::plan::timeline_groups_by;
 use crate::search::{
     CellAt, CellWindow, Cells, FieldTarget, GroupKey, KeyPair, Looked, Prepared, SearchStore,
-    ShownKey, key_place, stopped, target_of,
+    ShownKey, Totals, key_place, stopped, target_of,
 };
 use crate::workflows::StatusCheck;
 
 impl<S: AuthStore + SearchStore> Ctx<'_, S> {
-    /// The issue types of the issues the search finds, when the reader may search by the type:
-    /// they choose the workflows the columns of statuses come from.
-    async fn types_found(&self, prepared: &Prepared) -> Result<Vec<IssueTypeId>, AppError> {
-        let Some(word) = prepared
-            .looked
-            .fields
-            .iter()
-            .find(|each| each.target == FieldTarget::Type)
-            .map(|each| each.field.word.clone())
-        else {
-            return Ok(Vec::new());
+    /// The counts of the values of the field of the columns (`word`), and, for columns of
+    /// statuses, the issue types of the issues the search finds, when the reader may search by the
+    /// type: they choose the workflows the columns come from. Both come from one statement, the
+    /// totals grouped by the value and then by the type: an issue has one of each, so the groups of
+    /// one value add up to its count ([`column_heads`] adds them).
+    async fn column_totals(
+        &self,
+        prepared: &Prepared,
+        by: ColumnsBy,
+        word: &str,
+    ) -> Result<(Totals, Vec<IssueTypeId>), AppError> {
+        let type_word = match by {
+            ColumnsBy::Status => prepared
+                .looked
+                .fields
+                .iter()
+                .find(|each| each.target == FieldTarget::Type)
+                .map(|each| each.field.word.clone()),
+            ColumnsBy::StatusGroup | ColumnsBy::Choice(_) => None,
         };
-        Ok(self
-            .totals_in(prepared, &grouped_by(&word))
-            .await?
-            .groups
-            .into_iter()
-            .filter_map(|group| match group.key {
-                GroupKey::IssueType(id) => Some(id),
-                _ => None,
-            })
-            .collect())
+        let Some(type_word) = type_word else {
+            return Ok((
+                self.totals_in(prepared, &grouped_by(word)).await?,
+                Vec::new(),
+            ));
+        };
+        let mut asked = grouped_by(word);
+        asked.by = asked.by.map(|by| by.split_by(type_word));
+        let totals = self.totals_in(prepared, &asked).await?;
+        let mut types = Vec::new();
+        for group in &totals.groups {
+            if let Some(GroupKey::IssueType(id)) = group.then
+                && !types.contains(&id)
+            {
+                types.push(id);
+            }
+        }
+        Ok((totals, types))
     }
 
     /// The rows of a board and the counts of its cells: the totals of the search grouped by the
@@ -335,12 +351,8 @@ pub async fn board<S: AuthStore + SearchStore>(
     }
     let by = columns_by(&base.looked, &options).ok_or_else(invalid)?;
     let word = columns_word(&options);
-    let found_types = match by {
-        ColumnsBy::Status => ctx.types_found(&base).await?,
-        ColumnsBy::StatusGroup | ColumnsBy::Choice(_) => Vec::new(),
-    };
+    let (totals, found_types) = ctx.column_totals(&base, by, &word).await?;
     let columns = board_columns(&base.looked, by, &found_types)?;
-    let totals = ctx.totals_in(&base, &grouped_by(&word)).await?;
     let heads = column_heads(&columns, &totals, &options.limits);
     let (rows, counts) = match options.rows.as_deref() {
         None => (RowsRead::none(), column_counts(&heads)),
