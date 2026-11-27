@@ -12,6 +12,8 @@ import {
   cardKeys,
   cardOf,
   chainPanel,
+  chainLead,
+  chainSentence,
   kindWords,
   mapList,
   mapped,
@@ -31,22 +33,8 @@ async function leftOf(card: Locator): Promise<number> {
   return (await card.boundingBox())?.x ?? Number.NaN;
 }
 
-/** The sentence of a chain, as the side and the list write it. */
-function chainSentence(first: string, word: string, second: string, then: string, last: string) {
-  const lead = t("relation-map.lead-next", {
-    lead: t("relation-map.lead-first", { key: first, word }),
-    key: second,
-    word: then,
-  });
-  return t("relation-map.sentence", { lead, key: last });
-}
-
 /** WEB-1 blocks WEB-4, which is blocked by: the chain up to WEB-5. */
-const timesheetLead = t("relation-map.lead-next", {
-  lead: t("relation-map.lead-first", { key: mapped.start, word: kindWords.blocks }),
-  key: mapped.notes,
-  word: "is blocked by",
-});
+const timesheetLead = chainLead(mapped.start, kindWords.blocks, mapped.notes, "is blocked by");
 
 /** WEB-1 blocks WEB-4, which is blocked by WEB-5. */
 const timesheetChain = chainSentence(

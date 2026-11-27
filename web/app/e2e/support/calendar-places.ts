@@ -38,9 +38,9 @@ export function calendarOf(page: Page): Locator {
   return page.locator('[data-part="calendar-grid"]');
 }
 
-/** The cell of a day, by the name the page gives it. */
-export function dayOf(page: Page, day: string): Locator {
-  return page.getByRole("article", { name: weekdayAndDate(day, regionOf()) });
+/** The cell of a day, by the name the page gives it in the *Region* of the person (by default, that of the tests). */
+export function dayOf(page: Page, day: string, region = regionOf()): Locator {
+  return page.getByRole("article", { name: weekdayAndDate(day, region) });
 }
 
 /** The issue of the calendar with this readable ID: the item that holds it, which is dragged. */

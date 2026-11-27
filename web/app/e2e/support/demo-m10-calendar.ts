@@ -1,0 +1,96 @@
+import { t } from "@bugaboo/messages";
+import { expect, type Page } from "@playwright/test";
+
+import { dayInSentence } from "../../src/shared/clock.ts";
+import { dayText } from "../../src/shared/format.ts";
+import { chooseChangeDay, dayOf, dragToDay, itemOf, movedTo } from "./calendar-places.ts";
+import {
+  chainKey,
+  changeAs,
+  dayOfPerson,
+  good,
+  type Instance,
+  lea,
+  views,
+  withoutATimer,
+} from "./demo-m10-common.ts";
+import { signIn } from "./flows.ts";
+import { layoutOf } from "./layout.ts";
+import { addDays } from "./person-day.ts";
+import { datesAs } from "./timeline-api.ts";
+
+// Step 4 of the exit demo of M10 (`m10-exit-demo.spec.ts`): Lea drags an issue of *Website* to the next
+// Friday on the month of the calendar, *Undo* takes it back, *Change due date …* does the same, and
+// release *2.4* stands on its day.
+
+/** The issue the step moves: WEB-140, *Design the new sign-in page*. */
+const moved = chainKey(140);
+
+/** The day of the week of Friday, as `Date` counts it. */
+const FRIDAY = 5;
+/** The days of a week: the next Friday is one of the seven days after today. */
+const WEEK_DAYS = 7;
+
+/** The next Friday after `today`. */
+function nextFriday(today: string): string {
+  const days = Array.from({ length: WEEK_DAYS }, (_, at) => addDays(today, at + 1));
+  return days.find((day) => new Date(`${day}T12:00:00Z`).getUTCDay() === FRIDAY) ?? "";
+}
+
+/** Opens the issues of *Website* as a calendar: a month on a computer, the days to come on a phone. */
+async function openTheCalendar(page: Page): Promise<void> {
+  // An empty search: the page of a project otherwise opens with the last search the person made there.
+  await page.goto(`/p/${views.project}/issues?s=&show=calendar&span=month`);
+  await expect(itemOf(page, moved)).toBeVisible();
+}
+
+/** *Change due date …* from the menu of the issue, with the day typed into its box. */
+async function changeTheDay(
+  page: Page,
+  day: string,
+  region: Parameters<typeof dayText>[1],
+): Promise<void> {
+  await chooseChangeDay(page, moved);
+  const window = page.getByRole("dialog", {
+    name: t("calendar.change-title", { key: moved, field: t("calendar.due-date") }),
+  });
+  await window.getByLabel(t("issue-field.due-date")).fill(dayText(day, region));
+  await window.getByRole("button", { name: t("calendar.save-day") }).click();
+  await expect(window).toBeHidden();
+}
+
+/**
+ * Step 4: Lea drags an issue across the calendar. The sample gives no issue of *Website* a due date,
+ * so WEB-140 is given today first, as a person sets it on the issue page.
+ */
+export async function leaDragsAnIssueAcrossTheCalendar(
+  page: Page,
+  server: Instance,
+): Promise<void> {
+  // Lea writes dates as her *Region* says, and her today is that of her time zone.
+  const { region, today } = await dayOfPerson(server, lea());
+  const friday = nextFriday(today);
+  await changeAs(server, lea(), moved, { due_date: today });
+  const due = async () => (await datesAs(server, lea(), moved)).due;
+  await withoutATimer(server, lea());
+  await signIn(page, lea());
+  await openTheCalendar(page);
+  if (layoutOf(page) === "computer") {
+    // Release 2.4 stands on its day as a mark.
+    const [released] = views.releases;
+    await expect(
+      page.getByRole("link", { name: t("calendar.release-on", { name: released?.name ?? "" }) }),
+    ).toBeVisible();
+    await dragToDay(page, moved, dayOf(page, friday, region));
+    await expect(page.getByText(movedTo(moved, dayInSentence(friday)))).toBeVisible();
+    await expect.poll(due).toBe(friday);
+    await expect(dayOf(page, friday, region).getByText(moved, { exact: true })).toBeVisible();
+    await good(page, "04-the-issue-moved-to-friday");
+    await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
+    await expect.poll(due).toBe(today);
+  }
+  // *Change due date …* does the same with the keyboard, and on a phone, which never drags.
+  await changeTheDay(page, friday, region);
+  await expect.poll(due).toBe(friday);
+  await good(page, "04-change-due-date");
+}

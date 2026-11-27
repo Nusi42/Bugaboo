@@ -121,3 +121,23 @@ export function chainPanel(page: Page, key: string): Locator {
 export function mapList(page: Page): Locator {
   return page.getByRole("region", { name: t("relation-map.list-label") });
 }
+
+/** The start of a chain of two steps up to its last issue, as a row of the list writes it: "WEB-1 blocks WEB-4, which is blocked by". */
+export function chainLead(first: string, word: string, second: string, then: string): string {
+  return t("relation-map.lead-next", {
+    lead: t("relation-map.lead-first", { key: first, word }),
+    key: second,
+    word: then,
+  });
+}
+
+/** The sentence of a chain of two steps, as the side writes it: "WEB-1 blocks WEB-4, which is blocked by WEB-5". */
+export function chainSentence(
+  first: string,
+  word: string,
+  second: string,
+  then: string,
+  last: string,
+): string {
+  return t("relation-map.sentence", { lead: chainLead(first, word, second, then), key: last });
+}

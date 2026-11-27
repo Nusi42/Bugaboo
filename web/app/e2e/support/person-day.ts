@@ -3,7 +3,7 @@ import { dataOf } from "@bugaboo/api-client";
 import type { ApiSession } from "./api.ts";
 import { isWeekend, momentOfClock, personToday, zoneOfNewDay } from "../../src/shared/clock.ts";
 import { addDays } from "../../src/shared/format.ts";
-import { regionOf } from "../../src/shared/region.ts";
+import { regionOf, type Region } from "../../src/shared/region.ts";
 
 // The days of a person as the server keeps them (TIME-08), and the one module of days of the tests: a day lies on its own
 // date in its zone, and the date and the zone are the person's (their *Region*, else the device's). The tests read them
@@ -32,6 +32,11 @@ export function firstWeekdayFromToday(days: readonly number[]): string | undefin
 /** A minute: a day starts one minute after the midnight of its date at the earliest. */
 const FIRST_MINUTE = 1;
 
+/** The *Region* of the person of the session: how their dates are written, and their time zone. */
+export async function regionOfSession(session: ApiSession): Promise<Region> {
+  return regionOf(dataOf(await session.client.GET("/api/v1/me/settings")));
+}
+
 /** Today and yesterday as the person of the session counts them, a day `back` days before today, and the zone their
  * new days lie in. */
 export async function daysOf(
@@ -43,7 +48,7 @@ export async function daysOf(
   readonly before: string;
   readonly zone: string;
 }> {
-  const region = regionOf(dataOf(await session.client.GET("/api/v1/me/settings")));
+  const region = await regionOfSession(session);
   const today = personToday(region, Date.now());
   return {
     today,

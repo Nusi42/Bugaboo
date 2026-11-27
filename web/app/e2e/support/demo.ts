@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { addressInProject, paths, projectAddress } from "../../src/shared/paths.ts";
-import { chooseTheme, expectGoodInEveryLook, themes } from "./checks.ts";
+import { chooseTheme, expectGoodInEveryLook, putOnTheme, themes } from "./checks.ts";
 import { layoutOf } from "./layout.ts";
 import { inOrder } from "./sequence.ts";
 import { sampleProjectName, sampleProjects } from "./sample.ts";
@@ -55,6 +55,20 @@ export async function goodInFourThemes(
 /** The same, with the pictures of the window as it is: a page of a list, whose box of rows takes the rest of it. */
 export function goodWindowInFourThemes(page: Page, step: string, folder: string): Promise<void> {
   return goodInFourThemes(page, step, folder, shootWindowAs);
+}
+
+/**
+ * The pictures of the window in the four themes while a drag is held, for the pictures of an exit demo: each theme is
+ * put on without a click, which would let go of what is carried. The screen is not checked here: the card that is
+ * carried is faded on purpose while it is held; the step checks the screen before and after the drag.
+ */
+export function picturesWhileHeld(page: Page, step: string, folder: string): Promise<void> {
+  return inOrder(
+    themes.map((theme) => async () => {
+      await putOnTheme(page, theme);
+      await shootWindowAs(page, picture(step, page), folder, theme.id);
+    }),
+  );
 }
 
 /** Opens a page and waits for its heading. */
