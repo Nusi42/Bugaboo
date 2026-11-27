@@ -25,34 +25,15 @@ use bb_core::saved_search::{
 use bb_core::search_mail::{MailDays, MailHour, SearchMail};
 use bb_core::version::{FIRST_VERSION, Version};
 use bb_testing::{Failure, TestResult, each_database};
-use sea_query::{Expr, ExprTrait as _, IntoColumnRef, IntoTableRef, Query};
+use sea_query::{IntoColumnRef, IntoTableRef};
 
 use crate::AuthStorage;
 use crate::schema::{
-    Computed, DashboardBoxRow, DashboardRow, DashboardShareRow, Event, ReleaseRow, SavedSearchRow,
+    DashboardBoxRow, DashboardRow, DashboardShareRow, Event, ReleaseRow, SavedSearchRow,
     SearchColumnRow, SearchMailRow, SearchShareRow,
 };
+use crate::test_rows::rows_naming as rows;
 use crate::test_support::{at, event, fixture, ids, world};
-
-/// How many rows of `table` have `id` in `column`.
-async fn rows(
-    storage: &AuthStorage,
-    table: impl IntoTableRef,
-    column: impl IntoColumnRef,
-    id: Vec<u8>,
-) -> Result<i64, Failure> {
-    let mut count = Query::select();
-    count
-        .expr_as(Expr::cust("COUNT(*)"), Computed::Total)
-        .from(table)
-        .and_where(Expr::col(column).eq(id));
-    Ok(storage
-        .database()
-        .fetch_optional(&count)
-        .await?
-        .ok_or("no count")?
-        .get(Computed::Total)?)
-}
 
 /// Writes the change with an event about the record.
 async fn about(

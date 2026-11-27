@@ -15,15 +15,14 @@ use bb_core::removal::deleted_kinds;
 use bb_core::security_log::Digest;
 use bb_policy::Permission;
 use bb_testing::{Failure, TestResult, each_database};
-use sea_query::{Expr, ExprTrait as _, IntoColumnRef, IntoTableRef, Query};
 
 use crate::AuthStorage;
 use crate::db::{StoredId as _, Transaction};
 use crate::error::StoreError;
 use crate::schema::{
-    AccessKeyPermissionRow, AccessKeyProjectRow, Computed, OAuthCodeRow, OAuthGrantProjectRow,
-    OAuthTokenRow,
+    AccessKeyPermissionRow, AccessKeyProjectRow, OAuthCodeRow, OAuthGrantProjectRow, OAuthTokenRow,
 };
+use crate::test_rows::rows_naming as naming;
 use crate::test_support::{at, event, fixture, ids, person, world};
 
 /// Runs `write` as a change with its event, the way a use case does.
@@ -104,26 +103,6 @@ async fn with_key_and_app(
     })
     .await?;
     Ok((id, key_id, grant_id))
-}
-
-/// How many rows of `table` name `id` in `column`.
-async fn naming(
-    storage: &AuthStorage,
-    table: impl IntoTableRef,
-    column: impl IntoColumnRef,
-    id: Vec<u8>,
-) -> Result<i64, Failure> {
-    let mut count = Query::select();
-    count
-        .expr_as(Expr::cust("COUNT(*)"), Computed::Total)
-        .from(table)
-        .and_where(Expr::col(column).eq(id));
-    Ok(storage
-        .database()
-        .fetch_optional(&count)
-        .await?
-        .ok_or("no count")?
-        .get(Computed::Total)?)
 }
 
 /// The rows of every kind of part of the key and of the grant, kind by kind.

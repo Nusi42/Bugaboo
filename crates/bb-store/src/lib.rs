@@ -66,6 +66,8 @@ mod security_log;
 mod settings;
 mod sight;
 mod tags;
+#[cfg(test)]
+mod test_rows;
 #[cfg(feature = "testing")]
 mod testing;
 pub mod text_index;
