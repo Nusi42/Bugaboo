@@ -174,3 +174,49 @@ fn att_01_a_file_on_a_comment_gives_the_comment_member_last() {
     );
     assert_eq!(after(&on_comment, "comment"), &json!(comment.to_string()));
 }
+
+#[test]
+fn iss_08_the_releases_of_a_new_issue_are_the_members_a_new_issue_of_a_person_has() {
+    use bb_core::fields::Field;
+    use bb_core::id::ReleaseId;
+    use bb_core::project_release::{Release, ReleaseState};
+
+    let ids = &mut SystemIds;
+    let release = |name: &str, project: ProjectId| Release {
+        id: ReleaseId::generate(&mut SystemIds).unwrap(),
+        project,
+        name: name.to_owned(),
+        release_date: None,
+        state: ReleaseState::Planned,
+        released_on: None,
+        made_by: UserId::generate(&mut SystemIds),
+        made_at: Timestamp::UNIX_EPOCH,
+        changed_by: UserId::generate(&mut SystemIds),
+        changed_at: Timestamp::UNIX_EPOCH,
+        deleted_at: None,
+        version: 1,
+    };
+    let mut new = issue(ids);
+    let (found, planned) = (release("2.4", new.project), release("2.5", new.project));
+    new.planned_for_release = Some(planned.id);
+    let changes =
+        members::releases_of_new_issue(&new, &[found.id], &[found.clone(), planned.clone()]);
+    let (found_in, planned_for) = (
+        Field::FoundInRelease.code(),
+        Field::PlannedForRelease.code(),
+    );
+    assert_eq!(names(&changes), [found_in, planned_for]);
+    let named = |release: &Release| {
+        json!({
+            "id": release.id.to_string(),
+            "name": release.name,
+            "project": release.project.to_string(),
+        })
+    };
+    assert_eq!(changes[0].before, Some(json!([])));
+    assert_eq!(after(&changes, found_in), &json!([named(&found)]));
+    assert_eq!(changes[1].before, None);
+    assert_eq!(after(&changes, planned_for), &named(&planned));
+    // An issue that names no release has no member of either.
+    assert!(members::releases_of_new_issue(&issue(ids), &[], &[]).is_empty());
+}

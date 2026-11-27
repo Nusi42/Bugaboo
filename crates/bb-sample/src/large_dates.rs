@@ -27,8 +27,7 @@ pub(crate) fn planned_dates(
     place_at: usize,
 ) -> Option<(Date, Date, Minutes)> {
     let plan = &bank.plan;
-    let big = bank.names.projects.first()?;
-    if bank.families.get(place_at)? != &big.short_name {
+    if !bank.in_biggest_family(place_at) {
         return None;
     }
     let mut random = rng_for(seed, DATED, u64::from(index));

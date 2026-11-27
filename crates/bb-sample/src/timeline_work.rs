@@ -32,14 +32,14 @@ use crate::issues_plan::{kind_of, starting_name};
 use crate::issues_setup::json;
 
 /// The place of the starting kind *blocks* among the kinds, which are offered in this order.
-const BLOCKS: usize = 0;
+pub(crate) const BLOCKS: usize = 0;
 /// The days of a week.
 const WEEK_DAYS: usize = 7;
 /// The same, to count dates with.
 const DAYS_IN_WEEK: i64 = 7;
 
 /// The first Monday after the end of the sample: the day the plan counts its days from.
-fn first_monday_after(end: Timestamp) -> Result<Date, SampleError> {
+pub(crate) fn first_monday_after(end: Timestamp) -> Result<Date, SampleError> {
     let today = end.to_zoned(TimeZone::UTC).date();
     let ahead = DAYS_IN_WEEK - i64::from(today.weekday().to_monday_zero_offset());
     today
@@ -48,7 +48,7 @@ fn first_monday_after(end: Timestamp) -> Result<Date, SampleError> {
 }
 
 /// A day of the plan as a date.
-fn day_of(monday: Date, day: i64) -> Result<Date, SampleError> {
+pub(crate) fn day_of(monday: Date, day: i64) -> Result<Date, SampleError> {
     monday
         .checked_add(Span::new().days(day))
         .map_err(|_| SampleError::Start(day))
@@ -60,7 +60,7 @@ fn failed(step: Step, error: &dyn std::fmt::Display) -> SampleError {
 
 impl Maker<'_, '_> {
     /// The place of a person in the sample, by name.
-    fn person_named(&self, name: &str) -> Result<usize, SampleError> {
+    pub(crate) fn person_named(&self, name: &str) -> Result<usize, SampleError> {
         self.world
             .people
             .iter()
@@ -69,7 +69,7 @@ impl Maker<'_, '_> {
     }
 
     /// The ID of the type with this name.
-    fn type_named(&self, name: &str) -> Result<IssueTypeId, SampleError> {
+    pub(crate) fn type_named(&self, name: &str) -> Result<IssueTypeId, SampleError> {
         kind_of(&self.names.types, name)
             .and_then(|at| self.setup.types.get(at).copied())
             .ok_or_else(|| SampleError::NotMade(name.to_owned()))
@@ -107,7 +107,7 @@ impl Maker<'_, '_> {
                     .map(|(_, issue)| issue.id)
                     .ok_or_else(|| SampleError::NotMade(title.to_owned()))
             };
-            self.block(&administrator, find(first)?, find(waiting)?)
+            self.relate_by_kind(&administrator, find(first)?, find(waiting)?, BLOCKS)
                 .await?;
         }
         self.work_times_of(&administrator, plan, lea).await?;
@@ -141,7 +141,7 @@ impl Maker<'_, '_> {
 
     /// Makes an issue: its title, start date and due date, and for an issue of the goal the person it is
     /// assigned to, its estimate and the goal it is under.
-    async fn create_one(
+    pub(crate) async fn create_one(
         &self,
         token: &str,
         project: &str,
@@ -208,18 +208,20 @@ impl Maker<'_, '_> {
         .await
     }
 
-    /// Makes `first` block `waiting`: `first` must finish first.
-    async fn block(
+    /// Relates `first` to `other` by the starting kind at the place `kind` (*blocks*: `first` must
+    /// finish first).
+    pub(crate) async fn relate_by_kind(
         &self,
         token: &str,
         first: IssueId,
-        waiting: IssueId,
+        other: IssueId,
+        kind: usize,
     ) -> Result<(), SampleError> {
         let kind = *self
             .setup
             .kinds
-            .get(BLOCKS)
-            .ok_or_else(|| SampleError::NotMade("blocks".to_owned()))?;
+            .get(kind)
+            .ok_or_else(|| SampleError::NotMade(kind.to_string()))?;
         self.world.tick();
         json(
             add_relation(
@@ -227,7 +229,7 @@ impl Maker<'_, '_> {
                 AddRelation {
                     session_token: token.to_owned(),
                     issue: first.to_string(),
-                    other: waiting.to_string(),
+                    other: other.to_string(),
                     kind,
                     direction: Direction::Forward,
                 },

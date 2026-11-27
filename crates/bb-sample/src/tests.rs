@@ -20,6 +20,7 @@ mod privacy;
 mod searches;
 mod time;
 mod timeline;
+mod views;
 mod work;
 
 use crate::{

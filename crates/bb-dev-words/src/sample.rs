@@ -10,6 +10,10 @@ use std::fmt;
 use serde::Deserialize;
 
 use crate::sample_large::LargePlan;
+pub use crate::sample_views::{
+    BoardPlan, ChainIssue, ChainPlan, DashboardPlan, MailPlan, ReleasePlan, SearchPlan,
+    SubProjectWorkflow, TitledIssues, ViewsPlan,
+};
 
 /// The text of the file, built into the program that needs it without a file on disk.
 const BUNDLED: &str = include_str!("../../../tools/dev/sample.json");
@@ -140,6 +144,8 @@ pub struct WorkPlan {
     pub timeline: TimelinePlan,
     /// People who left, a finished export and backups (M9, part 8).
     pub privacy: PrivacyPlan,
+    /// Releases, boards and dashboards (M10, part 9).
+    pub views: ViewsPlan,
 }
 
 /// People who left, a finished export of a person's data and backups (M9 part 8, PRIV-03,
@@ -467,6 +473,8 @@ pub struct OrganizationNames {
     pub roles: BTreeMap<String, String>,
     /// The projects of the top level, with their sub-projects.
     pub projects: Vec<ProjectNames>,
+    /// The short name of the sub-project the Team member the demos name has *No access* on.
+    pub no_access_on: String,
 }
 
 /// A project of the sample and the sub-projects inside it.
@@ -567,9 +575,13 @@ impl Layout {
     /// # Errors
     /// [`LayoutError`] when the text lacks a name or has an empty one.
     pub fn parse(text: &str) -> Result<Self, LayoutError> {
-        let layout: Self =
+        let mut layout: Self =
             serde_json::from_str(text).map_err(|error| LayoutError(error.to_string()))?;
         layout.large.check()?;
+        layout
+            .organization
+            .no_access_on
+            .clone_into(&mut layout.issues.work.views.hidden_place);
         let names = [
             &layout.out,
             &layout.out_postgres,

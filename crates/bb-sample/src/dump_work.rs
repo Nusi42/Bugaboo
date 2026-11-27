@@ -89,6 +89,8 @@ pub(crate) struct DumpWork {
     timeline: crate::dump_timeline::DumpTimeline,
     /// The people who left, the export and the backups.
     privacy: crate::dump_privacy::DumpPrivacy,
+    /// The releases, boards and dashboards.
+    views: crate::dump_views::DumpViews,
 }
 
 /// The role as the dump counts it: Administrators and Team members do the work of the team.
@@ -125,6 +127,7 @@ impl Sample {
         work.ai = self.ai_of(events).await?;
         work.timeline = self.timeline_of(issues).await?;
         work.privacy = self.privacy_of(events).await?;
+        work.views = self.views_of(issues).await?;
         Ok(work)
     }
 

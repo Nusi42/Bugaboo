@@ -67,6 +67,20 @@ pub(crate) struct Bank {
     /// The short name of the project at the top of each place's family.
     pub(crate) families: Vec<String>,
     pub(crate) files: Vec<bb_core::files::StoredFile>,
+    /// The releases of the biggest project; set once they are made.
+    pub(crate) releases: Vec<bb_core::project_release::Release>,
+}
+
+impl Bank {
+    /// Whether the place `place_at` is in the family of the biggest project: the first of the
+    /// sample, with its sub-projects.
+    pub(crate) fn in_biggest_family(&self, place_at: usize) -> bool {
+        self.names
+            .projects
+            .first()
+            .zip(self.families.get(place_at))
+            .is_some_and(|(big, family)| *family == big.short_name)
+    }
 }
 
 /// What changes while issues are made, project by project.
@@ -245,5 +259,6 @@ pub(crate) async fn read(
         ladders,
         families,
         files: crate::large_files::records(world.seed, at),
+        releases: Vec::new(),
     })
 }

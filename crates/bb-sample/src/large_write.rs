@@ -9,6 +9,7 @@ use bb_app::files::AttachmentStore as _;
 use bb_app::follow::FollowStore as _;
 use bb_app::issues::IssueStore as _;
 use bb_app::relations::RelationStore as _;
+use bb_app::releases::ReleaseStore as _;
 use bb_app::tags::TagStore as _;
 use bb_core::event::{EntityKind, RecordKind};
 use bb_core::technical::TechnicalName;
@@ -80,8 +81,12 @@ async fn write_batch(storage: &AuthStorage, bundles: &[Bundle]) -> Result<(), Sa
                 if let Some(parent) = &bundle.parent {
                     AuthStorage::set_issue_parent(transaction, parent).await?;
                 }
-                if let Some(relation) = &bundle.relation {
+                for relation in bundle.relation.iter().chain(&bundle.map) {
                     AuthStorage::insert_relation(transaction, relation).await?;
+                }
+                if !bundle.found_in.is_empty() {
+                    AuthStorage::replace_found_in(transaction, bundle.issue.id, &bundle.found_in)
+                        .await?;
                 }
                 for attachment in &bundle.attachments {
                     AuthStorage::insert_attachment(transaction, attachment).await?;

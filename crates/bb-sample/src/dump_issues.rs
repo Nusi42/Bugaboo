@@ -249,7 +249,7 @@ impl Sample {
 /// The length of the longest chain of steps in a graph that has no circle in it (the issues of a
 /// circle are left out, so it makes no difference where it would be cut), and the number of
 /// circles.
-fn shape_of(edges: &BTreeMap<IssueId, Vec<IssueId>>) -> (u64, u64) {
+pub(crate) fn shape_of(edges: &BTreeMap<IssueId, Vec<IssueId>>) -> (u64, u64) {
     let reach: BTreeMap<IssueId, BTreeSet<IssueId>> = edges
         .keys()
         .map(|start| (*start, reachable(*start, edges)))

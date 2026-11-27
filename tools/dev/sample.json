@@ -29,6 +29,7 @@
       "support-agent": "Support agent",
       "security-reviewer": "Security reviewer"
     },
+    "noAccessOn": "AND",
     "projects": [
       {
         "shortName": "APP",
@@ -346,11 +347,92 @@
         "exportOf": "Lea Fischer",
         "handOver": "I am leaving the team at the end of the week. My notes on this are in the description.",
         "backups": 2
+      },
+      "views": {
+        "$comment": "Releases, boards and dashboards (M10, part 9). In 'project': the releases (days counted like the timeline's, from the first Monday after the end of the sample; 'released' ones are marked Released), 'bugs' bugs of the project and its sub-projects found in the released one and planned for the other, and the board and the calendar of 'person'. 'chain' is the blocking chain of the relation map (UX design 4.15): each issue by its counting number in 'project', given its title; a sample too small to have the number makes a new issue with the title in its place. 'relations' are [from, kind, to] by number, 'parents' [sub-issue, parent]. 'loop' is a loop of blocks in another project, kept as it was before loops were refused. 'hidden' puts an issue of the sub-project 'colleague' has No access on (organization.noAccessOn) between two issues of his in 'project'. 'person' makes the dashboard of ready-made boxes, shares it with 'project' and pins her board and her dashboard; 'colleague' gets 'mail' by e-mail, on the weekdays (Monday first) at the hour. 'subProject' gets a workflow of its own for one issue type.",
+        "project": "WEB",
+        "person": "Ana Moreno",
+        "colleague": "Ben Hale",
+        "releases": [
+          { "name": "2.4", "day": -10, "released": true },
+          { "name": "2.5", "day": 18, "released": false }
+        ],
+        "bugs": 3,
+        "board": {
+          "name": "Website board",
+          "text": "project within WEB",
+          "rows": "assignedTo",
+          "cardLimit": 3
+        },
+        "calendar": {
+          "name": "Website calendar",
+          "text": "project within WEB"
+        },
+        "chain": {
+          "issues": [
+            { "number": 140, "title": "Design the new sign-in page" },
+            { "number": 141, "title": "Sign in with a passkey" },
+            { "number": 142, "title": "Login fails after password reset" },
+            { "number": 145, "title": "New login experience" },
+            { "number": 147, "title": "Write the release notes for 2.4" },
+            { "number": 148, "title": "Timesheet download" },
+            { "number": 150, "title": "Reset e-mail link expires too early" },
+            { "number": 151, "title": "Can't sign in after changing password" }
+          ],
+          "relations": [
+            [142, "blocks", 147],
+            [148, "blocks", 147],
+            [150, "causes", 142],
+            [151, "duplicate of", 142],
+            [142, "related to", 141],
+            [140, "blocks", 141]
+          ],
+          "parents": [
+            [142, 145],
+            [140, 145]
+          ]
+        },
+        "loop": {
+          "project": "OPS",
+          "titles": [
+            "Rotate the backup keys",
+            "Update the restore guide",
+            "Test a restore on the spare server"
+          ]
+        },
+        "hidden": {
+          "project": "APP",
+          "titles": [
+            "Offline mode for the app",
+            "Ask for the storage permission on Android",
+            "Sync again after reconnecting"
+          ]
+        },
+        "dashboard": {
+          "name": "Website this week",
+          "boxes": [
+            "open-bugs-by-priority",
+            "issues-by-status-group",
+            "progress-of-a-release",
+            "due-soon"
+          ]
+        },
+        "mail": {
+          "name": "My open work",
+          "text": "assigned to is me and status group is not Done",
+          "days": [true, false, false, false, false, false, false],
+          "hour": 8
+        },
+        "subProject": {
+          "project": "SHOP",
+          "name": "Shop",
+          "issueType": "Task"
+        }
       }
     }
   },
   "large": {
-    "$comment": "The large dataset of PERF-01 (architecture §11, 'Large dataset', cargo xtask dataset large): the sample's kinds of things at the scale the budgets are measured on. 'people' and 'projects' count the sample's too. A share is in percent of the issues, the projects or the events; 'notifiedPercent' is how many of the newest events the notification reader makes notifications for.",
+    "$comment": "The large dataset of PERF-01 (architecture §11, 'Large dataset', cargo xtask dataset large): the sample's kinds of things at the scale the budgets are measured on. 'people' and 'projects' count the sample's too. A share is in percent of the issues, the projects or the events; 'notifiedPercent' is how many of the newest events the notification reader makes notifications for; 'mapPercent' of the issues of the biggest project and its sub-projects are related to the issue made before them in their project, so the relation map has chains to walk at three steps.",
     "issues": 1000000,
     "checkIssues": 3000,
     "out": ".work/dataset",
@@ -386,6 +468,13 @@
     "datedPercent": 30,
     "datedDays": 90,
     "datedLongestDays": 10,
+    "releases": {
+      "$comment": "The releases of the biggest project (the first of the sample) and their share of its issues and its sub-projects' (M10, ISS-08): the names in the order of their release dates, a month apart and the middle one at the end of the dataset; the ones before it are Released and the first of them Retired. 'plannedPercent' of the issues are planned for one, 'foundInPercent' found in a released one.",
+      "names": ["1.0", "1.1", "1.2", "1.3", "1.4", "1.5", "2.0", "2.1", "2.2", "2.3", "2.4", "3.0"],
+      "plannedPercent": 30,
+      "foundInPercent": 10
+    },
+    "mapPercent": 60,
     "agents": {
       "agents": 3,
       "workPercent": 1,

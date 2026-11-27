@@ -180,13 +180,12 @@ async fn wf_04_the_project_with_a_workflow_of_its_own_asks_for_the_person_who_st
     let folder = tempfile::tempdir()?;
     let dump = Box::pin(dump_of(&Target::BuiltIn, folder.path())).await?;
     let work = &dump["issues"]["work"];
-    let plan = bb_dev_words::sample::Layout::bundled()?
-        .issues
-        .work
-        .own_workflow;
+    let work_plan = bb_dev_words::sample::Layout::bundled()?.issues.work;
+    let plan = work_plan.own_workflow;
+    // The sub-project of part 9 has one of its own for one issue type as well.
     assert_eq!(
         work["own_workflow_projects"],
-        serde_json::json!([plan.project])
+        serde_json::json!([plan.project, work_plan.views.sub_project.project])
     );
     let own = work["workflows"]
         .as_array()

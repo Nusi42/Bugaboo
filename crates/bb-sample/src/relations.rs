@@ -1,18 +1,28 @@
 //! The relations of the sample: how many of each kind, between which issues, including long
 //! chains of *blocks* (deeper than four steps) and one deliberate circle of *causes*, which the
-//! plan and the map can show and which no check of dependencies refuses.
+//! plan and the map can show and which no check of dependencies refuses. The chains the relation
+//! map is shown on (part 9) are made in [`crate::relation_chains`].
 
 use std::collections::BTreeSet;
 
-use bb_core::message::{self, MessageKey};
+use bb_core::message::{self, Message, MessageKey};
 use bb_core::relation::STARTING_RELATION_KINDS;
 
+use crate::error::SampleError;
 use crate::issues_plan::PlannedIssue;
 use crate::random::SeededRandom;
 
+/// The place of the starting kind whose forward name, as people read it, is `name`.
+pub(crate) fn kind_named(name: &str) -> Result<usize, SampleError> {
+    STARTING_RELATION_KINDS
+        .iter()
+        .position(|kind| Message::from(kind.forward).render() == name)
+        .ok_or_else(|| SampleError::NotMade(name.to_owned()))
+}
+
 /// The place of the starting kind whose forward name is `forward`, read from the one list of the
 /// starting kinds (`bb_core::relation`) and not typed again here.
-fn place_of(forward: MessageKey) -> usize {
+pub(crate) fn place_of(forward: MessageKey) -> usize {
     STARTING_RELATION_KINDS
         .iter()
         .position(|kind| kind.forward == forward)

@@ -154,8 +154,6 @@ const EXTERNAL_CONTRIBUTORS: usize = 4;
 const TEAM_THROUGH_GROUP: usize = 2;
 /// The project a code-app holder reviews.
 const REVIEWED_PROJECT: &str = "OPS";
-/// The sub-project the person named in the demos may not enter.
-const NO_ACCESS_ON: &str = "AND";
 /// The projects where the two Guests have their role, in the order of the Guests.
 const GUEST_PROJECTS: [&str; 2] = ["WEB", "APP"];
 /// The projects where the Contributors who are not in a group have their role: two each.
@@ -217,7 +215,7 @@ impl Builder<'_> {
 
     /// Team members: most for the whole organization, the last two of every five only through the
     /// groups that give the role. All of them are in a group.
-    fn team_members(&mut self) {
+    fn team_members(&mut self, no_access_on: &str) {
         let giving: Vec<&GroupRule> = GROUPS
             .iter()
             .filter(|rule| rule.of == StartingRole::TeamMember && rule.grants == TEAM_MEMBER)
@@ -244,7 +242,7 @@ impl Builder<'_> {
                 self.rows.push(Row {
                     holder: Holder::Person(person),
                     grant: Grant::NoAccess,
-                    project: Some(NO_ACCESS_ON.to_owned()),
+                    project: Some(no_access_on.to_owned()),
                     applies_to: AppliesTo::ProjectAndSubProjects,
                 });
             }
@@ -327,7 +325,7 @@ pub(crate) fn plan(people: &[SamplePerson], names: &OrganizationNames) -> Plan {
         members: BTreeMap::new(),
     };
     builder.administrators_and_leads(names);
-    builder.team_members();
+    builder.team_members(&names.no_access_on);
     builder.the_others();
     builder.reviewers_and_groups();
     let Builder {
@@ -721,7 +719,7 @@ mod tests {
 
     #[test]
     fn ana_holds_her_role_only_through_the_group_external_and_ben_may_not_enter_android() {
-        let (people, _, plan) = made();
+        let (people, names, plan) = made();
         let at = |name: &str| {
             people
                 .iter()
@@ -750,7 +748,7 @@ mod tests {
         );
         assert!(plan.rows.iter().any(|row| row.holder == Holder::Person(ben)
             && row.grant == Grant::NoAccess
-            && row.project.as_deref() == Some(NO_ACCESS_ON)));
+            && row.project.as_deref() == Some(names.no_access_on.as_str())));
         let no_access = plan.rows.iter().filter(|row| row.grant == Grant::NoAccess);
         assert_eq!(no_access.count(), 1);
     }

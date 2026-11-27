@@ -13,6 +13,9 @@
 //!   fails when it read none for a kind of person, so it cannot pass without looking.
 //! - **Agent work (M7):** the agents have work in the shares the plan says, every piece of it has
 //!   its hand-over, and the standing rules found issues in a dataset big enough for the search.
+//! - **Releases (M10):** every issue planned for a release names one of the biggest project and
+//!   stands in it or a sub-project, and in a family big enough some issues are planned for one and
+//!   some found in one (`crate::large_views`).
 //!
 //! Every issue is read when there are few; with many, every n-th, so the check stays a matter of
 //! minutes.
@@ -181,6 +184,19 @@ impl Sample {
             .await?;
         self.check_agents(issues.len(), &mut hasher, &mut problems)
             .await?;
+        let layout = bb_dev_words::sample::Layout::bundled()?;
+        let biggest = layout
+            .issues
+            .projects
+            .first()
+            .map_or("", |project| project.short_name.as_str());
+        self.check_releases(
+            (&layout.large, biggest),
+            &issues,
+            &mut hasher,
+            &mut problems,
+        )
+        .await?;
         Ok(Report {
             problems,
             fingerprint: hasher.finish(),

@@ -18,7 +18,8 @@ mod sample_large;
 mod sample_privacy;
 mod sample_time;
 mod sample_timeline;
+mod sample_views;
 mod sample_work;
 
-pub use sample_large::{LargeAgents, LargePlan};
+pub use sample_large::{LargeAgents, LargePlan, LargeReleases};
 pub use sample_work::WorkCounts;

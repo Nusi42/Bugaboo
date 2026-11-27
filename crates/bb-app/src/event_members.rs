@@ -8,11 +8,12 @@ use bb_core::event::FieldChange;
 use bb_core::fields::FieldKey;
 use bb_core::files::{Attachment, StoredFile};
 use bb_core::id::FieldId;
-use bb_core::id::{IssueId, ProjectId, UserId};
+use bb_core::id::{IssueId, ProjectId, ReleaseId, UserId};
 use bb_core::issue::Issue;
 use bb_core::own_fields::FieldType;
 use bb_core::own_fields_value::FieldValue;
 use bb_core::project::Project;
+use bb_core::project_release::Release;
 use bb_core::relation::Relation;
 use bb_core::time::entry::TimeEntry;
 use bb_core::version::{FIELD as VERSION, FIRST_VERSION, counted_up};
@@ -220,6 +221,18 @@ pub fn issue_created(
     );
     changes.extend(own);
     changes
+}
+
+/// The members of *Found in release* and *Planned for release* of a new issue that was found in
+/// `found_in` and is planned for its *Planned for release*, as a new issue of a person writes them;
+/// `records` holds every release the issue names. None when it names no release.
+#[must_use]
+pub fn releases_of_new_issue(
+    issue: &Issue,
+    found_in: &[ReleaseId],
+    records: &[Release],
+) -> Vec<FieldChange> {
+    crate::issues::IssueReleases::of_new(found_in, records).created(issue)
 }
 
 /// The members of a change of an issue that had `version_before`: the ones that changed, then the

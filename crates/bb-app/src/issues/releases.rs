@@ -127,6 +127,17 @@ impl IssueReleases {
         changes
     }
 
+    /// The releases of a new issue that names `found` and the release it is planned for, of
+    /// `records`, which holds every release it names: what the large dataset writes without the
+    /// use cases, so its event has the members of a new issue of a person.
+    pub(crate) fn of_new(found: &[ReleaseId], records: &[Release]) -> Self {
+        Self {
+            found_next: found.to_vec(),
+            records: records.to_vec(),
+            ..Self::default()
+        }
+    }
+
     /// The changes of a new issue: the fields it starts with.
     pub(crate) fn created(&self, issue: &Issue) -> Vec<FieldChange> {
         let blank = Issue {

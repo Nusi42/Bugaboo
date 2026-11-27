@@ -3,14 +3,16 @@
 //! work. It is made the way the editor makes it: *Create*, the edit lock, *Publish*.
 //!
 //! Every other place keeps the starter workflows (*Simple*, *Bug*, *Development*) that the first
-//! start made, so the sample has both: the project with *Ask for* and all the rest without.
+//! start made, so the sample has both: the project with *Ask for* and all the rest without. Part 9
+//! (M10) gives a sub-project of *Website* a workflow of its own for one issue type the same way, so
+//! a board of *Website* merges the columns of two workflows by name (PRJ-06).
 
 use bb_app::editing::{TakeLockQuery, take_lock};
 use bb_app::workflows::{CreateWorkflow, PublishWorkflow, create_workflow, publish_workflow};
 use bb_core::edit::{EditWhat, WORKFLOW_PART};
 use bb_core::event::{EntityRef, RecordKind};
 use bb_core::fields::{Field, FieldKey};
-use bb_core::id::{EditorId, LockToken, WorkflowId};
+use bb_core::id::{EditorId, IssueTypeId, LockToken, WorkflowId};
 use bb_core::technical::TechnicalName;
 use bb_core::workflow::StatusRules;
 use bb_core::workflow::starter::{IN_PROGRESS, OPEN};
@@ -20,13 +22,14 @@ use crate::error::{SampleError, Step};
 use crate::generate::World;
 use crate::issues_setup::{id_in, json};
 
-/// Gives the project of the plan a workflow of its own, as the administrator whose session is
-/// `token`: the workflow that counted there, with the status change from *Open* to *In progress*
-/// asking for *Assigned to*.
+/// Gives the project of the plan a workflow of its own, for all its issue types or for
+/// `issue_type`, as the administrator whose session is `token`: the workflow that counted there,
+/// with the status change from *Open* to *In progress* asking for *Assigned to*.
 pub(crate) async fn create(
     world: &World<'_>,
     token: &str,
     plan: &OwnWorkflow,
+    issue_type: Option<IssueTypeId>,
 ) -> Result<(), SampleError> {
     let ctx = world.services.ctx(world.request());
     let step = Step::Workflows;
@@ -39,7 +42,7 @@ pub(crate) async fn create(
         CreateWorkflow {
             session_token: token.to_owned(),
             project: Some(plan.project.clone()),
-            issue_type: None,
+            issue_type,
         },
     )
     .await

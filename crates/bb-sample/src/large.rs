@@ -124,6 +124,13 @@ impl Later for Large {
             )
             .await?,
         );
+        let biggest = names
+            .projects
+            .first()
+            .map(|project| project.short_name.clone())
+            .unwrap_or_default();
+        bank.releases =
+            crate::large_views::create_releases(world, &token, &plan, &biggest, end).await?;
         crate::large_write::run(
             world,
             &bank,
@@ -135,6 +142,7 @@ impl Later for Large {
             },
         )
         .await?;
+        crate::large_views::mark_releases(world, &plan, &biggest, &bank.releases).await?;
         self.agent_keys =
             crate::large_agents::give_work(world, &org, &plan, &names.work.ai).await?;
         switch_off_daily_backups(world).await

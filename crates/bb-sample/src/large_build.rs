@@ -58,6 +58,9 @@ pub(crate) struct Bundle {
     pub(crate) labels: Vec<IssueLabel>,
     pub(crate) parent: Option<IssueParent>,
     pub(crate) relation: Option<Relation>,
+    /// The relation for the relation map, and the rows of *Found in release* (M10).
+    pub(crate) map: Option<Relation>,
+    pub(crate) found_in: Vec<bb_core::project_release::IssueFoundIn>,
     pub(crate) attachments: Vec<Attachment>,
     pub(crate) booked: Vec<crate::large_time::Booked>,
     pub(crate) events: Vec<DomainEvent>,
@@ -211,7 +214,11 @@ impl Maker<'_> {
         let (assigned_to, progress) = self.assignment_and_progress(&mut facts);
         let place = &self.org.places[facts.place_at];
         let mut issue = self.new_issue(&mut facts, place, &assigned_to)?;
-        let (own_changes, values) = self.own_values(&mut facts);
+        let (mut own_changes, values) = self.own_values(&mut facts);
+        let at = (facts.index, facts.place_at);
+        let (found_in, members) =
+            crate::large_views::releases_of(self.bank, self.seed, at, &mut issue);
+        own_changes.extend(members);
         let (steps, parent) = self.after_steps(&mut facts, progress);
         let mut events = vec![event(
             &mut facts.ids,
@@ -227,6 +234,10 @@ impl Maker<'_> {
         let talk = self.talk(&mut facts, place, &assigned_to, doer)?;
         events.extend(talk.events);
         let relation = self.relation(&mut facts, &mut events)?;
+        let recent = (&self.counters.recent[facts.place_at], relation.as_ref());
+        let made = (facts.id, facts.reporter, facts.created_at);
+        let map =
+            crate::large_views::map_relation(self.bank, self.seed, at, made, recent, &mut events)?;
         let attachments = self.attachment(&mut facts, &mut events)?;
         let booked = self.book_time(
             index,
@@ -249,6 +260,8 @@ impl Maker<'_> {
             labels: done.labels,
             parent: done.parent,
             relation,
+            map,
+            found_in,
             attachments,
             booked,
             events,

@@ -1,15 +1,17 @@
 //! Saved searches in the sample (M5 WP-10, QRY-06): people of every role save a search, some share
 //! it with groups and projects, a project shows one as its list, and one reads an own field that
-//! Contributors may not read, so it never reaches them. All of it goes through the use cases the
-//! screens call, one change a second of the sample's clock.
+//! Contributors may not read, so it never reaches them. A colleague of the plan of part 9 gets one
+//! of his by e-mail every week (M10, QRY-07). All of it goes through the use cases the screens
+//! call, one change a second of the sample's clock.
 
 use bb_app::access::{PolicyStore as _, StartingRole};
 use bb_app::saved_searches::{
     SaveSearch, SetProjectList, ShareSearch, save_search, set_project_list, share_search,
 };
+use bb_app::search_mail::{SetSearchMail, set_search_mail};
 use bb_core::id::{GroupId, SavedSearchId};
 use bb_core::saved_search::{Presentation, ShareTarget};
-use bb_dev_words::sample::{Layout, SavedSearchPlan};
+use bb_dev_words::sample::{Layout, SavedSearchPlan, ViewsPlan};
 
 use crate::error::{SampleError, Step};
 use crate::issues::Maker;
@@ -25,6 +27,34 @@ impl Maker<'_, '_> {
             self.save_one(search).await?;
         }
         Ok(())
+    }
+
+    /// Part 9: the colleague saves the search of the plan and gets it by e-mail on its weekdays
+    /// at its hour.
+    pub(crate) async fn mail_a_search(&self, plan: &ViewsPlan) -> Result<(), SampleError> {
+        let colleague = self.person_named(&plan.colleague)?;
+        let search = self
+            .save_as(
+                colleague,
+                (&plan.mail.name, &plan.mail.text),
+                Presentation::default(),
+            )
+            .await?;
+        let token = self.world.session_of(colleague).await?;
+        self.world.tick();
+        set_search_mail(
+            &self.world.services.ctx(self.world.request()),
+            SetSearchMail {
+                session_token: token,
+                search,
+                days: plan.mail.days,
+                hour: plan.mail.hour,
+                only_when_changed: false,
+            },
+        )
+        .await
+        .map(drop)
+        .map_err(|error| SampleError::step(Step::SavedSearches, &error))
     }
 
     /// The own fields called so are not read by Contributors in any project.

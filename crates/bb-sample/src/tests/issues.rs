@@ -108,10 +108,12 @@ async fn the_sample_has_its_issues_made_by_people_over_many_months_and_nothing_m
                 .as_str()
                 .is_some_and(|a| a.starts_with("person#")))
     );
-    // No restricted issues, no releases: nothing of the sample is about them.
+    // No restricted issues: nothing of the sample is about them. (Releases came with part 9.)
     assert!(events.iter().all(|event| {
-        let entity = event["entity"].as_str().unwrap_or_default();
-        !entity.starts_with("release#") && !entity.starts_with("restriction#")
+        !event["entity"]
+            .as_str()
+            .unwrap_or_default()
+            .starts_with("restriction#")
     }));
     Ok(())
 }

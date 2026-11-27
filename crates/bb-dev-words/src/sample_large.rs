@@ -91,9 +91,29 @@ pub struct LargePlan {
     pub dated_days: u32,
     /// The most days one of those issues lasts (from its start date to its due date).
     pub dated_longest_days: u32,
+    /// The releases of the biggest project and their share of its issues (M10, ISS-08, PERF-01:
+    /// *releases of a project*, the board and the totals by release).
+    pub releases: LargeReleases,
+    /// How many of 100 issues of the biggest project (with its sub-projects) are related to the
+    /// issue made before them in their project, so the relation map has chains to walk at three
+    /// steps (M10, ISS-16, PERF-01: *relation map, three steps*).
+    pub map_percent: u32,
     /// The agents and their work (M7 WP-13, PERF-01: *changes since*, the search of agent states and
     /// *My agents*).
     pub agents: LargeAgents,
+}
+
+/// The releases of the biggest project of the large dataset, made by the use cases of releases.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LargeReleases {
+    /// The names, in the order of their release dates: a month apart, the middle one at the end of
+    /// the dataset. The ones before it are *Released*, and the first of them *Retired*.
+    pub names: Vec<String>,
+    /// How many of 100 issues of the biggest project are planned for one of them.
+    pub planned_percent: u32,
+    /// How many of 100 issues of the biggest project were found in one that was released.
+    pub found_in_percent: u32,
 }
 
 /// The agent work of the large dataset: made by the use cases of agents, so the data is made by the
@@ -164,6 +184,9 @@ impl LargePlan {
             ("checkNotifiedPercent", self.check_notified_percent),
             ("bigProjectsShare", self.big_projects_share),
             ("datedPercent", self.dated_percent),
+            ("releases.plannedPercent", self.releases.planned_percent),
+            ("releases.foundInPercent", self.releases.found_in_percent),
+            ("mapPercent", self.map_percent),
             ("agents.workPercent", self.agents.work_percent),
             ("agents.readyPercent", self.agents.ready_percent),
         ];
@@ -182,6 +205,7 @@ impl LargePlan {
             ("datedDays", self.dated_days),
             ("datedLongestDays", self.dated_longest_days),
             ("agents.agents", self.agents.agents),
+            ("releases.names", u32::from(!self.releases.names.is_empty())),
         ];
         if let Some((name, _)) = positive.iter().find(|(_, value)| *value == 0) {
             return Err(LayoutError::new(format!("large.{name} must be at least 1")));

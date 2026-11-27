@@ -71,6 +71,49 @@ impl IssuePlan {
         project.types.as_deref().unwrap_or(&self.types)
     }
 
+    /// How many issues the plan of the sample puts into the place `short_name`, for a sample of
+    /// `asked` issues out of `full`; the issues the parts of the work make come on top.
+    fn planned_in(&self, short_name: &str, asked: u32, full: u32) -> u64 {
+        self.projects
+            .iter()
+            .flat_map(|project| {
+                let planned = scaled(project.issues, full, asked);
+                project
+                    .places
+                    .iter()
+                    .map(move |place| (place, planned * u64::from(place.percent) / 100))
+            })
+            .find(|(place, _)| place.short_name == short_name)
+            .map_or(0, |(_, planned)| planned)
+    }
+
+    /// The issues the parts of the work make in the place `short_name` that holds `in_place`
+    /// issues of the plan: the goal of the timeline and its issues, and the issues of the
+    /// releases, boards and dashboards.
+    fn made_in(&self, short_name: &str, in_place: u64) -> u64 {
+        let timeline = &self.work.timeline;
+        let goal = if short_name == timeline.project {
+            timeline.made_issues()
+        } else {
+            0
+        };
+        goal + self.work.views.made_in(short_name, in_place)
+    }
+
+    /// The issues the parts of the work make, by the name of their type.
+    fn made_types(&self, asked: u32, full: u32) -> Vec<(String, u64)> {
+        let views = &self.work.views;
+        let mut made: Vec<(String, u64)> = self.work.timeline.made_types().into();
+        made.push(views.made_types(self.planned_in(&views.project, asked, full)));
+        made
+    }
+
+    /// The relations the parts of the work add: the dependencies of the timeline, and those of
+    /// the releases, boards and dashboards.
+    fn made_relations(&self) -> u64 {
+        self.work.timeline.blocks.len() as u64 + self.work.views.made_relations()
+    }
+
     /// What does not match the plan in the `issues` part of a dump, in plain words; empty when
     /// the sample has what the plan says, within `tolerancePercent`. `asked` is how many issues
     /// the sample was asked to make; `label` says which run the dump is of.
@@ -96,7 +139,7 @@ impl IssuePlan {
         judge.near(
             "the number of relations",
             made,
-            scaled(self.relations, full, asked),
+            scaled(self.relations, full, asked) + self.made_relations(),
         );
         judge.present(
             "relations of every kind",
@@ -129,6 +172,12 @@ impl IssuePlan {
         judge.exactly("edit locks held", number(&issues["edit_locks"]), 1);
         judge.exactly("drafts waiting", number(&issues["drafts"]), 1);
         self.work.judge(&mut judge, &issues["work"], asked, full);
+        let views = &self.work.views;
+        views.judge(
+            &mut judge,
+            &issues["work"],
+            self.planned_in(&views.project, asked, full),
+        );
         judge.problems
     }
 
@@ -142,17 +191,19 @@ impl IssuePlan {
                 .find(|project| project["short_name"] == short_name)
                 .map_or(0, |project| number(&project["total"]))
         };
-        let timeline = &self.work.timeline;
         let per_project: Vec<u64> = self
             .projects
             .iter()
             .map(|project| {
                 scaled(project.issues, full, asked)
-                    + if project.short_name == timeline.project {
-                        timeline.made_issues()
-                    } else {
-                        0
-                    }
+                    + project
+                        .places
+                        .iter()
+                        .map(|place| {
+                            let in_place = self.planned_in(&place.short_name, asked, full);
+                            self.made_in(&place.short_name, in_place)
+                        })
+                        .sum::<u64>()
             })
             .collect();
         let mut by_type = vec![0_u64; self.types.len()];
@@ -168,24 +219,29 @@ impl IssuePlan {
                 planned,
             );
             for place in &project.places {
+                let in_place = self.planned_in(&place.short_name, asked, full);
                 judge.near(
                     &format!("the number of issues in {}", place.short_name),
                     total_of(&place.short_name),
-                    planned * u64::from(place.percent) / 100
-                        + if place.short_name == timeline.project {
-                            timeline.made_issues()
-                        } else {
-                            0
-                        },
+                    in_place + self.made_in(&place.short_name, in_place),
                 );
             }
+            let made: u64 = project
+                .places
+                .iter()
+                .map(|place| {
+                    let in_place = self.planned_in(&place.short_name, asked, full);
+                    self.made_in(&place.short_name, in_place)
+                })
+                .sum();
+            let planned = planned - made;
             for share in self.types_of(project) {
                 if let Some(at) = self.types.iter().position(|known| known.name == share.name) {
                     by_type[at] += planned * u64::from(share.percent) / 100;
                 }
             }
         }
-        for (name, count) in timeline.made_types() {
+        for (name, count) in self.made_types(asked, full) {
             if let Some(at) = self.types.iter().position(|known| known.name == name) {
                 by_type[at] += count;
             }
@@ -215,14 +271,10 @@ pub(crate) mod tests {
         for project in &plan.projects {
             let planned = scaled(project.issues, full, asked);
             for place in &project.places {
-                let own = if place.short_name == plan.work.timeline.project {
-                    plan.work.timeline.made_issues()
-                } else {
-                    0
-                };
+                let in_place = planned * u64::from(place.percent) / 100;
                 projects.push(json!({
                     "short_name": place.short_name,
-                    "total": planned * u64::from(place.percent) / 100 + own,
+                    "total": in_place + plan.made_in(&place.short_name, in_place),
                 }));
             }
             for share in plan.types_of(project) {
@@ -231,11 +283,11 @@ pub(crate) mod tests {
                     json!(entry.as_u64().unwrap_or(0) + planned * u64::from(share.percent) / 100);
             }
         }
-        for (name, count) in plan.work.timeline.made_types() {
+        for (name, count) in plan.made_types(asked, full) {
             let entry = by_type.entry(name).or_insert(json!(0));
             *entry = json!(entry.as_u64().unwrap_or(0) + count);
         }
-        let relations = scaled(plan.relations, full, asked);
+        let relations = scaled(plan.relations, full, asked) + plan.made_relations();
         json!({ "issues": {
             "planned": asked,
             "projects": projects,
@@ -271,8 +323,9 @@ pub(crate) mod tests {
                 { "name": "Bug", "statuses": 5, "changes": 10, "asks": 0 },
                 { "name": "Development", "statuses": 6, "changes": 12, "asks": 0 },
                 { "name": work.own_workflow.name, "statuses": 3, "changes": 6, "asks": 1 },
+                { "name": work.views.sub_project.name, "statuses": 3, "changes": 6, "asks": 1 },
             ],
-            "own_workflow_projects": [work.own_workflow.project],
+            "own_workflow_projects": [work.own_workflow.project, work.views.sub_project.project],
             "files": {
                 "total": counts.files,
                 "pictures": pictures,
@@ -300,6 +353,7 @@ pub(crate) mod tests {
             "ai": made_ai(&work.ai),
             "timeline": made_timeline(&work.timeline),
             "privacy": made_privacy(&work.privacy),
+            "views": work.views.made(plan.planned_in(&work.views.project, asked, full)),
         })
     }
 
