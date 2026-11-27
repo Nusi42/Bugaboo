@@ -37,6 +37,7 @@ test("plan_09_the_weekdays_stop_right_under_the_folded_head_as_the_month_scrolls
   expect(whole).toBeGreaterThanOrEqual(0);
   await partIn(page, "calendar-day").last().scrollIntoViewIfNeeded();
   // At most as far under it as at the start (stuck, the weekdays stand over the top edge of the grid).
+  // The head folds with the scroll a frame after they stick: both are waited for.
   await expect.poll(() => gapUnderHead(weekday)).toBeLessThanOrEqual(whole);
-  expect(await gapUnderHead(weekday)).toBeGreaterThanOrEqual(0);
+  await expect.poll(() => gapUnderHead(weekday)).toBeGreaterThanOrEqual(0);
 });
