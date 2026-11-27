@@ -360,6 +360,37 @@ A spec that belongs to one device carries it in its name: `*-phone.spec.ts` runs
 
 M10 adds two scenarios of the totals of a search (QRY-08, budget *search*, `web/tooling/bench/totals-scenarios.ts`): *totals-by-priority-biggest-project* (the count, *Estimated time* and *Time left* of `project within` the first project, by priority) and *totals-time-spent-biggest-project* (the total of *Time spent* of the same search, which reads the minutes spent through the statement of M6-F186 and inherits its known gap). Their first numbers are measured by hand on a quiet computer and written here; the exit's measurement is that of the speed package of M10.
 
+**The views of M10 on 1 M issues (2026-11-27).** M10 adds the scenarios of `web/tooling/bench/views-scenarios.ts` (registered with the other views of a search): *board-biggest-project* (the board of the first project, a column for each status, a row for each person, a card limit on *In progress*), *calendar-month-biggest-project* (its calendar by *Due date* for six weeks starting two weeks from today), *releases-of-a-project* (the list of the page *Releases*, budget *page*) and *release-counts-of-a-project* (the two totals beside it, grouped by *Planned for release* and *Found in release*), one scenario *dashboard-box-…* for each ready-made box, read as the preview of *Add box* reads it for the first project and its first release (a record names every ready-made box with the budget of its read: a search, the timeline, or a page for the person's own time and timer), and *timeline-biggest-project-drivers* (a page of the timeline with *Deadline drivers* on, M10-F64). The datasets were made again by the code that is measured (89 minutes and 14.2 GB for SQLite, 72 minutes and 17.8 GB for PostgreSQL), with the share of releases and relations of part 9. Every scenario was measured in one run of `cargo xtask bench` while no other folder built or tested (an idle PostgreSQL server of another folder stayed up); a run of SQLite before the fixes and a run of only the changed scenarios after each fix came first. The numbers are p50 / p95 in ms; where a run before the fixes is named, it is the p95 then:
+
+| Scenario | Budget | SQLite | PostgreSQL |
+|----------|-------:|-------:|-----------:|
+| *board-biggest-project* | 300 (search) | 3,743 / **4,044** (4,902) | 1,867 / **1,920** (3,204) |
+| *calendar-month-biggest-project* | 300 (search) | 209 / 244 | 213 / 249 |
+| *releases-of-a-project* | 100 (page) | 6.2 / 8.0 | 6.3 / 8.1 |
+| *release-counts-of-a-project* | 300 (search) | 1,570 / **2,070** (2,042) | 173 / 196 |
+| *relation-map-three-steps* | 300 (search) | 35 / 45 (2,028) | 23 / 32 |
+| *timeline-biggest-project-drivers* | 300 (timeline) | 120 / 178 (1,534) | 66 / 79 |
+| *totals-by-priority-biggest-project* | 300 (search) | 1,082 / **1,683** (1,786) | 447 / **477** (2,046, the limit) |
+| *totals-time-spent-biggest-project* | 300 (search) | 1,168 / **1,319** (1,986) | 610 / **655** (2,035, the limit) |
+| *dashboard-box-due-soon* | 300 (search) | 51 / 61 | 39 / 48 |
+| *dashboard-box-issues-by-status-group* | 300 (search) | 355 / **477** | 221 / **352** |
+| *dashboard-box-my-open-issues* | 300 (search) | 773 / **882** | 61 / 158 |
+| *dashboard-box-open-bugs-by-priority* | 300 (search) | 2,043 / **2,043** (the limit) | 170 / 196 |
+| *dashboard-box-progress-of-a-release* | 300 (search) | 838 / **1,101** | 160 / 185 |
+| *dashboard-box-recent-changes-in-this-project* | 300 (search) | 920 / **1,150** | 204 / 242 |
+| *dashboard-box-small-timeline-of-a-search* | 300 (timeline) | 614 / **778** | 156 / 196 |
+| *dashboard-box-time-on-this-search* | 300 (search) | 893 / **1,034** | 1,259 / **1,408** |
+| *dashboard-box-my-time-this-week*, *-my-timer* | 100 (page) | 25 and 21 (p95) | 31 and 21 (p95) |
+| *project-time-totals* (known gap M6-F186) | 100 (page; limits 1,500 and 700) | 1,621 / **2,031** (1,842) | 786 / **808** (1,344) |
+| *search-groups-assigned-to* (known gap M5-F89 on SQLite) | 300 (search; limit 700 on SQLite) | 634 / **733** (762) | 183 / 230 |
+| *search-text-prefix* | 300 (search) | 141 / 177 | 212 / **317** |
+
+Every other scenario of the list kept its budget on both databases (the SQLite run was noisier than the PostgreSQL run: *issue-page* 77 ms at p95 against 36 ms before the fixes; *person-data-walk* was not measured on SQLite, its session had ended, `auth.not-signed-in`). A backup of the 1 M dataset took 235 s on SQLite and 107 s on PostgreSQL (written down).
+
+What was found and fixed: the totals worked every value out twice, because both databases pull the inner statement of a total up into the outer one, which takes a sum and a count of each value (a fence that stops it, `worked_out_once`, holds the time entries to two reads, `qry_08_the_totals_read_the_time_spent_once_for_each_value`); a length every reader may read named all the places of the reader in each sum, which PostgreSQL compares row by row in its prepared plan (it is now added up without them, `qry_08_a_length_readable_everywhere_is_added_up_without_the_places`); SQLite read the whole table of the issues for the far ends of each step of the relation map and of the walk of the deadline drivers (each far end is asked about by its ID, `iss_16_a_step_of_the_map_asks_about_each_far_end_by_its_id`) and looked up each issue once for every release of *Found in release* (`iss_08_the_rows_of_found_in_release_ask_about_their_release_by_its_id`); the cells of a board numbered whole rows of all the issues of the board (the window alone reads whole issues, `plan_06_the_cards_of_the_cells_read_whole_issues_only_for_the_window`), and the counts of the columns and the issue types are one statement.
+
+**Still over (for the maintainer; no budget and no known gap was changed).** The board, the totals and the boxes that add up or group a project of about 245,000 issues read every one of those rows of the table of the issues, because the time a row was deleted and its ID are not in an index that covers them: on SQLite that read alone is about 600 ms, and the board makes four such statements. Kept counts or a covering index are the next step; an index of that kind changed the plans of the text search before (migration 23, M5-F89), so it was not tried without a measurement of its own. *project-time-totals* is over the limit of its known gap again on both databases (SQLite 2,031 against 1,500, PostgreSQL 808 against 700), although the statement of M9 and today's take the same time on their own; the dataset is larger (15.2 GB against 12.8 GB). *search-groups-assigned-to* (SQLite) and *search-text-prefix* (PostgreSQL) are just over, as they were in single runs before.
+
 ## Ten people at the same time
 
 Concurrency is tested with **10 simulated people** (an administrator and Team members of one project, made for the run), each in their own browser context (Playwright) or API client (`cargo xtask load --people 10`):
