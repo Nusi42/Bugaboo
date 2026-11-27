@@ -114,6 +114,10 @@ pub struct TitledIssues {
     pub project: String,
     /// The titles, in the order the relations go.
     pub titles: Vec<String>,
+    /// The start and due day of each issue, in days from the first Monday after the end of the
+    /// sample; none when the issues have no dates.
+    #[serde(default)]
+    pub days: Vec<(i64, i64)>,
 }
 
 /// The dashboard of the person.
@@ -290,7 +294,11 @@ impl ViewsPlan {
                 "relations": chain_relations,
                 "parents": parents,
             },
-            "loop": { "relations": loop_relations, "blocks_loops": 1 },
+            "loop": {
+                "relations": loop_relations,
+                "blocks_loops": 1,
+                "dated": self.r#loop.days.len(),
+            },
             "hidden": {
                 "relations": pairs(&self.hidden.titles),
                 "kept_out": [self.colleague],

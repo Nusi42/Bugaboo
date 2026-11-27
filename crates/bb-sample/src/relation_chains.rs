@@ -30,7 +30,7 @@ use crate::issues_setup::json;
 use crate::large_ids::{ordered, rng_for};
 use crate::relations::kind_named;
 use crate::releases::no_change;
-use crate::timeline_work::BLOCKS;
+use crate::timeline_work::{BLOCKS, day_of, first_monday_after};
 
 /// The kind of random numbers the relation that closes the loop draws its IDs from.
 const LOOP_IDS: u64 = 21;
@@ -191,8 +191,9 @@ impl Maker<'_, '_> {
         self.hide_one_between(&token, plan).await
     }
 
-    /// Makes the issues of `titled` in its project, as the administrator, each assigned to the
-    /// person at the place `assigned` when one is given.
+    /// Makes the issues of `titled` in its project, as the administrator, each with the start and
+    /// due day of its place in `titled.days` when it has one, and assigned to the person at the
+    /// place `assigned` when one is given.
     async fn titled_issues(
         &self,
         token: &str,
@@ -200,10 +201,15 @@ impl Maker<'_, '_> {
         assigned: Option<usize>,
     ) -> Result<Vec<IssueId>, SampleError> {
         let task = self.type_named(&starting_name(IssueIcon::SquareCheck))?;
+        let monday = first_monday_after(self.world.start)?;
         let mut made = Vec::new();
-        for title in &titled.titles {
+        for (at, title) in titled.titles.iter().enumerate() {
+            let (start, due) = match titled.days.get(at) {
+                Some(&(start, due)) => (Some(day_of(monday, start)?), Some(day_of(monday, due)?)),
+                None => (None, None),
+            };
             let issue = self
-                .create_one(token, &titled.project, task, (title, None, None), None)
+                .create_one(token, &titled.project, task, (title, start, due), None)
                 .await?;
             if let Some(person) = assigned {
                 let person = self.world.people[person].id;
@@ -279,6 +285,7 @@ impl Maker<'_, '_> {
         let place = |project: &str, titles: &[String]| TitledIssues {
             project: project.to_owned(),
             titles: titles.to_vec(),
+            days: Vec::new(),
         };
         let mine = &plan.hidden.project;
         let mut chain = self

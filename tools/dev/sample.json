@@ -349,7 +349,7 @@
         "backups": 2
       },
       "views": {
-        "$comment": "Releases, boards and dashboards (M10, part 9). In 'project': the releases (days counted like the timeline's, from the first Monday after the end of the sample; 'released' ones are marked Released), 'bugs' bugs of the project and its sub-projects found in the released one and planned for the other, and the board and the calendar of 'person'. 'chain' is the blocking chain of the relation map (UX design 4.15): each issue by its counting number in 'project', given its title; a sample too small to have the number makes a new issue with the title in its place. 'relations' are [from, kind, to] by number, 'parents' [sub-issue, parent]. 'loop' is a loop of blocks in another project, kept as it was before loops were refused. 'hidden' puts an issue of the sub-project 'colleague' has No access on (organization.noAccessOn) between two issues of his in 'project'. 'person' makes the dashboard of ready-made boxes, shares it with 'project' and pins her board and her dashboard; 'colleague' gets 'mail' by e-mail, on the weekdays (Monday first) at the hour. 'subProject' gets a workflow of its own for one issue type.",
+        "$comment": "Releases, boards and dashboards (M10, part 9). In 'project': the releases (days counted like the timeline's, from the first Monday after the end of the sample; 'released' ones are marked Released), 'bugs' bugs of the project and its sub-projects found in the released one and planned for the other, and the board and the calendar of 'person'. 'chain' is the blocking chain of the relation map (UX design 4.15): each issue by its counting number in 'project', given its title; a sample too small to have the number makes a new issue with the title in its place. 'relations' are [from, kind, to] by number, 'parents' [sub-issue, parent]. 'loop' is a loop of blocks in another project, kept as it was before loops were refused; 'days' gives each of its issues a start and a due day (counted like the releases' days), so the timeline of its project shows the loop's warning. 'hidden' puts an issue of the sub-project 'colleague' has No access on (organization.noAccessOn) between two issues of his in 'project'. 'person' makes the dashboard of ready-made boxes, shares it with 'project' and pins her board and her dashboard; 'colleague' gets 'mail' by e-mail, on the weekdays (Monday first) at the hour. 'subProject' gets a workflow of its own for one issue type.",
         "project": "WEB",
         "person": "Ana Moreno",
         "colleague": "Ben Hale",
@@ -398,6 +398,11 @@
             "Rotate the backup keys",
             "Update the restore guide",
             "Test a restore on the spare server"
+          ],
+          "days": [
+            [0, 2],
+            [3, 5],
+            [6, 8]
           ]
         },
         "hidden": {

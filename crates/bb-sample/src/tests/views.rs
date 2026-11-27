@@ -44,6 +44,8 @@ async fn iss_08_the_sample_has_releases_with_found_in_and_planned_for() -> TestR
             assert_eq!(views["board"]["card_limits"], 3);
             assert_eq!(views["calendar"]["view"], "calendar");
             assert_eq!(views["loop"]["blocks_loops"], 1);
+            // Its issues have dates, so the timeline of their project shows the loop's warning.
+            assert_eq!(views["loop"]["dated"], 3);
             assert_eq!(views["hidden"]["kept_out"], json!(["Ben Hale"]));
             Ok(())
         },

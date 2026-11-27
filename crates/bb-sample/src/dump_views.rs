@@ -310,7 +310,8 @@ impl Sample {
         Ok(json!({ "numbers_kept": numbers_kept, "relations": relations, "parents": parents }))
     }
 
-    /// The loop of *blocks*: its relations and how many loops of *blocks* they make.
+    /// The loop of *blocks*: its relations, how many loops of *blocks* they make and how many of
+    /// its issues have a start and a due date.
     async fn loop_of(
         &self,
         plan: &ViewsPlan,
@@ -335,7 +336,15 @@ impl Sample {
                 edges.entry(from).or_default().push(to);
             }
         }
-        Ok(json!({ "relations": relations, "blocks_loops": shape_of(&edges).1 }))
+        let dated = among
+            .iter()
+            .filter(|issue| issue.start_date.is_some() && issue.due_date.is_some())
+            .count();
+        Ok(json!({
+            "relations": relations,
+            "blocks_loops": shape_of(&edges).1,
+            "dated": dated,
+        }))
     }
 
     /// The issue the colleague may not see between two of his: the relations among the three, and
