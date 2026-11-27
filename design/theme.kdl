@@ -18702,6 +18702,23 @@ part "app-layout:not(app-layout[variant=phone]) list-editor:has(calendar-scroll)
     min-height 0
 }
 
+// The box under the head of the pane that holds the days (UX §6.5): the grid scrolls in it, as the chart of the timeline
+// does, and starts under the whole head; what the keyboard or a drag brings into view stops under the folded head.
+part "app-layout:not(app-layout[variant=phone]) calendar-scroll" {
+    flex "1 1 auto"
+    min-height "$size-list-scroll-least"
+    overflow auto
+    isolation isolate
+    overscroll-behavior contain
+    media "print" {
+        use "free-on-paper"
+    }
+}
+
+part "app-layout pane[variant=folds] calendar-scroll" {
+    use "pane-first-box"
+}
+
 // A topic of the settings on a computer is a pane (UX §6.5): the heading and the introduction of its page are the head,
 // and the rest of the topic is its box, which folds the head as it scrolls. The topic fits the main column, which does
 // not scroll, and the menu of the topics beside it is a box of its own.
@@ -18768,14 +18785,14 @@ part "app-layout pane[variant=folds] timeline-scroll" "app-layout pane[variant=f
 
 // A sticky part keeps its place from the edge of the content of its box, below the room of the whole head: in the
 // first box under a head that folds, what sticks (an open item beside a list, the preview of a theme, the scale of a
-// chart) starts under the whole head, so it never moves while the head folds, and stops the length of the fold higher,
-// under the folded head. While the head is held whole for the keyboard it stops under the whole head, as the head of
-// the columns of a list does.
-part "pane[variant=folds] > settings-topic" "app-layout pane[variant=folds] timeline-scroll" {
+// chart, the weekdays of a month) starts under the whole head, so it never moves while the head folds, and stops the
+// length of the fold higher, under the folded head. While the head is held whole for the keyboard it stops under the
+// whole head, as the head of the columns of a list does.
+part "pane[variant=folds] > settings-topic" "app-layout pane[variant=folds] timeline-scroll" "app-layout pane[variant=folds] calendar-scroll" {
     --sticky-lift "calc(-1 * var(--pane-head-fold-length))"
 }
 
-part "pane[variant=folds][state=whole] > settings-topic" "app-layout pane[variant=folds][state=whole] timeline-scroll" {
+part "pane[variant=folds][state=whole] > settings-topic" "app-layout pane[variant=folds][state=whole] timeline-scroll" "app-layout pane[variant=folds][state=whole] calendar-scroll" {
     --sticky-lift inherit
 }
 
@@ -19916,10 +19933,11 @@ part "calendar-grid" {
     border-radius "$r-ctl"
 }
 
-// The weekdays stay at the top of the box while the weeks of a month scroll under them, as the scale of the timeline does.
+// The weekdays stay at the top of the box while the weeks of a month scroll under them, as the scale of the timeline does:
+// under the head of the pane they stop under the folded head (`sticky-lift`).
 part "calendar-weekday" {
     position sticky
-    top 0
+    top "$sticky-lift"
     z-index "$z-sticky"
     padding "$space-2"
     border-inline-end "$border-width solid $border"
@@ -20089,24 +20107,6 @@ part "release-mark[variant=release] release-mark.diamond" {
 
 part "release-mark[variant=goal] release-mark.diamond" {
     background "$fg"
-}
-
-// The box under the head of the pane that holds the days (UX §6.5): the grid scrolls in it, as the chart of the timeline
-// does, and starts under the whole head; what the keyboard or a drag brings into view stops under the folded head.
-
-part "app-layout:not(app-layout[variant=phone]) calendar-scroll" {
-    flex "1 1 auto"
-    min-height "$size-list-scroll-least"
-    overflow auto
-    isolation isolate
-    overscroll-behavior contain
-    media "print" {
-        use "free-on-paper"
-    }
-}
-
-part "app-layout pane[variant=folds] calendar-scroll" {
-    use "pane-first-box"
 }
 
 // The menu of an issue stands over the end of its title, as its words are what the day has room for: it shows when the
