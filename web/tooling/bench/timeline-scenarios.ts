@@ -24,18 +24,31 @@ const DAYS_AHEAD = 185;
 /** How many bars a page must hold at least: an empty page is never timed. */
 const MIN_BARS = 20;
 
+/** What a page of the timeline is worked out with: *Plan by effort* and *Deadline drivers*. */
+interface TimelineWays {
+  readonly byEffort: boolean;
+  readonly drivers: boolean;
+}
+
 /**
  * A page of the timeline of the biggest project: the rows with their bars, the dependencies and the
- * warnings, worked out once on the server, with or without *Plan by effort*. A page with fewer than
- * `MIN_BARS` bars (a dataset made without dates, or too old) fails the run instead of being timed.
+ * warnings, worked out once on the server, with or without *Plan by effort* and *Deadline drivers*.
+ * A page with fewer than `MIN_BARS` bars (a dataset made without dates, or too old) fails the run
+ * instead of being timed.
  */
-async function timelinePage(context: Context, byEffort: boolean): Promise<number> {
+async function timelinePage(context: Context, ways: TimelineWays): Promise<number> {
   const asked = await timed(() =>
     context.session.client.POST("/api/v1/timeline", {
       body: {
         search_text: "",
         project: context.big,
-        timeline: { start_field: null, end_field: null, plan_by_effort: byEffort, zoom: "week" },
+        timeline: {
+          start_field: null,
+          end_field: null,
+          plan_by_effort: ways.byEffort,
+          zoom: "week",
+          deadline_drivers: ways.drivers,
+        },
         first: utcDayFromToday(-DAYS_BEHIND),
         last: utcDayFromToday(DAYS_AHEAD),
         limit: pageSizeDefault,
@@ -72,14 +85,21 @@ export const timelineScenarios: readonly Scenario[] = [
     name: "timeline-biggest-project",
     budget: "timeline",
     runs: RUNS,
-    once: (context) => timelinePage(context, false),
+    once: (context) => timelinePage(context, { byEffort: false, drivers: false }),
   },
   {
     // The same with *Plan by effort*: the bars are worked out from work times, shares and holidays.
     name: "timeline-biggest-project-by-effort",
     budget: "timeline",
     runs: RUNS,
-    once: (context) => timelinePage(context, true),
+    once: (context) => timelinePage(context, { byEffort: true, drivers: false }),
+  },
+  {
+    // The same with *Deadline drivers*: the walk back along the dependencies of the page (PLAN-05).
+    name: "timeline-biggest-project-drivers",
+    budget: "timeline",
+    runs: RUNS,
+    once: (context) => timelinePage(context, { byEffort: false, drivers: true }),
   },
   {
     // The map of an issue, three steps away: each step stops inside its statement at 200 issues.
