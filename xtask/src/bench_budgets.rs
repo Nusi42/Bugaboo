@@ -1,8 +1,8 @@
 //! The budgets of the benchmarks (PERF-01, PERF-BENCH): `tools/checks/perf-bench.toml` is their
-//! only home. This file reads it, lists the scenarios of `web/tooling/bench/scenarios.ts` (the one
-//! place where scenarios are registered), says what is wrong with the two together, writes the
-//! TypeScript constant the speed tests and the benchmarks import, and judges a run against the
-//! budgets.
+//! only home. This file reads it, lists the scenarios of `web/tooling/bench/scenarios.ts` and the
+//! lists it spreads (the one place where scenarios are registered), says what is wrong with the two
+//! together, writes the TypeScript constant the speed tests and the benchmarks import, and judges a
+//! run against the budgets.
 
 use std::collections::BTreeMap;
 
@@ -22,13 +22,25 @@ pub(crate) const AGENT_SCENARIOS_PATH: &str = "web/tooling/bench/agent-scenarios
 pub(crate) const TIMELINE_SCENARIOS_PATH: &str = "web/tooling/bench/timeline-scenarios.ts";
 /// Where the scenarios of privacy and operations are registered; `scenarios.ts` spreads them in.
 pub(crate) const PRIVACY_SCENARIOS_PATH: &str = "web/tooling/bench/privacy-scenarios.ts";
+/// Where the scenarios of the totals are registered; `scenarios.ts` spreads them in.
+pub(crate) const TOTALS_SCENARIOS_PATH: &str = "web/tooling/bench/totals-scenarios.ts";
+/// Where the scenarios of the board, the calendar, the releases and the ready-made boxes are
+/// registered; `totals-scenarios.ts` spreads them in.
+pub(crate) const VIEWS_SCENARIOS_PATH: &str = "web/tooling/bench/views-scenarios.ts";
 /// Every file that registers scenarios: `scenarios.ts` and the lists it spreads.
-pub(crate) const REGISTRY_PATHS: [&str; 4] = [
+pub(crate) const REGISTRY_PATHS: [&str; 6] = [
     SCENARIOS_PATH,
     AGENT_SCENARIOS_PATH,
     TIMELINE_SCENARIOS_PATH,
     PRIVACY_SCENARIOS_PATH,
+    TOTALS_SCENARIOS_PATH,
+    VIEWS_SCENARIOS_PATH,
 ];
+/// The record of `views-scenarios.ts` that names each ready-made box with its budget; each entry
+/// is the scenario of that box, its name the prefix followed by the box.
+const BOX_BUDGETS_START: &str = "const BOX_BUDGETS = {";
+/// The prefix of the name of the scenario of a ready-made box.
+const BOX_PREFIX: &str = "dashboard-box-";
 /// The TypeScript the budgets are written to.
 pub(crate) const OUTPUT: &str = "web/tooling/bench/budgets.generated.ts";
 
@@ -182,8 +194,23 @@ pub(crate) fn scenarios(source: &str) -> Vec<(Scenario, usize)> {
     };
     let mut found = Vec::new();
     let mut name: Option<(String, usize)> = None;
+    let mut in_boxes = false;
     for (at, line) in source.lines().enumerate() {
-        if let Some(each) = quoted(line, "name:") {
+        if line.trim() == BOX_BUDGETS_START {
+            in_boxes = true;
+        } else if in_boxes {
+            if line.trim_start().starts_with('}') {
+                in_boxes = false;
+            } else if let Some((which, budget)) = box_entry(line) {
+                found.push((
+                    Scenario {
+                        name: format!("{BOX_PREFIX}{which}"),
+                        budget,
+                    },
+                    at + 1,
+                ));
+            }
+        } else if let Some(each) = quoted(line, "name:") {
             name = Some((each, at + 1));
         } else if let Some(budget) = quoted(line, "budget:")
             && let Some((name, line)) = name.take()
@@ -192,6 +219,16 @@ pub(crate) fn scenarios(source: &str) -> Vec<(Scenario, usize)> {
         }
     }
     found
+}
+
+/// One entry `"box": "budget",` of the record of the ready-made boxes.
+fn box_entry(line: &str) -> Option<(String, String)> {
+    let mut parts = line.split('"');
+    let _ = parts.next()?;
+    let which = parts.next()?;
+    let colon = parts.next()?;
+    let budget = parts.next()?;
+    (colon.trim() == ":").then(|| (which.to_owned(), budget.to_owned()))
 }
 
 /// What is wrong with the budgets and the scenarios, each in a sentence with its place.
@@ -387,6 +424,21 @@ mod tests {
         assert_eq!(listed[0].0.name, "issue-page");
         assert_eq!(listed[0].0.budget, "page");
         assert_eq!(listed[1].1, 6);
+    }
+
+    #[test]
+    fn each_entry_of_the_record_of_the_boxes_is_a_scenario() {
+        let source = "const BOX_BUDGETS = {
+  \"my-timer\": \"page\",
+  \"due-soon\": \"search\",
+} as const;
+";
+        let listed = scenarios(source);
+        assert_eq!(listed.len(), 2);
+        assert_eq!(listed[0].0.name, "dashboard-box-my-timer");
+        assert_eq!(listed[0].0.budget, "page");
+        assert_eq!(listed[1].0.name, "dashboard-box-due-soon");
+        assert_eq!(listed[1].1, 3);
     }
 
     #[test]
