@@ -2005,7 +2005,7 @@ part "link[variant=button]" {
 
 // A link that stands on its own, not inside a sentence: in a column, in a row of links, in a heading, in a title or a
 // cell. It is a target of its own, so a finger has its 44 on touch (UX-02, WCAG 2.5.8).
-part "stack > link" "row > link" "item.title > link" "run-table.cell > link" "notification-group.head > link" {
+part "stack > link" "row > link" "item.title > link" "run-table.cell > link" "data-table.cell > link" "notification-group.head > link" {
     use "small-target"
 }
 
