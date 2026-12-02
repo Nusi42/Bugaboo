@@ -63,7 +63,11 @@ export function chainKey(number: number): string {
   return `${views.project}-${String(number)}`;
 }
 
-/** The Issue ID of the issue with this title in a project, as the person of the session finds it. */
+/**
+ * The Issue ID of the issue with this title in a project, as the person of the session finds it: by the whole
+ * title, not by its words, which a text search finds among many other issues (the common words of the sample took
+ * the two seconds a search may take under the load of a full run).
+ */
 export async function keyOfTitle(
   session: ApiSession,
   project: string,
@@ -71,7 +75,7 @@ export async function keyOfTitle(
 ): Promise<string> {
   const found = dataOf(
     await session.client.GET("/api/v1/search/issues", {
-      params: { query: { q: `project within ${project} and contains "${title}"`, limit: 10 } },
+      params: { query: { q: `project within ${project} and title is "${title}"`, limit: 10 } },
     }),
   );
   for (const each of found.items) {

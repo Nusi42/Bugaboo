@@ -11,6 +11,7 @@ import {
   good,
   type Instance,
   lea,
+  releaseDateOf,
   views,
   withoutATimer,
 } from "./demo-m10-common.ts";
@@ -35,6 +36,46 @@ const WEEK_DAYS = 7;
 function nextFriday(today: string): string {
   const days = Array.from({ length: WEEK_DAYS }, (_, at) => addDays(today, at + 1));
   return days.find((day) => new Date(`${day}T12:00:00Z`).getUTCDay() === FRIDAY) ?? "";
+}
+
+/** The months a year has. */
+const YEAR_MONTHS = 12;
+
+/** The month of a day (`2027-01-14`) as a count of months. */
+function monthOf(day: string): number {
+  return (
+    Number(day.slice(0, "2027".length)) * YEAR_MONTHS +
+    Number(day.slice("2027-".length, "2027-01".length))
+  );
+}
+
+/** How many months `day` lies before the month of `today`; none when it is in it or later. */
+function monthsBack(today: string, day: string): number {
+  return Math.max(0, monthOf(today) - monthOf(day));
+}
+
+/** Shows the month `times` months before the one shown, with *Earlier*. */
+async function earlier(page: Page, times: number): Promise<void> {
+  if (times > 0) {
+    await page.getByRole("button", { name: t("calendar.earlier"), exact: true }).click();
+    await earlier(page, times - 1);
+  }
+}
+
+/**
+ * Release *2.4* stands on its day as a mark: the month of its day is shown first (it lies some days
+ * before the end of the sample, so it can fall into the month before today's), then today's again.
+ */
+async function releaseStandsOnItsDay(page: Page, server: Instance, today: string): Promise<void> {
+  const [released] = views.releases;
+  const name = released?.name ?? "";
+  const back = monthsBack(today, await releaseDateOf(server, name));
+  await earlier(page, back);
+  await expect(page.getByRole("link", { name: t("calendar.release-on", { name }) })).toBeVisible();
+  if (back > 0) {
+    await page.getByRole("button", { name: t("calendar.today"), exact: true }).click();
+    await expect(itemOf(page, moved)).toBeVisible();
+  }
 }
 
 /** Opens the issues of *Website* as a calendar: a month on a computer, the days to come on a phone. */
@@ -76,11 +117,7 @@ export async function leaDragsAnIssueAcrossTheCalendar(
   await signIn(page, lea());
   await openTheCalendar(page);
   if (layoutOf(page) === "computer") {
-    // Release 2.4 stands on its day as a mark.
-    const [released] = views.releases;
-    await expect(
-      page.getByRole("link", { name: t("calendar.release-on", { name: released?.name ?? "" }) }),
-    ).toBeVisible();
+    await releaseStandsOnItsDay(page, server, today);
     await dragToDay(page, moved, dayOf(page, friday, region));
     await expect(page.getByText(movedTo(moved, dayInSentence(friday)))).toBeVisible();
     await expect.poll(due).toBe(friday);
