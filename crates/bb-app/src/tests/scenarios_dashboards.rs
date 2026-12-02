@@ -189,6 +189,7 @@ async fn open_home(world: &World) -> Result<DashboardView, String> {
         &world.ctx(),
         OpenHome {
             session_token: token(world),
+            start: bb_core::dashboard::HomeStart::WithTimer,
         },
     )
     .await

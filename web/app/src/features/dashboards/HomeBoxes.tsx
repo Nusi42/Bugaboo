@@ -5,7 +5,7 @@ import { messageOf } from "../../shared/errors.ts";
 
 import { useCreateDashboardWindow } from "./CreateDashboard.tsx";
 import { DashboardBoxes } from "./DashboardBoxes.tsx";
-import { useHomeDashboard } from "./dashboards.ts";
+import { useHomeDashboard } from "./home-dashboard.ts";
 
 /** *Create a dashboard* on *Home*, beside *Customize*. */
 function CreateButton() {

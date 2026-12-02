@@ -5169,8 +5169,19 @@
     "/api/v1/dashboards/home": {
       "get": {
         "tags": ["dashboards"],
-        "summary": "The person's *Home*: their own dashboard, made at first use from the blocks *Home* showed\nbefore (\"My timer\", \"My open issues\", \"Due soon\"). Nobody else reaches it.",
+        "summary": "The person's *Home*: their own dashboard, made at first use from the blocks *Home* showed\nbefore (\"My timer\", \"My open issues\", \"Due soon\"; on a computer without \"My timer\"). Nobody\nelse reaches it.",
         "operationId": "getHome",
+        "parameters": [
+          {
+            "name": "start",
+            "in": "query",
+            "description": "The boxes of the first visit: `without-timer` where the sidebar shows the timer (a\ncomputer), `with-timer` (the default) where none does (a phone, a tablet). A *Home* that\nwas made keeps its boxes.",
+            "required": false,
+            "schema": {
+              "$ref": "#/components/schemas/HomeStart"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The person's Home.",
@@ -5189,6 +5200,9 @@
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/NotSignedIn"
@@ -29232,6 +29246,11 @@
           "de-sh",
           "de-th"
         ]
+      },
+      "HomeStart": {
+        "type": "string",
+        "description": "The boxes Home starts with at the first visit: with My timer, or without it where the sidebar shows the timer.",
+        "enum": ["with-timer", "without-timer"]
       },
       "HostOpenBody": {
         "type": "object",

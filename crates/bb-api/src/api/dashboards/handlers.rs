@@ -9,7 +9,9 @@ use bb_app::dashboards::{
 };
 use bb_app::saved_searches::Shareable;
 use bb_core::ErrorCode;
+use bb_core::dashboard::HomeStart;
 use bb_core::saved_search::{ShareKind, ShareTarget};
+use serde::Deserialize;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
@@ -117,15 +119,28 @@ async fn create_dashboard(
     answer_authorized(&made.map(|view| DashboardBody::from(&view)))
 }
 
+/// The boxes *Home* starts with.
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+struct HomeParams {
+    /// The boxes of the first visit: `without-timer` where the sidebar shows the timer (a
+    /// computer), `with-timer` (the default) where none does (a phone, a tablet). A *Home* that
+    /// was made keeps its boxes.
+    start: Option<HomeStart>,
+}
+
 /// The person's *Home*: their own dashboard, made at first use from the blocks *Home* showed
-/// before ("My timer", "My open issues", "Due soon"). Nobody else reaches it.
+/// before ("My timer", "My open issues", "Due soon"; on a computer without "My timer"). Nobody
+/// else reaches it.
 #[utoipa::path(
     get,
     path = "/api/v1/dashboards/home",
     operation_id = "getHome",
     tag = "dashboards",
+    params(HomeParams),
     responses(
         (status = 200, description = "The person's Home.", body = DashboardBody),
+        InvalidAnswer,
         NotSignedInAnswer
     )
 )]
@@ -133,9 +148,20 @@ async fn get_home(
     State(auth): State<AuthHandle>,
     Info(info): Info,
     Session(session_token): Session,
+    params: Result<ApiQuery<HomeParams>, ApiError>,
 ) -> Result<Response, ApiError> {
-    auth.after_who_asks(&info, &session_token, Ok(())).await?;
-    let home = auth.api()?.home(info, OpenHome { session_token }).await?;
+    let start = params.map(|ApiQuery(params)| params.start.unwrap_or(HomeStart::WithTimer));
+    let start = auth.after_who_asks(&info, &session_token, start).await?;
+    let home = auth
+        .api()?
+        .home(
+            info,
+            OpenHome {
+                session_token,
+                start,
+            },
+        )
+        .await?;
     answer_authorized(&home.map(|view| DashboardBody::from(&view)))
 }
 

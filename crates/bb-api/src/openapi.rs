@@ -12,6 +12,7 @@ use axum::http::Method;
 use axum::http::header::{ETAG, RETRY_AFTER};
 use bb_api_words::marks;
 use bb_api_words::versions::{CONFLICT_SCHEMA, VERSION};
+use bb_core::dashboard::HomeStart;
 use bb_core::fields::Field;
 use bb_core::history::HistoryTab;
 use bb_core::mail::MailServerReadiness;
@@ -57,6 +58,7 @@ const ACCESS_KEY_SCHEME: &str = "accessKey";
         ConflictProblem,
         Field,
         HistoryTab,
+        HomeStart,
         MailServerReadiness,
         NotificationFilter,
         NotificationKind,

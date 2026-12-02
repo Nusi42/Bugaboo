@@ -1588,7 +1588,8 @@ export interface paths {
     };
     /**
      * The person's *Home*: their own dashboard, made at first use from the blocks *Home* showed
-     *     before ("My timer", "My open issues", "Due soon"). Nobody else reaches it.
+     *     before ("My timer", "My open issues", "Due soon"; on a computer without "My timer"). Nobody
+     *     else reaches it.
      */
     get: operations["getHome"];
     put?: never;
@@ -9547,6 +9548,11 @@ export interface components {
       | "de-st"
       | "de-sh"
       | "de-th";
+    /**
+     * @description The boxes Home starts with at the first visit: with My timer, or without it where the sidebar shows the timer.
+     * @enum {string}
+     */
+    HomeStart: "with-timer" | "without-timer";
     /**
      * @description Whether other accounts on this computer can change the program or its settings, or read the
      *     settings or the private key of the HTTPS certificate. Bugaboo only looks.
@@ -18690,7 +18696,14 @@ export interface operations {
   };
   getHome: {
     parameters: {
-      query?: never;
+      query?: {
+        /**
+         * @description The boxes of the first visit: `without-timer` where the sidebar shows the timer (a
+         *     computer), `with-timer` (the default) where none does (a phone, a tablet). A *Home* that
+         *     was made keeps its boxes.
+         */
+        start?: components["schemas"]["HomeStart"];
+      };
       header?: never;
       path?: never;
       cookie?: never;
@@ -18708,6 +18721,7 @@ export interface operations {
         };
       };
       304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["NotSignedIn"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];

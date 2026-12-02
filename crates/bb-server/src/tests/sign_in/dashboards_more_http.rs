@@ -1,5 +1,5 @@
 //! More of dashboards over HTTP on SQLite and PostgreSQL (CFG-03, ADR-0050): *Home* opens for every
-//! person whatever they may see, the trash does not count against the limit, a box is named once,
+//! person whatever they may see, starts without *My timer* on a computer, the trash does not count against the limit, a box is named once,
 //! a copy and a viewer get only the boxes they may read, a change keeps the boxes its maker cannot
 //! see now, and two changes at the same moment pass the limits only once.
 
@@ -82,6 +82,56 @@ async fn cfg_03_home_opens_for_a_guest_hr_and_a_person_whose_priority_is_hidden(
             ["My timer", "Due soon", "My open issues"]
         );
         assert_eq!(shown.body["id"], hidden.body["id"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn cfg_03_home_starts_without_my_timer_where_the_sidebar_shows_it_and_keeps_its_boxes()
+-> TestResult {
+    each_database("cfg_03_home_start", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let home = format!("{DASHBOARDS}/home");
+        // On a computer the sidebar shows the timer: *Due soon* takes the first row, the whole
+        // width, and "My open issues" stands under it.
+        let computer = ada
+            .send("GET", &format!("{home}?start=without-timer"), None)
+            .await?;
+        assert_eq!(
+            box_titles(ok(&computer)?),
+            ["Due soon", "My open issues"],
+            "{}",
+            computer.body
+        );
+        let full = json!(bb_core::dashboard::GRID_COLUMNS);
+        for each in computer.body["boxes"].as_array().into_iter().flatten() {
+            assert_eq!(each["width"], full, "{each}");
+        }
+        // A phone, and a client that asks for no start, start with the timer.
+        let (mut bob, _) = site.person(StartingRole::TeamMember, "bob").await?;
+        let phone = bob
+            .send("GET", &format!("{home}?start=with-timer"), None)
+            .await?;
+        let with_timer = ["My timer", "Due soon", "My open issues"];
+        assert_eq!(box_titles(ok(&phone)?), with_timer, "{}", phone.body);
+        let (mut cy, _) = site.person(StartingRole::TeamMember, "cy").await?;
+        assert_eq!(
+            box_titles(ok(&cy.send("GET", &home, None).await?)?),
+            with_timer
+        );
+        // Only the first visit chooses: a *Home* that has the timer keeps it on a computer.
+        let later = bob
+            .send("GET", &format!("{home}?start=without-timer"), None)
+            .await?;
+        assert_eq!(box_titles(ok(&later)?), with_timer, "{}", later.body);
+        assert_eq!(later.body["id"], phone.body["id"]);
+        // A start the server does not know is refused.
+        let unknown = ada
+            .send("GET", &format!("{home}?start=empty"), None)
+            .await?;
+        assert_eq!(unknown.status, StatusCode::BAD_REQUEST, "{}", unknown.body);
         Ok(())
     })
     .await

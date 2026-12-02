@@ -37,7 +37,7 @@ test("time_01 the timer started on the phone shows on the computer", async ({
     await browser.newContext({ ...options, viewport: viewports.phone, hasTouch: true })
   ).newPage();
   await signIn(computer, ada);
-  // *Home* of a computer holds the box *My timer* beside the timer of the sidebar: the computer shows a page with one.
+  // A *Home* made on a phone keeps the box *My timer* beside the timer of the sidebar: the computer shows a page with one.
   await openTimerPage(computer);
   await signIn(phone, ada);
   await expect(chipOf(computer, issue.key)).toHaveCount(0);

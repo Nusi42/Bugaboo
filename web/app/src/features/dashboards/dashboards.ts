@@ -97,14 +97,6 @@ export function useDashboard(id: string) {
   });
 }
 
-/** The person's *Home*: their own dashboard, made at the first visit (ADR-0050, decision 6). */
-export function useHomeDashboard() {
-  return useQuery({
-    queryKey: queryKeys.dashboards.home(),
-    queryFn: async () => dataOf(await api.client.GET("/api/v1/dashboards/home")),
-  });
-}
-
 /** What one box answers for the person who looks at it. */
 export function useBoxAnswer(dashboard: string, box: string) {
   return useQuery({

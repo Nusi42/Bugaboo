@@ -4,7 +4,7 @@
 use std::collections::HashMap;
 
 use bb_core::ErrorCode;
-use bb_core::dashboard::{HOME_BOXES, READY_MADE_BOXES, ReadyMadeBox, ready_made};
+use bb_core::dashboard::{READY_MADE_BOXES, ReadyMadeBox, home_boxes, ready_made};
 use bb_core::id::{DashboardId, GroupId, UserId};
 use bb_core::message::{self, Message};
 use bb_core::paging::{Cut, page_len, read_len};
@@ -225,7 +225,8 @@ pub async fn dashboard<S: AuthStore>(
 
 /// The person's *Home* (ADR-0050, decision 6): their own dashboard, made at first use from the
 /// blocks *Home* showed before, as the ready-made boxes "My timer", "My open issues" and "Due
-/// soon". Nobody else reaches it. The first visit writes it, with its event.
+/// soon"; on a computer, whose sidebar shows the timer, without "My timer". Nobody else reaches it.
+/// The first visit writes it, with its event; a later one keeps its boxes on every screen.
 ///
 /// # Errors
 /// `limit.reached` when it has to be made and the person has as many dashboards as they may have.
@@ -240,7 +241,7 @@ pub async fn home<S: AuthStore>(
     }
     // The boxes are kept as the ready-made list writes them, whatever the person may see now: a box
     // they cannot see is left out of the frame like any other, and shows once they may.
-    let given: Vec<BoxChange> = HOME_BOXES
+    let given: Vec<BoxChange> = home_boxes(input.start)
         .iter()
         .filter_map(|(which, place)| ready_made(*which).map(|entry| (entry, *place)))
         .map(|(entry, place)| BoxChange {

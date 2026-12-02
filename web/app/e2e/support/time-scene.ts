@@ -92,8 +92,9 @@ export async function idleScene(server: Parameters<typeof signedInAdmin>[0]) {
 }
 
 /**
- * Opens a page that shows the timer and the work day once. On a computer *Home* holds the box *My timer* beside the
- * timer of the sidebar, so the test opens *Notifications*; on a phone the box *My timer* of *Home* is the timer.
+ * Opens a page that shows the timer and the work day once. On a computer a *Home* made on a phone keeps the box
+ * *My timer* beside the timer of the sidebar, so the test opens *Notifications*; on a phone the box *My timer* of
+ * *Home* is the timer.
  */
 export async function openTimerPage(page: Page): Promise<void> {
   await page.goto(layoutOf(page) === "phone" ? paths.home : paths.notifications);

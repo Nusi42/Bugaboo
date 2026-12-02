@@ -547,10 +547,50 @@ pub fn ready_made(which: ReadyMade) -> Option<&'static ReadyMadeBox> {
     READY_MADE_BOXES.iter().find(|entry| entry.which == which)
 }
 
-/// The boxes *Home* starts with, each on its place (ADR-0050, decision 6): the blocks of *Home*
-/// before it was a dashboard, *Timer* and *Due soon* side by side and *My issues* under them, the
-/// whole width.
-pub const HOME_BOXES: [(ReadyMade, BoxPlace); 3] = [
+words! {
+    /// The boxes *Home* starts with at the first visit (ADR-0050, decision 6, amendment
+    /// 2026-12-02): a computer asks for them without *My timer*, because its sidebar shows the
+    /// timer; a phone and a tablet have no sidebar and ask for them with it.
+    pub enum HomeStart {
+        /// *My timer* and *Due soon* side by side, "My open issues" under them.
+        WithTimer => "with-timer",
+        /// *Due soon* the whole width, "My open issues" under it.
+        WithoutTimer => "without-timer",
+    }
+}
+
+words_in_api!(
+    HomeStart,
+    "The boxes Home starts with at the first visit: with My timer, or without it where the sidebar shows the timer."
+);
+
+/// *Due soon* on the first row of *Home*, as wide as `width`.
+const fn due_soon(column: u32, width: u32) -> (ReadyMade, BoxPlace) {
+    (
+        ReadyMade::DueSoon,
+        BoxPlace {
+            column,
+            row: 0,
+            width,
+            height: BOX_HEIGHT_MIN,
+        },
+    )
+}
+
+/// "My open issues" under the first row of *Home*, the whole width.
+const MY_OPEN_ISSUES_ON_HOME: (ReadyMade, BoxPlace) = (
+    ReadyMade::MyOpenIssues,
+    BoxPlace {
+        column: 0,
+        row: BOX_HEIGHT_MIN,
+        width: GRID_COLUMNS,
+        height: LIST_HEIGHT,
+    },
+);
+
+/// The boxes *Home* starts with *My timer*, each on its place (ADR-0050, decision 6): the blocks of
+/// *Home* before it was a dashboard, *Timer* and *Due soon* side by side and *My issues* under them.
+const HOME_BOXES_WITH_TIMER: [(ReadyMade, BoxPlace); 3] = [
     (
         ReadyMade::MyTimer,
         BoxPlace {
@@ -560,25 +600,24 @@ pub const HOME_BOXES: [(ReadyMade, BoxPlace); 3] = [
             height: BOX_HEIGHT_MIN,
         },
     ),
-    (
-        ReadyMade::DueSoon,
-        BoxPlace {
-            column: GRID_COLUMNS / 2,
-            row: 0,
-            width: GRID_COLUMNS / 2,
-            height: BOX_HEIGHT_MIN,
-        },
-    ),
-    (
-        ReadyMade::MyOpenIssues,
-        BoxPlace {
-            column: 0,
-            row: BOX_HEIGHT_MIN,
-            width: GRID_COLUMNS,
-            height: LIST_HEIGHT,
-        },
-    ),
+    due_soon(GRID_COLUMNS / 2, GRID_COLUMNS / 2),
+    MY_OPEN_ISSUES_ON_HOME,
 ];
+
+/// The boxes *Home* starts with where the sidebar shows the timer already: *Due soon* takes the
+/// whole first row (M10-F132).
+const HOME_BOXES_WITHOUT_TIMER: [(ReadyMade, BoxPlace); 2] =
+    [due_soon(0, GRID_COLUMNS), MY_OPEN_ISSUES_ON_HOME];
+
+/// The boxes *Home* starts with, each on its place. Only the first visit chooses: a *Home* that was
+/// made keeps its boxes wherever it is opened.
+#[must_use]
+pub const fn home_boxes(start: HomeStart) -> &'static [(ReadyMade, BoxPlace)] {
+    match start {
+        HomeStart::WithTimer => &HOME_BOXES_WITH_TIMER,
+        HomeStart::WithoutTimer => &HOME_BOXES_WITHOUT_TIMER,
+    }
+}
 
 #[cfg(test)]
 mod tests {
@@ -702,12 +741,27 @@ mod tests {
         for which in ReadyMade::ALL {
             assert!(ready_made(*which).is_some(), "{which:?}");
         }
-        assert!(
-            HOME_BOXES
+        for start in HomeStart::ALL {
+            let boxes = home_boxes(*start);
+            assert!(boxes.iter().all(|(which, _)| ready_made(*which).is_some()));
+            let home: Vec<BoxPlace> = boxes.iter().map(|(_, place)| *place).collect();
+            assert_eq!(pack(&home), home, "the places of Home are packed");
+        }
+    }
+
+    #[test]
+    fn cfg_03_home_starts_with_my_timer_only_where_no_sidebar_shows_the_timer() {
+        let has_timer = |start| {
+            home_boxes(start)
                 .iter()
-                .all(|(which, _)| ready_made(*which).is_some())
+                .any(|(which, _)| *which == ReadyMade::MyTimer)
+        };
+        assert!(has_timer(HomeStart::WithTimer));
+        assert!(!has_timer(HomeStart::WithoutTimer));
+        assert!(
+            home_boxes(HomeStart::WithoutTimer)
+                .iter()
+                .all(|(_, place)| place.width == GRID_COLUMNS)
         );
-        let home: Vec<BoxPlace> = HOME_BOXES.iter().map(|(_, place)| *place).collect();
-        assert_eq!(pack(&home), home, "the places of Home are packed");
     }
 }

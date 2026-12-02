@@ -117,6 +117,8 @@ pub struct DashboardQuery {
 pub struct OpenHome {
     /// The secret of the session of the request.
     pub session_token: String,
+    /// The boxes it starts with, if this is the first visit.
+    pub start: bb_core::dashboard::HomeStart,
 }
 
 /// What one box of a dashboard answers.

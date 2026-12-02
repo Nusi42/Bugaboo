@@ -1,13 +1,12 @@
-import { dataOf } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { expect } from "@playwright/test";
 
-import { paths } from "../src/shared/paths.ts";
 import { dashboardAddress } from "../src/shared/places.ts";
 import { ada } from "./support/accounts.ts";
 import { boxOnScreen, createDashboard, dashboardOf, readyMadeTitle } from "./support/dashboards.ts";
 import { test } from "./support/fixtures.ts";
 import { apiOf, signIn } from "./support/flows.ts";
+import { homeTitles, openHome, timersOnHome } from "./support/home-boxes.ts";
 import { prepareWeb } from "./support/issues.ts";
 
 // Dashboards on screen (CFG-03, ADR-0050): a dashboard built from the ready-made boxes with their previews, and
@@ -50,11 +49,13 @@ test("cfg_03_customize_on_home_changes_the_persons_dashboard", async ({ page, se
     await readyMadeTitle(api, "my-open-issues"),
     await readyMadeTitle(api, "due-soon"),
   ];
-  await page.goto(paths.home);
-  // *Home* starts with the ready-made boxes of the blocks it showed before.
+  await openHome(page);
+  // *Home* starts with the ready-made boxes of the blocks it showed before; a computer shows the timer in its sidebar
+  // instead of the box *My timer*.
+  const timers = timersOnHome(page, timer);
   await expect(boxOnScreen(page, open)).toBeVisible();
   await expect(boxOnScreen(page, due)).toBeVisible();
-  await expect(boxOnScreen(page, timer)).toBeVisible();
+  await expect(boxOnScreen(page, timer)).toHaveCount(timers.length);
   await page.getByRole("button", { name: t("dashboards.customize"), exact: true }).click();
   await expect(page.getByText(t("dashboards.changing-home"), { exact: true })).toBeVisible();
   await page
@@ -62,11 +63,7 @@ test("cfg_03_customize_on_home_changes_the_persons_dashboard", async ({ page, se
     .click();
   await page.getByRole("button", { name: t("dashboards.remove"), exact: true }).click();
   await expect(boxOnScreen(page, due)).toHaveCount(0);
-  await expect
-    .poll(async () =>
-      dataOf(await api.client.GET("/api/v1/dashboards/home")).boxes.map((box) => box.title),
-    )
-    .toEqual([timer, open]);
+  await expect.poll(() => homeTitles(api)).toEqual([...timers, open]);
   await page.getByRole("button", { name: t("dashboards.done"), exact: true }).click();
   await expect(
     page.getByRole("button", { name: t("dashboards.customize"), exact: true }),
