@@ -15,6 +15,27 @@ const REST = { x: 0.72, y: 0.9 } as const;
 
 const CHANNELS = 4;
 
+/** Every how many pixels a picture is sampled to tell whether it shows anything. */
+const SAMPLE_EVERY = 97;
+/** The share of the sampled pixels of one color above which a picture counts as an empty page. */
+const BLANK_SHARE = 0.98;
+
+/**
+ * Whether a picture shows an empty page: nearly all of it one color (the background of the page,
+ * with at most the pointer on it). A recording never keeps such a picture: it means the page had
+ * not drawn yet, and the recording would end on nothing.
+ */
+export function isBlank(rgba: Buffer): boolean {
+  const counts = new Map<number, number>();
+  let samples = 0;
+  for (let pixel = 0; pixel * CHANNELS < rgba.length; pixel += SAMPLE_EVERY) {
+    const color = rgba.readUInt32BE(pixel * CHANNELS);
+    counts.set(color, (counts.get(color) ?? 0) + 1);
+    samples += 1;
+  }
+  return Math.max(0, ...counts.values()) > samples * BLANK_SHARE;
+}
+
 /** Where the screenshots of the recordings are also written one by one, when it is set. */
 const framesFolder = process.env["BB_README_FRAMES"];
 
@@ -29,6 +50,18 @@ export function rgbaOf(screenshot: Buffer): { width: number; height: number; rgb
     }
   }
   return { width, height, rgba };
+}
+
+/**
+ * The pixels of a screenshot that goes into a picture of the front page. A screenshot of an empty
+ * page is refused: the page had not drawn yet, and the picture would show nothing.
+ */
+export function shownOf(screenshot: Buffer): { width: number; height: number; rgba: Buffer } {
+  const shown = rgbaOf(screenshot);
+  if (isBlank(shown.rgba)) {
+    throw new Error("A picture of the front page shows an empty page: wait for what it shows.");
+  }
+  return shown;
 }
 
 /**
@@ -58,7 +91,7 @@ export class Recording {
     if (framesFolder !== undefined) {
       this.#shots.push(shot);
     }
-    const { width, height, rgba } = rgbaOf(shot);
+    const { width, height, rgba } = shownOf(shot);
     const frame: Frame = { width, height, rgba, delayMs };
     const scale = width / (this.#page.viewportSize()?.width ?? width);
     drawPointer(frame, this.#at.x, this.#at.y, scale);

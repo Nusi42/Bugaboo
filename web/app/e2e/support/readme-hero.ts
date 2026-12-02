@@ -6,7 +6,7 @@ import { type Page } from "@playwright/test";
 import { chooseTheme, themes } from "./checks.ts";
 import { encodeGif, type Frame } from "./gif.ts";
 import { folder } from "./readme-media.ts";
-import { rgbaOf } from "./recording.ts";
+import { shownOf } from "./recording.ts";
 import { pointerAway } from "./screenshots.ts";
 import { inOrder } from "./sequence.ts";
 import { wipeCycle } from "./wipe.ts";
@@ -25,7 +25,7 @@ export async function themeCycle(page: Page, name: string): Promise<void> {
       await chooseTheme(page, theme);
       const shot = await page.screenshot({ type: "png", animations: "disabled" });
       // How long each shows is the cycle's to say (`wipeCycle`).
-      pictures.push({ ...rgbaOf(shot), delayMs: 0 });
+      pictures.push({ ...shownOf(shot), delayMs: 0 });
     }),
   );
   const frames = wipeCycle(pictures);

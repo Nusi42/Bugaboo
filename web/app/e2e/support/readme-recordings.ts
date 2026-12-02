@@ -18,6 +18,16 @@ const RESULTS_MS = 400;
 /** The title of the repair that the last recording reports. */
 const NEW_REPAIR = "Fit new mudguards to a city bike";
 
+/**
+ * Waits until the issue page that a step opened is drawn whole: its title and its *Details*, which
+ * come with reads of their own. The last picture of a recording is taken after it, never before.
+ */
+async function issuePageDrawn(page: Page): Promise<void> {
+  await expectHeading(page);
+  await page.getByText(t("issue-field.reported-by"), { exact: true }).first().waitFor();
+  await page.waitForLoadState("networkidle");
+}
+
 /** From the list of the workshop to the cargo bike. */
 export async function openAnIssue(page: Page, recording: Readonly<Recording>): Promise<void> {
   await page.goto(projectIssuesAddress(readmeProject));
@@ -25,7 +35,7 @@ export async function openAnIssue(page: Page, recording: Readonly<Recording>): P
   await recording.look(PACE.startMs);
   const row = page.locator("[data-part='list-row']").filter({ hasText: readmeIssueTitle });
   await recording.click(row.getByRole("link").first());
-  await expectHeading(page);
+  await issuePageDrawn(page);
   await recording.look(PACE.endMs);
 }
 
@@ -43,7 +53,7 @@ export async function findAnIssue(page: Page, recording: Readonly<Recording>): P
   await page.waitForLoadState("networkidle");
   await recording.look(PACE.resultMs);
   await recording.click(found);
-  await expectHeading(page);
+  await issuePageDrawn(page);
   await recording.look(PACE.endMs);
 }
 
