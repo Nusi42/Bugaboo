@@ -35,7 +35,7 @@ use super::windows_rights::{Need, service_can, service_sid_in};
 use super::{Found, NAME, State, refuse_changeable, refused, tell_about_setup_code};
 use crate::cli::{ConfigArgs, load_settings, serve};
 use crate::data_folder::{
-    ADMINISTRATORS_SID, DataFolder, OwnFiles, check_for_service, restrict_to,
+    ADMINISTRATORS_SID, DataFolder, OwnFiles, check_for_service, give_private_files_to, restrict_to,
 };
 use crate::system::system_tool;
 use crate::{log, output};
@@ -249,6 +249,11 @@ pub(super) fn install(found: &Found, own_files: OwnFiles) -> anyhow::Result<()> 
                     .map_err(|error| explain(&error))
             },
             &|| grant(&found.settings.data_dir, &icacls),
+            // A private file made by a person's own start keeps its own access list, which the
+            // grant on the folder does not reach.
+            &|| {
+                give_private_files_to(&found.settings.data_dir, &sid).map_err(|said| refused(&said))
+            },
             // The account of the service exists now, so its SID can be named in an access list.
             &|| give_settings_to_service(found, &sid),
         ],

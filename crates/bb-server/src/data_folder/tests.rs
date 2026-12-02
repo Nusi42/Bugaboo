@@ -499,3 +499,54 @@ fn ops_03_an_entry_that_cannot_be_read_is_not_skipped() {
         Some(vec![1, 2])
     );
 }
+
+// The private files a person's own start made are found to be given to the service: the files of
+// the keys, the certificate and the logs, then the version written down and the setup code.
+#[test]
+fn ops_04_the_private_files_of_a_data_folder_are_found_to_hand_to_the_service() {
+    let temp = tempfile::tempdir().unwrap();
+    let root = temp.path();
+    for (folder, file) in [
+        (KEYS, "master.key"),
+        (KEYS, "csrf.key"),
+        (TLS, "self-signed-key.pem"),
+        (LOGS, "server.log"),
+    ] {
+        std::fs::create_dir_all(root.join(folder)).unwrap();
+        std::fs::write(root.join(folder).join(file), "x").unwrap();
+    }
+    std::fs::write(root.join(VERSION_FILE), "0.6.0").unwrap();
+    std::fs::create_dir_all(root.join(KEYS).join("not-a-file")).unwrap();
+    std::fs::write(root.join(DATABASE_FILE), "").unwrap();
+    assert_eq!(
+        hand_over::private_files(root),
+        [
+            root.join(KEYS).join("csrf.key"),
+            root.join(KEYS).join("master.key"),
+            root.join(TLS).join("self-signed-key.pem"),
+            root.join(LOGS).join("server.log"),
+            root.join(VERSION_FILE),
+        ]
+    );
+}
+
+// The access list each of those files gets: the service full, the administrators reading, every
+// other entry and everything inherited taken away first.
+#[cfg(windows)]
+#[test]
+fn ops_04_a_private_file_handed_to_the_service_gets_the_list_of_a_start() {
+    let grants = file_grants("S-1-5-80-1-2-3-4-5");
+    assert_eq!(grants, ["*S-1-5-80-1-2-3-4-5:F", "*S-1-5-32-544:R"]);
+    let [reset, grant] = bb_core::access_list::restrict_arguments(&grants);
+    assert_eq!(reset, ["/reset"]);
+    assert_eq!(
+        grant,
+        [
+            "/inheritance:r",
+            "/grant:r",
+            "*S-1-5-80-1-2-3-4-5:F",
+            "/grant:r",
+            "*S-1-5-32-544:R"
+        ]
+    );
+}

@@ -26,7 +26,12 @@
 use std::fmt;
 use std::path::{Path, PathBuf};
 
+#[cfg(any(windows, test))]
+mod hand_over;
 pub(crate) mod rights;
+
+#[cfg(windows)]
+pub(crate) use hand_over::give_private_files_to;
 
 use bb_core::message;
 
@@ -473,7 +478,7 @@ fn folder_grants(sid: &str) -> Vec<String> {
 
 /// The entries a file keeps: full control for the account `sid`, reading for the administrators.
 #[cfg(windows)]
-fn file_grants(sid: &str) -> Vec<String> {
+pub(crate) fn file_grants(sid: &str) -> Vec<String> {
     vec![format!("*{sid}:F"), format!("*{ADMINISTRATORS_SID}:R")]
 }
 
