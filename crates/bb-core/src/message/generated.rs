@@ -2123,12 +2123,6 @@ pub const COMMON_SHARE_MORE_GROUPS: MessageKey = MessageKey::new("common.share-m
 /// The message `common.share-more-projects`.
 pub const COMMON_SHARE_MORE_PROJECTS: MessageKey = MessageKey::new("common.share-more-projects");
 
-/// The message `common.share-none-groups`.
-pub const COMMON_SHARE_NONE_GROUPS: MessageKey = MessageKey::new("common.share-none-groups");
-
-/// The message `common.share-none-projects`.
-pub const COMMON_SHARE_NONE_PROJECTS: MessageKey = MessageKey::new("common.share-none-projects");
-
 /// The message `common.share-projects`.
 pub const COMMON_SHARE_PROJECTS: MessageKey = MessageKey::new("common.share-projects");
 

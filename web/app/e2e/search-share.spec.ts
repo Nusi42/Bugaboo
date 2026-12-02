@@ -51,8 +51,10 @@ test("qry_06 a person who may share only for one project is offered that project
   });
   await expect(window.getByRole("checkbox", { name: "Website" })).toBeVisible();
   // A group needs the right to share for the whole organization; Ana has it for one project only,
-  // so no group is offered, not even the one she is in.
-  await expect(window.getByText(t("common.share-none-groups"))).toBeVisible();
+  // so no group is offered, not even the one she is in, and with nothing to choose the window shows
+  // no list of groups at all.
+  await expect(window.getByRole("group", { name: t("common.share-groups") })).toHaveCount(0);
+  await expect(window.getByRole("group", { name: t("common.share-projects") })).toBeVisible();
   await expect(window.getByRole("checkbox", { name: "Crew of Ana" })).toHaveCount(0);
   // What the person may not share with is not in the window, and nothing of it is in the page.
   await expect(window.getByRole("checkbox", { name: "Secret plans" })).toHaveCount(0);

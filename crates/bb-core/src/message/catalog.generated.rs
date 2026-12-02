@@ -1927,14 +1927,6 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("common.share-groups", "Groups"),
     ("common.share-more-groups", "Show more groups"),
     ("common.share-more-projects", "Show more projects"),
-    (
-        "common.share-none-groups",
-        "You can't share with any group.",
-    ),
-    (
-        "common.share-none-projects",
-        "You can't share with any project.",
-    ),
     ("common.share-projects", "Projects"),
     ("common.share-title", "Share {name}"),
     ("common.show-all", "Show all {count, number}"),

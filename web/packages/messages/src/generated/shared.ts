@@ -180,8 +180,6 @@ export const messages = {
   "common.share-projects": "Projects",
   "common.share-more-groups": "Show more groups",
   "common.share-more-projects": "Show more projects",
-  "common.share-none-groups": "You can't share with any group.",
-  "common.share-none-projects": "You can't share with any project.",
   "search.mail-not-sending":
     "E-mail me this search is switched off for your organization, or e-mail is, so nothing is sent until it is switched on again.",
   "search.saved-heading": "Saved searches",

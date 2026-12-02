@@ -82,12 +82,10 @@ function ShareRow({
 const kindWords = {
   group: {
     legend: "common.share-groups",
-    none: "common.share-none-groups",
     more: "common.share-more-groups",
   },
   project: {
     legend: "common.share-projects",
-    none: "common.share-none-projects",
     more: "common.share-more-projects",
   },
 } as const satisfies Record<Schema<"ShareKind">, Record<string, string>>;
@@ -104,13 +102,14 @@ function Choices({
   const { change } = sharing;
   const items = itemsOf(choices.data?.pages);
   const words = kindWords[kind];
+  // With nothing to choose the list is left out: a heading over no choices only says what the person can't do.
+  if (items.length === 0 && !choices.isPending && !choices.isError) {
+    return null;
+  }
   return (
     <fieldset {...partOf(part.searchHelpGroup)}>
       <legend {...partOf(part.searchHelpTitle)}>{t(words.legend)}</legend>
       {choices.isError ? <Alert tone={alertTone.danger}>{messageOf(choices.error)}</Alert> : null}
-      {items.length === 0 && !choices.isPending && !choices.isError ? (
-        <p {...partOf(part.muted)}>{t(words.none)}</p>
-      ) : null}
       <ul {...partOf(part.searchList)}>
         {items.map((item) => (
           <ShareRow
