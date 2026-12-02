@@ -3661,13 +3661,20 @@ part "board-lane" {
     min-width "100%"
 }
 
+// The heads stay at the top of the box while the cards scroll under them, as the head of a list does (UX §4.6, §6.5):
+// under the head of a pane they stop under the folded head (`sticky-lift`). They cover what scrolls under them with
+// the background of the card the board stands in.
 part "board-head" {
+    position sticky
+    top "$sticky-lift"
+    z-index "$z-sticky"
     display flex
     gap "$space-3"
     align-items stretch
     width max-content
     min-width "100%"
     padding-block "$space-2"
+    background "$bg-raised"
 }
 
 part "board-head.cell" {
@@ -18807,6 +18814,55 @@ part "app-layout pane[variant=folds] calendar-scroll" {
     use "pane-first-box"
 }
 
+// The board on a computer fills the rest of the main column, as the calendar does (UX §4.6, §6.5): the cards scroll
+// in their box, down and sideways, under the heads of the columns, and the page around them stays.
+part "app-layout:not(app-layout[variant=phone]) app-layout.main:has(board-scroll)" {
+    overflow-y hidden
+    media "print" {
+        overflow visible
+    }
+    media "screen and (max-height: $size-low-window)" {
+        overflow-y auto
+    }
+}
+
+part "app-layout:not(app-layout[variant=phone]) app-layout.inner:has(board-scroll)" "app-layout:not(app-layout[variant=phone]) card:has(board-scroll)" "app-layout:not(app-layout[variant=phone]) card > stack:has(board-scroll)" "app-layout:not(app-layout[variant=phone]) list-editor.list:has(board-scroll)" "app-layout:not(app-layout[variant=phone]) board" {
+    use "fills-pane-scrolls"
+}
+
+part "app-layout:not(app-layout[variant=phone]) list-editor:has(board-scroll)" {
+    flex "1 1 0"
+    flex-wrap nowrap
+    align-items stretch
+    min-height 0
+}
+
+part "app-layout:not(app-layout[variant=phone]) board-scroll" {
+    flex "1 1 auto"
+    min-height "$size-list-scroll-least"
+    overflow auto
+    isolation isolate
+    overscroll-behavior contain
+    media "print" {
+        use "free-on-paper"
+    }
+}
+
+// What scrolls is as high as its cards, not the box: the heads stick over all of them, to the last.
+part "app-layout:not(app-layout[variant=phone]) board-content" {
+    align-self flex-start
+}
+
+// What the keyboard brings into view in the box stops under the heads of the columns: a focused card or row is never
+// hidden under them (WCAG 2.4.11). The room is the heads' own: a control and the padding above and below it.
+part "board-scroll board-card" "board-scroll board-row.toggle" {
+    scroll-margin-block-start "calc($size-control + $space-2 * 2)"
+}
+
+part "app-layout pane[variant=folds] board-scroll" {
+    use "pane-first-box"
+}
+
 // A topic of the settings on a computer is a pane (UX §6.5): the heading and the introduction of its page are the head,
 // and the rest of the topic is its box, which folds the head as it scrolls. The topic fits the main column, which does
 // not scroll, and the menu of the topics beside it is a box of its own.
@@ -18876,11 +18932,11 @@ part "app-layout pane[variant=folds] timeline-scroll" "app-layout pane[variant=f
 // chart, the weekdays of a month) starts under the whole head, so it never moves while the head folds, and stops the
 // length of the fold higher, under the folded head. While the head is held whole for the keyboard it stops under the
 // whole head, as the head of the columns of a list does.
-part "pane[variant=folds] > settings-topic" "app-layout pane[variant=folds] timeline-scroll" "app-layout pane[variant=folds] calendar-scroll" {
+part "pane[variant=folds] > settings-topic" "app-layout pane[variant=folds] timeline-scroll" "app-layout pane[variant=folds] calendar-scroll" "app-layout pane[variant=folds] board-scroll" {
     --sticky-lift "calc(-1 * var(--pane-head-fold-length))"
 }
 
-part "pane[variant=folds][state=whole] > settings-topic" "app-layout pane[variant=folds][state=whole] timeline-scroll" "app-layout pane[variant=folds][state=whole] calendar-scroll" {
+part "pane[variant=folds][state=whole] > settings-topic" "app-layout pane[variant=folds][state=whole] timeline-scroll" "app-layout pane[variant=folds][state=whole] calendar-scroll" "app-layout pane[variant=folds][state=whole] board-scroll" {
     --sticky-lift inherit
 }
 

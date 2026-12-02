@@ -2424,12 +2424,16 @@ textarea,
 }
 
 [data-part="board-head"] {
+  position: sticky;
+  top: var(--sticky-lift);
+  z-index: var(--z-sticky);
   display: flex;
   gap: var(--space-3);
   align-items: stretch;
   width: max-content;
   min-width: 100%;
   padding-block: var(--space-2);
+  background: var(--bg-raised);
 }
 
 [data-part="board-head.cell"] {
@@ -11817,6 +11821,113 @@ textarea,
 }
 
 [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="app-layout.main"]:has([data-part="board-scroll"]) {
+  overflow-y: hidden;
+}
+
+@media print {
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="app-layout.main"]:has([data-part="board-scroll"]) {
+    overflow: visible;
+  }
+}
+
+@media screen and (max-height: 680px) {
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="app-layout.main"]:has([data-part="board-scroll"]) {
+    overflow-y: auto;
+  }
+}
+
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="app-layout.inner"]:has([data-part="board-scroll"]),
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="card"]:has([data-part="board-scroll"]),
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="card"]
+  > [data-part="stack"]:has([data-part="board-scroll"]),
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="list-editor.list"]:has([data-part="board-scroll"]),
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"]) [data-part="board"] {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  flex: 1 1 0;
+  min-height: 0;
+}
+
+@media print {
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="app-layout.inner"]:has([data-part="board-scroll"]),
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="card"]:has([data-part="board-scroll"]),
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="card"]
+    > [data-part="stack"]:has([data-part="board-scroll"]),
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="list-editor.list"]:has([data-part="board-scroll"]),
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="board"] {
+    flex: none;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="list-editor"]:has([data-part="board-scroll"]) {
+  flex: 1 1 0;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  min-height: 0;
+}
+
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="board-scroll"] {
+  flex: 1 1 auto;
+  min-height: var(--size-list-scroll-least);
+  overflow: auto;
+  isolation: isolate;
+  overscroll-behavior: contain;
+}
+
+@media print {
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="board-scroll"] {
+    flex: none;
+    height: auto;
+    min-height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+  [data-part="board-content"] {
+  align-self: flex-start;
+}
+
+[data-part="board-scroll"] [data-part="board-card"],
+[data-part="board-scroll"] [data-part="board-row.toggle"] {
+  scroll-margin-block-start: calc(var(--size-control) + var(--space-2) * 2);
+}
+
+[data-part="app-layout"] [data-part="pane"][data-variant~="folds"] [data-part="board-scroll"] {
+  scroll-timeline: --pane-first block;
+  padding-block-start: var(--pane-head-whole);
+  scroll-padding-block-start: var(--pane-head-folded);
+}
+
+@media print {
+  [data-part="app-layout"] [data-part="pane"][data-variant~="folds"] [data-part="board-scroll"] {
+    padding-block-start: var(--ring-room);
+  }
+}
+
+[data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
   [data-part="app-layout.main"]:has(
     [data-part="pane"][data-variant~="folds"] > [data-part="settings-topic"]
   ) {
@@ -11958,7 +12069,8 @@ textarea,
 
 [data-part="pane"][data-variant~="folds"] > [data-part="settings-topic"],
 [data-part="app-layout"] [data-part="pane"][data-variant~="folds"] [data-part="timeline-scroll"],
-[data-part="app-layout"] [data-part="pane"][data-variant~="folds"] [data-part="calendar-scroll"] {
+[data-part="app-layout"] [data-part="pane"][data-variant~="folds"] [data-part="calendar-scroll"],
+[data-part="app-layout"] [data-part="pane"][data-variant~="folds"] [data-part="board-scroll"] {
   --sticky-lift: calc(-1 * var(--pane-head-fold-length));
 }
 
@@ -11968,7 +12080,10 @@ textarea,
   [data-part="timeline-scroll"],
 [data-part="app-layout"]
   [data-part="pane"][data-variant~="folds"][data-state~="whole"]
-  [data-part="calendar-scroll"] {
+  [data-part="calendar-scroll"],
+[data-part="app-layout"]
+  [data-part="pane"][data-variant~="folds"][data-state~="whole"]
+  [data-part="board-scroll"] {
   --sticky-lift: inherit;
 }
 
