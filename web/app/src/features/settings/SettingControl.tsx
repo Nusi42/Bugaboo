@@ -4,6 +4,7 @@ import { ChoiceGroup, SelectField, Switch } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
 import { type Setting, type SettingValue } from "../../shared/my-settings.ts";
+import { zoneLabel } from "../../shared/clock.ts";
 import { deviceTimeZone } from "../../shared/region.ts";
 import { LengthControl } from "./LengthControl.tsx";
 import { TypedControl } from "./TypedControl.tsx";
@@ -32,8 +33,8 @@ export interface SettingControlProps {
 /** The time zones the server knows (M2-F72), for the person to choose from; the first is the device's own. */
 function timeZoneChoices(): readonly { readonly value: string; readonly label: string }[] {
   return [
-    { value: "device", label: t("setting.ui.device-zone", { zone: deviceTimeZone() }) },
-    ...timeZones.map((name) => ({ value: name, label: name })),
+    { value: "device", label: t("setting.ui.device-zone", { zone: zoneLabel(deviceTimeZone()) }) },
+    ...timeZones.map((name) => ({ value: name, label: zoneLabel(name) })),
   ];
 }
 

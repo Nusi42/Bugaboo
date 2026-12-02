@@ -4,6 +4,7 @@
  * of a person's week. Dates, their weekdays and their months are written in `format.ts` only (TXT-DATES).
  */
 import { msPerDay, secondsPerDay, secondsPerHour, secondsPerMinute } from "@bugaboo/api-client";
+import { t } from "@bugaboo/messages";
 
 import { addDays, calendarDayOf, clockPartsOf, dayNumbersOf, timeOfDayText } from "./format.ts";
 import { currentRegion, deviceTimeZone, type FirstDay, type Region } from "./region.ts";
@@ -58,6 +59,16 @@ export function exampleClock(hour: number, minute: number): string {
 /** The zone a person's day is counted in: `device` is the zone of this device. */
 export function zoneNameOf(timeZone: string): string {
   return timeZone === "device" ? deviceTimeZone() : timeZone;
+}
+
+/**
+ * A time zone as people read it: the place first, with spaces for the underscores of its name, and the
+ * part of the world after it (*Sao Paulo (America)*); a zone without one (*UTC*) as it is.
+ */
+export function zoneLabel(zone: string): string {
+  const parts = zone.replaceAll("_", " ").split("/");
+  const place = parts.pop() ?? zone;
+  return parts.length === 0 ? place : t("setting.ui.zone-name", { place, area: parts.join("/") });
 }
 
 /** The region `clockPartsOf` needs when only the zone matters. */

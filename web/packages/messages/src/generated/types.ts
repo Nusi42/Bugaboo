@@ -1007,6 +1007,7 @@ export interface MessageArguments {
   "setting.ui.source-project": { project: string | number };
   "setting.ui.standard-length": { length: string | number };
   "setting.ui.years": { count: number };
+  "setting.ui.zone-name": { area: string | number; place: string | number };
   "setup.ask.replace": { path: string | number };
   "setup.database-url-password": { file: string | number; variable: string | number };
   "setup.exists": { path: string | number };

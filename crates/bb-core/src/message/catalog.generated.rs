@@ -9505,6 +9505,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "setting.ui.years",
         "{count, plural, one {year} other {years}}",
     ),
+    ("setting.ui.zone-name", "{place} ({area})"),
     (
         "setting.window.sizes.help",
         "The size you gave each form that opens as a window. A form you did not resize keeps its usual size.",

@@ -10,6 +10,7 @@ import {
   readClock,
   weekDaysOf,
   weekFirstOf,
+  zoneLabel,
   zoneOfNewDay,
 } from "./clock.ts";
 
@@ -149,5 +150,16 @@ describe("txt_dates a day as a title is written one way", () => {
     expect(weekdayAndDate("2026-11-06", { ...deviceRegion, dateFormat: "day-month-year" })).toBe(
       "Friday, 06.11.2026",
     );
+  });
+});
+
+describe("a time zone as people read it", () => {
+  it("names the place first, with spaces, and its part of the world after it", () => {
+    expect(zoneLabel("America/Sao_Paulo")).toBe("Sao Paulo (America)");
+    expect(zoneLabel("America/Argentina/Buenos_Aires")).toBe("Buenos Aires (America/Argentina)");
+  });
+
+  it("keeps a zone without a part of the world as it is", () => {
+    expect(zoneLabel("UTC")).toBe("UTC");
   });
 });

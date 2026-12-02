@@ -25662,6 +25662,27 @@ pub fn setting_ui_years(count: i64) -> Message {
     )
 }
 
+/// The values of the message `setting.ui.zone-name`, by name.
+#[derive(Clone, Copy)]
+pub struct SettingUiZoneName<'a> {
+    /// The value of `{area}`.
+    pub area: &'a dyn std::fmt::Display,
+    /// The value of `{place}`.
+    pub place: &'a dyn std::fmt::Display,
+}
+
+/// The message `setting.ui.zone-name`.
+#[must_use]
+pub fn setting_ui_zone_name(values: SettingUiZoneName<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("setting.ui.zone-name"),
+        vec![
+            ("area", Value::Text(values.area.to_string())),
+            ("place", Value::Text(values.place.to_string())),
+        ],
+    )
+}
+
 /// The message `setup.ask.replace`.
 #[must_use]
 pub fn setup_ask_replace(path: impl std::fmt::Display) -> Message {

@@ -63,6 +63,7 @@
   "setting.ui.source-hidden-project": "From a project you cannot see",
   "setting.ui.source-person": "Your own choice",
   "setting.ui.device-zone": "Match my device ({zone})",
+  "setting.ui.zone-name": "{place} ({area})",
   "setting.ui.between": "Whole numbers from {least} to {most}.",
   "setting.ui.whole-number": "Enter a whole number.",
   "setting.ui.years": "{count, plural, one {year} other {years}}",

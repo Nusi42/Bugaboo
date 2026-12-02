@@ -60,6 +60,7 @@ export const messages = {
   "error.server.internal": "Something went wrong on our side. Nothing you did caused this.",
   "setting.ui.reset": "Reset to default",
   "setting.ui.reset-name": "Reset to default: {name}",
+  "setting.ui.zone-name": "{place} ({area})",
   "setting.ui.between": "Whole numbers from {least} to {most}.",
   "setting.ui.whole-number": "Enter a whole number.",
   "nav.region": "Region",

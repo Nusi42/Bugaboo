@@ -13,7 +13,7 @@ import {
 import { useState } from "react";
 
 import { weekdayName } from "../../shared/format.ts";
-import { zoneNameOf } from "../../shared/clock.ts";
+import { zoneLabel, zoneNameOf } from "../../shared/clock.ts";
 import { messageOf } from "../../shared/errors.ts";
 import { useRegion } from "../../shared/region.ts";
 import { windowLabels } from "../../shared/window-labels.ts";
@@ -87,7 +87,7 @@ function MailForm({
   readonly onChange: (choice: SearchMailChoice) => void;
 }) {
   const region = useRegion();
-  const zone = zoneNameOf(region.timeZone);
+  const zone = zoneLabel(zoneNameOf(region.timeZone));
   return (
     <>
       <DayTicks
