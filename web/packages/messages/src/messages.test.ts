@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import catalog from "../../../../messages/en.json";
 import { isMessageKey, t } from "./index.ts";
 
 describe("ux_07 message catalog", () => {
@@ -10,6 +11,17 @@ describe("ux_07 message catalog", () => {
   it("fills in placeholders", async () => {
     await import("./generated/shell.ts");
     expect(t("shell.signed-in-as", { name: "Ana" })).toBe("Signed in as Ana");
+  });
+});
+
+describe("ux_07 titles", () => {
+  it("never end in an ellipsis, which reads as a title cut short on a phone", () => {
+    const words: Readonly<Record<string, string>> = catalog;
+    const cut = Object.keys(words)
+      .filter((key) => key.endsWith("-title"))
+      .map((key) => `${key}: ${String(words[key])}`)
+      .filter((line) => line.trimEnd().endsWith("…"));
+    expect(cut).toStrictEqual([]);
   });
 });
 

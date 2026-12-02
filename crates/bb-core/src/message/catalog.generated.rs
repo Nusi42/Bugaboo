@@ -1400,7 +1400,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Card limits are set for the columns the board has. Save the new columns first.",
     ),
     ("board.move-to", "Move to …"),
-    ("board.move-to-title", "Move {key} to …"),
+    ("board.move-to-title", "Move {key}"),
     ("board.moved", "{key} moved to {column}"),
     ("board.moves-list", "Columns {key} can go to"),
     ("board.no-row-value", "{field} not set"),

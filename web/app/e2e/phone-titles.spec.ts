@@ -20,6 +20,9 @@ test.use({
   },
 });
 
+/** The narrowest screen a page is made for (WCAG 1.4.10). */
+const NARROWEST_PHONE = { width: 320, height: 640 } as const;
+
 const pages = [
   paths.projects,
   paths.appearance,
@@ -61,6 +64,30 @@ test("ux_7_3 on a phone the first line of a card whose heading is hidden starts 
       const { gap, padding } = await slotAboveContent(page);
       // The border and the rounding of the card, and nothing else: no row for the heading above the first line.
       expect(gap, address).toBeLessThanOrEqual(padding + 2);
+    }),
+  );
+});
+
+test("ux_7_3 on a phone a long title in the top bar wraps to a second line and is never cut (M9-F143)", async ({
+  page,
+}) => {
+  test.skip(layoutOf(page) !== "phone", "only a phone has the title in its top bar");
+  // The narrowest phone, where *Notification settings* has no room on one line beside *Back*.
+  await page.setViewportSize(NARROWEST_PHONE);
+  await signIn(page, ada);
+  await inOrder(
+    pages.map((address) => async () => {
+      await page.goto(address);
+      const title = partIn(page, "top-bar.title");
+      await expect(title).toBeVisible();
+      // Whole: no word runs out of the bar at its end, and no line is hidden under its foot (a pixel of rounding
+      // of the height of a line is no line).
+      const over = await title.evaluate((bar) => ({
+        across: bar.scrollWidth - bar.clientWidth,
+        down: bar.scrollHeight - bar.clientHeight,
+      }));
+      expect(over.across, address).toBeLessThanOrEqual(0);
+      expect(over.down, address).toBeLessThanOrEqual(1);
     }),
   );
 });

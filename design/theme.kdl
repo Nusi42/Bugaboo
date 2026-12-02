@@ -1416,6 +1416,17 @@ mixin "quiet-column" {
 // The bar at the top of a phone screen, the same for a page and for a window that is a screen (M5 exit, O13): the height
 // of the bar, the room for the notch above it, the canvas behind it, its parts level. A control (Back, Assistant) fits
 // in the height of the bar with its border, so the bar is as high with one as without (UX §6.4).
+// The title in a bar on a phone: up to two lines, the second where the first has no room, standing in the middle of the
+// bar. A title is short enough for two lines (UX §7.3).
+mixin "bar-title-lines" {
+    display -webkit-box
+    -webkit-box-orient vertical
+    -webkit-line-clamp 2
+    align-self center
+    line-height "$lh-tight"
+    white-space normal
+}
+
 mixin "phone-bar" {
     display flex
     align-items center
@@ -5779,12 +5790,7 @@ part "overlay.modal[variant=full] window.title-bar" {
 // day with its weekday and date) is not cut off.
 part "overlay.modal[variant=full] window.title" {
     padding 0
-    line-height "$lh-tight"
-    display -webkit-box
-    -webkit-box-orient vertical
-    -webkit-line-clamp 2
-    align-self center
-    white-space normal
+    use "bar-title-lines"
 }
 
 // Back of the bar of a screen is Back of the top bar of a page: the words of a button (M5 exit, share on a phone: 14
@@ -9023,6 +9029,9 @@ part "top-bar.up[focus-visible]" {
     use "ring"
 }
 
+// The title of a page on a phone: a long one wraps to a second line beside Back and Assistant, as the title of a
+// screen does, and is never cut (M9-F143). A word longer than the room is split where the language allows, with a
+// hyphen (*Notifica-tion*), not at the last letter that fits.
 part "top-bar.title" {
     flex 1
     min-width 0
@@ -9030,8 +9039,9 @@ part "top-bar.title" {
     font-size "$fs-lg"
     font-family "$font-display"
     font-weight "$weight-bold"
-    text-overflow ellipsis
-    white-space nowrap
+    overflow-wrap break-word
+    hyphens auto
+    use "bar-title-lines"
 }
 
 part "side-panel" {

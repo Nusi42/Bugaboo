@@ -5779,11 +5779,11 @@ textarea,
 
 [data-part="overlay.modal"][data-variant~="full"] [data-part="window.title"] {
   padding: 0;
-  line-height: var(--lh-tight);
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
   align-self: center;
+  line-height: var(--lh-tight);
   white-space: normal;
 }
 
@@ -9200,8 +9200,14 @@ textarea,
   font-size: var(--fs-lg);
   font-family: var(--font-display);
   font-weight: var(--weight-bold);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
+  hyphens: auto;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  align-self: center;
+  line-height: var(--lh-tight);
+  white-space: normal;
 }
 
 [data-part="side-panel"] {

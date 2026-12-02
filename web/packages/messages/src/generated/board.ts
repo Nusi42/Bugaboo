@@ -9,7 +9,7 @@ export const messages = {
   "board.cards-of": "Cards of {column}",
   "board.no-value": "No value",
   "board.empty-column": "No cards",
-  "board.move-to-title": "Move {key} to …",
+  "board.move-to-title": "Move {key}",
   "board.moves-list": "Columns {key} can go to",
   "board.here": "{key} is in this column",
   "board.moved": "{key} moved to {column}",
