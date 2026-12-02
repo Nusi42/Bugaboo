@@ -365,4 +365,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "create_agents_due",
         steps: super::m0072_create_agents_due::steps,
     },
+    Definition {
+        version: 73,
+        name: "text_index_keeps_its_pages",
+        steps: || Ok(super::m0073_text_index_keeps_its_pages::steps()),
+    },
 ];

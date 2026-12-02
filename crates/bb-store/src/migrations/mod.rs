@@ -106,6 +106,7 @@ mod m0069_pins;
 mod m0070_deadline_drivers;
 mod m0071_proposal_by_rule;
 mod m0072_create_agents_due;
+mod m0073_text_index_keeps_its_pages;
 mod release_layouts;
 
 pub(crate) use m0057_person_standing::VERSION as REPLAY_WAITING_FROM;
