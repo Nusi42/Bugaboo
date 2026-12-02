@@ -7,10 +7,10 @@ use bb_core::ErrorCode;
 use bb_core::dashboard::{
     BOX_HEIGHT_MIN, BOX_ISSUES, BOX_WIDTH_MIN, BoxKind, BoxOptions, BoxPlace, BoxSource, BoxSpec,
     ChartShape, RECENT_CHANGES, RECENT_ISSUES, SMALL_TIMELINE_ROWS, SMALL_TIMELINE_WEEKS, TimeSpan,
-    WEEK_ENTRIES, boxes_are_valid,
+    WEEK_ENTRIES, boxes_are_valid, project_read,
 };
 use bb_core::history::HistoryTab;
-use bb_core::id::IssueId;
+use bb_core::id::{IssueId, ProjectId};
 use bb_core::saved_search::TimelineOptions;
 use bb_policy::{Authorized, Place};
 use bb_searchlang::{
@@ -64,13 +64,13 @@ impl<S: AuthStore> Ctx<'_, S> {
         canonical_text(checked.search()).ok_or_else(not_read)
     }
 
-    /// The newest changes of the issues a search finds (ADR-0050, decision 4): the issues changed
-    /// last, each read through its history as the viewer reads it (fields they may not read left
-    /// out, people by *Who sees people*), newest first.
+    /// The newest changes of the issues a search finds in `scope` (ADR-0050, decision 4): the
+    /// issues changed last, each read through its history as the viewer reads it (fields they may
+    /// not read left out, people by *Who sees people*), newest first.
     async fn recent_changes(
         &self,
         (token, actor, reaching): (&str, &Actor, &Reaching),
-        text: &str,
+        (text, scope): (&str, SearchScope),
     ) -> Result<Authorized<RecentChanges>, AppError> {
         let newest = self.newest_first(actor, reaching, text).await?;
         let found = search(
@@ -78,7 +78,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             SearchQuery {
                 session_token: token.to_owned(),
                 text: newest,
-                scope: SearchScope::Everywhere,
+                scope,
                 cursor: None,
                 limit: RECENT_ISSUES,
                 labels: false,
@@ -119,22 +119,24 @@ impl<S: AuthStore> Ctx<'_, S> {
             .authorize(RecentChanges { items }))
     }
 
-    /// What a box answers for the viewer of `token`, through the read of its kind.
+    /// What a box answers for the viewer of `token`, through the read of its kind, inside the
+    /// project its dashboard reads, if it reads one ([`project_read`]).
     async fn box_answer(
         &self,
         (token, actor, reaching): (&str, &Actor, &Reaching),
-        spec: &BoxSpec,
+        (spec, within): (&BoxSpec, Option<ProjectId>),
         reads: Reads,
     ) -> Result<BoxAnswer, AppError> {
         let text = match reads {
             Reads::Text(text) => text,
             Reads::Nothing => String::new(),
         };
+        let scope = || within.map_or(SearchScope::Everywhere, SearchScope::Within);
         let session_token = token.to_owned();
         let totals = |by: Option<String>, sums: Vec<String>| SearchTotalsQuery {
             session_token: session_token.clone(),
             text: text.clone(),
-            scope: SearchScope::Everywhere,
+            scope: scope(),
             by,
             sums,
             // The order of the groups, never their size: no box ranks people (ADR-0050, decision 5).
@@ -148,7 +150,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                     SearchQuery {
                         session_token,
                         text,
-                        scope: SearchScope::Everywhere,
+                        scope: scope(),
                         cursor: None,
                         limit: BOX_ISSUES,
                         labels: false,
@@ -198,7 +200,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                         TimelineQuery {
                             session_token,
                             search: ViewSearch::Text(text),
-                            project: None,
+                            project: within.map(|project| project.to_string()),
                             options: TimelineOptions::default(),
                             group_by: None,
                             first,
@@ -214,9 +216,10 @@ impl<S: AuthStore> Ctx<'_, S> {
             (BoxKind::MyTimer, _) => {
                 BoxAnswer::Timer(timer(self, TimerQuery { session_token }).await?)
             }
-            (BoxKind::RecentChanges, _) => {
-                BoxAnswer::Changes(self.recent_changes((token, actor, reaching), &text).await?)
-            }
+            (BoxKind::RecentChanges, _) => BoxAnswer::Changes(
+                self.recent_changes((token, actor, reaching), (&text, scope()))
+                    .await?,
+            ),
         })
     }
 
@@ -261,6 +264,7 @@ pub async fn dashboard_box<S: AuthStore>(
 ) -> Result<BoxAnswer, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
     let Opened { stored, reaching } = ctx.open_dashboard(&actor, input.dashboard).await?;
+    let within = project_read(&stored.shares);
     let found = stored
         .boxes
         .into_iter()
@@ -273,8 +277,12 @@ pub async fn dashboard_box<S: AuthStore>(
     let (Some(spec), Some(reads)) = (found, reads) else {
         return Err(ErrorCode::NotFound.into());
     };
-    ctx.box_answer((&input.session_token, &actor, &reaching), &spec, reads)
-        .await
+    ctx.box_answer(
+        (&input.session_token, &actor, &reaching),
+        (&spec, within),
+        reads,
+    )
+    .await
 }
 
 /// What a box would answer before it is added (*Add box*): the preview is made by the same reads
@@ -298,7 +306,7 @@ pub async fn box_preview<S: AuthStore>(
         .ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;
     ctx.box_answer(
         (&input.session_token, &actor, &reaching),
-        &input.spec,
+        (&input.spec, None),
         reads,
     )
     .await

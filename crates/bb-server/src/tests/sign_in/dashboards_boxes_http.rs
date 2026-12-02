@@ -1,8 +1,9 @@
 //! The boxes of dashboards over HTTP on SQLite and PostgreSQL (CFG-03, ADR-0050, decisions 3 to 5):
 //! each box runs as the viewer through the read that exists for it, a box that does not check for
-//! the viewer is left out and the grid closes up, no chart ranks people, *Recent changes* shows
-//! people as *Who sees people* says, every ready-made box answers, and a dashboard costs a fixed
-//! number of statements for each box (PERF-N1).
+//! the viewer is left out and the grid closes up, a dashboard shared with one project reads that
+//! project, no chart ranks people, *Recent changes* shows people as *Who sees people* says, every
+//! ready-made box answers, and a dashboard costs a fixed number of statements for each box
+//! (PERF-N1).
 
 use axum::http::StatusCode;
 use bb_app::access::StartingRole;
@@ -98,6 +99,100 @@ fn frame_of(answer: &Value) -> Vec<Value> {
         .collect()
 }
 
+/// A group with one member; its ID.
+async fn group_of(admin: &mut Browser, member: &str) -> Result<String, Failure> {
+    let made = admin
+        .send("POST", "/api/v1/groups", Some(json!({"name": "Web"})))
+        .await?;
+    let group = id_of(&made)?;
+    let joined = admin
+        .send(
+            "PUT",
+            &format!("/api/v1/groups/{group}/members/{member}"),
+            None,
+        )
+        .await?;
+    assert!(joined.status.is_success(), "{}", joined.body);
+    Ok(group)
+}
+
+/// The number of issues a box of *Numbers and chart* counts for `browser`.
+async fn count_of(browser: &mut Browser, dashboard: &str, number: usize) -> Result<Value, Failure> {
+    Ok(answer_of(browser, dashboard, number).await?["totals"]["all"]["issues"].clone())
+}
+
+#[tokio::test]
+async fn cfg_03_a_dashboard_shared_with_one_project_reads_that_project() -> TestResult {
+    each_database("cfg_03_one_project", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let ops = project(&mut ada, "OPS").await?;
+        issue_in(&site, &mut ada, &site.acme, ("In ACME", json!({}))).await?;
+        issue_in(&site, &mut ada, &ops, ("In OPS", json!({}))).await?;
+        // Ready-made boxes as *Add box* gives them: their searches name no project.
+        let ready = ada
+            .send("GET", &format!("{DASHBOARDS}/ready-made-boxes"), None)
+            .await?;
+        let box_of = |which: &str, column: u32| -> Result<Value, Failure> {
+            let found = ok(&ready)?["boxes"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .find(|each| each["which"] == which)
+                .map(|each| each["box"].clone());
+            let mut found = found.ok_or_else(|| Failure::from(format!("no box {which}")))?;
+            found["column"] = json!(column);
+            found["row"] = json!(0);
+            // A new box names no ID.
+            if let Some(members) = found.as_object_mut() {
+                members.remove("id");
+            }
+            Ok(found)
+        };
+        let boxes = vec![
+            box_of("issues-by-status-group", 0)?,
+            box_of("time-on-this-search", 6)?,
+        ];
+        let made = create(&mut ada, "Team", boxes.clone()).await?;
+        let id = id_of(&made)?;
+        let all = |answer: &Value| answer["totals"]["all"]["issues"].clone();
+        // Private, it reads everything its maker sees.
+        assert_eq!(count_of(&mut ada, &id, 0).await?, 2);
+        // Shared with ACME, every box reads ACME, for its maker and for every viewer.
+        ok(&share(&mut ada, &id, ("project", &site.acme)).await?)?;
+        assert_eq!(count_of(&mut ada, &id, 0).await?, 1);
+        let time = answer_of(&mut ada, &id, 1).await?;
+        assert_eq!(all(&time), 1, "{time}");
+        let (mut bob, bob_id) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        assert_eq!(count_of(&mut bob, &id, 0).await?, 1);
+        // The viewer's rights still apply: inside ACME, Bob counts what he may see of his own
+        // search there, and nothing of OPS.
+        let bobs = bob
+            .send(
+                "POST",
+                "/api/v1/search/totals",
+                Some(json!({"q": "", "within": site.acme})),
+            )
+            .await?;
+        assert_eq!(
+            count_of(&mut bob, &id, 0).await?,
+            ok(&bobs)?["all"]["issues"]
+        );
+        // Shared with a group as well, it is no longer one project's: it reads everything again.
+        let group = group_of(&mut ada, &bob_id.to_string()).await?;
+        ok(&share(&mut ada, &id, ("group", &group)).await?)?;
+        assert_eq!(count_of(&mut ada, &id, 0).await?, 2);
+        assert_eq!(count_of(&mut bob, &id, 0).await?, 1);
+        // Shared with two projects, likewise.
+        let two = id_of(&create(&mut ada, "Two", boxes).await?)?;
+        ok(&share(&mut ada, &two, ("project", &site.acme)).await?)?;
+        ok(&share(&mut ada, &two, ("project", &ops)).await?)?;
+        assert_eq!(count_of(&mut ada, &two, 0).await?, 2);
+        Ok(())
+    })
+    .await
+}
+
 #[tokio::test]
 async fn cfg_03_each_box_runs_as_the_viewer() -> TestResult {
     each_database("cfg_03_as_viewer", async |db| {
@@ -117,8 +212,10 @@ async fn cfg_03_each_box_runs_as_the_viewer() -> TestResult {
         )
         .await?;
         let id = id_of(&made)?;
-        ok(&share(&mut ada, &id, ("project", &site.acme)).await?)?;
-        let (mut bob, _) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let (mut bob, bob_id) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        // Shared with a group, so the dashboard reads everything each viewer sees.
+        let group = group_of(&mut ada, &bob_id.to_string()).await?;
+        ok(&share(&mut ada, &id, ("group", &group)).await?)?;
         let mut adas = titles(&answer_of(&mut ada, &id, 0).await?);
         adas.sort();
         assert_eq!(adas, ["In ACME", "In OPS"]);

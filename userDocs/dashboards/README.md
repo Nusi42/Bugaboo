@@ -33,7 +33,7 @@ When a sum adds up fewer issues than the box counts, because some issues have no
 
 ## Shared dashboards
 
-A dashboard is private when you create it. **Share** shares it with groups and projects, as for a saved search; you need the permission *Share dashboards*. Only you change, share or delete your dashboard. Someone you shared it with sees who created it and can **Save a copy**, which is theirs and private and holds the boxes they see.
+A dashboard is private when you create it. **Share** shares it with groups and projects, as for a saved search; you need the permission *Share dashboards*. Only you change, share or delete your dashboard. Someone you shared it with sees who created it and can **Save a copy**, which is theirs and private and holds the boxes they see. A dashboard shared with one project, and with nothing else, is that project's dashboard: its boxes show just the issues of the project and of the projects inside it, for you and for everyone who opens it. Shared with a group or with several projects, its boxes read everything the viewer sees.
 
 **More** › **Delete** moves your dashboard to the trash and offers **Undo**. **More** › **Rename** gives it a new name.
 
