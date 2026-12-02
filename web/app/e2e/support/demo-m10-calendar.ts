@@ -19,9 +19,9 @@ import { layoutOf } from "./layout.ts";
 import { addDays } from "./person-day.ts";
 import { datesAs } from "./timeline-api.ts";
 
-// Step 4 of the exit demo of M10 (`m10-exit-demo.spec.ts`): Lea drags an issue of *Website* to the next
-// Friday on the month of the calendar, *Undo* takes it back, *Change due date …* does the same, and
-// release *2.4* stands on its day.
+// Step 4 of the exit demo of M10 (`m10-exit-demo.spec.ts`): release *2.4* stands on its day, *Change
+// due date …* moves an issue of *Website* to the next Friday and *Undo* takes it back, and Lea drags it
+// there on the month of the calendar, which *Undo* takes back too.
 
 /** The issue the step moves: WEB-140, *Design the new sign-in page*. */
 const moved = chainKey(140);
@@ -53,10 +53,13 @@ function monthsBack(today: string, day: string): number {
   return Math.max(0, monthOf(today) - monthOf(day));
 }
 
-/** Shows the month `times` months before the one shown, with *Earlier*. */
+/**
+ * Shows the month `times` months before the one shown, with *Earlier* pressed from the keyboard: while it has the
+ * focus of the keyboard the head of the page stays whole, with the name of the month, as the days scroll.
+ */
 async function earlier(page: Page, times: number): Promise<void> {
   if (times > 0) {
-    await page.getByRole("button", { name: t("calendar.earlier"), exact: true }).click();
+    await page.getByRole("button", { name: t("calendar.earlier"), exact: true }).press("Enter");
     await earlier(page, times - 1);
   }
 }
@@ -73,6 +76,8 @@ async function releaseStandsOnItsDay(page: Page, server: Instance, today: string
   const mark = page.getByRole("link", { name: t("calendar.release-on", { name }) });
   await mark.scrollIntoViewIfNeeded();
   await expect(mark).toBeInViewport();
+  // The month the mark is in stands over the days.
+  await expect(page.locator("[data-part~='calendar-title']")).toBeInViewport({ ratio: 1 });
   await good(page, "04-release-2-4-on-its-day");
   if (back > 0) {
     // With the mark scrolled into view, a day stands over *Today*; the key reaches it all the same.
@@ -123,6 +128,11 @@ export async function leaDragsAnIssueAcrossTheCalendar(
   await openTheCalendar(page);
   if (layoutOf(page) === "computer") {
     await releaseStandsOnItsDay(page, server, today);
+    // *Change due date …* first, while no note of *Undo* stands under its window; *Undo* takes it back.
+    await changeTheDay(page, friday, region);
+    await expect.poll(due).toBe(friday);
+    await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
+    await expect.poll(due).toBe(today);
     await dragToDay(page, moved, dayOf(page, friday, region));
     await expect(page.getByText(movedTo(moved, friday))).toBeVisible();
     await expect.poll(due).toBe(friday);
@@ -130,8 +140,9 @@ export async function leaDragsAnIssueAcrossTheCalendar(
     await good(page, "04-the-issue-moved-to-friday");
     await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
     await expect.poll(due).toBe(today);
+    return;
   }
-  // *Change due date …* does the same with the keyboard, and on a phone, which never drags.
+  // A phone never drags: *Change due date …* is its way.
   await changeTheDay(page, friday, region);
   await expect.poll(due).toBe(friday);
 }

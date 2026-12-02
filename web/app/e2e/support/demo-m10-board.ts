@@ -50,6 +50,7 @@ async function rowUnderTheHeads(page: Page, key: string): Promise<void> {
   await headOf(page, statusNames.open).scrollIntoViewIfNeeded();
   await cardOf(page, key).scrollIntoViewIfNeeded();
   await expect(cardOf(page, key)).toBeInViewport();
+  await openToTesting(page);
 }
 
 /**
@@ -65,13 +66,17 @@ async function inColumnAt(
   return { x, y };
 }
 
-/** Scrolls the board sideways until *Done* stands whole at its end, with the columns before it beside it. */
-async function doneAtTheEnd(page: Page): Promise<void> {
-  await headOf(page, statusNames.done).evaluate((head) => {
-    head.scrollIntoView({ inline: "end", block: "nearest" });
+/**
+ * Scrolls the board back to its first column, where *Open* to *Testing* stand whole side by side: the column a card
+ * comes from, the one it goes to, and one that fades for it. The page is not wider than its column, so the room
+ * is the same whatever the menu.
+ */
+async function openToTesting(page: Page): Promise<void> {
+  await partIn(page, "board-scroll").evaluate((box) => {
+    box.scrollLeft = 0;
   });
-  await expect(headOf(page, statusNames.done)).toBeInViewport({ ratio: 1 });
-  await expect(headOf(page, statusNames.progress)).toBeInViewport({ ratio: 1 });
+  await expect(headOf(page, statusNames.open)).toBeInViewport({ ratio: 1 });
+  await expect(headOf(page, statusNames.testing)).toBeInViewport({ ratio: 1 });
 }
 
 /** Opens the folded rows one after the other (each press opens one, so the first of them is pressed each time). */
@@ -110,25 +115,25 @@ function overTheLimit(page: Page, count: number): Promise<void> {
   );
 }
 
-/** On a computer: a drag over *Done*, which fades and says why, then onto *In progress*; the card stays over the limit. */
+/** On a computer: a drag over *Testing*, which fades and says why, then onto *In progress*; the card stays over the limit. */
 async function dragAcross(page: Page, key: string, count: number): Promise<void> {
   await rowUnderTheHeads(page, key);
   const row = rowOf(page, key);
   const from = await takeUp(page, gripOf(page, key));
-  // The card held, the board goes sideways until *Done* stands whole, and the hand rests over it.
-  await doneAtTheEnd(page);
-  const over = await inColumnAt(row, statusNames.done, from.y);
+  // The card held, *Open* to *Testing* stand whole, and the hand rests over *Testing*.
+  await openToTesting(page);
+  const over = await inColumnAt(row, statusNames.testing, from.y);
   await page.mouse.move(over.x, over.y, { steps: 6 });
-  await expect(headOf(page, statusNames.done)).toHaveAttribute("data-state", /faded/u);
+  await expect(headOf(page, statusNames.testing)).toHaveAttribute("data-state", /faded/u);
   const reason = row.getByText(
-    t("board.reason-no-change", { key, from: statusNames.open, column: statusNames.done }),
+    t("board.reason-no-change", { key, from: statusNames.open, column: statusNames.testing }),
   );
-  // The reason is brought whole into the window, and the hand rests over *Done* again where it now stands.
+  // The reason is brought whole into the window, and the hand rests over *Testing* again where it now stands.
   await reason.scrollIntoViewIfNeeded();
   const level = await middleOf(reason);
-  const still = await inColumnAt(row, statusNames.done, level.y);
+  const still = await inColumnAt(row, statusNames.testing, level.y);
   await page.mouse.move(still.x, still.y, { steps: 2 });
-  await expect(headOf(page, statusNames.done)).toHaveAttribute("data-state", /faded/u);
+  await expect(headOf(page, statusNames.testing)).toHaveAttribute("data-state", /faded/u);
   await expect(reason).toBeInViewport({ ratio: 1 });
   // Held, the screen is good in the four themes too: the card in hand keeps the contrast of its words.
   await good(page, "03-a-column-fades-and-says-why");
