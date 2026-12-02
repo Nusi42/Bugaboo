@@ -62,5 +62,8 @@ export async function benGetsHisWeeklySearchByEMail(page: Page, server: Instance
   const list = page.getByRole("list", { name: t("search.mails-title") });
   await expect(list.getByText(name, { exact: true })).toBeVisible();
   await expect(list.getByText(new RegExp(`^${MONDAY} at `, "u"))).toBeVisible();
+  // His list stands further down the page of the notification settings: it is brought into view.
+  await list.scrollIntoViewIfNeeded();
+  await expect(list).toBeInViewport();
   await good(page, "09-his-e-mailed-searches");
 }

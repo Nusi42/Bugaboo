@@ -70,9 +70,13 @@ async function releaseStandsOnItsDay(page: Page, server: Instance, today: string
   const name = released?.name ?? "";
   const back = monthsBack(today, await releaseDateOf(server, name));
   await earlier(page, back);
-  await expect(page.getByRole("link", { name: t("calendar.release-on", { name }) })).toBeVisible();
+  const mark = page.getByRole("link", { name: t("calendar.release-on", { name }) });
+  await mark.scrollIntoViewIfNeeded();
+  await expect(mark).toBeInViewport();
+  await good(page, "04-release-2-4-on-its-day");
   if (back > 0) {
-    await page.getByRole("button", { name: t("calendar.today"), exact: true }).click();
+    // With the mark scrolled into view, a day stands over *Today*; the key reaches it all the same.
+    await page.getByRole("button", { name: t("calendar.today"), exact: true }).press("Enter");
     await expect(itemOf(page, moved)).toBeVisible();
   }
 }
@@ -95,6 +99,8 @@ async function changeTheDay(
     name: t("calendar.change-title", { key: moved, field: t("calendar.due-date") }),
   });
   await window.getByLabel(t("issue-field.due-date")).fill(dayText(day, region));
+  // The window with the day typed into it: the keyboard's way to the same change as the drag.
+  await good(page, "04-change-due-date");
   await window.getByRole("button", { name: t("calendar.save-day") }).click();
   await expect(window).toBeHidden();
 }
@@ -128,5 +134,4 @@ export async function leaDragsAnIssueAcrossTheCalendar(
   // *Change due date …* does the same with the keyboard, and on a phone, which never drags.
   await changeTheDay(page, friday, region);
   await expect.poll(due).toBe(friday);
-  await good(page, "04-change-due-date");
 }

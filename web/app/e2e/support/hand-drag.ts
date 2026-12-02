@@ -63,7 +63,15 @@ export async function takeUp(page: Page, handle: Locator): Promise<{ x: number; 
 
 /** Carries what the mouse holds to the middle of `target` and lets it go there. */
 export async function letGoOn(page: Page, target: Locator): Promise<void> {
-  await carryTo(page, await middleOf(target));
+  await letGoAt(page, await middleOf(target));
+}
+
+/** Carries what the mouse holds to the point `to` and lets it go there. */
+export async function letGoAt(
+  page: Page,
+  to: { readonly x: number; readonly y: number },
+): Promise<void> {
+  await carryTo(page, to);
   await page.mouse.up();
 }
 

@@ -71,7 +71,13 @@ async function showRelationMap(page: Page, key: string): Promise<void> {
 
 /** On a computer: she points at WEB-148, sees its chain, clicks it and reads the chain; *Start from here*. */
 async function walkThePicture(page: Page): Promise<void> {
-  await cardOf(page, timesheet).scrollIntoViewIfNeeded();
+  // The narrow menu and *Fit* give the map the room for the chain from its start, WEB-142, two steps
+  // across to WEB-148; the start is brought into view, and the end stands with it.
+  await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
+  await page.getByRole("button", { name: t("relation-map.fit"), exact: true }).click();
+  await cardOf(page, start).scrollIntoViewIfNeeded();
+  await expect(cardOf(page, start)).toBeInViewport({ ratio: 1 });
+  await expect(cardOf(page, timesheet)).toBeInViewport({ ratio: 1 });
   await cardOf(page, timesheet).hover();
   await expect(cardOf(page, notes)).toHaveAttribute("data-state", /\bon-chain\b/u);
   await expect(cardOf(page, start)).toHaveAttribute("data-state", /\bon-chain\b/u);
@@ -81,6 +87,7 @@ async function walkThePicture(page: Page): Promise<void> {
     chainSentence(start, kindWords.blocks, notes, BLOCKED_BY, timesheet),
   );
   await good(page, "01-the-chain-of-web-148");
+  await page.getByRole("button", { name: t("shell.widen"), exact: true }).click();
   await panel.getByRole("button", { name: t("relation-map.start-from-here"), exact: true }).click();
 }
 

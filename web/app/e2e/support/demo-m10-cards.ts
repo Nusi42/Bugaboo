@@ -64,7 +64,9 @@ function offersIn(
   column: number,
 ): ReadonlyMap<string, ReadonlyMap<number, Offer>> {
   const offers = new Map<string, Map<number, Offer>>();
-  for (const cell of board.cells) {
+  // Row by row from the top, so the cards chosen stand as near the heads of the columns as they can.
+  const cells = board.cells.toSorted((one, other) => (one.row ?? 0) - (other.row ?? 0));
+  for (const cell of cells) {
     if (cell.column !== column) {
       continue;
     }
