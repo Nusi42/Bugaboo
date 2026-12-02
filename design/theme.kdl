@@ -1111,6 +1111,25 @@ mixin "edge-inline" {
     animation-timeline "scroll(nearest inline)"
 }
 
+// A box that scrolls and cuts its last row at its edge (its height is what the page leaves it) fades that edge out
+// while more lies below, so the cut row reads as more to come, not as something broken. The mask is the box and the
+// fade high, shown from its foot while there is more and from its head at the end, driven by the box's own scroll
+// position, as the shadows at its ends are: a box that does not scroll has no scroll position, keeps the head of
+// the mask, and fades nothing.
+mixin "fade-to-more" {
+    supports "(animation-timeline: scroll())" {
+        mask-image "linear-gradient(to bottom, currentColor calc(100% - $space-6), transparent)"
+        mask-size "100% calc(100% + $space-6)"
+        mask-repeat no-repeat
+        mask-position "0 0"
+        animation-name "more-below"
+        animation-timeline "scroll(self block)"
+        animation-range "calc(100% - $space-3) 100%"
+        animation-fill-mode both
+        animation-timing-function linear
+    }
+}
+
 // The line at the start of the box: there while the box is scrolled away from its start.
 mixin "edge-from-start" {
     animation-name "cue-in"
@@ -1461,6 +1480,16 @@ keyframes "cue-out" {
     }
     to {
         opacity 0
+    }
+}
+
+// The fade of `fade-to-more`: at the foot of the box while more lies below, gone at the end.
+keyframes "more-below" {
+    from {
+        mask-position "0 100%"
+    }
+    to {
+        mask-position "0 0"
     }
 }
 
@@ -4688,6 +4717,8 @@ part "timeline-tray" {
     flex "0 1 auto"
     min-height 0
     overflow auto
+    // Its last issue, cut at the edge of the box, fades out while more follow below.
+    use "fade-to-more"
 }
 
 // An issue of the tray: its ID and as much of its title as fits beside its handle, and *Set dates…* right under it.
@@ -8224,6 +8255,13 @@ part "sidebar.middle" {
 // (UX §6.5), so a heading at its edge is not taken for a section with nothing in it. The shadows are its first and last
 // item and take back the gap of the box, so the sections stand where they stand without them. A menu that scrolls as
 // one box (short, below) or in the drawer has no box of its sections, and no shadows of it.
+// The sections fade their last row out while more of them follows below (`fade-to-more`). Not in the narrow rail: its
+// sections are icons that fit, and what the timer tells floats out of the box beside the rail, where a mask, which
+// hides everything outside the box, would hide it.
+part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]):not(sidebar[variant=narrow]) sidebar.middle" {
+    use "fade-to-more"
+}
+
 part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]) sidebar.middle::before" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
