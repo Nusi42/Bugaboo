@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { Button, buttonLook, Overlay, part, partOf } from "@bugaboo/ui";
 
-import { weekdayAndDate } from "../../shared/clock.ts";
+import { weekdayAndDate } from "../../shared/format.ts";
 import { useRegion } from "../../shared/region.ts";
 import { idOf } from "./calendar-data.ts";
 import { useCalendar } from "./calendar-context.ts";

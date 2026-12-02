@@ -1,7 +1,6 @@
 import { t } from "@bugaboo/messages";
 import { expect, type Page } from "@playwright/test";
 
-import { dayInSentence } from "../../src/shared/clock.ts";
 import { dayText } from "../../src/shared/format.ts";
 import { chooseChangeDay, dayOf, dragToDay, itemOf, movedTo } from "./calendar-places.ts";
 import {
@@ -119,7 +118,7 @@ export async function leaDragsAnIssueAcrossTheCalendar(
   if (layoutOf(page) === "computer") {
     await releaseStandsOnItsDay(page, server, today);
     await dragToDay(page, moved, dayOf(page, friday, region));
-    await expect(page.getByText(movedTo(moved, dayInSentence(friday)))).toBeVisible();
+    await expect(page.getByText(movedTo(moved, friday))).toBeVisible();
     await expect.poll(due).toBe(friday);
     await expect(dayOf(page, friday, region).getByText(moved, { exact: true })).toBeVisible();
     await good(page, "04-the-issue-moved-to-friday");

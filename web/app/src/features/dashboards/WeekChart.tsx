@@ -2,7 +2,7 @@ import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { BarChart, type ChartRow } from "@bugaboo/ui/chart";
 
-import { dayText } from "../../shared/format.ts";
+import { weekdayAndDate } from "../../shared/format.ts";
 import { minutesText } from "../../shared/own-value-text.ts";
 import type { Box } from "./dashboards.ts";
 
@@ -30,7 +30,7 @@ export function WeekChart({
 }) {
   const rows = minutesByDay(entries).map(([day, minutes]: readonly [string, number]): ChartRow => ({
     key: day,
-    name: dayText(day),
+    name: weekdayAndDate(day),
     value: minutes,
     text: minutesText(minutes),
   }));

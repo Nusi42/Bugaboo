@@ -1,4 +1,3 @@
-import { dayInSentence } from "../src/shared/clock.ts";
 import { ada, signInThroughApi } from "./support/accounts.ts";
 import {
   calendarOf,
@@ -57,7 +56,7 @@ test("plan_09_a_drop_on_a_full_day_and_carrying_over_it_move_nothing_but_the_iss
   // Dropping on the full day with the pointer.
   const dropping = await movementWhile(page, [grid, tools], async () => {
     await dragToDay(page, scene.dragged, dayOf(page, crowded));
-    await expect(page.getByText(movedTo(scene.dragged, dayInSentence(crowded)))).toBeVisible();
+    await expect(page.getByText(movedTo(scene.dragged, crowded))).toBeVisible();
   });
   expectStill(dropping, {});
 });

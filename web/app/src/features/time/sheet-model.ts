@@ -2,8 +2,8 @@ import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { isSaid, type Said, type Wording } from "@bugaboo/wasm";
 
-import { exampleClock, readClock, weekdayAndDate, zoneOfNewDay } from "../../shared/clock.ts";
-import { formatNumber, formatTime } from "../../shared/format.ts";
+import { exampleClock, readClock, zoneOfNewDay } from "../../shared/clock.ts";
+import { formatNumber, formatTime, weekdayAndDate } from "../../shared/format.ts";
 import { lengthTyped } from "../../shared/length.ts";
 import type { Region } from "../../shared/region.ts";
 import { renderSaid } from "../../shared/said.ts";

@@ -1,16 +1,15 @@
 import { t } from "@bugaboo/messages";
 import type { ScaleUnit, TokenName } from "@bugaboo/ui";
 
+import { daysBetween, isWeekend, monthsLater, weekFirstOf } from "../../shared/clock.ts";
 import {
+  addDays,
+  dayNumbersOf,
   dayOfMonth,
-  daysBetween,
-  isWeekend,
+  formatCalendarDay,
   monthName,
-  monthsLater,
   weekdayName,
-  weekFirstOf,
-} from "../../shared/clock.ts";
-import { addDays, dayNumbersOf, formatCalendarDay } from "../../shared/format.ts";
+} from "../../shared/format.ts";
 import type { ZoomWord } from "../../shared/list-view.ts";
 import type { FirstDay } from "../../shared/region.ts";
 

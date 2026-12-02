@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import type { Wording } from "@bugaboo/wasm";
 import { Button, buttonLook, partOf, part } from "@bugaboo/ui";
 
-import { weekdayAndDate } from "../../shared/clock.ts";
+import { weekdayAndDate } from "../../shared/format.ts";
 import { useRegion } from "../../shared/region.ts";
 import type { TimeEntry } from "./edits.ts";
 import { entryItemId } from "./entry-ids.ts";

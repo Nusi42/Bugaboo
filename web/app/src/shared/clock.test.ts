@@ -1,18 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import vectors from "../../../../tools/testdata/value-words.json";
-import { calendarDayOf } from "./format.ts";
+import { calendarDayOf, dayOfMonth, weekdayAndDate, weekdayName } from "./format.ts";
 import { deviceRegion, deviceTimeZone } from "./region.ts";
 import {
   clockMinutesOf,
-  dayOfMonth,
   momentOfClock,
   personToday,
   readClock,
-  weekdayName,
   weekDaysOf,
   weekFirstOf,
-  weekdayAndDate,
   zoneOfNewDay,
 } from "./clock.ts";
 

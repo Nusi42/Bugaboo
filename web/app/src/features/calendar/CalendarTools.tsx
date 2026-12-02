@@ -11,8 +11,7 @@ import {
   selectLook,
 } from "@bugaboo/ui";
 
-import { monthTitle } from "../../shared/clock.ts";
-import { formatCalendarDay } from "../../shared/format.ts";
+import { formatCalendarDay, monthTitle } from "../../shared/format.ts";
 import { spanOf, spanWords, type ListView, type SpanWord } from "../../shared/list-view.ts";
 import { ViewChoices, type SearchFieldsAnswer } from "../search/index.ts";
 import { DatesFromChoice } from "./DatesFromChoice.tsx";

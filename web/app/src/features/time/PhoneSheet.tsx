@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { Tabs, partOf, part } from "@bugaboo/ui";
 import { useState } from "react";
 
-import { dayOfMonth, weekdayName } from "../../shared/clock.ts";
+import { dayOfMonth, weekdayName } from "../../shared/format.ts";
 import { DayWarnings } from "./DayWarnings.tsx";
 import { AddIssue } from "./AddIssue.tsx";
 import { Figure, IssuesBlock, WorkDayBlock } from "./PhoneBlocks.tsx";

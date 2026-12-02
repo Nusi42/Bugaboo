@@ -1,8 +1,8 @@
 import { t } from "@bugaboo/messages";
 import { part, partOf } from "@bugaboo/ui";
 
-import { daysBetween, weekdayAndDate } from "../../shared/clock.ts";
-import { addDays } from "../../shared/format.ts";
+import { daysBetween } from "../../shared/clock.ts";
+import { addDays, weekdayAndDate } from "../../shared/format.ts";
 import { useRegion } from "../../shared/region.ts";
 import { idOf } from "./calendar-data.ts";
 import { useCalendar } from "./calendar-context.ts";

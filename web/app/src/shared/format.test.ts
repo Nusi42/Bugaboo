@@ -2,21 +2,25 @@ import { t } from "@bugaboo/messages";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
+  calendarDay,
   clockPartsOf,
   daysUntil,
   formatAgo,
+  formatCalendarDay,
   formatDate,
   formatDateTime,
   formatNumber,
   formatSince,
   formatTime,
-  isCalendarDay,
   dayText,
   plainWords,
   timeOfDayText,
-  splitUptime,
+  monthTitle,
+  weekdayAndDate,
+  weekdayName,
 } from "./format.ts";
-import { readDay } from "./read-day.ts";
+import { splitUptime } from "./clock.ts";
+import { isCalendarDay, readDay } from "./read-day.ts";
 import { deviceRegion, setRegion, type Region } from "./region.ts";
 
 describe("ops_08 formatting for the status page", () => {
@@ -219,5 +223,63 @@ describe("txt_dates a time of day has no zero in front of its hour", () => {
     expect(timeOfDayText(0, 5, hours12)).toBe("12:05 AM");
     expect(timeOfDayText(12, 0, hours12)).toBe("12:00 PM");
     expect(timeOfDayText(23, 59, hours12)).toBe("11:59 PM");
+  });
+});
+
+describe("txt_dates a date is written one way: alone, with its weekday, with a time of day", () => {
+  const american: Region = { ...deviceRegion, timeZone: "UTC", dateFormat: "month-day-year" };
+  const regions: readonly Region[] = [
+    { ...deviceRegion, timeZone: "UTC" },
+    american,
+    { ...deviceRegion, timeZone: "UTC", dateFormat: "day-month-year" },
+    { ...deviceRegion, timeZone: "UTC", dateFormat: "year-month-day" },
+  ];
+
+  afterEach(() => {
+    setRegion(deviceRegion);
+  });
+
+  it("writes the day of a moment as the same day on the calendar", () => {
+    for (const region of regions) {
+      expect(formatDate("2026-12-04T10:00:00Z", region)).toBe(
+        formatCalendarDay("2026-12-04", region),
+      );
+    }
+  });
+
+  it("writes a day with its weekday around the same date, also in a note that a day moved", () => {
+    for (const region of regions) {
+      expect(weekdayAndDate("2026-12-04", region)).toBe(
+        `Friday, ${formatCalendarDay("2026-12-04", region)}`,
+      );
+    }
+    expect(weekdayAndDate("2026-12-04", american)).toBe("Friday, 12/04/2026");
+  });
+
+  it("writes a moment as the same date with its time of day", () => {
+    for (const region of regions) {
+      expect(formatDateTime("2026-12-04T10:00:00Z", region)).toContain(
+        formatCalendarDay("2026-12-04", region),
+      );
+    }
+  });
+
+  it("follows the region the person has now when none is given", () => {
+    setRegion({ ...deviceRegion, dateFormat: "day-month-year" });
+    expect(weekdayAndDate("2026-12-04")).toBe("Friday, 04.12.2026");
+    expect(formatCalendarDay("2026-12-04")).toBe("04.12.2026");
+  });
+});
+
+describe("txt_dates the parts of a date and a day from its numbers", () => {
+  it("names the weekday and the month of a day in the language of the app", () => {
+    expect(weekdayName("2026-10-05", "short")).toBe("Mon");
+    expect(weekdayName("2026-10-08", "long")).toBe("Thursday");
+    expect(monthTitle("2026-10-05")).toBe("October 2026");
+  });
+
+  it("puts a day on the calendar together from its numbers, as the server writes it", () => {
+    expect(calendarDay(2027, 3, 1)).toBe("2027-03-01");
+    expect(calendarDay(812, 12, 31)).toBe("0812-12-31");
   });
 });

@@ -8,7 +8,7 @@
 import { t } from "@bugaboo/messages";
 import type { LengthRead, LengthTyped, Wording } from "@bugaboo/wasm";
 
-import { deviceDecimalFormat } from "./format.ts";
+import { deviceDecimalFormat } from "./number.ts";
 import { currentRegion, type Region } from "./region.ts";
 
 /** Reads a typed length: the minutes, or the sentence of the mistake. */

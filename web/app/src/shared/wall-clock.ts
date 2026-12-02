@@ -1,7 +1,8 @@
 import { minutesPerHour } from "@bugaboo/api-client";
 
 import { momentOfClock, readClock } from "./clock.ts";
-import { clockPartsOf, isCalendarDay, timeOfDayText } from "./format.ts";
+import { isCalendarDay } from "./read-day.ts";
+import { clockPartsOf, timeOfDayText } from "./format.ts";
 import { currentRegion, type Region } from "./region.ts";
 
 const MS_PER_SECOND = 1000;

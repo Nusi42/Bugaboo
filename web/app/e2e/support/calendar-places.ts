@@ -1,8 +1,9 @@
 import { t } from "@bugaboo/messages";
 import { type Locator, type Page } from "@playwright/test";
 
-import { weekDaysOf, weekdayAndDate, weekFirstOf } from "../../src/shared/clock.ts";
-import { regionOf } from "../../src/shared/region.ts";
+import { weekdayAndDate } from "../../src/shared/format.ts";
+import { weekDaysOf, weekFirstOf } from "../../src/shared/clock.ts";
+import { regionOf, type FirstDay } from "../../src/shared/region.ts";
 import { letGoOn, takeUp } from "./hand-drag.ts";
 import { addDays, dayFromToday, daysBetween } from "./person-day.ts";
 
@@ -33,6 +34,11 @@ export function weekDays(): {
   };
 }
 
+/** The first day of the week of today, when the week starts on `firstDay`. */
+export function firstOfThisWeek(firstDay: FirstDay): string {
+  return weekFirstOf(dayFromToday(0), firstDay);
+}
+
 /** The calendar of the page. */
 export function calendarOf(page: Page): Locator {
   return page.locator('[data-part="calendar-grid"]');
@@ -55,9 +61,9 @@ export function pressOf(page: Page, key: string): Locator {
   return itemOf(page, key).locator('[data-part="calendar-item.press"]');
 }
 
-/** What a move says, in words: "WEB-4 due date moved to Fri 16 Oct". */
+/** What a move to a day says, in words: "WEB-4 due date moved to Friday, Oct 16, 2026". */
 export function movedTo(key: string, day: string, field = t("calendar.due-date")): string {
-  return t("calendar.moved", { key, field, day });
+  return t("calendar.moved", { key, field, day: weekdayAndDate(day) });
 }
 
 /** The menu button of an issue: the shared compact button, named by the Issue ID. */

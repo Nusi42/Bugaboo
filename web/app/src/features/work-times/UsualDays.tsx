@@ -11,7 +11,7 @@ import {
   keepsRoom,
 } from "@bugaboo/ui";
 
-import { weekdayName } from "../../shared/clock.ts";
+import { weekdayName } from "../../shared/format.ts";
 import { minutesText } from "../../shared/own-value-text.ts";
 import { useRegion } from "../../shared/region.ts";
 import { saveLabels } from "../../shared/save-labels.ts";

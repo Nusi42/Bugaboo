@@ -3,7 +3,7 @@ import { SelectField, TextField } from "@bugaboo/ui";
 import type { Operand, TimeWord } from "@bugaboo/wasm-search";
 
 import { dayOf, nothingPicked, type ValueInputProps } from "./filter-draft.ts";
-import { dayText, timeWordText } from "./filter-text.ts";
+import { dayOfDate, timeWordText } from "./filter-text.ts";
 import { nowhere } from "../../shared/search-tree.ts";
 import { useTypedDay } from "../../shared/typed-day.ts";
 
@@ -24,7 +24,7 @@ export function DateValue({ values, onValues }: ValueInputProps) {
   const [first] = values;
   const word = first?.type === "time" ? first.word : undefined;
   // The day is typed as in every box for a day (TXT-DATES).
-  const typed = useTypedDay(first?.type === "date" ? dayText(first.date) : "");
+  const typed = useTypedDay(first?.type === "date" ? dayOfDate(first.date) : "");
   const dayIn = (text: string) => dayOf(typed.read(text) ?? "");
   return (
     <>

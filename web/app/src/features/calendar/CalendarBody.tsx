@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { Announce, DelayedSkeleton, part, partOf, useHoldWhileReading } from "@bugaboo/ui";
 
-import { dayInSentence } from "../../shared/clock.ts";
+import { weekdayAndDate } from "../../shared/format.ts";
 import type { ListView } from "../../shared/list-view.ts";
 import { known } from "../../shared/present.ts";
 import type { CalendarModel } from "./calendar-model.ts";
@@ -23,7 +23,7 @@ function carriedWords(model: CalendarModel): string {
     ? ""
     : t("calendar.carried", {
         key: known(picked.entry.issue.readable_id) ?? "",
-        day: dayInSentence(picked.day),
+        day: weekdayAndDate(picked.day),
       });
 }
 

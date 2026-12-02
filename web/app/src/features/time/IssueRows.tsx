@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { Button, buttonLook, IssueId, partOf, part } from "@bugaboo/ui";
 
-import { dayOfMonth, weekdayName } from "../../shared/clock.ts";
+import { dayOfMonth, weekdayName } from "../../shared/format.ts";
 import { scope } from "./html-words.ts";
 import { AddIssue } from "./AddIssue.tsx";
 import { FieldCells } from "./FieldCells.tsx";

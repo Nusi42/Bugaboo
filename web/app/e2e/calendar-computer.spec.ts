@@ -1,7 +1,6 @@
 import { t } from "@bugaboo/messages";
 
-import { dayInSentence, monthTitle } from "../src/shared/clock.ts";
-import { dayText } from "../src/shared/format.ts";
+import { dayText, monthTitle } from "../src/shared/format.ts";
 import { ada } from "./support/accounts.ts";
 import {
   calendarOf,
@@ -64,7 +63,7 @@ test("plan_09_dragging_an_issue_to_another_day_changes_its_due_date_and_undo_tak
   // A drop moves only the issue dropped: the tools, the grid and the other issues stand still.
   const moving = await movementWhile(page, [grid, kept, tools], async () => {
     await dragToDay(page, scene.dragged, dayOf(page, other));
-    await expect(page.getByText(movedTo(scene.dragged, dayInSentence(other)))).toBeVisible();
+    await expect(page.getByText(movedTo(scene.dragged, other))).toBeVisible();
   });
   expectStill(moving, {});
   await expect.poll(async () => (await datesAs(server, ada, scene.dragged)).due).toBe(other);
@@ -89,7 +88,7 @@ test("plan_09_change_due_date_does_what_a_drag_does", async ({ page, server }) =
   await expect(window).toBeVisible();
   await window.getByLabel(t("issue-field.due-date")).fill(dayText(other));
   await page.keyboard.press("Enter");
-  await expect(page.getByText(movedTo(scene.typed, dayInSentence(other)))).toBeVisible();
+  await expect(page.getByText(movedTo(scene.typed, other))).toBeVisible();
   await expect.poll(async () => (await datesAs(server, ada, scene.typed)).due).toBe(other);
   await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
   await expect.poll(async () => (await datesAs(server, ada, scene.typed)).due).toBe(today);

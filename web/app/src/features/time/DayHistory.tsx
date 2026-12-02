@@ -2,8 +2,7 @@ import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { Button, buttonLook, Window, partOf, part } from "@bugaboo/ui";
 
-import { weekdayAndDate } from "../../shared/clock.ts";
-import { formatDateTime } from "../../shared/format.ts";
+import { formatDateTime, weekdayAndDate } from "../../shared/format.ts";
 import { personName } from "../../shared/person.ts";
 import { windowLabels } from "../../shared/window-labels.ts";
 import type { Region } from "../../shared/region.ts";

@@ -3,7 +3,8 @@ import { t, type MessageKey } from "@bugaboo/messages";
 import { Alert, alertTone, partOf, part } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
-import { daysUntil, formatDate, formatDateTime, splitUptime } from "../../shared/format.ts";
+import { splitUptime } from "../../shared/clock.ts";
+import { daysUntil, formatDate, formatDateTime } from "../../shared/format.ts";
 import { LogStatus } from "./LogStatus.tsx";
 import {
   CERTIFICATE_WARNING_DAYS,

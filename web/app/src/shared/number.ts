@@ -66,3 +66,11 @@ export function percentText(percent: number, region: Region = currentRegion()): 
     sign: t("common.percent-sign"),
   });
 }
+
+/** The decimal mark of this device's own numbers, by the fixed *Number format* that writes it. */
+export function deviceDecimalFormat(): "point" | "comma" {
+  const mark = new Intl.NumberFormat()
+    .formatToParts(1.5)
+    .find((part: Readonly<Intl.NumberFormatPart>) => part.type === "decimal")?.value;
+  return mark === "," ? "comma" : "point";
+}

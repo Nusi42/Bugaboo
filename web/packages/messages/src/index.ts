@@ -45,10 +45,11 @@ const formatOf: Formatters = {
     }
     return format;
   },
-  getDateTimeFormat: (
-    locales?: string | readonly string[],
-    options?: Readonly<Intl.DateTimeFormatOptions>,
-  ) => new Intl.DateTimeFormat(locales, options),
+  // A date reaches a text already written by the one writer of dates (`web/app/src/shared/format.ts`,
+  // TXT-DATES): a `{day, date}` of the catalog would write it a second way, so it fails at once.
+  getDateTimeFormat: () => {
+    throw new Error("Write a date with the helpers of format.ts and give the text its words.");
+  },
   getPluralRules: (
     locales?: string | readonly string[],
     options?: Readonly<Intl.PluralRulesOptions>,

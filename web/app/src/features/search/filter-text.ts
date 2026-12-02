@@ -6,7 +6,6 @@
 import { secondsPerMinute } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 
-import { twoDigits } from "../../shared/format.ts";
 import type {
   Comparison,
   Date as CalendarDate,
@@ -19,7 +18,7 @@ import type {
   Unit,
 } from "@bugaboo/wasm-search";
 
-import { formatCalendarDay } from "../../shared/format.ts";
+import { calendarDay, formatCalendarDay } from "../../shared/format.ts";
 import { listText } from "../../shared/list-text.ts";
 import { durationText } from "../../shared/own-value-text.ts";
 import type { FieldTest } from "../../shared/search-tree.ts";
@@ -30,9 +29,9 @@ export function decimalText({ value, scale }: Decimal): string {
   return scale === 0 ? String(value) : (value / 10 ** scale).toFixed(scale);
 }
 
-/** A day as the calendar writes it: `2026-10-25`. */
-export function dayText(date: Readonly<CalendarDate>): string {
-  return `${String(date.year).padStart(4, "0")}-${twoDigits(date.month)}-${twoDigits(date.day)}`;
+/** The day on the calendar a date of the search language names: `2026-10-25`. */
+export function dayOfDate(date: Readonly<CalendarDate>): string {
+  return calendarDay(date.year, date.month, date.day);
 }
 
 /** The words for the time words of the language, by the word. */
@@ -61,7 +60,7 @@ export function operandText(operand: Operand): string {
     return durationText(operand.minutes * secondsPerMinute);
   }
   if (operand.type === "date") {
-    return formatCalendarDay(dayText(operand.date));
+    return formatCalendarDay(dayOfDate(operand.date));
   }
   if (operand.type === "issue") {
     return operand.id.text;

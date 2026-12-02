@@ -1,19 +1,11 @@
 /**
  * Times of day and weeks as the timesheet types and draws them: the reader of a time of day typed
  * into a cell of the work day, the moment a time of day on a day in a zone is, and the seven days
- * of a person's week. Dates and clocks are written here and in `format.ts` only (TXT-DATES).
+ * of a person's week. Dates, their weekdays and their months are written in `format.ts` only (TXT-DATES).
  */
-import { msPerDay } from "@bugaboo/api-client";
-import { locale, t } from "@bugaboo/messages";
+import { msPerDay, secondsPerDay, secondsPerHour, secondsPerMinute } from "@bugaboo/api-client";
 
-import {
-  addDays,
-  calendarDayOf,
-  clockPartsOf,
-  dayNumbersOf,
-  formatCalendarDay,
-  timeOfDayText,
-} from "./format.ts";
+import { addDays, calendarDayOf, clockPartsOf, dayNumbersOf, timeOfDayText } from "./format.ts";
 import { currentRegion, deviceTimeZone, type FirstDay, type Region } from "./region.ts";
 
 const minutesPerHour = 60;
@@ -152,24 +144,6 @@ export function minutesBetween(from: string, to: string): number {
   return Math.round((new Date(to).getTime() - new Date(from).getTime()) / msPerMinute);
 }
 
-/** The short or long name of the weekday of a day on the calendar (`Mon`, `Monday`), in the language of the app. */
-export function weekdayName(day: string, style: "short" | "long"): string {
-  return new Intl.DateTimeFormat(locale, { weekday: style, timeZone: "UTC" }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-}
-
-/**
- * A day as a title or a line says it: its weekday and its date (`Thursday, 10/08/2026`). The one way
- * it is written, on a computer and on a phone, in a title and in the text of a window.
- */
-export function weekdayAndDate(day: string, region: Region): string {
-  return t("common.weekday-date", {
-    weekday: weekdayName(day, "long"),
-    date: formatCalendarDay(day, region),
-  });
-}
-
 /** How many days `day` is after `first` (`2027-03-01` and `2027-03-03` give 2; before it, fewer than 0). */
 export function daysBetween(first: string, day: string): number {
   const [fromYear, fromMonth, fromDate] = dayNumbersOf(first);
@@ -185,13 +159,6 @@ export function monthsLater(day: string, months: number): string {
   return new Date(Date.UTC(year, month - 1 + months, 1)).toISOString().slice(0, day.length);
 }
 
-/** The short name of the month of a day on the calendar (`Mar`), in the language of the app. */
-export function monthName(day: string): string {
-  return new Intl.DateTimeFormat(locale, { month: "short", timeZone: "UTC" }).format(
-    new Date(`${day}T00:00:00Z`),
-  );
-}
-
 /** The weekdays of a weekend (Saturday and Sunday), by their numbers (0 for Sunday). */
 const weekendDays: ReadonlySet<number> = new Set([0, 6]);
 
@@ -200,26 +167,15 @@ export function isWeekend(day: string): boolean {
   return weekendDays.has(weekdayOf(day));
 }
 
-/** The number of a day in its month (`2026-10-05` is 5). */
-export function dayOfMonth(day: string): number {
-  return dayNumbersOf(day)[2];
-}
-
-/** The month and the year of a day on the calendar (`October 2026`), in the language of the app. */
-export function monthTitle(day: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T00:00:00Z`));
-}
-
-/** A day on the calendar as a sentence puts it: the short weekday, the number and the short month (`Fri 16 Oct`). */
-export function dayInSentence(day: string): string {
-  return new Intl.DateTimeFormat(locale, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  }).format(new Date(`${day}T00:00:00Z`));
+/** A number of seconds split into whole days, hours and minutes. */
+export function splitUptime(seconds: number): {
+  readonly days: number;
+  readonly hours: number;
+  readonly minutes: number;
+} {
+  return {
+    days: Math.floor(seconds / secondsPerDay),
+    hours: Math.floor((seconds % secondsPerDay) / secondsPerHour),
+    minutes: Math.floor((seconds % secondsPerHour) / secondsPerMinute),
+  };
 }

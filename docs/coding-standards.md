@@ -142,11 +142,17 @@ there. LINT-DRY (§7) catches copied blocks automatically; the rest is review.
 - Formatted by **oxfmt**; linted by **oxlint** with type-aware **tsgolint** rules; type-checked by `tsc` (TypeScript 7).
 - **No hard-coded user-facing text:** JSX text, `aria-*`, `title`, `alt` and `placeholder`
   values must come from the message catalog. Enforced by: TXT-LITERAL.
-- **Dates and times through the shared helpers:** a date, a moment, a time of day and a length of
-  time on a screen are written by the shared helpers of `web/app/src/shared/` and `web/packages/`,
-  from the person's *Region*: no `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat`,
-  `toLocaleDateString`, `toLocaleTimeString` or `toLocaleString` of a date anywhere else in `web/`
-  (tests and tools excluded: they may work out what they expect another way). A box for a day is a
+- **Dates and times through one module:** a date, a moment, a time of day and a length of time on a
+  screen are written by `web/app/src/shared/format.ts` only, from the person's *Region*: a date by
+  `formatDate` (or `formatCalendarDay` for a day on the calendar), a date with its weekday by
+  `weekdayAndDate`, a date with a time of day by `formatDateTime`, wherever they stand (a page, a
+  title, a chart, a note with *Undo*). No `Intl.DateTimeFormat`, `Intl.RelativeTimeFormat`,
+  `toLocaleDateString`, `toLocaleTimeString`, `toLocaleString`, `toDateString`, `toTimeString` or
+  `toUTCString` anywhere else in `web/`, the other shared helpers and the packages included (a line
+  that only asks `resolvedOptions()` writes nothing), no date put together by hand (the parts of the
+  device's clock such as `getMonth()`, or a template like `${year}-${month}-${day}`: a day on the
+  calendar from its numbers is `calendarDay`), and no `{day, date}` in the message catalog (tests and
+  tools excluded: they may work out what they expect another way). A box for a day is a
   text box that the same helpers read and write (`DayBox`, or `dayText`, `readDay` and `dayProblem`),
   never the browser's own box for a day or a time (`type="date"` and its kin), which writes the day in
   the format of the device, not the person's: not even in the helpers and packages. Enforced by:

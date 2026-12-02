@@ -1,10 +1,19 @@
 import { t } from "@bugaboo/messages";
 
-import { dayText, isCalendarDay } from "./format.ts";
+import { calendarDay, dayText } from "./format.ts";
 import { currentRegion, type Region } from "./region.ts";
 
-const TWO_DIGITS = 2;
 const YEAR_DIGITS = 4;
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/u;
+
+/** A day that exists on the calendar: "2026-02-30" does not, and the browser would roll it over. */
+export function isCalendarDay(value: string): boolean {
+  const moment = new Date(`${value}T00:00:00Z`);
+  return (
+    DAY.test(value) && !Number.isNaN(moment.getTime()) && moment.toISOString().startsWith(value)
+  );
+}
 
 /** A day typed with a point, a slash, a hyphen or a space between its parts. */
 const TYPED_DAY = /^(\d{1,4})[./\s-]\s*(\d{1,2})[./\s-]\s*(\d{1,4})\.?$/u;
@@ -27,7 +36,7 @@ export function readDay(text: string, region: Region = currentRegion()): string 
       : region.dateFormat === "day-month-year"
         ? [third, second, first]
         : [third, first, second];
-  const day = `${year.padStart(YEAR_DIGITS, "0")}-${month.padStart(TWO_DIGITS, "0")}-${date.padStart(TWO_DIGITS, "0")}`;
+  const day = calendarDay(Number(year), Number(month), Number(date));
   return year.length <= YEAR_DIGITS && isCalendarDay(day) ? day : undefined;
 }
 

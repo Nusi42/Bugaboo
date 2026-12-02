@@ -1,4 +1,4 @@
-import { addDays, dayNumbersOf } from "../../shared/format.ts";
+import { addDays, calendarDay, dayNumbersOf } from "../../shared/format.ts";
 import { monthsLater, weekDaysOf, weekFirstOf } from "../../shared/clock.ts";
 import type { SpanWord } from "../../shared/list-view.ts";
 import type { FirstDay } from "../../shared/region.ts";
@@ -23,7 +23,7 @@ export interface Window {
 /** The first day of the month of a day (`2026-10-16` is `2026-10-01`). */
 function monthStart(day: string): string {
   const [year, month] = dayNumbersOf(day);
-  return `${String(year).padStart(4, "0")}-${String(month).padStart(2, "0")}-01`;
+  return calendarDay(year, month, 1);
 }
 
 /** The days of the weeks that hold the days from `first` to `last`. */

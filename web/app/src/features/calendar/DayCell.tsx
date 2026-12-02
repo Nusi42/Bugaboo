@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { ariaCurrent, Button, buttonLook, part, partOf } from "@bugaboo/ui";
 import { useRef } from "react";
 
-import { dayOfMonth, weekdayAndDate, weekdayName } from "../../shared/clock.ts";
+import { dayOfMonth, weekdayAndDate, weekdayName } from "../../shared/format.ts";
 import { useRegion } from "../../shared/region.ts";
 import { useCalendar } from "./calendar-context.ts";
 import { DayLines } from "./DayLines.tsx";

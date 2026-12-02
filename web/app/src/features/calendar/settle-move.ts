@@ -1,6 +1,6 @@
 import { t } from "@bugaboo/messages";
 
-import { dayInSentence } from "../../shared/clock.ts";
+import { weekdayAndDate } from "../../shared/format.ts";
 import { askAboutConflict, askAboutClash, type ConflictAsker } from "../../shared/editing/index.ts";
 import { undoStore } from "../../shared/optimistic-undo.ts";
 import { known } from "../../shared/present.ts";
@@ -35,7 +35,7 @@ function offerUndo(entry: CalendarEntry, days: Days, ways: Ways): void {
       message: t("calendar.moved", {
         key: known(entry.issue.readable_id) ?? "",
         field: ways.words.noun,
-        day: dayInSentence(days.day),
+        day: weekdayAndDate(days.day),
       }),
       undo: () => {
         ways.apply(entry, days.day, days.from);

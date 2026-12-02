@@ -13,7 +13,7 @@ import {
 } from "@bugaboo/ui";
 import { useId, useState } from "react";
 
-import { weekdayAndDate } from "../../shared/clock.ts";
+import { weekdayAndDate } from "../../shared/format.ts";
 import type { Region } from "../../shared/region.ts";
 import { windowLabels } from "../../shared/window-labels.ts";
 import { IdsIn } from "./IdsIn.tsx";

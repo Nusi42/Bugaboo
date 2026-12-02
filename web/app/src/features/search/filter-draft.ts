@@ -14,7 +14,7 @@ import type {
   Unit,
 } from "@bugaboo/wasm-search";
 
-import { isCalendarDay } from "../../shared/format.ts";
+import { isCalendarDay } from "../../shared/read-day.ts";
 import { decimalText } from "./filter-text.ts";
 import {
   fieldFilter,

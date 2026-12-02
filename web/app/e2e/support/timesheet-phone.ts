@@ -1,8 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { type Locator, type Page } from "@playwright/test";
 
-import { weekdayName } from "../../src/shared/clock.ts";
-import { addDays } from "../../src/shared/format.ts";
+import { addDays, weekdayName } from "../../src/shared/format.ts";
 
 /** The name of a day as its section and its cells say it. */
 function dayName(first: string, column: number): string {

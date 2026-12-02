@@ -12,7 +12,8 @@ import {
 } from "@bugaboo/ui";
 import { useState } from "react";
 
-import { weekdayName, zoneNameOf } from "../../shared/clock.ts";
+import { weekdayName } from "../../shared/format.ts";
+import { zoneNameOf } from "../../shared/clock.ts";
 import { messageOf } from "../../shared/errors.ts";
 import { useRegion } from "../../shared/region.ts";
 import { windowLabels } from "../../shared/window-labels.ts";

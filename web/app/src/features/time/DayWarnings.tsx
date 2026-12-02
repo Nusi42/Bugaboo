@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { Icon, iconName, partOf, part } from "@bugaboo/ui";
 
-import { weekdayName } from "../../shared/clock.ts";
+import { weekdayName } from "../../shared/format.ts";
 import { cellKey, type WarnedDay } from "./sheet-model.ts";
 
 export interface DayWarningsProps {

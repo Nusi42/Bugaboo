@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 
-import { weekDaysOf, weekdayName, weekFirstOf } from "../../shared/clock.ts";
-import { formatCalendarDay } from "../../shared/format.ts";
+import { weekDaysOf, weekFirstOf } from "../../shared/clock.ts";
+import { formatCalendarDay, weekdayName } from "../../shared/format.ts";
 import { listText } from "../../shared/list-text.ts";
 import { hoursText } from "../../shared/own-value-text.ts";
 import { type FirstDay } from "../../shared/region.ts";

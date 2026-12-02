@@ -1,6 +1,6 @@
 import { t } from "@bugaboo/messages";
 
-import { weekdayName } from "../src/shared/clock.ts";
+import { weekdayName } from "../src/shared/format.ts";
 import { signedInAdmin } from "./support/access.ts";
 import { bob, signInThroughApi } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";

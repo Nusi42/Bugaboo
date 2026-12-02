@@ -1,7 +1,6 @@
 import { t } from "@bugaboo/messages";
 
-import { weekdayAndDate } from "../src/shared/clock.ts";
-import { dayText } from "../src/shared/format.ts";
+import { dayText, weekdayAndDate } from "../src/shared/format.ts";
 import { regionOf } from "../src/shared/region.ts";
 import { ada } from "./support/accounts.ts";
 import { chooseChangeDay, itemOf, weekDays } from "./support/calendar-places.ts";

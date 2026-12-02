@@ -1,13 +1,14 @@
 import { settingDefaults, settingKeys } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 
-import { dayInSentence, weekFirstOf, weekdayName } from "../src/shared/clock.ts";
+import { weekdayName } from "../src/shared/format.ts";
 import { ana } from "./support/access.ts";
 import { ada, signInThroughApi } from "./support/accounts.ts";
 import {
   calendarOf,
   dayOf,
   dragToDay,
+  firstOfThisWeek,
   itemOf,
   movedTo,
   pressOf,
@@ -63,7 +64,7 @@ test("plan_09_dates_from_a_start_date_or_an_own_date_field_draws_and_drags_that_
   await expect(itemOf(page, scene.dragged)).toHaveCount(0);
   await dragToDay(page, scene.startOnly, dayOf(page, other));
   await expect(
-    page.getByText(movedTo(scene.startOnly, dayInSentence(other), t("calendar.start-date"))),
+    page.getByText(movedTo(scene.startOnly, other, t("calendar.start-date"))),
   ).toBeVisible();
   await expect
     .poll(() => datesAs(server, ada, scene.startOnly))
@@ -121,7 +122,7 @@ test("plan_09_the_week_starts_on_the_first_day_of_the_persons_region", async ({ 
   try {
     await signIn(page, ada);
     await openProjectCalendar(page);
-    const first = weekFirstOf(weekDays().today, "sunday");
+    const first = firstOfThisWeek("sunday");
     await expect(
       calendarOf(page).locator('[data-part="calendar-day"]').first(),
     ).toHaveAccessibleName(new RegExp(`^${weekdayName(first, "long")}`, "u"));

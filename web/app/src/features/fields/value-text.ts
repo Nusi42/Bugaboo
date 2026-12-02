@@ -12,7 +12,8 @@ import {
 } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 
-import { dayNumbersOf, isCalendarDay } from "../../shared/format.ts";
+import { isCalendarDay } from "../../shared/read-day.ts";
+import { dayNumbersOf } from "../../shared/format.ts";
 import type { LengthReader } from "../../shared/length.ts";
 import { wholeNumberIn } from "../../shared/number.ts";
 import { renderSaid } from "../../shared/said.ts";

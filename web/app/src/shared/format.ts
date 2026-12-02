@@ -137,25 +137,21 @@ export function twoDigits(value: number): string {
   return String(value).padStart(TWO_DIGITS, "0");
 }
 
+/** A day on the calendar from its numbers (month 1 to 12), as the server and the date fields write it: `2027-03-01`. */
+export function calendarDay(year: number, month: number, day: number): string {
+  return `${String(year).padStart(YEAR_DIGITS, "0")}-${twoDigits(month)}-${twoDigits(day)}`;
+}
+
 /** A day as numbers in the order the person chose: `31.12.2026`, `12/31/2026` or `2026-12-31`. */
 function numeric(moment: number, region: Region): string {
   const clock = clockPartsOf(moment, region);
-  const year = String(clock.year).padStart(YEAR_DIGITS, "0");
-  const month = twoDigits(clock.month);
-  const day = twoDigits(clock.day);
-  switch (region.dateFormat) {
-    case "day-month-year":
-      return `${day}.${month}.${year}`;
-    case "month-day-year":
-      return `${month}/${day}/${year}`;
-    case "year-month-day":
-    case "device":
-      break;
+  const calendar = calendarDay(clock.year, clock.month, clock.day);
+  const [year = "", month = "", day = ""] = calendar.split("-");
+  if (region.dateFormat === "day-month-year") {
+    return `${day}.${month}.${year}`;
   }
-  return `${year}-${month}-${day}`;
+  return region.dateFormat === "month-day-year" ? `${month}/${day}/${year}` : calendar;
 }
-
-const DAY = /^\d{4}-\d{2}-\d{2}$/u;
 
 /** The year, month and day of a day the date field wrote (`2027-03-01`). */
 export function dayNumbersOf(day: string): readonly [number, number, number] {
@@ -167,14 +163,6 @@ export function dayNumbersOf(day: string): readonly [number, number, number] {
 export function addDays(day: string, days: number): string {
   const [year, month, date] = dayNumbersOf(day);
   return new Date(Date.UTC(year, month - 1, date + days)).toISOString().slice(0, day.length);
-}
-
-/** A day that exists on the calendar: "2026-02-30" does not, and the browser would roll it over. */
-export function isCalendarDay(value: string): boolean {
-  const moment = new Date(`${value}T00:00:00Z`);
-  return (
-    DAY.test(value) && !Number.isNaN(moment.getTime()) && moment.toISOString().startsWith(value)
-  );
 }
 
 /** A moment from the server (ISO 8601 text) as people write it: "Oct 5, 2026, 9:30 AM". */
@@ -195,14 +183,6 @@ export function formatDateTime(moment: string, region: Region = currentRegion())
 /** The time of day of a moment from the server, in the person's time zone and on their clock: "10:42" or "10:42 AM". */
 export function formatTime(moment: string, region: Region = currentRegion()): string {
   return unbroken(timeOfDayOf(new Date(moment).getTime(), region));
-}
-
-/** The decimal mark of this device's own numbers, by the fixed *Number format* that writes it. */
-export function deviceDecimalFormat(): "point" | "comma" {
-  const mark = new Intl.NumberFormat()
-    .formatToParts(1.5)
-    .find((part: Readonly<Intl.NumberFormatPart>) => part.type === "decimal")?.value;
-  return mark === "," ? "comma" : "point";
 }
 
 /** A day from the server as people write it: "Oct 5, 2026". */
@@ -227,12 +207,47 @@ export function formatCalendarDay(day: string, region: Region = currentRegion())
   return formatDate(`${day}T00:00:00Z`, { ...region, timeZone: "UTC" });
 }
 
+/** A day with its weekday (`Friday, 12/04/2026`): the one way, in a title, a window, a chart and a note with *Undo*. */
+export function weekdayAndDate(day: string, region: Region = currentRegion()): string {
+  return t("common.weekday-date", {
+    weekday: weekdayName(day, "long"),
+    date: formatCalendarDay(day, region),
+  });
+}
+
+/** A part of a day on the calendar as `Intl` names it in the language of the app. */
+function namedPart(day: string, options: Readonly<Intl.DateTimeFormatOptions>): string {
+  return new Intl.DateTimeFormat(locale, { ...options, timeZone: "UTC" }).format(
+    new Date(`${day}T00:00:00Z`),
+  );
+}
+
+/** The short or long name of the weekday of a day on the calendar: `Mon`, `Monday`. */
+export function weekdayName(day: string, style: "short" | "long"): string {
+  return namedPart(day, { weekday: style });
+}
+
+/** The short name of the month of a day on the calendar: `Mar`. */
+export function monthName(day: string): string {
+  return namedPart(day, { month: "short" });
+}
+
+/** The month and the year of a day on the calendar: `October 2026`. */
+export function monthTitle(day: string): string {
+  return namedPart(day, { month: "long", year: "numeric" });
+}
+
+/** The number of a day in its month (`2026-10-05` is 5). */
+export function dayOfMonth(day: string): number {
+  return dayNumbersOf(day)[2];
+}
+
 /** The day of a moment (milliseconds since 1970) in the zone of the region, as a date field writes it: `2027-03-01`. */
 export function calendarDayOf(moment: number, region: Region = currentRegion()): string {
   return numeric(moment, { ...region, dateFormat: "year-month-day" });
 }
 
-/** A day as the person writes it in a box: `31.12.2026`, `12/31/2026` or `2026-12-31`. */
+/** A day as the person writes it in a box (`31.12.2026`, `12/31/2026`); a date shown on a page is `formatCalendarDay`. */
 export function dayText(day: string, region: Region = currentRegion()): string {
   return numeric(Date.parse(`${day}T00:00:00Z`), { ...region, timeZone: "UTC" });
 }
@@ -240,19 +255,6 @@ export function dayText(day: string, region: Region = currentRegion()): string {
 /** Whole days from `nowMs` (milliseconds since 1970) to `moment`; negative when the moment has passed. */
 export function daysUntil(moment: string, nowMs: number): number {
   return Math.floor((new Date(moment).getTime() - nowMs) / msPerDay);
-}
-
-/** A number of seconds split into whole days, hours and minutes. */
-export function splitUptime(seconds: number): {
-  readonly days: number;
-  readonly hours: number;
-  readonly minutes: number;
-} {
-  return {
-    days: Math.floor(seconds / secondsPerDay),
-    hours: Math.floor((seconds % secondsPerDay) / secondsPerHour),
-    minutes: Math.floor((seconds % secondsPerHour) / secondsPerMinute),
-  };
 }
 
 /** The units a span of time is written in, from the longest to the shortest, with their length in seconds. */

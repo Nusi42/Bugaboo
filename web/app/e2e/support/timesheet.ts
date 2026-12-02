@@ -2,8 +2,8 @@ import { dataOf, type Schema, settingKeys } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { expect, type Locator, type Page } from "@playwright/test";
 
-import { weekDaysOf, weekdayName, weekFirstOf } from "../../src/shared/clock.ts";
-import { addDays, formatCalendarDay } from "../../src/shared/format.ts";
+import { weekDaysOf, weekFirstOf } from "../../src/shared/clock.ts";
+import { addDays, formatCalendarDay, weekdayName } from "../../src/shared/format.ts";
 import { paths } from "../../src/shared/paths.ts";
 import { type ApiSession, thisDevice } from "./api.ts";
 import { type MadeIssue } from "./issues.ts";

@@ -8,7 +8,8 @@
 import { secondsPerHour, secondsPerMinute, type Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 
-import { formatCalendarDay, formatDateTime, formatNumber, isCalendarDay } from "./format.ts";
+import { isCalendarDay } from "./read-day.ts";
+import { formatCalendarDay, formatDateTime, formatNumber } from "./format.ts";
 import { currentRegion, type Region } from "./region.ts";
 
 /** Seconds as "2h 5m", "45m" or "0m"; whole minutes (a duration is typed in minutes at the least). */

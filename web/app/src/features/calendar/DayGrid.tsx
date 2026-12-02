@@ -1,6 +1,6 @@
 import { part, partOf } from "@bugaboo/ui";
 
-import { weekdayName } from "../../shared/clock.ts";
+import { weekdayName } from "../../shared/format.ts";
 import { spanOf, type SpanWord } from "../../shared/list-view.ts";
 import { DayCell } from "./DayCell.tsx";
 import { inMonth, type Window } from "./span-days.ts";

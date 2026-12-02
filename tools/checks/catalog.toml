@@ -222,9 +222,9 @@ status = "active"
 
 [[check]]
 id = "TXT-DATES"
-title = "Dates, moments, times of day and lengths of time on a screen are written only by the shared helpers, from the person's Region"
+title = "Dates, moments, times of day and lengths of time on a screen are written only by the one module web/app/src/shared/format.ts, from the person's Region"
 rule = "coding-standards §4, ADR-0033 (amendment M6), UX-07"
-tool = "xtask (no Intl.DateTimeFormat, Intl.RelativeTimeFormat, toLocaleDateString, toLocaleTimeString or toLocaleString of a date in web/ outside the shared helpers of web/app/src/shared/ and web/packages/, and no box of the browser for a day or a time (type date, datetime-local, time, month or week) anywhere in web/; tests, end-to-end tests and tools excluded)"
+tool = "xtask (no Intl.DateTimeFormat, Intl.RelativeTimeFormat, toLocaleDateString, toLocaleTimeString, toLocaleString, toDateString, toTimeString or toUTCString in web/ outside web/app/src/shared/format.ts, a line that only asks resolvedOptions() excepted; no date put together by hand there, from the parts of the device's clock or as a template that joins a year and two more values with a point, a slash or a hyphen; and no box of the browser for a day or a time (type date, datetime-local, time, month or week) anywhere in web/; tests, end-to-end tests and tools excluded)"
 when = ["edit", "commit", "ci"]
 files = ["web/**/*.{ts,tsx}"]
 status = "active"

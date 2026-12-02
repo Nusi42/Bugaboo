@@ -1,6 +1,6 @@
 import { createRoute, lazyRouteComponent, useNavigate, useSearch } from "@tanstack/react-router";
 
-import { isCalendarDay } from "../shared/format.ts";
+import { isCalendarDay } from "../shared/read-day.ts";
 import { paths } from "../shared/paths.ts";
 import { appRoute } from "./layouts.tsx";
 import { loadsScreen } from "./preload.ts";
