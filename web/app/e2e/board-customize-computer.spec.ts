@@ -54,9 +54,8 @@ test("plan_06_customize_sets_columns_rows_and_card_limits_for_the_maker_only", a
   await expect(headOf(page, t("status-group.done"))).toBeVisible();
   await expect(headOf(page, statusNames.testing)).toHaveCount(0);
   await expect(partIn(page, "board-row")).toHaveCount(1);
-  await expect(partIn(page, "board-row.toggle")).toContainText(
-    t("board.no-row-value", { field: "Assigned to" }),
-  );
+  // The row of the issues nobody is assigned to says so in the words of the issue page.
+  await expect(partIn(page, "board-row.toggle")).toContainText(t("issues.summary-unassigned"));
   // Somebody the search is shared with does not see it.
   const admin = await signInThroughApi(server, ada);
   const id = await sharePlanBoard(admin);

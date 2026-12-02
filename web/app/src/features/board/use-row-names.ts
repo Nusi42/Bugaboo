@@ -16,7 +16,7 @@ export interface RowNamesInput {
 /**
  * The names of the rows of the board, the way the list names its groups: the server's name of each
  * group of the search, a person as the viewer sees them, a status group or a priority in its own words,
- * and the row without a value by what it lacks.
+ * and the row without a value by what it lacks (nobody assigned, as the issue page says it).
  */
 export function useRowNames({ search, rows, own, names }: RowNamesInput) {
   const found = useFoundGroups(search, rows);
@@ -28,13 +28,14 @@ export function useRowNames({ search, rows, own, names }: RowNamesInput) {
     }),
   );
   return (row: BoardRow): string => {
-    if (row.key.type === "empty" && rows !== null) {
-      return t("board.no-row-value", { field: names[rows] ?? rows });
-    }
     const group = groupOfKey(
       { key: row.key, filter: null, name: null, issues: row.issues },
       column,
+      rows ?? undefined,
     );
+    if (row.key.type === "empty" && rows !== null) {
+      return group.name ?? t("board.no-row-value", { field: names[rows] ?? rows });
+    }
     return groupName(named.get(group.id) ?? group);
   };
 }

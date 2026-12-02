@@ -3,6 +3,7 @@ import { t } from "@bugaboo/messages";
 
 import { addDays } from "../../shared/format.ts";
 import { ownValueText } from "../../shared/own-value-text.ts";
+import { listWord } from "../../shared/list-columns.ts";
 import { personName } from "../../shared/person.ts";
 import type { OwnColumn } from "./own-columns.ts";
 import { noLengthName, rangeText } from "./time-words.ts";
@@ -58,6 +59,11 @@ function personPlace(person: Schema<"PersonRef">): string {
   return person.shown === "former" ? `former:${person.code}` : "someone";
 }
 
+/** The name of the group of the issues without a value: nobody assigned, or a length not set; none for the others. */
+function emptyName(by: string): string | undefined {
+  return by === listWord.assignedTo ? t("issues.summary-unassigned") : noLengthName(by);
+}
+
 /**
  * The place and the name of a group: what tells it from the others, and what its header says where
  * the server gave it a name (`name`, found by the one resolution of names), a person as the viewer
@@ -79,7 +85,7 @@ function placed(
     };
   }
   if (key.type === "empty") {
-    return { id: "empty", name: by === undefined ? undefined : noLengthName(by) };
+    return { id: "empty", name: by === undefined ? undefined : emptyName(by) };
   }
   if (key.type === "whole") {
     const name =

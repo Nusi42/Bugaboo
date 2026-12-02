@@ -1,4 +1,5 @@
 import type { Schema } from "@bugaboo/api-client";
+import { t } from "@bugaboo/messages";
 import { describe, expect, it } from "vitest";
 
 import { formatCalendarDay } from "../../shared/format.ts";
@@ -94,5 +95,17 @@ describe("a group of whole numbers", () => {
     expect(groupOfKey(whole(1_500_000), column("decimal")).name).toMatch(/1[.,]5/u);
     expect(groupOfKey(whole(20_000), column("date")).name).toBe(formatCalendarDay("2024-10-04"));
     expect(groupOfKey(whole(7)).name).toBe("7");
+  });
+});
+
+describe("the group of the issues without a value", () => {
+  it("names the issues nobody is assigned to as the issue page does", () => {
+    const nobody: Group = {
+      key: { type: "empty" },
+      issues: 4,
+      filter: "assigned to is empty",
+      name: null,
+    };
+    expect(groupOfKey(nobody, undefined, "assigned to").name).toBe(t("issues.summary-unassigned"));
   });
 });
