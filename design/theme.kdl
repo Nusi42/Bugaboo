@@ -2404,9 +2404,9 @@ part "overlay.modal[variant=top]" {
 // The shadows at the ends of every box that scrolls its own content and has more behind it: a menu or a sheet taller than the
 // screen, the options of a picker, the rows of the list of issues (a box of its own, as high as the page lets it be), the body
 // of a window or of a question, the help of the search, the body of a sheet of a phone and the offers
-// of Advanced search and the body of the side panel (L6, L7). The scroll position drives them, where the browser has scroll timelines.
+// of Advanced search, the body of the side panel and the tray *Not scheduled yet* of the timeline (L6, L7). The scroll position drives them, where the browser has scroll timelines.
 // A box that holds its rows or fields back from its edge (a ring room, a padding) moves them in its own rule.
-part "overlay.dialog::before" "list-scroll::before" "window.body::before" "confirm.body::before" "search-panel::before" "bottom-sheet search-bar::before" "search-suggestions::before" "side-panel.body::before" "list-panel::before" {
+part "overlay.dialog::before" "list-scroll::before" "window.body::before" "confirm.body::before" "search-panel::before" "bottom-sheet search-bar::before" "search-suggestions::before" "side-panel.body::before" "list-panel::before" "timeline-tray::before" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
         use "edge-from-start"
@@ -2414,7 +2414,7 @@ part "overlay.dialog::before" "list-scroll::before" "window.body::before" "confi
     }
 }
 
-part "overlay.dialog::after" "list-scroll::after" "window.body::after" "confirm.body::after" "search-panel::after" "bottom-sheet search-bar::after" "search-suggestions::after" "side-panel.body::after" "list-panel::after" {
+part "overlay.dialog::after" "list-scroll::after" "window.body::after" "confirm.body::after" "search-panel::after" "bottom-sheet search-bar::after" "search-suggestions::after" "side-panel.body::after" "list-panel::after" "timeline-tray::after" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
         use "edge-from-end"
@@ -3917,10 +3917,28 @@ part "timeline-scroll" {
 }
 
 // What the scroll box holds: the names and every day of the chart across, the scale and every row down.
+// It is at least as high as the box, so the weekends, the days off, the Today line, the lines of the releases and the
+// column of the names reach its bottom when there are fewer rows than fit: an empty part under the rows is not taken
+// for a chart that is cut off.
 part "timeline-canvas" {
     position relative
     width "calc($size-timeline-names + $timeline-days * $timeline-day * $size-px)"
     height "calc($size-timeline-head + $timeline-rows * $size-timeline-row)"
+    min-height "100%"
+}
+
+// The column of the names, under the rows from the scale to the bottom of the box: it stays at the start of the box as
+// the names of the rows do, and draws their edge where there is no row.
+part "timeline-names" {
+    position sticky
+    inset-inline-start 0
+    // Over the weekends scrolled under it, as the names of the rows are.
+    z-index "$z-sticky"
+    box-sizing border-box
+    width "$size-timeline-names"
+    height "calc(100% - $size-timeline-head)"
+    border-inline-end "$border-width solid $divider"
+    background "$bg-raised"
 }
 
 // The scale stays at the top of the box while the rows scroll under it.
@@ -6953,7 +6971,7 @@ part "people" "pick-list" {
 
 // Where the browser has no scroll timelines these boxes keep the old cue (covers that scroll with the content). It comes after the six
 // boxes, so their own backgrounds do not reset it. The rows of `list-scroll` are opaque and paint over it: there that cue is not seen (accepted).
-part "overlay.dialog" "list-scroll" "window.body" "confirm.body" "search-panel" "bottom-sheet search-bar" "search-suggestions" "side-panel.body" "list-panel" {
+part "overlay.dialog" "list-scroll" "window.body" "confirm.body" "search-panel" "bottom-sheet search-bar" "search-suggestions" "side-panel.body" "list-panel" "timeline-tray" {
     supports "not (animation-timeline: scroll())" {
         use "scroll-cue"
     }

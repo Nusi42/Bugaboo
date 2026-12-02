@@ -2265,7 +2265,8 @@ textarea,
   [data-part="bottom-sheet"] [data-part="search-bar"]::before,
   [data-part="search-suggestions"]::before,
   [data-part="side-panel.body"]::before,
-  [data-part="list-panel"]::before {
+  [data-part="list-panel"]::before,
+  [data-part="timeline-tray"]::before {
     content: "";
     position: sticky;
     z-index: var(--z-raised);
@@ -2294,7 +2295,8 @@ textarea,
     [data-part="bottom-sheet"] [data-part="search-bar"]::before,
     [data-part="search-suggestions"]::before,
     [data-part="side-panel.body"]::before,
-    [data-part="list-panel"]::before {
+    [data-part="list-panel"]::before,
+    [data-part="timeline-tray"]::before {
       outline: var(--border-width) solid CanvasText;
     }
   }
@@ -2309,7 +2311,8 @@ textarea,
   [data-part="bottom-sheet"] [data-part="search-bar"]::after,
   [data-part="search-suggestions"]::after,
   [data-part="side-panel.body"]::after,
-  [data-part="list-panel"]::after {
+  [data-part="list-panel"]::after,
+  [data-part="timeline-tray"]::after {
     content: "";
     position: sticky;
     z-index: var(--z-raised);
@@ -2338,7 +2341,8 @@ textarea,
     [data-part="bottom-sheet"] [data-part="search-bar"]::after,
     [data-part="search-suggestions"]::after,
     [data-part="side-panel.body"]::after,
-    [data-part="list-panel"]::after {
+    [data-part="list-panel"]::after,
+    [data-part="timeline-tray"]::after {
       outline: var(--border-width) solid CanvasText;
     }
   }
@@ -3932,6 +3936,18 @@ textarea,
     var(--size-timeline-names) + var(--timeline-days) * var(--timeline-day) * var(--size-px)
   );
   height: calc(var(--size-timeline-head) + var(--timeline-rows) * var(--size-timeline-row));
+  min-height: 100%;
+}
+
+[data-part="timeline-names"] {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: var(--z-sticky);
+  box-sizing: border-box;
+  width: var(--size-timeline-names);
+  height: calc(100% - var(--size-timeline-head));
+  border-inline-end: var(--border-width) solid var(--divider);
+  background: var(--bg-raised);
 }
 
 [data-part="timeline-head"] {
@@ -7009,7 +7025,8 @@ textarea,
   [data-part="bottom-sheet"] [data-part="search-bar"],
   [data-part="search-suggestions"],
   [data-part="side-panel.body"],
-  [data-part="list-panel"] {
+  [data-part="list-panel"],
+  [data-part="timeline-tray"] {
     --cue-cover: var(--bg-raised);
     background-image:
       linear-gradient(var(--cue-cover), var(--cue-cover)),

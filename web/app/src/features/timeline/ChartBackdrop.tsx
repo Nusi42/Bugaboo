@@ -18,8 +18,8 @@ export interface ChartBackdropProps {
 }
 
 /**
- * What stands behind and over the rows: the scale, the weekends, the Today line, the lines of the
- * releases and the arrows.
+ * What stands behind and over the rows: the scale, the column of the names, the weekends, the Today
+ * line, the lines of the releases and the arrows.
  */
 export function ChartBackdrop({ arrows, units, weekends, today, releases }: ChartBackdropProps) {
   return (
@@ -28,6 +28,7 @@ export function ChartBackdrop({ arrows, units, weekends, today, releases }: Char
         <div {...partOf(part.timelineHeadCorner)}>{t("timeline.names")}</div>
         <DayScale units={units} />
       </div>
+      <div {...partOf(part.timelineNames)} />
       {weekends.map((weekend) => (
         <Shade key={weekend.start} start={weekend.start} length={weekend.length} />
       ))}
