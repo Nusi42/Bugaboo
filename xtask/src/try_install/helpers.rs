@@ -27,6 +27,29 @@ function Note([string]$Line) { Add-Content -Path $ResultsPath -Value $Line -Enco
 # What a failed run leaves for finding its cause, since the sandbox is gone afterwards: every log
 # file of the data folder, the rights of everything in it, the service's exit codes, and the
 # entries of the Application and System event logs of the last hour.
+# Switches on the backup right (SeBackupPrivilege) of this process only, so the evidence can read
+# the access lists of files private to the service; nothing on disk changes.
+function EnableBackupRight {
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+public static class BackupRight {
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool OpenProcessToken(IntPtr process, uint access, out IntPtr token);
+    [DllImport("advapi32.dll", SetLastError = true, CharSet = CharSet.Unicode)] static extern bool LookupPrivilegeValue(string system, string name, out long luid);
+    [DllImport("advapi32.dll", SetLastError = true)] static extern bool AdjustTokenPrivileges(IntPtr token, bool disableAll, ref Privilege state, int length, IntPtr previous, IntPtr returned);
+    [DllImport("kernel32.dll")] static extern IntPtr GetCurrentProcess();
+    [StructLayout(LayoutKind.Sequential, Pack = 1)] struct Privilege { public int Count; public long Luid; public int Attributes; }
+    public static bool On() {
+        IntPtr token;
+        if (!OpenProcessToken(GetCurrentProcess(), 0x28, out token)) { return false; }
+        var state = new Privilege { Count = 1, Attributes = 2 };
+        if (!LookupPrivilegeValue(null, "SeBackupPrivilege", out state.Luid)) { return false; }
+        return AdjustTokenPrivileges(token, false, ref state, 0, IntPtr.Zero, IntPtr.Zero);
+    }
+}
+"@
+    [void][BackupRight]::On()
+}
 function KeepEvidence {
     # The tools below write to their error stream as well; none of it may end the run here.
     $ErrorActionPreference = 'Continue'
@@ -37,6 +60,18 @@ function KeepEvidence {
     if (Test-Path $Data) {
         & robocopy.exe $Data $evidence '*.log*' /S /B /R:0 /W:0 /NP /NJH /NJS | Out-Null
         & icacls.exe $Data /T /C 2>&1 | Out-File (Join-Path $evidence 'rights.txt') -Encoding utf8
+        # The files of the folders private to the service cannot be listed by `icacls`, so their
+        # owners and access lists are read with the backup right of this process switched on,
+        # which reads whatever a file's access list says and changes nothing on disk.
+        EnableBackupRight
+        $names = & robocopy.exe $Data 'NUL' /L /E /B /FP /NC /NS /NDL /NJH /NJS /R:0 /W:0
+        $names | ForEach-Object { $_.Trim() } | Where-Object { $_ -and (Test-Path -LiteralPath $_ -PathType Leaf) } |
+            ForEach-Object {
+                try {
+                    $acl = Get-Acl -LiteralPath $_
+                    "$_`n  owner: $($acl.Owner)`n$(($acl.Access | ForEach-Object { "  $($_.IdentityReference) $($_.AccessControlType) $($_.FileSystemRights) inherited=$($_.IsInherited)" }) -join "`n")"
+                } catch { "${_}: $($_.Exception.Message)" }
+            } | Out-File (Join-Path $evidence 'file-rights.txt') -Encoding utf8
     }
     Get-CimInstance Win32_Service -Filter "Name='$Name'" -ErrorAction SilentlyContinue |
         Select-Object State, ExitCode, ServiceSpecificExitCode, ProcessId |
