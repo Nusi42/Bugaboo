@@ -7098,7 +7098,7 @@ textarea,
 @supports (animation-timeline: scroll()) {
   [data-part="sidebar"]:not([data-part="sidebar"][data-variant~="short"]):not(
       [data-part="sidebar"][data-variant~="drawer"]
-    ):not([data-part="sidebar"][data-variant~="narrow"])
+    )
     [data-part="sidebar.middle"] {
     mask-image: linear-gradient(to bottom, currentColor calc(100% - var(--space-6)), transparent);
     mask-size: 100% calc(100% + var(--space-6));
@@ -7109,6 +7109,16 @@ textarea,
     animation-range: calc(100% - var(--space-3)) 100%;
     animation-fill-mode: both;
     animation-timing-function: linear;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  [data-part="sidebar"]:not([data-part="sidebar"][data-variant~="short"]):not(
+      [data-part="sidebar"][data-variant~="drawer"]
+    )
+    [data-part="sidebar.middle"]:has([data-part="timer-notice"][data-variant~="floating"]) {
+    mask-image: none;
+    animation-name: none;
   }
 }
 

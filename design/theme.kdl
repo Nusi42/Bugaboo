@@ -8255,11 +8255,19 @@ part "sidebar.middle" {
 // (UX §6.5), so a heading at its edge is not taken for a section with nothing in it. The shadows are its first and last
 // item and take back the gap of the box, so the sections stand where they stand without them. A menu that scrolls as
 // one box (short, below) or in the drawer has no box of its sections, and no shadows of it.
-// The sections fade their last row out while more of them follows below (`fade-to-more`). Not in the narrow rail: its
-// sections are icons that fit, and what the timer tells floats out of the box beside the rail, where a mask, which
-// hides everything outside the box, would hide it.
-part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]):not(sidebar[variant=narrow]) sidebar.middle" {
+// The sections fade their last row out while more of them follows below (`fade-to-more`). Not while what the timer
+// tells floats out of the box beside the menu (in the narrow rail, and in a window too low for the menu): a mask
+// hides everything outside its box, so it would hide the note and its buttons.
+part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]) sidebar.middle" {
     use "fade-to-more"
+}
+
+// The rule above with one more condition, so it outweighs it while a note floats.
+part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]) sidebar.middle:has(timer-notice[variant=floating])" {
+    supports "(animation-timeline: scroll())" {
+        mask-image none
+        animation-name none
+    }
 }
 
 part "sidebar:not(sidebar[variant=short]):not(sidebar[variant=drawer]) sidebar.middle::before" {
