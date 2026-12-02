@@ -24,8 +24,31 @@ Set-Content -Path $ResultsPath -Value @() -Encoding utf8
 Set-Content -Path $LogPath -Value @() -Encoding utf8
 
 function Note([string]$Line) { Add-Content -Path $ResultsPath -Value $Line -Encoding utf8 }
+# What a failed run leaves for finding its cause, since the sandbox is gone afterwards: every log
+# file of the data folder, the rights of everything in it, the service's exit codes, and the
+# entries of the Application and System event logs of the last hour.
+function KeepEvidence {
+    # The tools below write to their error stream as well; none of it may end the run here.
+    $ErrorActionPreference = 'Continue'
+    $evidence = Join-Path $Here 'evidence'
+    New-Item -ItemType Directory -Force -Path $evidence | Out-Null
+    # The data folder is the service's own, so its files are copied in backup mode (`/B`), which
+    # an administrator may use whatever the rights of the files say.
+    if (Test-Path $Data) {
+        & robocopy.exe $Data $evidence '*.log*' /S /B /R:0 /W:0 /NP /NJH /NJS | Out-Null
+        & icacls.exe $Data /T /C 2>&1 | Out-File (Join-Path $evidence 'rights.txt') -Encoding utf8
+    }
+    Get-CimInstance Win32_Service -Filter "Name='$Name'" -ErrorAction SilentlyContinue |
+        Select-Object State, ExitCode, ServiceSpecificExitCode, ProcessId |
+        Format-List | Out-File (Join-Path $evidence 'service.txt') -Encoding utf8
+    foreach ($log in 'Application', 'System') {
+        & wevtutil.exe qe $log '/q:*[System[TimeCreated[timediff(@SystemTime) <= 3600000]]]' /f:text /rd:true |
+            Out-File (Join-Path $evidence "events-$log.txt") -Encoding utf8
+    }
+}
 function Finish([bool]$Ok) {
-    if ($Ok) { Note $Passed } else { Note 'failed' }
+    # The host ends the sandbox once the last line is written, so the evidence comes first.
+    if ($Ok) { Note $Passed } else { KeepEvidence; Note 'failed' }
     if ($CloseWhenDone) { shutdown.exe /s /t 0 }
     exit ([int](-not $Ok))
 }
