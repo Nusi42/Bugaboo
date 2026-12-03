@@ -3,7 +3,7 @@ import { type Locator, type Page } from "@playwright/test";
 
 import { weekdayAndDate } from "../../src/shared/format.ts";
 import { weekDaysOf, weekFirstOf } from "../../src/shared/clock.ts";
-import { regionOf, type FirstDay } from "../../src/shared/region.ts";
+import { regionOf, type FirstDay, type Region } from "../../src/shared/region.ts";
 import { letGoOn, takeUp } from "./hand-drag.ts";
 import { addDays, dayFromToday, daysBetween } from "./person-day.ts";
 
@@ -61,9 +61,17 @@ export function pressOf(page: Page, key: string): Locator {
   return itemOf(page, key).locator('[data-part="calendar-item.press"]');
 }
 
-/** What a move to a day says, in words: "WEB-4 due date moved to Friday, Oct 16, 2026". */
-export function movedTo(key: string, day: string, field = t("calendar.due-date")): string {
-  return t("calendar.moved", { key, field, day: weekdayAndDate(day) });
+/**
+ * What a move to a day says, in words: "WEB-4 due date moved to Friday, Oct 16, 2026", the day written as `region` (the
+ * person's *Region*; the device's when none is given) writes a date.
+ */
+export function movedTo(
+  key: string,
+  day: string,
+  field = t("calendar.due-date"),
+  region?: Region,
+): string {
+  return t("calendar.moved", { key, field, day: weekdayAndDate(day, region) });
 }
 
 /** The menu button of an issue: the shared compact button, named by the Issue ID. */

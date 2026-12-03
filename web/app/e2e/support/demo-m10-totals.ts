@@ -37,18 +37,23 @@ function countIn(text: string): number {
   return written === "" ? Number.NaN : Number(written.replaceAll(/\D/gu, ""));
 }
 
-/** The groups of the table of a box (shown as a table) and their counts, then each as a group of the list of the same search. */
+/**
+ * The groups of the table of a box (shown as a table) and their counts, then each as a group of the list of the same
+ * search in `project`: a dashboard shared with one project reads its boxes in that project and the projects inside
+ * it, as the list of the project does.
+ */
 export async function totalsMatchTheGroupedList(
   page: Page,
   box: Locator,
   searchText: string,
+  project: string,
 ): Promise<void> {
   await expect(box.getByRole("rowheader").first()).toBeVisible();
   const groups = await box.getByRole("rowheader").allInnerTexts();
   const counts = (await box.getByRole("cell").allInnerTexts()).map((text) => countIn(text));
   expect(groups.length).toBeGreaterThan(0);
   expect(counts).toHaveLength(groups.length);
-  await page.goto(`/search?s=${encodeURIComponent(searchText)}&group=priority`);
+  await page.goto(`/p/${project}/issues?s=${encodeURIComponent(searchText)}&group=priority`);
   // The list draws the rows it shows: each group is folded once read, so the next one comes up.
   await inOrder(
     groups.map((group, at) => async () => {

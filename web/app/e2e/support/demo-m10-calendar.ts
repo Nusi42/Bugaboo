@@ -134,7 +134,10 @@ export async function leaDragsAnIssueAcrossTheCalendar(
     await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
     await expect.poll(due).toBe(today);
     await dragToDay(page, moved, dayOf(page, friday, region));
-    await expect(page.getByText(movedTo(moved, friday))).toBeVisible();
+    // The note writes the day the way Lea's *Region* writes a date.
+    await expect(
+      page.getByText(movedTo(moved, friday, t("calendar.due-date"), region)),
+    ).toBeVisible();
     await expect.poll(due).toBe(friday);
     await expect(dayOf(page, friday, region).getByText(moved, { exact: true })).toBeVisible();
     await good(page, "04-the-issue-moved-to-friday");

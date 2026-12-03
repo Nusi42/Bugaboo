@@ -88,5 +88,11 @@ export async function anaBuildsADashboardAndSharesIt(page: Page, server: Instanc
   const box = boxOnScreen(page, bugs);
   await showAsTable(box);
   await good(page, "07-ben-sees-the-same-boxes");
-  await totalsMatchTheGroupedList(page, box, await dashboardNamed(server, ben(), address, bugs));
+  // Shared with *Website* alone, the dashboard reads its boxes in *Website*.
+  await totalsMatchTheGroupedList(
+    page,
+    box,
+    await dashboardNamed(server, ben(), address, bugs),
+    views.project,
+  );
 }
