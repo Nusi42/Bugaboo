@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Button, Icon, iconName, KeptRoom } from "@bugaboo/ui";
+import { Button, Icon, IconButton, iconName, KeptRoom, useLayout } from "@bugaboo/ui";
 import { useLocation } from "@tanstack/react-router";
 
 import { projectOf } from "../../shared/assistant-place.ts";
@@ -24,10 +24,25 @@ export function AssistantTopBarButton() {
   return read.data?.available === true ? <AssistantButton /> : null;
 }
 
-/** *Assistant* in the top bar: one click away wherever a person is, while AI counts there. */
+/**
+ * *Assistant* in the top bar: one click away wherever a person is, while AI counts there. On a phone it is its symbol
+ * only, with its name for screen readers, so the title beside it has the room for its words (UX §3.4).
+ */
 function AssistantButton() {
   // Docked beside the page, the panel is open and the button that opened it shows it pressed.
   const docked = useAssistantDocked();
+  const phone = useLayout() === "phone";
+  if (phone) {
+    return (
+      <IconButton
+        icon={iconName.assistant}
+        label={t("assistant.button")}
+        onPress={() => {
+          openAssistantPanel();
+        }}
+      />
+    );
+  }
   return (
     <Button
       current={docked}

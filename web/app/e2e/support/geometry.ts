@@ -42,3 +42,23 @@ export async function middleOf(shown: Locator): Promise<{ x: number; y: number }
   const box = await boxOf(shown);
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
+
+/** The words of what the locator shows that are drawn over more than one line: split at a letter or a hyphen. */
+export function wordsSplitOverLines(shown: Locator): Promise<readonly string[]> {
+  return shown.evaluate((element) => {
+    const split: string[] = [];
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const text = node.textContent ?? "";
+      for (const match of text.matchAll(/\S+/gu)) {
+        range.setStart(node, match.index);
+        range.setEnd(node, match.index + match[0].length);
+        if (range.getClientRects().length > 1) {
+          split.push(match[0]);
+        }
+      }
+    }
+    return split;
+  });
+}
