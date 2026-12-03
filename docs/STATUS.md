@@ -4,9 +4,9 @@ The lead updates this file after every step (builder started, report in, review 
 
 ## Now
 
-- **Milestone:** M10, board, calendar, relation map and dashboards ([roadmap](04-milestones.md#m10--board-calendar-relation-map-and-dashboards), plan in `docs/milestones/M10/`). The maintainer answered M10-Q1 to Q22 on 2026-11-24, all as recommended; the release state is called *Retired* (the glossary has no *Archived*). M9 is done and tagged `m9-done`; 0.6.0 is the first release (GitHub release `v0.6.0`, since 2026-11-24 with six files and one signature, ADR-0047 amendment).
-- **Done:** M0 to M9 (`m0-done` to `m9-done`; M9 tagged on 2026-11-24). Version 0.6.0 (ADR-0040: 157 of 225 features, the minor number rises to 6). The M9 review page is published (link outside the repository).
-- **Wave:** M10 waves 0 to 4 are done: WP-15 (sample part 9, speed on 1 M issues, release 0.6.1 and the exit demo) is merged (2026-12-02), with the release commit for 0.6.1 held back until the maintainer approves M10. The slow reads of whole projects are accepted as known gaps for M11 (2026-11-28). **Next:** the M10 review page, then the maintainer's approval; after it the release commit lands, `m10-done` and `v0.6.1` are tagged and 0.6.1 is published. Open points of the lead: M10-F207 to F209, F215.
+- **Milestone:** M10 is done, next is M11, documents ([roadmap](04-milestones.md#m11--documents)). The maintainer approved M10 on 2026-12-02 and asked for the fixes from the review page before 0.6.1; they landed on 2026-12-03.
+- **Done:** M0 to M10 (`m0-done` to `m10-done`; M10 tagged on 2026-12-03). Version 0.6.1 (ADR-0040: 167 of 225 features, the patch number rises), GitHub release `v0.6.1` published on 2026-12-03 with six files and one signature. The M10 review page is published (link outside the repository).
+- **Wave:** none. **Next:** plan M11 (documents) by "The lead's routine". The slow reads of whole projects are accepted as known gaps, to be cut lightly in M11 (M10-F150 to F153). Open points of the lead: M10-F207 to F209, F215.
 - **`main`:** fast-forwarded to the last green `WIN1`.
 
 ## Work packages (M10)
