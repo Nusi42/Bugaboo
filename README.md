@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-5b3fd9" alt="License: AGPL-3.0-or-later"></a>
-  <a href="docs/adr/0040-version-numbers.md"><img src="https://img.shields.io/badge/version-0.6.0-5b3fd9" alt="Version 0.6.0"></a>
+  <a href="docs/adr/0040-version-numbers.md"><img src="https://img.shields.io/badge/version-0.6.1-5b3fd9" alt="Version 0.6.1"></a>
   <a href="#where-it-stands"><img src="https://img.shields.io/badge/status-pre--1.0-orange" alt="Status: before version 1.0"></a>
   <a href="web/packages/api-client/LICENSE"><img src="https://img.shields.io/badge/API%20client-MIT-2ea44f" alt="The API client is under the MIT license"></a>
 </p>
@@ -21,7 +21,7 @@
 
 <sub>The pictures on this page show **Quillmoor Cycle Works, a made-up bicycle workshop**, with made-up people. Its repairs, frames, orders and open day are only the example. The top picture shows its list in the four themes of the app. The picture of the timeline shows the plan of a mobile app in the sample organization that comes with Bugaboo, also made up.</sub>
 
-> **Before version 1.0.** Version 0.6.0 is the first release, a free public preview: what you see below works and is tested. Boards, calendars and dashboards are the part being built next.
+> **Before version 1.0.** Version 0.6.1 is a free public preview: what you see below works and is tested. Documents are the part being built next.
 
 ## Who it is for
 
@@ -30,7 +30,7 @@ Bugaboo is for a team that wants to keep track of its work in one place it owns:
 - **One program to install.** The server and the app in the browser are one program, with its database built in. No cloud account, no outside service.
 - **Plain words for everyone.** The screens are written for people who are not experts, with the same words everywhere ([glossary](docs/glossary.md)). It works with a keyboard and a screen reader, and on phones, tablets and computers alike.
 - **Privacy by design.** No tracking, no outside scripts or fonts, only the cookies it needs. It is built for teams in Germany and elsewhere in the EU, with the GDPR in mind ([more below](#privacy)).
-- **Project management, step by step.** Built today: projects and sub-projects, each with its own roles, fields and workflows; lists that you filter, group by status, person or any field, and keep as saved searches to share; and time on issues with a timer or by hand, with the working hours of each day as German law asks; the assistant, AI apps and agents; the timeline with Gantt charts, dependencies, work times and plan warnings; and the privacy tools, backups, upgrades and signed releases. Planned: boards, calendars and dashboards ([what comes next](#what-comes-next)).
+- **Project management, step by step.** Built today: projects and sub-projects, each with its own roles, fields and workflows; lists that you filter, group by status, person or any field, and keep as saved searches to share; and time on issues with a timer or by hand, with the working hours of each day as German law asks; the assistant, AI apps and agents; the timeline with Gantt charts, dependencies, work times and plan warnings; the privacy tools, backups, upgrades and signed releases; and boards, calendars, a map of how issues relate, releases, dashboards and searches by e-mail. Planned: documents ([what comes next](#what-comes-next)).
 - **One team of people and AI agents.** Everything about a piece of work stays on its issue, so whoever picks it up next, a person or an agent, starts from what the last one knew. Agents and AI apps work on issues through MCP, with at most the rights of their person ([more below](#ai-agents-and-bugaboo-as-shared-memory)).
 
 ## A short tour
@@ -61,10 +61,18 @@ An issue holds its description, its status, the person it is assigned to, labels
 
 ### Plan on a timeline
 
-Any list can be shown as a timeline: its issues as bars over the days, weeks or months, grouped by the goal they belong to, with the dependencies between them as arrows. With *Plan by effort* the bars are worked out from the estimates and from the working hours and days away of each person, and plan warnings say when a plan does not fit, such as a goal that ends after its due date. The timeline is being finished in milestone M8.
+Any list can be shown as a timeline: its issues as bars over the days, weeks or months, grouped by the goal they belong to, with the dependencies between them as arrows. With *Plan by effort* the bars are worked out from the estimates and from the working hours and days away of each person, and plan warnings say when a plan does not fit, such as a goal that ends after its due date. *Deadline drivers* outlines the chain of issues that sets the end.
 
 <p align="center">
   <img src="docs/media/timeline.png" alt="The timeline of the goal Mobile app 2.0 in weeks: its six issues as bars after today, joined by arrows where one waits for another, each with its person, the goal's bar over them ending at its due date, and Not scheduled yet beside the chart" width="100%">
+</p>
+
+### A board, a calendar and a map
+
+The same search can also be a board of cards in columns by status, with rows by person and a card limit for a column; a calendar of the issues on their due dates; or a relation map of everything connected to an issue, step by step, that never shows a chain through an issue you may not see. Dragging a card changes its status through the workflow, and dragging an issue to another day changes its date. Releases say where a bug was found and where its fix is planned.
+
+<p align="center">
+  <img src="docs/media/board.png" alt="The board of the project Website of the sample organization: its issues as cards in columns by status, in rows by the person they are assigned to, and the column In progress over its card limit of three" width="100%">
 </p>
 
 ### Your own way of working
@@ -100,7 +108,7 @@ The pictures and recordings show the theme Paper. The app has four themes, two l
 
 ### Also there today
 
-Time on issues with a timer or by hand, estimates, a weekly timesheet and the daily start and end of work, with plain warnings for the working-time rules; signing in with a password, a passkey or a two-step code; invitations and groups; notifications in the app and by e-mail; files with previews; saved searches you can share; keyboard shortcuts you can change; and a security log that shows when somebody tampered with it.
+Time on issues with a timer or by hand, estimates, a weekly timesheet and the daily start and end of work, with plain warnings for the working-time rules; signing in with a password, a passkey or a two-step code; invitations and groups; notifications in the app and by e-mail; files with previews; saved searches you can share, pin to the sidebar and get by e-mail; totals of any search, grouped by a field; dashboards built from ready-made boxes and shared like saved searches; keyboard shortcuts you can change; and a security log that shows when somebody tampered with it.
 
 ## AI in Bugaboo
 
@@ -134,18 +142,18 @@ The details are in the [decision record about agents](docs/adr/0029-ai-agents.md
 
 In the order of the [roadmap](docs/04-milestones.md):
 
-1. **Boards, calendars and dashboards:** a board of cards, a calendar, a map of how issues relate, and dashboards.
-2. **Then:** documents, teams and connections to other tools, tools for administrators, and live updates.
+1. **Documents:** the documents of each project, as first-class as issues.
+2. **Then:** teams and connections to other tools, tools for administrators, and live updates.
 
 Every planned feature is in the [feature list](docs/01-feature-list.md).
 
 ## Where it stands
 
 <p align="center">
-  <img src="docs/media/roadmap.svg" alt="The 16 milestones M0 to M15 as tiles with their number of features: M0 to M9 are done, M10 (board, calendar, relation map and dashboards) is next" width="100%">
+  <img src="docs/media/roadmap.svg" alt="The 16 milestones M0 to M15 as tiles with their number of features: M0 to M10 are done, M11 (documents) is next" width="100%">
 </p>
 
-Ten of the 16 milestones are done, and the first release is out ([releases](https://github.com/Nusi42/Bugaboo/releases)). The version number counts toward the plan ([how](docs/adr/0040-version-numbers.md)): today it is **0.6.0**, **0.9.0** will mean that every planned feature is built, and **1.0.0** comes after the last milestone.
+Eleven of the 16 milestones are done, and releases are out ([releases](https://github.com/Nusi42/Bugaboo/releases)). The version number counts toward the plan ([how](docs/adr/0040-version-numbers.md)): today it is **0.6.1**, **0.9.0** will mean that every planned feature is built, and **1.0.0** comes after the last milestone.
 
 ## Try it
 
