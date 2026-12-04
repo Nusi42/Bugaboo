@@ -18,3 +18,7 @@ The setup closes for good after the first account. The address `/setup` then lea
 
 - Invite people: [Invitations and creating your own account](sign-in.md#invitations-and-creating-your-own-account).
 - Check that the server is well: the administrator's page "Server status" shows the version, how long Bugaboo has been running, the database, when the HTTPS certificate runs out, and whether the security log is intact.
+
+## The theme you picked
+
+The pages before you sign in have a choice of theme at the bottom. If you pick one there, your new account starts with it, whether you create the first administrator, accept an invitation or sign up. If you leave the choice alone, the account starts with "Match my device". After you sign in, you change the theme in *My settings* under "Appearance".

@@ -4,6 +4,7 @@ import { useState } from "react";
 
 import { useAfterSignIn } from "../../shared/after-sign-in.ts";
 import { api } from "../../shared/api.ts";
+import { carryOverLook } from "../../shared/carry-look.ts";
 import { isPasswordProblem, messageOf } from "../../shared/errors.ts";
 import { NameField, NewPasswordField } from "../../shared/fields.tsx";
 
@@ -21,9 +22,12 @@ export function AcceptForm({ secret, email }: AcceptFormProps) {
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const accept = api.query.useMutation("post", "/api/v1/auth/invitations/accept", {
-    onSuccess: (answer) => {
+    onSuccess: async (answer) => {
       // The secret is used up: it leaves the address and the history of the browser.
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
+      if (answer.person !== null && answer.person !== undefined) {
+        await carryOverLook();
+      }
       afterSignIn(answer);
     },
   });
