@@ -84,13 +84,8 @@
   --size-hours-box: calc(8ch + 2 * var(--space-3));
   --size-sheet-day: 76px;
   --size-sheet-day-phone: 96px;
-  --size-sheet-col-issue: 112px;
-  --size-sheet-col-field: 96px;
-  --size-sheet-col-cost-center: 96px;
   --size-sheet-col-total: 64px;
-  --size-sheet-words: calc(
-    100% - 7 * (var(--size-sheet-day) + 2 * var(--space-1)) - var(--size-sheet-col-total)
-  );
+  --bp-sheet-words: 1036px;
   --size-window: 760px;
   --size-window-width-min: 560px;
   --size-window-height-min: 360px;
@@ -102,6 +97,7 @@
   --list-gutter: 0px;
   --list-width: 0px;
   --bar-ticked-height: 0px;
+  --floating-note-block: 0px;
   --pane-head-end: 0px;
   --pane-head-line: 0px;
   --sticky-lift: 0px;

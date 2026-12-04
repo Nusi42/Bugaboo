@@ -201,15 +201,13 @@ tokens {
     // One day of the timesheet on a phone, where the names stand beside the box and there is room for it.
     size "size-sheet-day-phone" "96px"
     // The columns of the grid of the timesheet, the same for every week: an issue (ID over title), its Activity and Cost center, and the total.
-    // With the seven days they fit the card of a computer (1280 wide). Activity and Cost center wrap to a second line
-    // instead of being cut short (a cost center is a number and a name: `4100 Product development`).
-    size "size-sheet-col-issue" "112px"
-    size "size-sheet-col-field" "96px"
-    size "size-sheet-col-cost-center" "96px"
+    // Activity and Cost center wrap to a second line instead of being cut short (a cost center is a number and a name:
+    // `4100 Product development`).
     size "size-sheet-col-total" "64px"
-    // What a wide window gives the grid beyond its least goes to the words, never to the days or the total: the issue
-    // takes half of it, Activity and Cost center a quarter each (UX §4.9).
-    size "size-sheet-words" "calc(100% - 7 * ($size-sheet-day + 2 * $space-1) - $size-sheet-col-total)"
+    // From this width of the grid on, what it has beyond the days and the total goes to the words as 2 : 1 : 1 (the
+    // issue half, Activity and Cost center a quarter each, UX §4.9): the seven days (7 × 84), the total (64) and 384 for
+    // the words, so Activity and Cost center keep at least 96. A narrower grid shares that room equally among the three.
+    size "bp-sheet-words" "1036px"
     // A window (UX §6.3): it starts 760 wide and as tall as its content, the smallest is 560 wide and, when a person makes it smaller, 360 high (the code holds that height, so a short window is not made taller), and the form follows its own width.
     size "size-window" "760px"
     size "size-window-width-min" "560px"
@@ -230,6 +228,9 @@ tokens {
     // The height of the bar of the ticked issues as the browser draws it: the list keeps that much room at its end, so
     // its last row can be scrolled above the bar that stands over the foot of the list.
     size "bar-ticked-height" "0px" run-time="true"
+    // How much of the window, from its bottom, the note of the timer takes while it floats over the page (none when it
+    // does not): the timesheet keeps that much room under its end, so its last rows can be scrolled above the note.
+    size "floating-note-block" "0px" run-time="true"
     // Where the head of a pane ends, below the top of the pane, as the browser draws it whole: its boxes keep that much
     // room at their start under the head laid over them, whatever the head has folded to while they scroll, so nothing in
     // them moves when it folds (UX §6.5). The code reads the same measure for the rows it draws only where they show.
@@ -8336,11 +8337,18 @@ part "app-layout.main:focus" {
     outline none
 }
 
+// While the note of the timer floats over the bottom of the page, the timesheet keeps its room under the end of the
+// grid, so the note covers no row once the page is scrolled to its end (UX §4.9).
+part "app-layout.main:has(sheet-page)" {
+    padding-block-end "calc($size-page-gutter + $floating-note-block)"
+}
+
 // While a window is minimized to its strip at the bottom of the page, the page has room for the strip under its end, so
 // the strip covers no row of a list and no frame of a card at the end of the page (M5 exit, O7). On the page of a list the
 // box of the rows takes the rest of the window, so this is the one place the strip's room is taken off.
 part "app-layout:has(window-dock) app-layout.main" {
-    padding-block-end "calc($size-page-gutter + $size-dock-strip)"
+    // A floating note of the timer is at least as high as the strip, so its room is kept instead where it shows.
+    padding-block-end "calc($size-page-gutter + max($size-dock-strip, $floating-note-block))"
 }
 
 // The focus view takes the whole width, so the strip has the gutter only.
@@ -19738,18 +19746,21 @@ part "sheet.scroll" {
     use "ring-room-flush"
     overflow-x auto
     overflow-y hidden
+    container-type inline-size
 }
 
+// The words take what is left as 2 : 1 : 1 (`bp-sheet-words`). A fixed table sets a column by its share of the table,
+// and the days and the total by their own widths: a width that mixes the two (`calc(100% - …)`) counts as none.
 part "sheet.col[variant=issue]" {
-    width "max($size-sheet-col-issue, $size-sheet-words / 2)"
+    container "(min-width: $bp-sheet-words)" {
+        width "50%"
+    }
 }
 
-part "sheet.col[variant=field]" {
-    width "max($size-sheet-col-field, $size-sheet-words / 4)"
-}
-
-part "sheet.col[variant=cost-center]" {
-    width "max($size-sheet-col-cost-center, $size-sheet-words / 4)"
+part "sheet.col[variant=field]" "sheet.col[variant=cost-center]" {
+    container "(min-width: $bp-sheet-words)" {
+        width "25%"
+    }
 }
 
 part "sheet.col[variant=day]" {

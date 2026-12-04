@@ -169,7 +169,7 @@ export { FIELD, PRESSABLE } from "./focusable.ts";
 export { inPlace } from "./in-place.ts";
 export { scrollBoxOf } from "./scroll-box.ts";
 export { composing, plainEnter } from "./plain-enter.ts";
-export { useHeightOnParent } from "./height-variable.ts";
+export { useHeightOnParent, useRoomFromBottomOnPage } from "./height-variable.ts";
 export { useTopKept } from "./top-kept.ts";
 export { KeptRoom } from "./KeptRoom.tsx";
 export { HoldWhileLoading, ReadingHold } from "./ReadingHold.tsx";

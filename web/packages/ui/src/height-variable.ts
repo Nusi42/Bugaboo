@@ -69,6 +69,29 @@ function heightOf(element: HTMLElement): number {
   return element.offsetHeight;
 }
 
+/** The page: what a size of an element that floats over all of it is given to. */
+function pageOf(element: HTMLElement): HTMLElement {
+  return element.ownerDocument.documentElement;
+}
+
+/** How much of the window an element takes from its bottom edge up (none when it is not drawn). */
+function roomFromBottomOf(element: HTMLElement): number {
+  const box = element.getBoundingClientRect();
+  return box.height === 0 ? 0 : Math.max(0, window.innerHeight - box.top);
+}
+
+/**
+ * Gives the page how much of the window an element takes from the bottom up, in the run-time variable `name`: for what
+ * floats over the page at its bottom edge, so the page keeps that room under its end ({@link useSizesOn}).
+ */
+export function useRoomFromBottomOnPage(
+  ref: Readonly<RefObject<HTMLElement | null>>,
+  name: RunTimeVariable,
+): void {
+  const sizes = useMemo(() => [{ name, of: roomFromBottomOf }], [name]);
+  useSizesOn(ref, pageOf, sizes);
+}
+
 /**
  * Gives the parent of an element the height of the element in the run-time variable `name`, as the list keeps room at
  * its end for the bar over its foot ({@link useSizesOn}).

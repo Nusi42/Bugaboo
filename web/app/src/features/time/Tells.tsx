@@ -1,5 +1,6 @@
 import type { Schema } from "@bugaboo/api-client";
-import { partOf, part } from "@bugaboo/ui";
+import { partOf, part, useRoomFromBottomOnPage } from "@bugaboo/ui";
+import { useRef } from "react";
 
 import { useFloatingNote } from "../../shared/floating-note.ts";
 import { useTyping } from "../../shared/use-typing.ts";
@@ -26,8 +27,12 @@ export function Tells({
   const typing = useTyping();
   const floats = floating && running?.runs_long === true;
   useFloatingNote(floats && !typing);
+  // The timesheet keeps the room of a floating note under its end, so the note covers none of its rows (UX §4.9).
+  const notice = useRef<HTMLDivElement>(null);
+  useRoomFromBottomOnPage(notice, "floating-note-block");
   return (
     <div
+      ref={notice}
       {...partOf(part.timerNotice, {
         variants: [floating && "floating", narrow && "narrow", floats && typing && "away"],
       })}
