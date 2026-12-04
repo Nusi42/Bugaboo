@@ -12913,12 +12913,84 @@ textarea,
 }
 
 @media screen and (max-height: calc(800px - 1px)) {
-  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
-    [data-part="list-info"] {
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="pane-head.content"] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    column-gap: var(--space-5);
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="pane-head.slot"]
+    > [data-part="search-bar"],
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="pane-head.slot"]
+    > [data-part="alert"],
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="pane-head.slot"]
+    > [data-part="muted"] {
+    flex-basis: 100%;
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="list-options"] {
+    flex: 0 1 auto;
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"] [data-part="list-info"] {
     display: flex;
     flex-wrap: wrap;
-    align-items: baseline;
+    align-items: center;
+    justify-content: flex-end;
+    flex: 1 1 0;
     gap: 0 var(--space-4);
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="list-info"]
+    > [data-part="muted"] {
+    white-space: nowrap;
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="app-layout"][data-variant~="side"]
+    [data-part="app-layout.main"]:has(
+      [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"]
+    ),
+  [data-part="app-layout"][data-variant~="side-narrow"]
+    [data-part="app-layout.main"]:has(
+      [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"]
+    ) {
+    padding-block: var(--space-4);
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="app-layout"][data-variant~="side"]
+    [data-part="card"]:has(
+      [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"]
+    ),
+  [data-part="app-layout"][data-variant~="side-narrow"]
+    [data-part="card"]:has(
+      [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"]
+    ) {
+    padding: var(--space-4);
   }
 }
 

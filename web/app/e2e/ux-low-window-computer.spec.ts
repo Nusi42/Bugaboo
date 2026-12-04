@@ -25,16 +25,45 @@ test("ux_wide a low window shows the legend behind its button and the lines over
   await expect(page.locator("[data-part~='list-scroll'] [role=row]").nth(5)).toBeVisible();
   await expect(page.getByRole("button", { name: t("issues.legend-button") })).toBeVisible();
   await expect(page.locator("[data-part~='legend']")).toHaveCount(0);
-  // The count of the list and the time of its project stand on one line.
-  const tops = await page.evaluate(() => {
-    const found = new Set<number>();
-    for (const line of document.querySelectorAll("[data-part~='list-info'] > *")) {
-      found.add(Math.round(line.getBoundingClientRect().top));
-    }
-    return found.size;
+  // *New issue* and *Legend* stand on the line of the heading, and the count at the end of the line of *Show as*.
+  const heading = page.getByRole("heading", {
+    level: 1,
+    name: t("issues.page-title", { project: "Website" }),
   });
-  expect(tops).toBe(1);
+  await expectOnOneLine(heading, page.getByRole("button", { name: t("issues.new") }).first());
+  await expectOnOneLine(heading, page.getByRole("button", { name: t("issues.legend-button") }));
+  await expectOnOneLine(
+    page.locator("[data-part~='list-options']"),
+    page.locator("[data-part~='list-info']"),
+  );
+  // So the rows get the room: at least eight issues stand whole in the box of the list (six before).
+  const whole = await wholeIssues(page.locator("[data-part~='list-scroll']"));
+  expect(whole).toBeGreaterThanOrEqual(8);
 });
+
+/** How many issues stand whole in the box of a list (the head of the list and of a group are no issue). */
+function wholeIssues(box: Locator): Promise<number> {
+  return box.evaluate((node) => {
+    const room = node.getBoundingClientRect();
+    let count = 0;
+    for (const row of node.querySelectorAll("[role=row]")) {
+      const line = row.getBoundingClientRect();
+      const whole = line.top >= room.top && line.bottom <= room.bottom;
+      count += whole && /WEB-\d+/u.test(row.textContent) ? 1 : 0;
+    }
+    return count;
+  });
+}
+
+/** Whether two things share a line: their heights overlap (two lines never do, with the room between them). */
+async function expectOnOneLine(first: Locator, second: Locator): Promise<void> {
+  const [one, two] = await Promise.all([first.boundingBox(), second.boundingBox()]);
+  const top = Math.max(one?.y ?? 0, two?.y ?? 0);
+  const bottom = Math.min((one?.y ?? 0) + (one?.height ?? 0), (two?.y ?? 0) + (two?.height ?? 0));
+  expect(one).not.toBeNull();
+  expect(two).not.toBeNull();
+  expect(bottom - top).toBeGreaterThan(0);
+}
 
 test("ux_wide a folded head opens again by its button, with the pointer and the keys", async ({
   page,

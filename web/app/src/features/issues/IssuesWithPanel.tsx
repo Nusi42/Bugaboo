@@ -1,5 +1,6 @@
 import { t } from "@bugaboo/messages";
 import { Card, cardLook, PaneWithHead, paneLook, partOf, part, useLayout } from "@bugaboo/ui";
+import { useLowWindow } from "@bugaboo/ui/layout";
 
 import type { HistoryStep, SearchState } from "../../shared/search-address.ts";
 
@@ -21,6 +22,17 @@ export interface IssuesWithPanelProps {
   readonly onClose: () => void;
 }
 
+/**
+ * Where the tools of the list stand. On a computer the toolbar, the search bar and the options of the list fold over its
+ * rows; in a low window of a computer *New issue* and *Legend* stand at the end of the line of the heading, so the room
+ * over the list goes to its rows (UX §6.5).
+ */
+function useToolsPlace(): { readonly folds: boolean; readonly onTitleLine: boolean } {
+  const folds = useLayout() === "computer";
+  const low = useLowWindow();
+  return { folds, onTitleLine: folds && low };
+}
+
 /** The list of a project and, beside it, the issue that is open in the side panel. */
 export function IssuesWithPanel({
   project,
@@ -33,29 +45,30 @@ export function IssuesWithPanel({
   const { open } = state;
   const selection = useSelection();
   const toPage = useIssueOnPhone(state);
-  // On a computer the toolbar, the search bar and the options of the list fold over its rows (UX §6.5).
-  const folds = useLayout() === "computer";
+  const { folds, onTitleLine } = useToolsPlace();
   if (toPage) {
     return null;
   }
+  const toolbar = (
+    <ProjectToolbar
+      shortName={project.shortName}
+      beside={open !== undefined}
+      shownAs={state.view}
+    />
+  );
   return (
     <Card
       heading={t("issues.page-title", { project: project.name })}
       level={1}
       look={cardLook.openOnPhone}
+      actions={onTitleLine ? toolbar : undefined}
     >
       <div {...partOf(part.listEditor)}>
         <div {...partOf(part.listEditorList)}>
           <PaneWithHead
             look={folds ? paneLook.folds : paneLook.still}
             unfold={t("common.show-tools")}
-            head={
-              <ProjectToolbar
-                shortName={project.shortName}
-                beside={open !== undefined}
-                shownAs={state.view}
-              />
-            }
+            head={onTitleLine ? null : toolbar}
           >
             <ProjectList
               project={project}

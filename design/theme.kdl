@@ -19003,12 +19003,58 @@ part "list-info" {
     display contents
 }
 
-part "app-layout:not(app-layout[variant=phone]) list-info" {
+// A low window of a computer (`bp-window-low`) gives the room over a list to its rows (UX §6.5): the tools of the list
+// stand at the end of the line of the heading (the page puts them there), the count and the time stand at the end of the
+// line of *Show as*, and the page and its card keep the smaller gutter in the height. A tablet and a phone keep their
+// lines: only a computer folds the head.
+part "list-editor.list pane[variant=folds] pane-head.content" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        flex-direction row
+        flex-wrap wrap
+        align-items stretch
+        column-gap "$space-5"
+    }
+}
+
+// The lines that stay whole: the search bar, a note about the list and the line about hidden columns.
+part "list-editor.list pane[variant=folds] pane-head.slot > search-bar" "list-editor.list pane[variant=folds] pane-head.slot > alert" "list-editor.list pane[variant=folds] pane-head.slot > muted" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        flex-basis "100%"
+    }
+}
+
+part "list-editor.list pane[variant=folds] list-options" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        flex "0 1 auto"
+    }
+}
+
+part "list-editor.list pane[variant=folds] list-info" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
         display flex
         flex-wrap wrap
-        align-items baseline
+        align-items center
+        justify-content flex-end
+        flex "1 1 0"
         gap "0 $space-4"
+    }
+}
+
+part "list-editor.list pane[variant=folds] list-info > muted" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        white-space nowrap
+    }
+}
+
+part "app-layout[variant=side] app-layout.main:has(list-editor.list pane[variant=folds])" "app-layout[variant=side-narrow] app-layout.main:has(list-editor.list pane[variant=folds])" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        padding-block "$space-4"
+    }
+}
+
+part "app-layout[variant=side] card:has(list-editor.list pane[variant=folds])" "app-layout[variant=side-narrow] card:has(list-editor.list pane[variant=folds])" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        padding "$space-4"
     }
 }
 
