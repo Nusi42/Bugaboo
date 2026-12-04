@@ -3,6 +3,7 @@ import { Announce, Icon, IssueId, iconSize, partOf, part, rowStates } from "@bug
 import { Header, ListBox, ListBoxItem, ListBoxSection } from "react-aria-components";
 
 import { FoundText } from "../../shared/FoundText.tsx";
+import { keyNames } from "./key-words.ts";
 import { Keys } from "./Keys.tsx";
 import { announcement, noteOf } from "./quick-search-announce.ts";
 import { busyKeys, countOf, resultKey } from "./quick-search-collect.ts";
@@ -11,9 +12,6 @@ import type { QuickFound } from "./use-quick-results.ts";
 
 /** The way a list that appears gives its first result the virtual focus. */
 const focusFirst = "first";
-
-/** The key that opens the result that has the focus. */
-const openKey = "Enter";
 
 export interface QuickResultsProps {
   readonly found: QuickFound;
@@ -73,7 +71,7 @@ function QuickItem({ id, result, query }: QuickItemProps) {
           <span {...partOf(part.quickSearchPriority)}>{issue.end}</span>
         )}
         <span {...partOf(part.quickSearchEnter)} aria-hidden>
-          <Keys sequence={openKey} />
+          <Keys sequence={keyNames.enter} />
         </span>
       </span>
     </ListBoxItem>

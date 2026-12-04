@@ -3,6 +3,14 @@ import { t } from "@bugaboo/messages";
 import { onMac, partsOfChord } from "../../shared/shortcuts-engine.ts";
 import { chordsOfSequence } from "../../shared/shortcuts.ts";
 
+/** The names of the keys that are not a letter or a sign, as the registry and the browser write them. */
+export const keyNames = {
+  escape: "Escape",
+  enter: "Enter",
+  up: "ArrowUp",
+  down: "ArrowDown",
+} as const;
+
 /** The words for the keys that are not a letter or a sign; `mac` says which computer reads them. */
 export function keyWord(part: string, mac: boolean = onMac()): string {
   switch (part) {
@@ -15,16 +23,16 @@ export function keyWord(part: string, mac: boolean = onMac()): string {
     case "Shift": {
       return t("shortcut.key.shift");
     }
-    case "Escape": {
+    case keyNames.escape: {
       return t("shortcut.key.escape");
     }
-    case "Enter": {
+    case keyNames.enter: {
       return t("shortcut.key.enter");
     }
-    case "ArrowUp": {
+    case keyNames.up: {
       return t("shortcut.key.up");
     }
-    case "ArrowDown": {
+    case keyNames.down: {
       return t("shortcut.key.down");
     }
     default: {
