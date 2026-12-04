@@ -232,6 +232,8 @@ pub(crate) mod member {
     pub(crate) const TIME_FACTOR_FOR: &str = bb_core::whose::members::TIME_FACTOR_FOR;
     /// The kind of a plan warning somebody accepted (*Keep and accept*).
     pub(crate) const ACCEPTED_WARNING: &str = "accepted-warning";
+    /// The causes of the plan warning it was accepted for, by their codes.
+    pub(crate) const ACCEPTED_CAUSES: &str = "accepted-causes";
     pub(crate) const TAGS: &str = Field::Tags.code();
     pub(crate) const LABELS: &str = Field::Labels.code();
     pub(crate) const DELETED_AT: &str = "deleted-at";

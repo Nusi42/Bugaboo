@@ -80,3 +80,40 @@ async fn plan_13_accepting_a_delay_after_a_release_keeps_the_delay_after_an_issu
     })
     .await
 }
+
+#[tokio::test]
+async fn plan_13_accepting_a_delay_without_a_cause_keeps_every_cause_it_has() -> TestResult {
+    each_database("plan_13_accepted_every_cause", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let (first, then) = overlapping(&site, &mut ada).await?;
+        blocks(&mut ada, &first, &then).await?;
+        let next = release(&site, &mut ada, "2.5", "2027-03-04").await?;
+        ok(&change(&mut ada, &then, json!({"planned_for_release": next})).await?)?;
+        let then_id = id_of_key(&mut ada, &then).await?;
+        let body = ask(&site, MONDAY, "2027-03-31", json!({}));
+        let version = issue(&mut ada, &then).await?["version"].clone();
+        // A client that names no cause, as before causes were kept: every *Delay* the issue has.
+        let accepted = ada
+            .send(
+                "POST",
+                &format!("{TIMELINE}/accepted-warnings"),
+                Some(json!({
+                    "issue": then,
+                    "version": version,
+                    "kind": "delay",
+                    "timeline": {"zoom": "week"},
+                })),
+            )
+            .await?;
+        assert_eq!(ok(&accepted)?["causes"], json!(["dependency", "release"]));
+        let after = page(&mut ada, body).await?;
+        let warnings = warnings_on(&after, &then_id);
+        for cause in ["dependency", "release"] {
+            let faded = of_cause(&warnings, cause).ok_or("no delay of this cause")?;
+            assert!(faded["accepted"].is_object(), "{cause}: {after}");
+        }
+        Ok(())
+    })
+    .await
+}

@@ -304,6 +304,8 @@ pub async fn accept_warning<S: AuthStore + SearchStore>(
                 causes.push(warning.cause());
             }
         }
+        // In the order of their codes, so the answer and the event say them alike each time.
+        causes.sort_by_key(|cause| cause.code());
         if causes.is_empty() {
             return Err(ErrorCode::InvalidRequest.into());
         }
@@ -323,7 +325,13 @@ pub async fn accept_warning<S: AuthStore + SearchStore>(
     let event = ctx.event(
         by(actor.person.id),
         record.clone(),
-        vec![set_to(member::ACCEPTED_WARNING, json!(input.kind.code()))],
+        vec![
+            set_to(member::ACCEPTED_WARNING, json!(input.kind.code())),
+            set_to(
+                member::ACCEPTED_CAUSES,
+                json!(causes.iter().map(|cause| cause.code()).collect::<Vec<_>>()),
+            ),
+        ],
     )?;
     let (why, version, issue_id, kept) = (Why::default(), issue.version, issue.id, accepted);
     let stopped = why.clone();
