@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { Button, buttonLook, part, partOf } from "@bugaboo/ui";
 import type { Mistake } from "@bugaboo/wasm-search";
 
-import { mistakeText, suggestionOf, withSuggestion } from "./mistake-text.ts";
+import { mistakeText, offeredFix, withFix } from "./mistake-text.ts";
 import { isUnfinished } from "./unfinished.ts";
 
 export interface MistakeListProps {
@@ -37,7 +37,7 @@ function MistakeWords({
   readonly mistake: Mistake;
   readonly fix: Fix | undefined;
 }) {
-  const offered = fix === undefined ? undefined : suggestionOf(mistake);
+  const offered = fix === undefined ? undefined : offeredFix(mistake);
   if (offered === undefined || fix === undefined) {
     return mistakeText(mistake);
   }
@@ -47,10 +47,10 @@ function MistakeWords({
       <Button
         look={buttonLook.quiet}
         onPress={() => {
-          fix.onFixed(withSuggestion(fix.text, mistake, offered));
+          fix.onFixed(withFix(fix.text, mistake));
         }}
       >
-        {t("search.mistake.use", { suggestion: offered })}
+        {t("search.mistake.use", { suggestion: offered.word })}
       </Button>
     </>
   );

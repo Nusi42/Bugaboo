@@ -13,6 +13,7 @@ use bb_core::text_words::{SearchWord, checked_words};
 
 use crate::fields::{Field, FieldKind, Operator, ReadableFields};
 use crate::limits::{MAX_CONTAINS_WORDS, MAX_FILTERS, MAX_SORT_KEYS, MAX_STEPS, MIN_PREFIX_CHARS};
+use crate::literal::{field_or_quoted, value_or_quoted};
 use crate::messages as key;
 use crate::mistake::Mistake;
 use crate::parser::value_span;
@@ -235,7 +236,8 @@ fn unknown_field(field: &FieldRef, suggestions: Vec<String>) -> Mistake {
             field.span,
             key::UNKNOWN_FIELD_DID_YOU_MEAN,
             &[args[0], ("suggestion", first)],
-        ),
+        )
+        .fixed_by(field_or_quoted(first), key::UNKNOWN_FIELD),
         None => Mistake::new(field.span, key::UNKNOWN_FIELD, &args),
     }
     .meaning(suggestions)
@@ -313,7 +315,8 @@ fn unknown_choice(field: &Field, value: &Operand, span: Span) -> Option<Mistake>
                 ("value", &wanted),
                 ("suggestion", first),
             ],
-        ),
+        )
+        .fixed_by(value_or_quoted(first), key::UNKNOWN_CHOICE),
         None => Mistake::new(
             span,
             key::UNKNOWN_CHOICE,

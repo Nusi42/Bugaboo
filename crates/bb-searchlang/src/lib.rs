@@ -50,7 +50,7 @@ pub use limits::{
     MAX_CONTAINS_WORDS, MAX_DEPTH, MAX_FILTERS, MAX_SORT_KEYS, MAX_STEPS, MAX_TEXT_BYTES,
     MAX_WORD_BYTES, MIN_PREFIX_CHARS,
 };
-pub use mistake::Mistake;
+pub use mistake::{Fix, Mistake};
 pub use printer::{
     ROUND_TRIP_GUARD, canonical_text, empty_filter_text, is_filter_text, print, range_filter_text,
     words_search,

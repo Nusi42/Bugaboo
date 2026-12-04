@@ -352,6 +352,16 @@ export interface Mistake {
   readonly args: Readonly<Record<string, string>>;
   /** What the person may have meant, closest first; empty when nothing is close. */
   readonly suggestions: readonly string[];
+  /** How the closest of them puts the mistake right (*Use "priority"*); none when nothing is close. */
+  readonly fix: Fix | null;
+}
+
+/** What putting a mistake right with the word the person most likely meant does, so a screen that offers it reads nothing of the language itself (UX §4.3). */
+export interface Fix {
+  /** The text that takes the place of the mistake, written as the language reads it back: in quotes where it must be (`"In progress"`). */
+  readonly insert: string;
+  /** The key of the message that says the mistake without asking what was meant, for a screen that offers the word as a button instead. */
+  readonly key: string;
 }
 
 /** What to offer for the place of the cursor. */

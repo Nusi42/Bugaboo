@@ -23,6 +23,20 @@ pub struct Mistake {
     pub args: BTreeMap<String, String>,
     /// What the person may have meant, closest first; empty when nothing is close.
     pub suggestions: Vec<String>,
+    /// How the closest of them puts the mistake right (*Use "priority"*); none when nothing is close.
+    pub fix: Option<Fix>,
+}
+
+/// What putting a mistake right with the word the person most likely meant does, so a screen that
+/// offers it reads nothing of the language itself (UX §4.3).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Fix {
+    /// The text that takes the place of the mistake, written as the language reads it back: in
+    /// quotes where it must be (`"In progress"`).
+    pub insert: String,
+    /// The key of the message that says the mistake without asking what was meant, for a screen that
+    /// offers the word as a button instead.
+    pub key: String,
 }
 
 impl Mistake {
@@ -36,6 +50,7 @@ impl Mistake {
                 .map(|(name, value)| ((*name).to_owned(), (*value).to_owned()))
                 .collect(),
             suggestions: Vec::new(),
+            fix: None,
         }
     }
 
@@ -53,6 +68,15 @@ impl Mistake {
     /// The mistake, with `suggestions` of what may have been meant.
     pub(crate) fn meaning(mut self, suggestions: Vec<String>) -> Self {
         self.suggestions = suggestions;
+        self
+    }
+
+    /// The mistake, with how the closest suggestion puts it right.
+    pub(crate) fn fixed_by(mut self, insert: String, key: &str) -> Self {
+        self.fix = Some(Fix {
+            insert,
+            key: key.to_owned(),
+        });
         self
     }
 }

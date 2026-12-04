@@ -3555,7 +3555,11 @@
               "field": "prio",
               "suggestion": "priority"
             },
-            "suggestions": ["priority"]
+            "suggestions": ["priority"],
+            "fix": {
+              "insert": "priority",
+              "key": "search.mistake.unknown-field"
+            }
           }
         ]
       }
@@ -3612,7 +3616,8 @@
               "field": "priority",
               "value": "3"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3632,7 +3637,8 @@
             "args": {
               "field": "status"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3688,7 +3694,8 @@
               "field": "status",
               "value": "Finished"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3745,7 +3752,11 @@
               "suggestion": "Done",
               "value": "Donee"
             },
-            "suggestions": ["Done"]
+            "suggestions": ["Done"],
+            "fix": {
+              "insert": "Done",
+              "key": "search.mistake.unknown-choice"
+            }
           }
         ]
       }
@@ -3768,7 +3779,8 @@
               "in": "in",
               "is": "is"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3786,7 +3798,8 @@
             },
             "key": "search.mistake.expected-filter",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3804,7 +3817,8 @@
             },
             "key": "search.mistake.expected-filter",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3827,7 +3841,8 @@
               "or": "or",
               "sort": "sort"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3850,7 +3865,8 @@
               "or": "or",
               "sort": "sort"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3868,7 +3884,8 @@
             },
             "key": "search.mistake.expected-text",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3920,7 +3937,8 @@
             },
             "key": "search.mistake.word-too-long",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3938,7 +3956,8 @@
             },
             "key": "search.mistake.expected-text",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3958,7 +3977,8 @@
             "args": {
               "word": "and"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3976,7 +3996,8 @@
             },
             "key": "search.mistake.unclosed-quote",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -3994,7 +4015,8 @@
             },
             "key": "search.mistake.unclosed-quote",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4054,7 +4076,8 @@
               "field": "title",
               "operator": "<"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4109,7 +4132,8 @@
             "args": {
               "field": "estimate"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4171,7 +4195,8 @@
               "hours": "hours",
               "minutes": "minutes"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4193,7 +4218,8 @@
               "hours": "hours",
               "minutes": "minutes"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4249,7 +4275,8 @@
             "args": {
               "field": "estimate"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4304,7 +4331,8 @@
             "args": {
               "field": "estimate"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4359,7 +4387,8 @@
             "args": {
               "field": "due"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4379,7 +4408,8 @@
             "args": {
               "text": "2026-13-40"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4438,7 +4468,8 @@
               "field": "assigned to",
               "me": "me"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4493,7 +4524,8 @@
             "args": {
               "field": "parent"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4549,7 +4581,8 @@
               "field": "status",
               "value": "week"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4567,7 +4600,8 @@
             },
             "key": "search.mistake.expected-count",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4587,7 +4621,8 @@
             "args": {
               "units": "days, weeks, months"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4610,7 +4645,8 @@
               "in": "in",
               "is": "is"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4628,7 +4664,8 @@
             },
             "key": "search.mistake.expected-issue-id",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4646,7 +4683,8 @@
             },
             "key": "search.mistake.expected-short-name",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4667,7 +4705,8 @@
               "blocked": "blocked",
               "by": "by"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4714,7 +4753,8 @@
             "args": {
               "limit": "5"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4732,7 +4772,8 @@
             },
             "key": "search.mistake.expected-count",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4753,7 +4794,8 @@
               "by": "by",
               "sort": "sort"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4771,7 +4813,8 @@
             },
             "key": "search.mistake.expected-sort-field",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4827,7 +4870,8 @@
             "args": {
               "field": "sideways first"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4847,7 +4891,8 @@
             "args": {
               "directions": "highest first, lowest first, newest first, oldest first, A to Z, Z to A"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4889,7 +4934,8 @@
             "args": {
               "field": "nothing"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4909,7 +4955,8 @@
             "args": {
               "text": "="
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4932,7 +4979,8 @@
               "or": "or",
               "sort": "sort"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -4987,7 +5035,8 @@
             "args": {
               "field": "ünï"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -5083,7 +5132,8 @@
             "args": {
               "field": "ünï"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -5103,7 +5153,8 @@
             "args": {
               "text": "😀"
             },
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }
@@ -5160,7 +5211,11 @@
               "suggestion": "Open",
               "value": "Öpen"
             },
-            "suggestions": ["Open"]
+            "suggestions": ["Open"],
+            "fix": {
+              "insert": "Open",
+              "key": "search.mistake.unknown-choice"
+            }
           }
         ]
       }
@@ -5178,7 +5233,8 @@
             },
             "key": "search.mistake.unclosed-quote",
             "args": {},
-            "suggestions": []
+            "suggestions": [],
+            "fix": null
           }
         ]
       }

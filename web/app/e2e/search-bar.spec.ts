@@ -98,9 +98,9 @@ test("qry_03 a mistake shows before the server is asked and matches the server",
   expect(mistake.key).not.toBe("");
   // The words on the page are the words of the route's mistake, and the place is the same; what it
   // asks (*Did you mean*) is the button that puts the word right.
-  const said = mistake.key.replace(/-did-you-mean$/u, "");
+  expect(mistake.key).toBe("search.mistake.unknown-field-did-you-mean");
   await expect(page.locator("[data-part='search-mistake']").first()).toContainText(
-    textByKey(said, mistake.args),
+    textByKey("search.mistake.unknown-field", mistake.args),
   );
   await expect(
     page.getByRole("button", {
