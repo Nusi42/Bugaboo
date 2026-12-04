@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { CurrentPasswordField, NewPasswordField } from "./fields.tsx";
-import { passwordsDiffer } from "./passwords-differ.ts";
 
 /** Words of the tests, not text for people. */
 const words = { first: "a-long-first-password", other: "another-password-x", empty: "" };
@@ -25,13 +24,6 @@ describe("auth_01 a new password is asked twice and the form waits until both ma
     expect(markup.match(/autoComplete="new-password"/gu)).toHaveLength(2);
     expect(markup).toContain(t("field.password"));
     expect(markup).toContain(t("field.password-again"));
-  });
-
-  it("holds the form back only while the two differ", () => {
-    expect(passwordsDiffer(words.first, words.other)).toBe(true);
-    expect(passwordsDiffer(words.first, "")).toBe(true);
-    expect(passwordsDiffer(words.first, words.first)).toBe(false);
-    expect(passwordsDiffer("", "")).toBe(false);
   });
 
   it("says nothing about the two being the same before the second box was left", () => {

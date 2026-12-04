@@ -3,7 +3,6 @@ import { Alert, alertTone, autoComplete, fieldKind, TextField } from "@bugaboo/u
 import { useState } from "react";
 
 import { messageOf } from "./errors.ts";
-import { passwordsDiffer } from "./passwords-differ.ts";
 
 export interface FieldProps {
   readonly value: string;
@@ -74,15 +73,18 @@ export function NewPasswordField({
         requiredMessage={t("error.field.required")}
         errorMessage={problem}
         value={value}
-        onChange={onChange}
+        onChange={(next) => {
+          setLeft(false);
+          onChange(next);
+        }}
       />
       <TextField
         label={t("field.password-again")}
         kind={fieldKind.password}
         autoComplete={autoComplete.newPassword}
         requiredMessage={t("error.field.required")}
-        check={(text) => (passwordsDiffer(value, text) ? notSame : null)}
-        errorMessage={left && again !== "" && passwordsDiffer(value, again) ? notSame : undefined}
+        check={(text) => (text === value ? null : notSame)}
+        errorMessage={left && again !== "" && again !== value ? notSame : undefined}
         value={again}
         onChange={(next) => {
           setLeft(false);
@@ -97,8 +99,10 @@ export function NewPasswordField({
 }
 
 export interface CurrentPasswordFieldProps extends FieldProps {
-  /** What the password is asked for, under the field; the usual words when not given. */
-  readonly help?: string;
+  /** The name of the field; *Your password* when not given. */
+  readonly label?: string;
+  /** What the password is asked for, under the field; the usual words when not given, none for `null`. */
+  readonly help?: string | null;
   /** What the server answered when the request failed; none before or after a success. */
   readonly failure?: unknown;
 }
@@ -111,14 +115,15 @@ export interface CurrentPasswordFieldProps extends FieldProps {
 export function CurrentPasswordField({
   value,
   onChange,
+  label = t("field.confirm-password"),
   help = t("field.confirm-password-help"),
   failure,
 }: CurrentPasswordFieldProps) {
   return (
     <>
       <TextField
-        label={t("field.confirm-password")}
-        description={help}
+        label={label}
+        description={help ?? undefined}
         kind={fieldKind.password}
         autoComplete={autoComplete.currentPassword}
         requiredMessage={t("error.field.required")}

@@ -1,19 +1,10 @@
 import { t } from "@bugaboo/messages";
-import {
-  Alert,
-  alertTone,
-  autoComplete,
-  Card,
-  fieldKind,
-  Form,
-  SubmitButton,
-  TextField,
-} from "@bugaboo/ui";
+import { Alert, alertTone, Card, Form, SubmitButton } from "@bugaboo/ui";
 import { useState } from "react";
 
 import { api } from "../../shared/api.ts";
 import { isPasswordProblem, messageOf } from "../../shared/errors.ts";
-import { NewPasswordField } from "../../shared/fields.tsx";
+import { CurrentPasswordField, NewPasswordField } from "../../shared/fields.tsx";
 
 /** What came of the last try: a problem that is not a weak password, or the good news. */
 function Outcome({ problem, done }: { readonly problem: string | null; readonly done: boolean }) {
@@ -43,11 +34,9 @@ export function PasswordSection() {
           change.mutate({ body: { current_password: current, new_password: next } });
         }}
       >
-        <TextField
+        <CurrentPasswordField
           label={t("security.password.current")}
-          kind={fieldKind.password}
-          autoComplete={autoComplete.currentPassword}
-          requiredMessage={t("error.field.required")}
+          help={null}
           value={current}
           onChange={setCurrent}
         />
