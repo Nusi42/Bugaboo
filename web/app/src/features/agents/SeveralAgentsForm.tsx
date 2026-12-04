@@ -13,10 +13,10 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { keyRulesOptions, KeyExpiry, useKeyDraft } from "../my-settings/index.ts";
 import { namesOf, type CreatedAgent } from "./several-agents.ts";
 import { useSeveralRequest } from "./use-several-request.ts";
-import { PasswordAgain } from "./PasswordAgain.tsx";
 
 export interface SeveralAgentsFormProps {
   /** The agents were created: here they are with their keys, which are not shown again. */
@@ -57,7 +57,7 @@ export function SeveralAgentsForm({ onCreated, onCancel }: SeveralAgentsFormProp
         onChange={setText}
       />
       <KeyExpiry draft={draft} rules={loaded} wrongDay={request.wrongDay} />
-      <PasswordAgain
+      <CurrentPasswordField
         help={t("agents.several-password-help")}
         value={draft.password}
         onChange={draft.setPassword}

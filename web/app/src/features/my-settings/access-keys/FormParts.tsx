@@ -2,16 +2,15 @@ import { t } from "@bugaboo/messages";
 import {
   Alert,
   alertTone,
-  autoComplete,
   Button,
   ChoiceGroup,
-  fieldKind,
   SubmitButton,
   TextField,
   partOf,
   part,
 } from "@bugaboo/ui";
 
+import { CurrentPasswordField } from "../../../shared/fields.tsx";
 import { choiceHelp, choiceName, plainChoices } from "./choice.ts";
 import type { PartProps } from "./draft.ts";
 
@@ -55,15 +54,7 @@ export interface SendProps extends PartProps {
 export function Send({ draft, needOne, problem, isPending, onCancel }: SendProps) {
   return (
     <>
-      <TextField
-        label={t("field.confirm-password")}
-        description={t("field.confirm-password-help")}
-        kind={fieldKind.password}
-        autoComplete={autoComplete.currentPassword}
-        requiredMessage={t("error.field.required")}
-        value={draft.password}
-        onChange={draft.setPassword}
-      />
+      <CurrentPasswordField value={draft.password} onChange={draft.setPassword} />
       {needOne ? <Alert tone={alertTone.danger}>{t("access-keys.pick-one")}</Alert> : null}
       {problem === null ? null : <Alert tone={alertTone.danger}>{problem}</Alert>}
       <div {...partOf(part.row, { variants: ["stretch"] })}>

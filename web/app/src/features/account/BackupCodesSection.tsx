@@ -3,10 +3,10 @@ import { Alert, alertTone, Button, buttonType, Card, Form, partOf, part } from "
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { api } from "../../shared/api.ts";
 import { messageOf } from "../../shared/errors.ts";
 import { BackupCodes } from "./BackupCodes.tsx";
-import { ConfirmPasswordField } from "./ConfirmPasswordField.tsx";
 import { refreshTwoStep, twoStepOptions } from "./two-step.ts";
 
 /** *Backup codes*: how many are left, and a way to make new ones. Only with a code app. */
@@ -33,7 +33,7 @@ export function BackupCodesSection() {
           renew.mutate({ body: { password } });
         }}
       >
-        <ConfirmPasswordField value={password} onChange={setPassword} />
+        <CurrentPasswordField value={password} onChange={setPassword} />
         <p {...partOf(part.muted)}>{t("backup.renew-help")}</p>
         {renew.isError ? <Alert tone={alertTone.danger}>{messageOf(renew.error)}</Alert> : null}
         <div {...partOf(part.row, { variants: ["stretch"] })}>

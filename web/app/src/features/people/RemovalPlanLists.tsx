@@ -2,8 +2,8 @@ import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { ChoiceGroup, choiceGroupLook, partOf, part } from "@bugaboo/ui";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { formatCalendarDay } from "../../shared/format.ts";
-import { ConfirmPasswordField } from "../account/index.ts";
 
 /** What happens to the comments of a removed person (`RemovedTexts` of the API). */
 export type CommentsChoiceValue = Schema<"RemovedTexts">;
@@ -39,7 +39,7 @@ export function RemovalAnswers({
         value={comments}
         onChange={onComments}
       />
-      <ConfirmPasswordField value={password} onChange={onPassword} />
+      <CurrentPasswordField value={password} onChange={onPassword} />
     </>
   );
 }

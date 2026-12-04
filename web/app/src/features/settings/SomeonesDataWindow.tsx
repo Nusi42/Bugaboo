@@ -15,8 +15,8 @@ import {
 } from "@bugaboo/ui";
 import { useId, useState } from "react";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { messageOf } from "../../shared/errors.ts";
-import { ConfirmPasswordField } from "../account/index.ts";
 import { useWindowProps } from "../../shared/use-window-props.ts";
 import { windowForms } from "../../shared/window-forms.ts";
 import { useAskSomeonesData } from "./data-exports.ts";
@@ -99,7 +99,7 @@ export function SomeonesDataWindow({ onClose }: { readonly onClose: () => void }
           value={form.reason}
           onChange={form.setReason}
         />
-        <ConfirmPasswordField value={form.password} onChange={form.setPassword} />
+        <CurrentPasswordField value={form.password} onChange={form.setPassword} />
       </Form>
     </Window>
   );

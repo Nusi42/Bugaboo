@@ -2,10 +2,10 @@ import { t } from "@bugaboo/messages";
 import { Button, Form, DelayedSkeleton, SubmitButton, TextField, partOf, part } from "@bugaboo/ui";
 import { useQuery } from "@tanstack/react-query";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { keyRulesOptions, KeyExpiry, useKeyDraft } from "../my-settings/index.ts";
 import type { AgentKey } from "./agents.ts";
 import { useKeyRequest } from "./use-key-request.ts";
-import { PasswordAgain } from "./PasswordAgain.tsx";
 
 export interface KeyFormProps {
   readonly agent: string;
@@ -43,7 +43,7 @@ export function KeyForm({ agent, renewing, onMade, onCancel }: KeyFormProps) {
         <p {...partOf(part.text)}>{t("agents.key-renew-text", { name: renewing.name })}</p>
       )}
       <KeyExpiry draft={draft} rules={loaded} wrongDay={request.wrongDay} />
-      <PasswordAgain
+      <CurrentPasswordField
         help={t("field.confirm-password-help")}
         value={draft.password}
         onChange={draft.setPassword}

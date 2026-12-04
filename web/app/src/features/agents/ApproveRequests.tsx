@@ -2,8 +2,8 @@ import { t } from "@bugaboo/messages";
 import { Form, SubmitButton, partOf, part } from "@bugaboo/ui";
 import { useState } from "react";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { useApproveAgentRequests } from "./agent-requests.ts";
-import { PasswordAgain } from "./PasswordAgain.tsx";
 
 export interface ApproveRequestsProps {
   /** The IDs of the ticked requests that still wait. */
@@ -32,7 +32,7 @@ export function ApproveRequests({ ticked, onApproved }: ApproveRequestsProps) {
         );
       }}
     >
-      <PasswordAgain
+      <CurrentPasswordField
         help={t("agents.requests-password-help")}
         value={password}
         onChange={setPassword}

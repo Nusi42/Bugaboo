@@ -2,7 +2,7 @@ import { useState } from "react";
 
 import { buttonLook, ConfirmDialog, type ConfirmDialogProps } from "@bugaboo/ui";
 
-import { ConfirmPasswordField } from "./ConfirmPasswordField.tsx";
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 
 export interface RemoveWithPasswordProps extends Omit<
   ConfirmDialogProps,
@@ -28,7 +28,7 @@ export function RemoveWithPassword({ onConfirm, ...question }: RemoveWithPasswor
         onConfirm(password);
       }}
     >
-      <ConfirmPasswordField value={password} onChange={setPassword} />
+      <CurrentPasswordField value={password} onChange={setPassword} />
     </ConfirmDialog>
   );
 }

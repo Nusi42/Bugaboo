@@ -13,8 +13,8 @@ import {
 } from "@bugaboo/ui";
 import { useState } from "react";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { toggled } from "../../shared/toggled.ts";
-import { ConfirmPasswordField } from "../account/index.ts";
 import { choiceName } from "../my-settings/index.ts";
 import { ProjectsReach, type Reach } from "./ProjectsReach.tsx";
 import type { ConnectRequest } from "./request.ts";
@@ -160,7 +160,7 @@ export function ConnectForm({ request, asked, webAddress, app }: ConnectFormProp
         }}
       />
       <Notes webAddress={webAddress} />
-      <ConfirmPasswordField value={password} onChange={setPassword} />
+      <CurrentPasswordField value={password} onChange={setPassword} />
       {deciding.problem === null ? null : <Alert tone={alertTone.danger}>{deciding.problem}</Alert>}
       {deciding.leaving ? (
         <Alert tone={alertTone.success}>

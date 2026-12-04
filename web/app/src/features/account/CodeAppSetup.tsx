@@ -12,9 +12,9 @@ import {
 import type { Schema } from "@bugaboo/api-client";
 import { useState } from "react";
 
+import { CurrentPasswordField } from "../../shared/fields.tsx";
 import { api } from "../../shared/api.ts";
 import { messageOf } from "../../shared/errors.ts";
-import { ConfirmPasswordField } from "./ConfirmPasswordField.tsx";
 import { refreshTwoStep } from "./two-step.ts";
 
 type Setup = Schema<"CodeAppBody">;
@@ -77,7 +77,7 @@ export function CodeAppSetup({ onSwitchedOn }: CodeAppSetupProps) {
         start.mutate({ body: { password } });
       }}
     >
-      <ConfirmPasswordField value={password} onChange={setPassword} />
+      <CurrentPasswordField value={password} onChange={setPassword} />
       {start.isError ? <Alert tone={alertTone.danger}>{messageOf(start.error)}</Alert> : null}
       <SubmitButton isPending={start.isPending}>{t("code-app.setup")}</SubmitButton>
     </Form>
