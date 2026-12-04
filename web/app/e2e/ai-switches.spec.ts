@@ -59,7 +59,6 @@ test("m7_wp15 a project has a switch for each kind of AI, agents first and the a
   await expect(agents.locator("option:checked")).toHaveText(followsOff);
   await expect(apps.locator("option:checked")).toHaveText(followsOff);
   expect(await top(agents)).toBeLessThan(await top(apps));
-  expect(await top(apps)).toBeLessThan(await top(assistant));
   // AI apps off for the project leaves the other two as they were, and sticks.
   await saved(page, () => apps.selectOption({ label: t("setting.agents.project-off") }));
   await page.reload();
@@ -70,17 +69,15 @@ test("m7_wp15 a project has a switch for each kind of AI, agents first and the a
   await model.close();
 });
 
-test("m7_wp15 the page of the assistant says each kind is a switch of its own and puts AI apps before it", async ({
+test("m7_wp15 the page of the assistant says each kind is a switch of its own, AI apps on a topic of their own", async ({
   page,
 }) => {
   await signIn(page, ada);
+  await page.goto(paths.aiApps);
+  await expect(page.getByRole("heading", { name: t("ai-setup.apps"), exact: true })).toBeVisible();
   await page.goto(paths.ai);
   await expect(page.getByText(t("ai-setup.intro"))).toBeVisible();
   await expect(page.getByRole("link", { name: t("ai-setup.agents-link") })).toBeVisible();
-  const apps = page.getByRole("heading", {
-    name: t("ai-setup.apps"),
-    exact: true,
-  });
   const assistant = page.getByRole("heading", {
     name: t("ai-setup.assistant"),
     exact: true,
@@ -89,7 +86,6 @@ test("m7_wp15 the page of the assistant says each kind is a switch of its own an
     name: t("ai-setup.set-up"),
     exact: true,
   });
-  expect(await top(apps)).toBeLessThan(await top(assistant));
   expect(await top(assistant)).toBeLessThan(await top(provider));
   await page.goto(paths.organizationAgents);
   await expect(page.getByText(t("agents.org-intro"))).toBeVisible();

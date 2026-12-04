@@ -128,7 +128,7 @@ test("ai_22 the web addresses AI apps may sign in from are allowed and taken awa
   page,
 }) => {
   await signIn(page, ada);
-  await page.goto(paths.ai);
+  await page.goto(paths.aiApps);
   await expect(page.getByText(t("ai-setup.addresses-none"))).toBeVisible();
   await page.getByLabel(t("ai-setup.address-new")).fill("https://app.example.com/callback");
   await page.getByRole("button", { name: t("ai-setup.address-add") }).click();

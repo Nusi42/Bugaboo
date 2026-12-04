@@ -930,7 +930,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "ai-setup.intro",
-        "Agents, AI apps and the assistant can each be switched on or off by themselves: switching one off never switches another off. This page sets up the AI apps that may sign in, and the assistant, which answers questions about your work and proposes changes. The assistant is off until you switch it on here. Nothing is saved until a person applies it.",
+        "Agents, AI apps and the assistant can each be switched on or off by themselves: switching one off never switches another off. AI apps have a topic of their own, AI apps. This page sets up the assistant, which answers questions about your work and proposes changes. The assistant is off until you switch it on here. Nothing is saved until a person applies it.",
     ),
     ("ai-setup.key", "Key of the provider"),
     (

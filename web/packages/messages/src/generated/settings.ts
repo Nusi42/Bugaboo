@@ -103,7 +103,7 @@ export const messages = {
     "The assistant is the helper in the panel beside the page. Everything below is only about the assistant: agents and AI apps are not switched by it. How much it may look up for one question is set here.",
   "ai-setup.guide-link": "Read the AI guide for your people: what AI can and cannot do",
   "ai-setup.intro":
-    "Agents, AI apps and the assistant can each be switched on or off by themselves: switching one off never switches another off. This page sets up the AI apps that may sign in, and the assistant, which answers questions about your work and proposes changes. The assistant is off until you switch it on here. Nothing is saved until a person applies it.",
+    "Agents, AI apps and the assistant can each be switched on or off by themselves: switching one off never switches another off. AI apps have a topic of their own, AI apps. This page sets up the assistant, which answers questions about your work and proposes changes. The assistant is off until you switch it on here. Nothing is saved until a person applies it.",
   "ai-setup.set-up": "Provider and key",
   "ai-setup.set-up-intro":
     "Choose who writes the answers. The key is stored encrypted and is never shown again.",
