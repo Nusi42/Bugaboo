@@ -66,13 +66,13 @@
           <li><span class="lbl"><svg class="ico"><use href="#i-bell"/></svg>Notifications</span></li>
           <li><span class="lbl"><svg class="ico"><use href="#i-bookmark"/></svg>Saved searches</span> <span class="d">mine and shared with me</span></li>
           <li><span class="lbl"><svg class="ico"><use href="#i-board"/></svg>Dashboards</span> <span class="d">mine and shared with me</span></li>
-          <li><span class="lbl"><svg class="ico"><use href="#i-bookmark"/></svg>Pinned</span> <span class="d">the projects, saved searches and dashboards I pinned, in my order</span></li>
+          <li><span class="lbl"><svg class="ico"><use href="#i-bookmark"/></svg>Pinned</span> <span class="d">the projects, saved searches, dashboards, folders, pages and files I pinned, in my order</span></li>
           <li><span class="lbl"><svg class="ico"><use href="#i-clock"/></svg>Time</span> <span class="d">timesheet, reports</span></li>
           <li><span class="lbl"><svg class="ico"><use href="#i-folder"/></svg>Projects</span> <span class="d">a tree; each project has:</span>
             <ul>
               <li><span class="lbl">Overview</span></li>
               <li><span class="lbl">Issues</span> <span class="d">show as List · Board · Timeline · Calendar · Map</span></li>
-              <li><span class="lbl">Documents</span> <span class="d">folders, pages, files</span></li>
+              <li><span class="lbl">Documents</span> <span class="d">folders, pages, files; <i>Search documents</i>; the trash of documents</span></li>
               <li><span class="lbl">Releases</span> <span class="d">the releases made in this project and above it</span></li>
               <li><span class="lbl">Time</span></li>
               <li><span class="lbl">Project settings</span> <span class="d">for people allowed to change the project, normally its project leads</span></li>
@@ -91,7 +91,10 @@
       <tr><td><code>/p/WEB</code></td><td>Project overview</td></tr>
       <tr><td><code>/p/WEB/issues?show=board&amp;s=…</code></td><td>Project issues, with how they're shown and the search. The search is in <code>s</code> (its canonical text); how it is shown is in <code>show</code> (the kind of view), <code>cols</code> (the columns, e.g. <code>status,title</code>), <code>widths</code> (<code>title:300</code>) and <code>group</code> (the field to group by). The spacing is not in the address: every list follows the person's <i>Spacing</i> (§4.13, <i>Appearance</i>); an older address that still says <code>spacing</code> opens, and the part is dropped (ADR-0034, amendment). Back and forward work, and a shared address opens the same search for anyone who may see it (M5).</td></tr>
       <tr><td><code>/i/WEB-142/map</code></td><td>Relation map of an issue</td></tr>
-      <tr><td><code>/p/WEB/docs/specs/login-flow</code></td><td>Document page</td></tr>
+      <tr><td><code>/p/WEB/docs</code></td><td>The <i>Documents</i> of a project: its folders and <i>Search documents</i> (§4.8)</td></tr>
+      <tr><td><code>/p/WEB/docs/K7Q2X/login-flow</code></td><td>A folder, page or file, by its random ID; the name after it only reads well. A rename or a move keeps the address, and an address with an old name opens the document and shows its name of now (M11-Q4, ADR-0051, decision 2)</td></tr>
+      <tr><td><code>/p/WEB/docs/K7Q2X/login-flow/versions?compare=5,7</code></td><td>Two versions of a document compared (§4.8)</td></tr>
+      <tr><td><code>/p/WEB/docs/trash</code> · <code>/docs/search?s=…</code></td><td>The trash of a project's documents; <i>Search documents</i> over every project the person sees</td></tr>
       <tr><td><code>/search?s=…</code></td><td>Search across every project the person sees (M5)</td></tr>
       <tr><td><code>/s/&lt;id&gt;</code></td><td>Saved search; a change that is not saved is kept in <code>?s=…</code> (M5)</td></tr>
       <tr><td><code>/p/WEB/releases</code></td><td>The releases of a project (§4.16, <i>Releases</i>)</td></tr>
@@ -99,7 +102,7 @@
       <tr><td><code>/time</code></td><td>Timesheet</td></tr>
       <tr><td><code>/settings/…</code> · <code>/p/WEB/settings/…</code> · <code>/me/…</code></td><td>Organization, project and my settings</td></tr>
     </tbody></table></div>
-    <p>Opening an address you have no access to shows the same <i>"Not found"</i> page as an address that doesn't exist. Hidden issues, documents and projects are never revealed.</p>
+    <p>Opening an address you have no access to shows the same <i>"Not found"</i> page as an address that doesn't exist. Hidden issues, documents and projects are never revealed; a restricted document answers like one that does not exist for people outside its groups.</p>
     <p><b>Short names</b> (M2-Q4): 2 to 10 capital letters or digits, starting with a letter (<code>WEB</code>, <code>APP2</code>), unique in the organization. A project lead can rename a project at any time. Changing its short name also needs the right to make projects where the project sits (<i>Make projects</i> for a top-level project, <i>Make sub-projects</i> in the parent for a sub-project), so that a short name that is taken can be told to them; the old address (<code>/p/OLD</code>) keeps working and the old short name stays with the project. A visible sub-project of a project you can't see appears at the top of your tree, and its address never names the hidden parent.</p>
 
     <!-- ================= 3 ================= -->
@@ -118,6 +121,7 @@
         <div class="ni"><svg class="ico"><use href="#i-board"/></svg>Website board</div>
         <div class="ni"><svg class="ico"><use href="#i-board"/></svg>Release 2.4 dashboard</div>
         <div class="ni"><svg class="ico"><use href="#i-folder"/></svg>Mobile app</div>
+        <div class="ni"><svg class="ico"><use href="#i-file"/></svg>Login flow</div>
         <div class="nl">Projects</div>
         <div class="ni"><svg class="ico"><use href="#i-folder"/></svg>ACME</div>
         <div class="ni on u-padding-left-20px">Website issues</div>
@@ -141,7 +145,7 @@
     </div></div></div></div>
     <ul>
       <li><b>Sidebar:</b> search, the main sections, pinned items, the project tree, the running timer and settings. It can be narrowed to icons.</li>
-      <li><b>Pinned</b> (CFG-05; the rules are ADR-0050, decision 12): the projects, saved searches and dashboards a person pinned, in their own order; nobody else sees them. A project, a saved search and a dashboard each have <i>Pin to sidebar</i> in their <i>More</i> menu, and <i>Unpin</i> once pinned. The order changes by dragging a line, or with <i>Move up</i> and <i>Move down</i> in its menu. At most 30 pins; the 31st says <i>"You can pin 30 things. Unpin one first."</i> With more than 8 pins the section shows 8 and <i>Show all pinned</i>, so the sidebar still fits a window 600 px high (§4.9). Something the person can no longer open is left out of the section without a word, and comes back if they may open it again. Documents can be pinned once they exist; an organization does not pin for everybody.</li>
+      <li><b>Pinned</b> (CFG-05; the rules are ADR-0050, decision 12): the projects, saved searches and dashboards a person pinned, in their own order; nobody else sees them. A project, a saved search and a dashboard each have <i>Pin to sidebar</i> in their <i>More</i> menu, and <i>Unpin</i> once pinned. The order changes by dragging a line, or with <i>Move up</i> and <i>Move down</i> in its menu. At most 30 pins; the 31st says <i>"You can pin 30 things. Unpin one first."</i> The sidebar still fits a window 600 px high (§4.9). Something the person can no longer open is left out of the section without a word, and comes back if they may open it again. A folder, a page and a file of the documents are pinned the same way (<i>Pin to sidebar</i> in their <i>More</i> menu; ADR-0050, amendment 2026-12-04), and a pinned document the person may no longer see, a restricted one included, is left out without a word. The section shows as many pins as the room left holds, worked out from the height of the sidebar, with <i>Show all pinned</i> for the rest; a pin moves by drag, or by <i>Move up</i> and <i>Move down</i>, also in the narrow sidebar. An organization does not pin for everybody.</li>
       <li><b>Top bar:</b> where you are (<i>ACME › Website › Issues</i>), the <b>Show as</b> switch (<i>List · Board · Timeline · Calendar · Map</i>), and buttons for <i>Customize</i>, <i>Share</i>, <i>Export</i> and <i>Save search</i>.</li>
       <li><b>Opening an issue:</b> in the <b>focus view</b> by default (§3.4), which gives the issue most of the screen. People who prefer to keep the list in view can choose the <b>side panel view</b> instead (My settings › Appearance, or the button in the issue header). Beside the list the side panel is a box of its own, at most as high as the window: it keeps its place under the top bar while the page scrolls, and what does not fit scrolls inside it under its title, with the shadow where more follows.</li>
       <li><b>Assistant:</b> an <i>Assistant</i> button in the top bar opens a panel on the right. If the side panel is also open, the two share the space as tabs.</li>
@@ -265,6 +269,21 @@
           <div class="r"><svg class="ico"><use href="#i-calendar"/></svg><span class="t">Release 2.4 · Tue</span></div></div>
       </div>
     </div></div></div></div>
+    <div class="demo"><div class="frame"><div class="frame-cap">Computer · the two fixed blocks of Home</div><div class="frame-body"><div class="scr">
+      <div class="grid2">
+        <div class="box"><div class="box-h">Mentions<span class="muted">2 unread</span></div>
+          <div class="r"><span class="av c3">C</span><span class="t"><b>Chloe</b> in the page <i>Login flow</i>: "@Ana is step 3 still right?"</span></div>
+          <div class="r"><span class="av c2">B</span><span class="t"><b>Ben</b> in WEB-142: "@Ana can you check the reset e-mail link?"</span></div></div>
+        <div class="box"><div class="box-h">Recently opened<span class="muted">Yours only</span></div>
+          <div class="r"><svg class="ico"><use href="#i-file"/></svg><span class="t">Login flow · Specs</span></div>
+          <div class="r"><span class="key">WEB-142</span><span class="t">Login fails after password reset</span></div>
+          <div class="r"><svg class="ico"><use href="#i-file"/></svg><span class="t">wireframes.pdf · Design</span></div></div>
+      </div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Mentions</b> lists where somebody mentioned the person, in comments and in pages, unread first; opening one marks it read.</li>
+      <li><b>Recently opened</b> lists the last ten issues and documents the person opened, newest first; it is theirs only, and an issue or document they may no longer see is left out without a word (ADR-0050, amendment 2026-12-04).</li>
+    </ul>
     <p>On the <b>first visit</b>, a short checklist with big buttons (<i>Create your first issue</i>, <i>Invite people</i>, <i>Pick your theme</i>) helps people start. It disappears once done or hidden.</p>
 
     <h3 id="s4-2"><button type="button" class="sec" data-sec>§4.2</button>Issue list</h3>
@@ -405,7 +424,7 @@ sort by priority, highest first</div>
       <li><b>Header:</b> type and issue ID (click to copy a link), the title (click to change it), a <i>More</i> menu, <i>Open full page</i> and <i>Close</i>.</li>
       <li><b>On a phone</b> (lead decision L1, M5 exit): the top bar is the shared bar of every phone screen, <i>Back</i> and the issue ID; there is no <i>Back to list</i> link in the page. <i>Previous</i> and <i>Next</i> stay in the page above the header. The bar of actions under the page (<i>Status · Comment · More</i>, and <i>Timer</i> from M6) fills its width in equal parts, has the surface of the bars of the app, and the page casts the shared edge shadow on it while there is more to scroll. Its <i>More</i> is the only one on the page. <i>Comment</i> under the comment box is as wide as the screen, on a row of its own.</li>
       <li><b>Status button:</b> the big button shows the current status with its group's icon and color, and an arrow that says you can change it. Clicking it lists only the status changes you can make right now, in words: <i>"Start working"</i>, <i>"Send to testing"</i>. If the workflow needs information first, a small form asks only for that (<i>Ask for</i>, WF-04).</li>
-      <li><b>Main column:</b> description, then sections from the layout (CFG-01), then sub-issues, related issues, files and documents, then activity. A thin line in the color of the borders stands between two sections, in from both sides (the token <code>inset-section-line</code>), so the column reads as clear sections and not as one block; a section with nothing to show takes no room and has no line. The <i>Details</i> have no such lines: they are one panel of their own. The same holds on a phone, where the sections stand in one column.</li>
+      <li><b>Main column:</b> description, then sections from the layout (CFG-01), then sub-issues, related issues, files and documents (below, <i>Documents on an issue</i>), then activity. A thin line in the color of the borders stands between two sections, in from both sides (the token <code>inset-section-line</code>), so the column reads as clear sections and not as one block; a section with nothing to show takes no room and has no line. The <i>Details</i> have no such lines: they are one panel of their own. The same holds on a phone, where the sections stand in one column.</li>
       <li><b>Files</b> (ATT-01, ADR-0032): a block with a row per file: its preview (images and the first page of a PDF) or its type's icon, the name, the size, who added it and when, and <i>Download</i>. To add files, drag them onto the issue, paste a screenshot, or use <i>Upload</i>. Each upload shows its progress where the file will be and goes on by itself after a lost connection. A file that is too big or of a type the organization does not accept is refused at once with the limit in words: <i>"Too big: at most 25 MB per file."</i>. Files you added, or any file if you may change the issue, have <i>Delete</i>, which goes to the trash with <i>Undo</i>. Clicking a preview shows it larger. Other files are only downloaded, never opened inside the page. Comments show their files in the same rows under the text.</li>
       <li><b>Fields panel:</b> the fields from the layout. Empty fields you may change show as a quiet <i>"Add due date"</i>. Empty fields you can't change are left out. Read-only fields show a lock and say why.</li>
       <li><b>History:</b> comments, changes and (from M6) time entries in time order. Changes to fields you can't see are not listed.</li>
@@ -435,6 +454,19 @@ sort by priority, highest first</div>
       <li><b>Short values</b> (status, priority, people, dates) don't lock. They save instantly and are checked against the latest version.</li>
       <li>Until live updates arrive, open issues are checked every 30 seconds and when you come back to the tab: <i>"Ben changed the description after you."</i></li>
     </ul>
+    <h4>Documents on an issue <span class="ids">DOC-04</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the block Documents of WEB-142</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="sh">Documents</div>
+      <div class="r"><svg class="ico"><use href="#i-file"/></svg><span class="t u-flex-1">Login flow <span class="muted">· Specs · Mentioned in</span></span></div>
+      <div class="r"><svg class="ico"><use href="#i-file"/></svg><span class="t u-flex-1">wireframes.pdf <span class="muted">· Design · linked by Lea</span></span></div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm"><svg class="ico"><use href="#i-link"/></svg>Link a document</span></div>
+    </div></div></div></div>
+    <ul>
+      <li>The block <b>Documents</b> lists the pages that name the issue (<i>Mentioned in</i>) and the documents linked to it by hand, only those the reader may open, with no count of others. A page that stops naming the issue leaves the block with its next version.</li>
+      <li><i>Link a document</i> finds a page or file by its name; it needs the right to change the issue or the document. <i>Remove link</i> is in a row's <i>More</i> menu; a <i>Mentioned in</i> goes only with the mention.</li>
+      <li>A file on an issue shows <i>Waiting for its check</i> or <i>Held back</i> like a file of the documents (§4.8).</li>
+    </ul>
+
     <h4>Related issues</h4>
     <ul>
       <li>Grouped by what the relation means, read from this issue's side: <i>blocks</i>, <i>is blocked by</i>, <i>duplicate of</i>, <i>has duplicate</i>, <i>causes</i>, <i>is caused by</i>, <i>related to</i>. Every relation shows on both issues, each in its own direction.</li>
@@ -611,21 +643,165 @@ sort by priority, highest first</div>
       <li>On a phone the switch is in the toolbar's <i>More</i>, and an issue on such a chain says <i>"Sets the end of 2.5"</i> under its dates.</li>
     </ul>
 
-    <h3 id="s4-8"><button type="button" class="sec" data-sec>§4.8</button>Documents <span class="ids">DOC</span></h3>
-    <div class="demo"><div class="frame"><div class="frame-cap">Computer</div><div class="frame-body"><div class="scr docs3">
-      <div class="sb"><div class="ni"><svg class="ico"><use href="#i-search"/></svg>Find</div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>Specs</b></div><div class="ni on u-padding-left-20px">Login flow</div><div class="ni u-padding-left-20px">Search</div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>How-tos</b></div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>Files</b></div><div class="ni u-padding-left-20px--font-size-11-5px">wireframes.pdf<span class="lockb"><svg class="ico u-width-12px--height-12px"><use href="#i-lock"/></svg>Ben</span></div><div class="ni u-color-accent-fg">+ New</div></div>
+    <h3 id="s4-8"><button type="button" class="sec" data-sec>§4.8</button>Documents <span class="ids">DOC, ATT-05, ADR-0051</span></h3>
+    <div class="demo"><div class="frame"><div class="frame-cap">Computer · a page</div><div class="frame-body"><div class="scr docs3">
+      <div class="sb"><div class="ni"><svg class="ico"><use href="#i-search"/></svg>Search documents</div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>Specs</b></div><div class="ni on u-padding-left-20px">Login flow</div><div class="ni u-padding-left-20px">Search</div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>How-tos</b></div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>Design</b><svg class="ico subtle u-margin-left-auto"><use href="#i-lock"/></svg></div><div class="ni u-padding-left-20px--font-size-11-5px">wireframes.pdf<span class="lockb"><svg class="ico u-width-12px--height-12px"><use href="#i-lock"/></svg>Ben</span></div><div class="ni u-color-accent-fg">+ New</div></div>
       <div class="doc-page"><div class="muted u-font-size-11px">Specs › Login flow · Version 7 · changed by Ana 2 days ago</div><h5>Login flow</h5>
         <div class="tbtn"><span>Heading</span><span>Bold</span><span>List</span><span>Checklist</span><span>Table</span><span>Image</span><span>Code</span></div>
         <p>People sign in with a <b>passkey</b> first. If they don't have one yet, they use e-mail and password.</p>
-        <p>Known problem: <span class="live"><span class="key">WEB-142</span><span class="pill st-ip">In progress</span></span></p></div>
-      <div class="dside"><div><div class="sh">On this page</div>Known problems<br>Steps</div><div><div class="sh">Related issues</div><span class="key">WEB-142</span><br><span class="key">WEB-141</span></div><div><div class="sh">Versions</div>7 · Ana<br>6 · Ben<br>5 · Ana</div></div>
+        <p>Known problem: <span class="live"><span class="key">WEB-142</span><span class="pill st-ip">In progress</span></span> · also <span class="live"><span class="key">WEB-147</span><span class="pill st-ns">Not started</span></span> · and PAY-12</p></div>
+      <div class="dside"><div><span class="btn sm">Follow</span></div><div><div class="sh">On this page</div>Known problems<br>Steps</div><div><div class="sh">Related issues</div><span class="key">WEB-142</span> Mentioned in<br><span class="key">WEB-147</span> Mentioned in<br><span class="key">WEB-141</span> Linked by Lea<br><u>Link an issue</u></div><div><div class="sh">Details</div>Audience: Support<br>Review by: Dec 18</div><div><div class="sh">Versions</div>7 · Ana<br>6 · Ben<br>5 · Ana</div></div>
     </div></div></div></div>
     <ul>
-      <li><b>Left:</b> folders, pages and files; drag to move. <b>Middle:</b> the page or a file preview. <b>Right:</b> contents of this page, related issues and versions (each can be hidden).</li>
-      <li><b>Writing:</b> a normal text editor with a toolbar (<i>Heading, Bold, List, Checklist, Table, Image, Code</i>). Markdown shortcuts work for those who know them. Typing an issue ID turns it into a live link that shows the issue's status (DOC-04), but only to people who may see that issue.</li>
-      <li><b>Versions:</b> pick any two to compare them. <i>Restore</i> makes a new version from an old one; nothing is ever lost.</li>
-      <li><b>Files:</b> preview (images, PDF, text), <i>Upload new version</i>, and <i>Lock for editing</i>, which shows a badge with who locked it and since when.</li>
-      <li><b>Phone:</b> the folder list is the first screen; a page opens full screen, and contents, related issues and versions sit behind an info button.</li>
+      <li><b>Left:</b> <i>Search documents</i>, then the folders, pages and files; drag to move, or <i>Move to …</i> in the <i>More</i> menu (the typed way). A restricted folder or document shows a small lock to the people who see it. <b>Middle:</b> the page or a file's preview. <b>Right:</b> <i>Follow</i>, the contents of this page, related issues, the page's own fields (<i>Details</i>) and versions; each can be hidden.</li>
+      <li><b>Reading and writing are one page:</b> the first key in the page, or <i>Edit</i>, opens the editor in the same place with the same width. The toolbar is <i>Heading, Bold, List, Checklist, Table, Image, Code</i>; Markdown shortcuts work for those who know them. A page whose text the editor cannot hold whole (raw HTML, a footnote) opens as its text in a plain box with a sentence that says why. Saving asks for an optional <i>Change note</i>. Edit locks, drafts and <i>Compare and save</i> work as for a description (§4.4).</li>
+      <li><b>Chips:</b> an issue ID in a page shows the issue's status and title, only to people who may see that issue; for others it is plain text (<i>PAY-12</i> above). Typing an ID turns it into a chip at once; its status follows when the server answers, and nothing moves meanwhile.</li>
+      <li><b>Related issues</b> lists the issues the page names (<i>Mentioned in</i>) and those linked by hand, only those the reader may see, with no count of others. <i>Link an issue</i> needs the right to change the page or the issue. A page in the trash shows its links to nobody.</li>
+      <li><b>Follow</b> tells the person of each new version, rename and move, as for an issue; the maker of a page follows it from the start. A mention (<code>@Ana</code>) in a page tells Ana, if she may see the page, and stands under <i>Mentions</i> on her <i>Home</i>.</li>
+      <li><b>Address:</b> <code>/p/WEB/docs/K7Q2X/login-flow</code>; a rename or a move keeps every link (§2.1).</li>
+    </ul>
+
+    <h4>A restricted folder</h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Lea, in the group Design</div><div class="frame-body"><div class="scr"><div class="sb">
+      <div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>Specs</b></div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>How-tos</b></div><div class="ni on"><svg class="ico"><use href="#i-folder"/></svg><b>Design</b><svg class="ico subtle u-margin-left-auto"><use href="#i-lock"/></svg></div><div class="ni u-padding-left-20px">wireframes.pdf</div><div class="ni u-padding-left-20px">Brand colors</div>
+    </div><div class="muted u-font-size-11px u-padding-10px">Restricted to Design. Only people in Design see this folder.</div></div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Ben, not in it: the same tree</div><div class="frame-body"><div class="scr"><div class="sb">
+      <div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>Specs</b></div><div class="ni"><svg class="ico"><use href="#i-folder"/></svg><b>How-tos</b></div>
+    </div></div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the window Restricted</div><div class="frame-body"><div class="scr"><div class="dialog-demo u-margin-10px-auto"><div class="dh">Restricted: "Design"</div><div class="db">
+      <div class="u-font-size-12-5px">Only people in these groups see this folder and everything in it. Nobody gets more than the project gives them.</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="chip"><button type="button">Design</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip"><button type="button">Project leads</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip add">+ Add a group</span></div>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb"> Never sent to AI</label>
+      <div class="muted u-font-size-11px">Written to the security log. Removing the last group makes the folder open to everybody who sees the project's documents.</div>
+    </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm primary">Save</span></div></div></div></div></div></div>
+    <ul>
+      <li><b>Restricted</b> narrows and never gives more (M11-Q1): a person sees a restricted folder or document only if they may see the project's documents <b>and</b> are in one of its groups. A sub-folder or document inside it is restricted too and may name fewer groups, never others; the window lists only the groups of the folder above.</li>
+      <li><b>For everybody else it is not there</b>: no name, no lock, no count, no search hit, no chip, no pin, nothing the assistant is given. Its address shows <i>"Not found"</i>, as for an address that does not exist.</li>
+      <li><i>Restricted …</i> is in the <i>More</i> menu of a folder and a document, for people who may decide who has which role in the project. A restricted folder may also be kept from AI (<i>Never sent to AI</i>).</li>
+    </ul>
+
+    <h4>New page and ready-made pages <span class="ids">DOC-06</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · New page</div><div class="frame-body"><div class="scr"><div class="dialog-demo u-margin-10px-auto"><div class="dh">New page in "Specs"</div><div class="db">
+      <div class="field"><label>Name</label><input type="text" value="Login flow" readonly></div>
+      <div class="u-font-size-12-5px"><b>Start from</b></div>
+      <div class="pop-demo"><div class="it">Empty page</div><div class="it on">Specification</div><div class="it">Runbook</div><div class="it">Meeting notes</div><div class="it">Release checklist</div></div>
+      <div class="muted u-font-size-11px">The new page is a copy. Changing a ready-made page later changes no page made from it.</div>
+    </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm primary">Make page</span></div></div></div></div></div>
+    <div class="frame"><div class="frame-cap">Organization settings › Work › Ready-made pages</div><div class="frame-body"><div class="scr u-padding-10px">
+      <div class="muted u-font-size-12px">The pages people can start a new page from, in every project.</div>
+      <table class="perm"><thead><tr><th>Ready-made page</th><th>Changed</th><th>More</th></tr></thead><tbody>
+        <tr><td><b>Specification</b></td><td>Hana Wolf · Nov 30</td><td><span class="btn sm">Edit</span></td></tr>
+        <tr><td><b>Runbook</b></td><td>Bugaboo · at the start</td><td><span class="btn sm">Edit</span></td></tr>
+        <tr><td><b>Meeting notes</b></td><td>Bugaboo · at the start</td><td><span class="btn sm">Edit</span></td></tr>
+        <tr><td><b>Release checklist</b></td><td>Hana Wolf · Dec 1</td><td><span class="btn sm">Edit</span></td></tr>
+      </tbody></table>
+      <div class="u-margin-top-8px--display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">New ready-made page</span></div>
+    </div></div></div></div>
+    <ul>
+      <li><i>+ New</i> offers <i>Page</i>, <i>Folder</i> and <i>Upload</i>. <i>New page</i> asks for a name and what to start from: an empty page or one of the organization's ready-made pages.</li>
+      <li><b>Ready-made pages</b> belong to the organization and are changed by people who may change organization settings, in the same editor as a page; <i>Delete</i> is in the editor's <i>More</i> menu, with <i>Undo</i>. There are no ready-made pages of one project.</li>
+    </ul>
+
+    <h4>Versions: Compare, Restore, Delete this version <span class="ids">DOC-02</span></h4>
+    <div class="demo"><div class="frame"><div class="frame-cap">Computer · Compare two versions of a page</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="u-display-flex--gap-6px--align-items-center"><b>Login flow</b><span class="muted">Version 5 (Ana, Nov 28) → version 7 (Ana, Dec 2)</span><span class="btn sm u-margin-left-auto">Restore version 5</span></div>
+      <div class="u-font-size-12-5px--line-height-1-55">People sign in with a <del>password</del> <ins>passkey</ins> first. <ins>If they don't have one yet, they use e-mail and password.</ins></div>
+      <div class="muted u-font-size-11px">Version 7 · "Passkeys first, as agreed in the review" · Ana</div>
+    </div></div></div>
+    <div class="frame"><div class="frame-cap">Computer · Compare two versions of a file</div><div class="frame-body"><div class="scr u-padding-12px">
+      <div class="grid2">
+        <div class="box"><div class="box-h">Version 2<span class="muted">Ben · Nov 20</span></div><div class="r"><svg class="ico lg"><use href="#i-file"/></svg><span class="t">wireframes.pdf · 2.1 MB · PDF</span></div></div>
+        <div class="box"><div class="box-h">Version 3<span class="muted">Ben · Dec 3</span></div><div class="r"><svg class="ico lg"><use href="#i-file"/></svg><span class="t">wireframes.pdf · 2.4 MB · PDF</span></div></div>
+      </div>
+    </div></div></div></div>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · Delete this version</div><div class="frame-body"><div class="scr"><div class="dialog-demo u-margin-10px-auto"><div class="dh">Delete version 2 of "screenshot.png" for good?</div><div class="db">
+      <div class="u-font-size-12-5px">Version 2 and what it holds are deleted for good. This cannot be undone. The other versions stay.</div>
+      <div class="muted u-font-size-11px">Written to the security log, without the content.</div>
+    </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm danger">Delete version 2</span></div></div></div></div></div></div>
+    <ul>
+      <li><b>Versions</b> (M11-Q8): every <i>Save</i> of a page and every upload of a file is a version, with who, when and the <i>Change note</i>; a draft is not a version. The panel lists them newest first.</li>
+      <li><b>Compare:</b> pick any two. A page shows the words that went (struck through) and came (underlined), as <i>Show changes</i> does; a file shows the two versions side by side, with their previews, names, sizes, who and when (a text file compares its words like a page).</li>
+      <li><b>Restore</b> makes a new version from the old one, <i>"Restored from version 5"</i>; nothing is lost.</li>
+      <li><b>Delete this version</b> is in a version's <i>More</i> menu, for people who may manage versions, for a file uploaded by mistake: never the newest version, and not inside the project's keep period (the menu item then says until when).</li>
+    </ul>
+
+    <h4>Files: lock, check, upload <span class="ids">DOC-07, ATT-05</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Ana sees Ben's lock</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="u-display-flex--gap-6px--align-items-center"><svg class="ico lg"><use href="#i-file"/></svg><b>wireframes.pdf</b><span class="lockb u-margin-left-auto"><svg class="ico u-width-12px--height-12px"><use href="#i-lock"/></svg>Ben</span></div>
+      <div class="editing-note"><span class="av c2">B</span><span><b>Locked for editing by Ben</b> · since Mon 10:12</span></div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Ask Ben to finish</span><span class="btn sm">Download</span></div>
+      <div class="muted u-font-size-11px">Only Ben can upload a new version, rename, move or delete it until he unlocks it, or 7 days have passed.</div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Ben uploads his version</div><div class="frame-body"><div class="scr"><div class="dialog-demo u-margin-10px-auto"><div class="dh">Upload new version of "wireframes.pdf"</div><div class="db">
+      <div class="field"><label>Change note</label><input type="text" value="Login screens after the review" readonly></div>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb"> Keep it locked</label>
+    </div><div class="df"><span class="btn sm">Unlock</span><span class="btn sm primary">Upload</span></div></div></div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">The virus check: a file waiting, a file held back</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="blk"><div class="r"><svg class="ico"><use href="#i-clock"/></svg><span class="t u-flex-1">budget.xlsx · 48 KB</span><span class="pill st-ns">Waiting for its check</span></div></div>
+      <div class="blk"><div class="r"><svg class="ico"><use href="#i-alert"/></svg><span class="t u-flex-1">invoice.zip · 1.2 MB</span><span class="pill st-ip">Held back</span></div></div>
+      <div class="muted u-font-size-11px">Held back: the virus check found something harmful in this file. Nobody can download it. Your administrators were told.</div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Files:</b> a preview (images, PDF, text), <i>Download</i>, <i>Upload new version</i> with an optional <i>Change note</i>, and <i>Lock for editing</i>, which shows a badge with who locked it and since when, in the tree and on the file.</li>
+      <li><b>Lock for editing</b> (M11-Q7) holds until its holder uploads a new version (unless <i>Keep it locked</i>), chooses <i>Unlock</i>, or after 7 days, when it ends by itself and the holder is told. Others see who and since when, may download, and may <i>Ask … to finish</i>. A person who may delete documents also sees <i>Unlock</i> on someone else's lock; the holder is told.</li>
+      <li><b>Waiting for its check</b> (ATT-05, when the organization switched the <i>Virus check</i> on): a new file shows this until the check finds it clean; nobody can download it or see a preview, and the person who added it reads why on pointing at it. <b>Held back</b>: the check found something harmful; nobody can get it, the person who added it and the administrators are told, and an administrator may delete it. The same two states show on an attachment in the <i>Files</i> block of an issue (§4.4).</li>
+    </ul>
+
+    <h4>The trash of documents <span class="ids">DOC-08</span></h4>
+    <div class="demo"><div class="frame"><div class="frame-cap">Computer · Website › Documents › Trash</div><div class="frame-body"><div class="scr u-padding-10px">
+      <table class="perm"><thead><tr><th>Deleted</th><th>From</th><th>By, when</th><th>Restore</th></tr></thead><tbody>
+        <tr><td><svg class="ico"><use href="#i-folder"/></svg> <b>Old specs</b> · 4 pages, 2 files</td><td>Specs</td><td>Lea · today</td><td><span class="btn sm">Restore</span></td></tr>
+        <tr><td><svg class="ico"><use href="#i-file"/></svg> <b>Draft pricing</b></td><td>How-tos</td><td>Ben · Nov 29</td><td><span class="btn sm">Restore</span></td></tr>
+      </tbody></table>
+      <div class="muted u-font-size-11px--margin-top-8px">Deleted documents stay here for 30 days. This project keeps its documents for at least 6 years: what was changed in that time stays in the trash until then.</div>
+    </div></div></div></div>
+    <ul>
+      <li>Deleting a folder moves it with everything in it to the trash, with <i>Undo</i>; <i>Restore</i> brings back the folder with what was deleted with it. The count of what a folder holds is of what the reader may see.</li>
+      <li>The trash empties itself after its period; inside a project's <b>keep period</b> nothing of its documents is deleted for good (§5.7).</li>
+    </ul>
+
+    <h4>Search documents <span class="ids">DOC-05</span></h4>
+    <div class="demo"><div class="frame"><div class="frame-cap">Computer · Search documents</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="field"><label>Search documents in Website</label><input type="text" value="contrast" readonly></div>
+      <div class="lrow"><div class="t"><svg class="ico"><use href="#i-file"/></svg> <b>wireframes.pdf</b> <span class="muted">· Design · in the file</span><br><span class="muted">… the buttons keep a <b>contrast</b> of 4.5:1 on every background …</span></div></div>
+      <div class="lrow"><div class="t"><svg class="ico"><use href="#i-file"/></svg> <b>Brand colors</b> <span class="muted">· Design · in the page</span><br><span class="muted">… check the <b>contrast</b> of each pair before …</span></div></div>
+      <div class="lrow"><div class="t"><svg class="ico"><use href="#i-file"/></svg> <b>Contrast checklist</b> <span class="muted">· How-tos · in the name</span></div></div>
+      <div><span class="btn sm">Show more</span></div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Search documents</b> stands at the top of a project's <i>Documents</i> and, for every project the person sees, on its own page. It finds words in names, in the newest version of each page and inside PDF and text files (M11-Q9); a word with <code>*</code> finds its beginnings. Each hit says where it was found and shows a short piece of the text. No total; <i>Show more</i>.</li>
+      <li>Nothing is found in a document the person may not see, a restricted one included: Ben, who is not in <i>Design</i>, finds only <i>Contrast checklist</i>. Text in pictures (a scanned PDF) is not found.</li>
+    </ul>
+
+    <h4>On a phone</h4>
+    <div class="demo"><div class="frame phone"><div class="frame-cap">Phone · Documents</div><div class="frame-body"><div class="scr">
+      <div class="ph-top"><svg class="ico"><use href="#i-back"/></svg>Back<span class="u-flex-1--text-align-center">Website documents</span><svg class="ico"><use href="#i-search"/></svg></div>
+      <div class="ph-body">
+        <div class="lrow"><div class="t"><svg class="ico"><use href="#i-folder"/></svg> Specs</div></div>
+        <div class="lrow"><div class="t"><svg class="ico"><use href="#i-folder"/></svg> How-tos</div></div>
+        <div class="lrow"><div class="t"><svg class="ico"><use href="#i-folder"/></svg> Design <svg class="ico subtle"><use href="#i-lock"/></svg></div></div>
+        <div class="lrow"><div class="t"><svg class="ico"><use href="#i-file"/></svg> Release checklist</div></div>
+      </div>
+      <div class="bb"><span><svg class="ico"><use href="#i-home"/></svg>Home</span><span><svg class="ico"><use href="#i-search"/></svg>Search</span><span class="new"><svg class="ico"><use href="#i-plus"/></svg>New</span><span><svg class="ico"><use href="#i-bell"/></svg>Notifications</span><span class="on"><svg class="ico"><use href="#i-more"/></svg>More</span></div>
+    </div></div></div>
+    <div class="frame phone"><div class="frame-cap">Phone · a page</div><div class="frame-body"><div class="scr">
+      <div class="ph-top"><svg class="ico"><use href="#i-back"/></svg>Back<span class="u-flex-1--text-align-center">Login flow</span><svg class="ico"><use href="#i-more"/></svg></div>
+      <div class="ph-body u-padding-12px--display-flex--flex-direction-column--gap-10px">
+        <div class="muted u-font-size-11px">Specs · Version 7 · Ana, 2 days ago</div>
+        <div class="u-font-size-12-5px--line-height-1-55">People sign in with a <b>passkey</b> first. Known problem: <span class="live"><span class="key">WEB-142</span><span class="pill st-ip">In progress</span></span></div>
+      </div>
+      <div class="actbar"><span>Edit</span><span>Info</span><span>Follow</span><span>More</span></div>
+    </div></div></div>
+    <div class="frame phone"><div class="frame-cap">Phone · Info</div><div class="frame-body"><div class="scr">
+      <div class="ph-top"><svg class="ico"><use href="#i-back"/></svg>Back<span class="u-flex-1--text-align-center">Info</span></div>
+      <div class="ph-body u-padding-12px--display-flex--flex-direction-column--gap-10px">
+        <div><div class="sh">Related issues</div><span class="key">WEB-142</span> Mentioned in<br><span class="key">WEB-141</span> Linked by Lea</div>
+        <div><div class="sh">Details</div>Audience: Support</div>
+        <div><div class="sh">Versions</div>7 · Ana · "Passkeys first"<br>6 · Ben</div>
+      </div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Phone:</b> the folder list is the first screen; a page opens full screen with a bar of <i>Edit · Info · Follow · More</i>, and <i>Info</i> is a sheet with related issues, details and versions. A file opens its preview with <i>Download</i>.</li>
     </ul>
 
     <h3 id="s4-9"><button type="button" class="sec" data-sec>§4.9</button>Time and working hours <span class="ids">TIME, PRIV-09</span></h3>
@@ -1225,11 +1401,11 @@ sort by priority, highest first</div>
       <li>Left menu by topic, in plain words:
         <ul>
           <li><b>People:</b> People (with <i>Invite</i> and the sign-up rule), Groups, Roles &amp; permissions (roles, <i>Who has which role</i> for the whole organization, field permissions, <i>Who sees people</i>, <i>Check access</i>), Sign-in rules</li>
-          <li><b>Work:</b> Projects, Issue types, Fields, Workflows, Kinds of relation, Layouts, Labels &amp; tags, Working hours, Releases, Templates</li>
+          <li><b>Work:</b> Projects, Issue types, Fields, Workflows, Kinds of relation, Layouts, Labels &amp; tags, Working hours, Releases, Templates, Ready-made pages (§4.8)</li>
           <li><b>Look:</b> Themes, Logo &amp; name</li>
           <li><b>Connections:</b> AI, Agents, E-mail &amp; notifications, Webhooks, Company sign-in (SSO)</li>
           <li><b>Privacy:</b> Keep and delete rules, Remove a person, Data exports, Outside services, Record of processing</li>
-          <li><b>System:</b> Safety check, Security log, Backups (the daily backup, <i>Create a backup now</i>, the list, and the command that restores the chosen backup), Status. <i>About</i> (version, support period, license, the parts inside, parts list and third-party notices to download) is for everybody, so it is a topic of <i>My settings</i>, also under System.</li>
+          <li><b>System:</b> Safety check, Security log, Virus check, File storage, Backups (the daily backup, <i>Create a backup now</i>, the list, and the command that restores the chosen backup), Status. <i>About</i> (version, support period, license, the parts inside, parts list and third-party notices to download) is for everybody, so it is a topic of <i>My settings</i>, also under System.</li>
         </ul></li>
       <li>Every topic works the same way: a searchable list, and clicking an item opens it. Simple items open in a side panel; big editors (workflows, layouts) get a full page.</li>
       <li><b>The menu marks where you are:</b> the topic of the open page stays marked on the pages under it (the page of a person marks <i>People</i>, the page of a role <i>Roles and permissions</i>). On a phone the menu is a screen of its own, where no page is open, so nothing on it is marked.</li>
@@ -1246,6 +1422,8 @@ sort by priority, highest first</div>
           <tr><td><code>working-hours.*</code> (the preset, each rule, the keep period, <i>Totals only</i>), <code>time.billable</code> and <code>work-times.holidays</code> (the organization's choice of <i>Holidays</i>)</td><td>Work › Working hours</td></tr>
           <tr><td><code>ai.*</code> (AI on or off, the AI provider, <i>Send names of people</i>, AI apps)</td><td>Connections › AI</td></tr>
           <tr><td><code>agents.*</code> (agents on or off, the organization's maximum limits)</td><td>Connections › Agents</td></tr>
+          <tr><td><code>files.virus-check</code> (off, or the address of the ClamAV daemon)</td><td>System › Virus check</td></tr>
+          <tr><td>The keep period of documents (the organization's, the floor of a project's)</td><td>Privacy › Keep and delete rules; a project's own in its project settings, <i>Documents</i></td></tr>
         </tbody></table></div>
         Two-step sign-in for one role is not a setting: it is the switch on the role page. The settings of e-mail (<code>mail.*</code>) are on Connections › E-mail &amp; notifications. A project's own values of <code>ai.*</code> and <code>agents.*</code> (AI on or off for the project, agents on or off, <i>Accept by itself when its checks pass</i>) are in its project settings, on the page <i>AI and agents</i>.</li>
       <li>A setting an administrator locked shows <i>Set by your organization</i> on lower levels, read-only, with the reason; <i>Reset to default</i> takes away the value set on this level.</li>
@@ -1269,6 +1447,24 @@ sort by priority, highest first</div>
     <ul>
       <li><b>Working hours</b> (TIME-09, TIME-10, TIME-12): the preset (<i>Germany</i> or <i>No rules</i>) and each of its numbers, with <i>Reset to default</i> back to the preset's number; the keep period (ADR-0035 §7), with how many work days are older than it, for each person and in total, and <i>Delete them</i> (all at once or for one person, after a confirmation in the page; only with <i>Change organization settings</i>, and in the security log); <i>Totals only</i>; <i>Billable</i>. Who sees working hours is not a setting here: it is the starting role <i>HR</i> in <i>Who has which role</i> (§4.9).</li>
       <li>The defaults of <i>Activity</i> and <i>Cost center</i> for time entries are set on the project (in its project settings) and on each issue (§4.4, <i>Accounting</i>); the lists themselves are in <i>Fields</i>, like every own field. The layouts of the issue page and of the new-issue form do not offer them.</li>
+    </ul>
+
+    <h4>Virus check and file storage <span class="ids">ATT-05, ATT-06, ADR-0052</span></h4>
+    <div class="demo"><div class="frame"><div class="frame-cap">Organization settings › System › Virus check</div><div class="frame-body"><div class="scr u-padding-10px">
+      <div class="muted u-font-size-12px">Check every new file for viruses before anybody gets it. Every change here is written to the security log.</div>
+      <div class="u-display-grid--grid-template-columns-1fr-1fr--gap-8px"><div class="field"><label>Virus check</label><select><option>On</option><option>Off</option></select></div><div class="field"><label>Address of the ClamAV scanner</label><input type="text" value="tcp://scanner.acme.internal:3310" readonly></div></div>
+      <div class="u-margin-top-8px--display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Check now</span><span class="muted u-font-size-12px">Answered: ClamAV 1.4.1</span></div>
+      <div class="explain u-margin-top-10px"><b>3 files are waiting for their check</b><br><span class="muted">The scanner did not answer since 09:40. New files wait until it does; nothing is let through unchecked.</span></div>
+    </div></div></div>
+    <div class="frame"><div class="frame-cap">Organization settings › System › File storage</div><div class="frame-body"><div class="scr u-padding-10px">
+      <div class="muted u-font-size-12px">Where Bugaboo keeps its files. A backup holds every file, wherever it is kept.</div>
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">File storage</dt><dd data-part="name-value.value">S3-compatible storage</dd></div><div data-part="name-value"><dt data-part="name-value.name">Address</dt><dd data-part="name-value.value">https://s3.eu-central.example</dd></div><div data-part="name-value"><dt data-part="name-value.name">Bucket</dt><dd data-part="name-value.value">acme-bugaboo</dd></div><div data-part="name-value"><dt data-part="name-value.name">Key</dt><dd data-part="name-value.value">AKIA…7Q2X (stored as a secret)</dd></div></dl>
+      <div class="u-margin-top-8px--display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Check now</span></div>
+      <div class="muted u-font-size-11px--margin-top-8px">To move the files to the other storage, stop Bugaboo and run <code>bugaboo files move --to disk</code> on the server. Every file is copied and checked; nothing is deleted from the old storage.</div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Virus check</b> (ATT-05): off at the start. An administrator gives the address of a ClamAV scanner; <i>Check now</i> tries it, and the setting is saved only when it answered. While it is on, every new file waits for its check; when the scanner does not answer, files wait and this page, the status page and a notice to administrators say so. Switching it off with files waiting asks first: <i>"Let 3 waiting files through unchecked?"</i>. Files stored before it was switched on are checked once, in the quiet hour.</li>
+      <li><b>File storage</b> (ATT-06): <i>This computer</i> (the data folder) or <i>S3-compatible storage</i>. The page shows where the files are and <i>Check now</i>; it changes nothing itself, because moving files needs the server stopped (<i>Move files</i>, <code>bugaboo files move</code>). The key's secret is never shown again.</li>
     </ul>
 
     <h4>Setting up AI <span class="ids">AI-01, AI-02, PRIV-08, COMP-08, M7-Q4, M7-Q5</span></h4>
@@ -1441,7 +1637,7 @@ sort by priority, highest first</div>
         <tr><td><b>IP addresses in logs</b></td><td>7 days</td><td>Deleted</td><td class="muted">Stopping attacks on sign-in</td></tr>
         <tr><td><b>Sign-ins</b></td><td>24 hours, the longest life of a sign-in</td><td>Deleted</td><td class="muted">Staying signed in; a sign-in that ended is deleted at once</td></tr>
         <tr><td><b>Notifications</b></td><td>90 days</td><td>Deleted</td><td class="muted">Not needed longer</td></tr>
-        <tr><td><b>Trash</b></td><td>30 days</td><td>Deleted, except an issue whose time entries must still be kept</td><td class="muted">Time to restore by mistake</td></tr>
+        <tr><td><b>Trash</b></td><td>30 days</td><td>Deleted, except an issue whose time entries must still be kept and a document inside its project's keep period</td><td class="muted">Time to restore by mistake</td></tr>
         <tr><td><b>Downloads of data</b></td><td>7 days</td><td>Deleted</td><td class="muted">Time to fetch the file</td></tr>
         <tr><td><b>Away times</b></td><td>1 year after the last day</td><td>Deleted</td><td class="muted">Planning; nobody needs them longer</td></tr>
         <tr><td><b>Security log</b></td><td>1 year</td><td>Deleted</td><td class="muted">Finding and explaining security problems</td></tr>
@@ -1450,6 +1646,7 @@ sort by priority, highest first</div>
         <tr><th colspan="4" scope="rowgroup">An administrator deletes these after their period</th></tr>
         <tr><td><b>Working hours</b></td><td>At least 2 years</td><td>An administrator deletes them</td><td class="muted">German working-time recording</td></tr>
         <tr><td><b>Time on issues</b></td><td>At least 10 years</td><td>An administrator deletes them</td><td class="muted">Accounting; your organization sets the period</td></tr>
+        <tr><td><b>Documents</b></td><td>No period at the start; a project may set a longer one</td><td>An administrator deletes them</td><td class="muted">Contracts and audits; nothing is deleted for good inside the period</td></tr>
       </tbody></table>
       <div class="explain"><b>Remove a person: Malik Weber</b><br>The account is deleted and "Malik Weber" becomes <b>Former user K7Q2</b> everywhere. Comments written by this person: <u>keep, anonymized</u> ▾.<br><span class="muted">The working hours of this person must be kept until 2028-10-01 by law. They keep the name Malik Weber for the people who may see working hours, and stay until an administrator deletes them.</span><div class="u-margin-top-8px--display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Cancel</span><span class="btn sm danger">Remove Malik Weber</span></div></div>
     </div></div></div></div>
@@ -1457,7 +1654,7 @@ sort by priority, highest first</div>
       <li><b>Nothing extra is collected:</b> no tracking, no analytics, no outside scripts or fonts. Only the cookies needed to stay signed in, so there's no cookie banner.</li>
       <li><b>Download my data:</b> every person can download everything Bugaboo stores about them (My settings). Admins can create the same export for anyone; that's recorded in the security log.</li>
       <li><b>Remove a person:</b> as above, after <i>Switch off</i>, which ends the person's sign-in at once and keeps every record. The screen says in plain words what is deleted now, what stays as <i>Former user</i>, and what must be kept by law and until when (ADR-0044).</li>
-      <li><b>Keep and delete rules:</b> one table, every kind of data, sensible defaults, in two groups (ADR-0045). Bugaboo deletes technical data by itself after its period; business records (working hours, time on issues) stay until an administrator deletes them, after a count of what is past its period and <i>Delete them</i>. The trash keeps an issue while its time entries must be kept. Changing a period shows what it will delete before it does.</li>
+      <li><b>Keep and delete rules:</b> one table, every kind of data, sensible defaults, in two groups (ADR-0045). <i>Documents</i> are business records: a project may keep its documents longer than the organization (<i>Project settings › Documents › Keep documents at least</i>, never shorter than the organization's period), and inside that period no document or version of the project is deleted for good, not from the trash and not by <i>Delete this version</i> (ADR-0045, amendment 2026-12-04). Bugaboo deletes technical data by itself after its period; business records (working hours, time on issues) stay until an administrator deletes them, after a count of what is past its period and <i>Delete them</i>. The trash keeps an issue while its time entries must be kept. Changing a period shows what it will delete before it does.</li>
       <li><b>Outside services:</b> the assistant, e-mail and other providers stay off until an admin switches them on. For an external AI provider, the admin first confirms a data processing agreement and sees which data goes where (provider and country). A model on your own server is offered as the private choice.</li>
       <li><b>Employee data:</b> working hours and time entries are treated as sensitive. People see their own; seeing others' needs explicit permission; no scores, no rankings, and no AI that evaluates, ranks or assigns work to people (AI Act; this can't be switched on).</li>
       <li><b>Record of processing</b> (1.0): Bugaboo drafts the GDPR Art. 30 record and a privacy notice from the features that are switched on.</li>
@@ -1497,7 +1694,15 @@ sort by priority, highest first</div>
     </ul>
 
     <h3 id="s6-2"><button type="button" class="sec" data-sec>§6.2</button>Quick search and shortcuts <span class="ids">CFG-08, UX-05</span></h3>
-    <p><kbd>Ctrl K</kbd> (or the search box) finds issues by number or title, documents, saved searches, projects, settings and actions (<i>"create issue"</i>, <i>"start timer"</i>). In M5 it finds issues, saved searches, projects and settings pages, and offers <i>Create issue</i>, <i>Go to …</i>, <i>Notification settings</i> and <i>Sign out</i>; results are in groups with their kind, issues first when the text looks like an ID. All shortcuts are optional (principle 9) and listed under <kbd>?</kbd> and in My settings.</p>
+    <p><kbd>Ctrl K</kbd> (or the search box) finds issues by number or title, documents by name (in a group of their own after issues, only those the person may see; M11), saved searches, projects, settings and actions (<i>"create issue"</i>, <i>"start timer"</i>). In M5 it finds issues, saved searches, projects and settings pages, and offers <i>Create issue</i>, <i>Go to …</i>, <i>Notification settings</i> and <i>Sign out</i>; results are in groups with their kind, issues first when the text looks like an ID. All shortcuts are optional (principle 9) and listed under <kbd>?</kbd> and in My settings.</p>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Quick search · documents in their group</div><div class="frame-body"><div class="scr"><div class="pop-demo">
+      <div class="h">login fl</div>
+      <div class="it on"><span class="key">WEB-142</span>Login fails after password reset</div>
+      <div class="h">Documents</div>
+      <div class="it"><svg class="ico"><use href="#i-file"/></svg>Login flow · Website › Specs</div>
+      <div class="h">Settings</div>
+      <div class="it">Sign-in rules</div>
+    </div></div></div></div></div>
     <div class="tbl-wrap"><table class="dtable"><thead><tr><th>Keys</th><th>Action</th><th>Keys</th><th>Action</th></tr></thead><tbody>
       <tr><td><kbd>Ctrl K</kbd></td><td>Quick search</td><td><kbd>j</kbd> / <kbd>k</kbd></td><td>Next / previous issue</td></tr>
       <tr><td><kbd>c</kbd></td><td>New issue</td><td><kbd>Enter</kbd></td><td>Open</td></tr>
