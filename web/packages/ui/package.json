@@ -12,6 +12,7 @@
     "./chart": "./src/Chart.tsx",
     "./chart-tone": "./src/chart-tone.ts",
     "./icons": "./src/icons.ts",
+    "./layout": "./src/layout.ts",
     "./scroll-reach": "./src/scroll-reach.ts",
     "./theme.css": "./src/theme.css",
     "./tokens": "./src/tokens.ts"

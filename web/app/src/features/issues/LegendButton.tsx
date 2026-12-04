@@ -1,8 +1,18 @@
 import { t } from "@bugaboo/messages";
 import { BottomSheet, Button, buttonLook } from "@bugaboo/ui";
+import { useLowWindow } from "@bugaboo/ui/layout";
 import { useState } from "react";
 
 import { IssueLegend } from "./IssueLegend.tsx";
+
+/**
+ * The legend of the colors of the rows where it has room beside the tools, else the *Legend* button: a phone, a list
+ * with an issue open beside it, and a low window of a computer (`bp-window-low`), whose room goes to the rows (UX §6.5).
+ */
+export function LegendWhereRoom({ room }: { readonly room: boolean }) {
+  const low = useLowWindow();
+  return room && !low ? <IssueLegend /> : <LegendButton />;
+}
 
 /**
  * The small *Legend* button where the legend has no room beside the toolbar (a phone, or a list with

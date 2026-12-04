@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
 
+import { t } from "@bugaboo/messages";
+
 import { ada } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
@@ -156,3 +158,27 @@ for (const address of [
     expectStill(read);
   });
 }
+
+/** How many rows of the list stand whole in the window. */
+function rowsInView(page: Page): Promise<number> {
+  return page.evaluate(() => {
+    let seen = 0;
+    for (const row of document.querySelectorAll("[data-part~='list-scroll'] [role=row]")) {
+      seen += row.getBoundingClientRect().bottom <= innerHeight ? 1 : 0;
+    }
+    return seen;
+  });
+}
+
+test("ux_wide a low window shows at least ten rows of a list and the legend behind its button", async ({
+  page,
+}) => {
+  await page.setViewportSize(windows.at150);
+  await signIn(page, ada);
+  await page.goto(projectIssuesAddress("WEB"));
+  const rows = page.locator("[data-part~='list-scroll'] [role=row]");
+  await expect(rows.nth(9)).toBeVisible();
+  const inView = await rowsInView(page);
+  expect(inView).toBeGreaterThanOrEqual(10);
+  await expect(page.getByRole("button", { name: t("issues.legend-button") })).toBeVisible();
+});

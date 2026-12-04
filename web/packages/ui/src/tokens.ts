@@ -20,6 +20,7 @@ export const pageAttributes = {
 
 /** Where the layout changes, in pixels (the `bp-*` tokens). */
 export const breakpoints = {
+  windowLow: 800,
   windowSide: 880,
   listBeside: 876,
   windowWide: 1200,
@@ -255,6 +256,7 @@ export const tokenNames = [
   "pad-nothing",
   "size-list-scroll-least",
   "size-low-window",
+  "bp-window-low",
   "size-edge",
   "size-name",
   "size-details-name",
@@ -1304,6 +1306,7 @@ export const part = {
   searchMailLegend: "search-mail.legend",
   searchMailDayBoxes: "search-mail.day-boxes",
   valueFrame: "value-frame",
+  listInfo: "list-info",
   pane: "pane",
   paneHead: "pane-head",
   paneHeadFold: "pane-head.fold",
@@ -2390,6 +2393,7 @@ export const partWords = {
   "search-mail.legend": { variant: [], state: [] },
   "search-mail.day-boxes": { variant: [], state: [] },
   "value-frame": { variant: [], state: [] },
+  "list-info": { variant: [], state: [] },
   pane: { variant: ["folds", "still"], state: ["whole"] },
   "pane-head": { variant: [], state: [] },
   "pane-head.fold": { variant: [], state: [] },

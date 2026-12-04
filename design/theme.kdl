@@ -136,6 +136,9 @@ tokens {
     // issues over its foot may not fit, so the main column scrolls them into reach. A plain number, as a media query
     // needs; head-room-computer.spec.ts measures the head of each pane against it.
     size "size-low-window" "680px"
+    // A window lower than this on a computer (a laptop at 150 %, 1280 by 720) gives the room over a list to its rows: the
+    // legend stands behind a button and the count and the time of a list share one line (UX §6.5).
+    size "bp-window-low" "800px"
     // The coloured edge of a row for its priority.
     size "size-edge" "4px"
     // The name of a value in the details: 112 on a computer, 120 on a phone.
@@ -18952,6 +18955,21 @@ part "app-layout.main:has(list-main search-results)" "app-layout.main:has(issue-
     overflow-y hidden
     media "print" {
         overflow visible
+    }
+}
+
+// The count of a list and the time of its project: lines of their own, and one line in a low window of a computer,
+// whose room goes to the rows (UX §6.5).
+part "list-info" {
+    display contents
+}
+
+part "app-layout:not(app-layout[variant=phone]) list-info" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        display flex
+        flex-wrap wrap
+        align-items baseline
+        gap "0 $space-4"
     }
 }
 

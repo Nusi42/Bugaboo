@@ -3,8 +3,7 @@ import { Button, buttonLook, part, partOf, useLayout } from "@bugaboo/ui";
 import { useEffect } from "react";
 
 import { drawsOwnLegend } from "../../shared/list-view.ts";
-import { LegendButton } from "./LegendButton.tsx";
-import { IssueLegend } from "./IssueLegend.tsx";
+import { LegendButton, LegendWhereRoom } from "./LegendButton.tsx";
 import { openNewIssue, rememberProject } from "./new-issue-state.ts";
 
 export interface ProjectToolbarProps {
@@ -59,11 +58,7 @@ export function ProjectToolbar({ shortName, beside, shownAs }: ProjectToolbarPro
     <div {...partOf(part.listToolbar)}>
       <NewIssue shortName={shortName} />
       {/* The timeline, the map and the board show the Legend below their own tools: one Legend on the page. */}
-      {drawsOwnLegend(shownAs) ? null : layout === "computer" && !beside ? (
-        <IssueLegend />
-      ) : (
-        <LegendButton />
-      )}
+      {drawsOwnLegend(shownAs) ? null : <LegendWhereRoom room={layout === "computer" && !beside} />}
     </div>
   );
 }
@@ -78,9 +73,10 @@ export function SearchToolbar() {
   if (layout === "phone") {
     return null;
   }
+  const computer = layout === "computer";
   return (
     <div {...partOf(part.listToolbar)}>
-      {layout === "computer" ? <IssueLegend /> : <LegendButton />}
+      <LegendWhereRoom room={computer} />
     </div>
   );
 }

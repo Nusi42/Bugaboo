@@ -62,8 +62,10 @@ export function ListInfo({ scopeName, shown, stale, customizing }: ListInfoProps
           ) : null}
         </Alert>
       ) : null}
-      <p {...partOf(part.muted)}>{countLine(count.data, scope, shown.length)}</p>
-      {search.within === undefined ? null : <ProjectTime project={search.within} />}
+      <div {...partOf(part.listInfo)}>
+        <p {...partOf(part.muted)}>{countLine(count.data, scope, shown.length)}</p>
+        {search.within === undefined ? null : <ProjectTime project={search.within} />}
+      </div>
       {hidden > 0 ? <p {...partOf(part.muted)}>{hiddenLine}</p> : null}
       <Announce>
         {t("issues.count", { count: count.data })}

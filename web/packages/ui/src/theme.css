@@ -52,6 +52,7 @@
   --pad-nothing: var(--pad-box);
   --size-list-scroll-least: 120px;
   --size-low-window: 680px;
+  --bp-window-low: 800px;
   --size-edge: 4px;
   --size-name: 112px;
   --size-details-name: 112px;
@@ -12863,6 +12864,20 @@ textarea,
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
     [data-part="app-layout.main"]:has([data-part="timeline-body"]) {
     overflow: visible;
+  }
+}
+
+[data-part="list-info"] {
+  display: contents;
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="list-info"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-4);
   }
 }
 

@@ -1,6 +1,6 @@
 import { InPaneHead, paneHeadSlot } from "@bugaboo/ui";
 
-import { IssueLegend } from "../issues/index.ts";
+import { LegendWhereRoom } from "../issues/index.ts";
 import { BoardTools, type BoardToolsProps } from "./BoardTools.tsx";
 
 /**
@@ -12,7 +12,7 @@ export function BoardHead(props: BoardToolsProps) {
   return (
     <InPaneHead slot={paneHeadSlot.view}>
       <BoardTools {...props} />
-      {props.phone ? null : <IssueLegend />}
+      {props.phone ? null : <LegendWhereRoom room />}
     </InPaneHead>
   );
 }

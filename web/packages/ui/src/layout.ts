@@ -90,22 +90,32 @@ export function useLayout(): LayoutMode {
   return useSyncExternalStore(subscribe, readLayout, serverLayout);
 }
 
-/** The highest window that folds the group at the bottom of the sidebar (`bp-sidebar-tall` is the lowest that keeps it open). */
-const tall = `(min-height: ${String(breakpoints.sidebarTall)}px)`;
-
-function readShort(): boolean {
-  return !matchMedia(tall).matches;
-}
-
-function subscribeShort(listener: () => void): () => void {
-  const watched = matchMedia(tall);
-  watched.addEventListener("change", listener);
-  return () => {
-    watched.removeEventListener("change", listener);
+/** Whether the window is lower than `least` pixels, read and followed as the window is resized. */
+function lowerThan(least: number) {
+  const query = `(min-height: ${String(least)}px)`;
+  return {
+    read: (): boolean => !matchMedia(query).matches,
+    subscribe: (listener: () => void): (() => void) => {
+      const watched = matchMedia(query);
+      watched.addEventListener("change", listener);
+      return () => {
+        watched.removeEventListener("change", listener);
+      };
+    },
   };
 }
 
+/** Lower than `bp-sidebar-tall`, the lowest window that keeps the group at the bottom of the sidebar open. */
+const short = lowerThan(breakpoints.sidebarTall);
+/** Lower than `bp-window-low`: a computer shows the legend behind a button and the lines over a list as one (UX §6.5). */
+const low = lowerThan(breakpoints.windowLow);
+
 /** Whether the window is too low for the whole sidebar (M5-F150); it follows the window as it is resized. */
 export function useShortWindow(): boolean {
-  return useSyncExternalStore(subscribeShort, readShort);
+  return useSyncExternalStore(short.subscribe, short.read);
+}
+
+/** Whether the window is a low one (`bp-window-low`), where the room over a list goes to its rows (UX §6.5). */
+export function useLowWindow(): boolean {
+  return useSyncExternalStore(low.subscribe, low.read);
 }

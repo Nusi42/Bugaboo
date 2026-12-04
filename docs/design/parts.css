@@ -11573,6 +11573,20 @@ textarea,
   }
 }
 
+[data-part="list-info"] {
+  display: contents;
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
+    [data-part="list-info"] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-4);
+  }
+}
+
 @media screen and (max-height: 680px) {
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
     [data-part="app-layout.main"]:has([data-part="timeline-body"]),
