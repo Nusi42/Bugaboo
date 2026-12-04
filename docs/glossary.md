@@ -66,7 +66,7 @@ Rules:
 | **Manage releases**      | The permission to make, rename, date, mark and retire the releases of a project, and to delete one that no issue names | manage versions, release admin (in UI) |
 | **Start date**           | The built-in field with the first day of work on an issue: a calendar date, with no time of day (ADR-0043) | begin date, kick-off (in UI) |
 | **Due date**             | The built-in field with the day an issue should be done: a calendar date, with no time of day. Nothing moves it but a person or a tool that sets it; on the timeline a goal's due date is a diamond (ADR-0043) | target date, deadline date (in UI) |
-| **Visibility**           | Who may see a single issue. *Restricted* issues are visible only to chosen groups | issue security level |
+| **Visibility**           | Who may see a single issue, folder or document. *Restricted* issues, folders and documents are visible only to chosen groups (documents from M11, ADR-0051; issues from M12) | issue security level |
 | **Tags**                 | Free words anyone can add (`login`, `slow`)                        | —                                  |
 | **Labels**               | A fixed list of words managed by admins                            | components                         |
 | **Fields**               | The pieces of information on an issue. *Own fields* are those an organization adds | custom field (UI), attribute |
@@ -151,7 +151,8 @@ Rules:
 | **Small timeline**       | The box that shows the timeline of a search, one page, with nothing dragged | Gantt snippet, mini Gantt (in UI) |
 | **Recent changes**       | The box with the newest changes to the issues a search finds, as the history writes them; never the work of one person | activity feed, activity stream (in UI) |
 | **Share dashboards**     | The permission to share dashboards with a group or a project       | publish dashboard (in UI)          |
-| **Pinned** / **Pin to sidebar** / **Unpin** | Your own short list in the sidebar, in your order: the projects, saved searches and dashboards you pinned with *Pin to sidebar*, at most 30 (ADR-0050, decision 12) | favorites, starred (in UI) |
+| **Pinned** / **Pin to sidebar** / **Unpin** | Your own short list in the sidebar, in your order: the projects, saved searches, dashboards, folders, pages and files you pinned with *Pin to sidebar*, at most 30 (ADR-0050, decision 12) | favorites, starred (in UI) |
+| **Recently opened**      | The fixed block of *Home* with the last issues and documents you opened, your own | history (for this) |
 | **E-mail me this search** | Getting a saved search by e-mail, on the weekdays and at the hour you choose, sent only to you | subscribe (in UI) |
 | **E-mailed search**      | One saved search that you get by e-mail; your list of them is in *Notification settings* | subscription, mail schedule (in UI) |
 | **Quick search**         | The search box for everything, `Ctrl+K`                            | command palette, omnibox           |
@@ -192,7 +193,7 @@ Rules:
 
 | Say                      | Meaning                                                            | Don't say                          |
 |--------------------------|--------------------------------------------------------------------|------------------------------------|
-| **Documents**            | A project's pages and files                                        | space, wiki, library               |
+| **Documents**            | A project's folders, pages and files; a folder or document may be *Restricted* (ADR-0051) | space, wiki, library               |
 | **Page**                 | A document written in Bugaboo                                      | article                            |
 | **File**                 | An uploaded document (PDF, image …)                                | asset, blob (in UI)                |
 | **Upload**               | Put a file into Bugaboo: drag it in, paste it or choose it; an interrupted upload goes on where it stopped | — |
@@ -200,8 +201,8 @@ Rules:
 | **Preview** (of a file)  | The small picture Bugaboo makes of an image or the first page of a PDF; other files have none and are only downloaded | thumbnail (in UI) |
 | **Download**             | Save a copy of a file on your device; Bugaboo never opens other files inside the page | — |
 | **Attachment**           | A file added to an issue or comment                                | —                                  |
-| **Version**              | A saved state of a page or file                                    | revision                           |
-| **Lock for editing**     | Stop others from changing a file while you work on it              | check out / check in               |
+| **Version**              | A saved state of a page or file: each save of a page and each upload of a file, with its author, time and *Change note* | revision                           |
+| **Lock for editing**     | Stop others from changing a file while you work on it outside Bugaboo; it holds until you upload a new version or *Unlock*, at most 7 days | check out / check in               |
 | **… is editing**         | Shown when someone else is changing a long text right now (*"Ana is editing the description"*); the screens and the user docs never say *lock* for it | locked by, checked out by |
 | **Edit anyway**          | Take over a long text someone else is editing; they keep their unsaved text | force unlock, steal lock |
 | **Saving… / Saved / Not saved yet** | The three save states shown next to a change            | syncing, persisted, dirty          |
@@ -211,6 +212,20 @@ Rules:
 | **Keep Ben's / Use mine** | The two answers when somebody changed a short value (a status, a person, a date) just before you did | resolve conflict |
 | **Show changes**         | See what somebody changed in a text after you opened it              | diff (in UI)                       |
 | **Trash**                | Deleted items, restorable for a while                              | recycle bin                        |
+| **Folder** (of documents) | A named place in a project's *Documents* that holds pages, files and other folders | space, directory (in UI) |
+| **Ready-made page**      | A page to start a new page from, such as *Specification*, *Runbook*, *Meeting notes* or *Release checklist*; the organization changes the list in *Organization settings › Work › Ready-made pages* | template (in UI), blueprint |
+| **Change note**          | The short sentence a person may write when saving a page or uploading a file, kept with the version | commit message, check-in comment |
+| **Compare** (of versions) | See what differs between two versions of a page (the words) or of a file (side by side) | diff (in UI) |
+| **Restore** (of a version) | Make a new version from an old one; nothing is lost              | roll back, revert (in UI)          |
+| **Delete this version**  | Delete one older version of a document for good, with *Manage versions*; never the newest, never inside the project's keep period | purge, prune (in UI) |
+| **Unlock** / **Keep it locked** | End your own *Lock for editing* (or, with *Delete documents*, somebody else's); keep it after uploading a new version | check in, release the lock (in UI) |
+| **Restricted** (of a folder or document) | Seen only by the chosen groups, among the people who may see the project's documents; it narrows and never gives more (*Visibility*) | private, secret (for this) |
+| **Mentioned in**         | The link a page makes to an issue it names, shown on the issue's *Documents* | backlink (in UI), reference (for this) |
+| **Link a document** / **Link an issue** | Connect a document and an issue by hand                 | attach a document (for this)       |
+| **Related issues** (on a page) | The issues a page names or is linked to, as the reader may see them | — |
+| **Search documents**     | Find words in the names, pages and files of documents              | wiki search, full-text search (in UI) |
+| **Waiting for its check** / **Held back** | A file not yet checked by the *Virus check*, which nobody can get; a file the check found harmful, which nobody can get | quarantined, infected (in UI) |
+| **See documents** / **Change documents** / **Delete documents** / **Manage versions** | The four permissions of documents (ADR-0025, amendment 2026-12-04) | read, write, admin (for these) |
 
 ## People and access
 
@@ -242,6 +257,7 @@ Rules:
 | **Where you're signed in** | The list of your sessions, with the browser, the system and when each was last used | active sessions, devices, logins |
 | **Sign up**              | Ask for your own account without an invitation, when an administrator allows it and e-mail is on: an e-mail with a link goes to your address, and opening it lets you choose your name and password | register, registration, self-service signup |
 | **Invitation**           | A link an administrator creates so that one person can create their account; it works once and runs out after 7 days | invite code, signup token |
+| **Password again**       | The second box of a new password, which must match the first       | confirm password, repeat password  |
 | **Passkey**              | A way to sign in with your device (fingerprint, face or screen lock) instead of typing a password; can also be the second step | security key, WebAuthn, FIDO (in UI) |
 | **Code app**             | An app on your phone that shows a new six-digit code every 30 seconds; the first kind of second step | authenticator, authenticator app, OTP app, TOTP (in UI) |
 | **Second step**          | The check after the password: a code from the code app, a backup code or a passkey | verification step, challenge, factor |
@@ -288,6 +304,9 @@ Rules:
 | **Profile**              | The page *My settings › Profile*, where a person changes their own name at once and their own e-mail address through a link sent to the new address | account page, personal details (in UI) |
 | **Project settings**     | Settings of one project                                            | project admin                      |
 | **Organization settings**| Settings for the whole Bugaboo server                              | admin console, instance settings   |
+| **Virus check**          | The organization setting that has every new file checked by a ClamAV scanner before anybody gets it | malware scanning hook, antivirus (in UI) |
+| **File storage**: **This computer** / **S3-compatible storage** | Where Bugaboo keeps its files: the data folder, or a storage service that speaks S3 | blob store, object store (in UI) |
+| **Move files**           | Copy every file from one file storage to the other and check each copy (`bugaboo files move`) | migrate (in UI) |
 | **Server status**        | Whether the Bugaboo server is running and healthy: its database, its certificate, its security log (the route `/api/v1/status`; not the status of an issue) | health page, health check page     |
 | **Backup**               | One file that holds the organization's data and its attached files at one moment, made by hand or every day; it holds no keys | snapshot (in UI) |
 | **Restore a backup**     | Put the data of a backup back in place of what is there now; Bugaboo first makes a backup of the present | roll back, rollback (in UI) |

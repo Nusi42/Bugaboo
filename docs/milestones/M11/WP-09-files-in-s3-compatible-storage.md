@@ -9,7 +9,7 @@ An organization can keep its files (attachments, document versions, previews) in
 
 ## Where
 
-- **Owns:** a second adapter of the port `FileStore` in `crates/bb-files/src/s3.rs` (new), on the library of M11-Q12 (recommended: `object_store`) with its register entry; the one suite of the port in `bb-files` run against both adapters; the fake S3-compatible server in `bb-testing` (the few calls the adapter makes, in memory); the settings *File storage* (`files.store`: *This computer* or *S3-compatible storage* with its address, bucket, region, a prefix and the key, the secret encrypted with the master key, SEC-16) in `bugaboo.toml` and the settings registry; the command `bugaboo files move --to <store>` in `bb-server`; the backup's and the restore's handling of files (ADR-0046); the status page's line; migration **77** only if a column must say where a file is during a move.
+- **Owns:** a second adapter of the port `FileStore` in `crates/bb-files/src/s3.rs` (new), on the library of M11-Q12 (`object_store`) with its register entry; the one suite of the port in `bb-files` run against both adapters; the fake S3-compatible server in `bb-testing` (the few calls the adapter makes, in memory); the settings *File storage* (`files.store`: *This computer* or *S3-compatible storage* with its address, bucket, region, a prefix and the key, the secret encrypted with the master key, SEC-16) in `bugaboo.toml` and the settings registry; the command `bugaboo files move --to <store>` in `bb-server`; the backup's and the restore's handling of files (ADR-0046); the status page's line; migration **77** only if a column must say where a file is during a move.
 - **Does not touch:** the scan step (WP-08, on the port), what a file is (ADR-0032), any document code.
 
 ## What is decided
@@ -19,7 +19,7 @@ An organization can keep its files (attachments, document versions, previews) in
 - **Uploads:** the parts of an upload are put together on the server's disk (as today) and the finished file is written to the store once, by its hash; an existing object with the same hash is not written again. A preview is an object too.
 - **Downloads** still go through Bugaboo's signed links, which check the person every time (ATT-07); the store is never addressed by the browser, so no pre-signed address of the store leaves the server.
 - **`bugaboo files move`** (the server stopped, as for a restore): copies every file the database names to the other store, checks each by its hash, then switches the setting; an interrupted move is started again and skips what is there. It never deletes from the old store; the person deletes that by hand when they are sure.
-- **Backups** (M11-Q12, recommended): a backup holds every file whatever the store; a restore writes them into the store the settings name. The backup of a big store is long; its length is written down (`written_down.backup`).
+- **Backups** (M11-Q12, answered 2026-12-04): a backup holds every file whatever the store; a restore writes them into the store the settings name. The backup of a big store is long; its length is written down (`written_down.backup`).
 - **The secret** of the store is encrypted with the master key and never shown again, like the mail server's password.
 
 ## Tasks

@@ -553,16 +553,16 @@ A session can end at any time, and a new one starts in the master and continues 
 - `DOC-03` Permissions are inherited from the project, with …
 - `DOC-04` Links between documents and issues, in both directions
 - `DOC-05` Full-text search over pages and file contents, with …
-- `DOC-06` Page templates, editable in the UI
+- `DOC-06` Ready-made pages, changed in the UI
 - `DOC-07` Pages use edit locks and confirmed saves, with a compare …
-- `DOC-08` Trash with restore, and retention rules per project
+- `DOC-08` Trash with restore, and a keep period per project
 - `DOC-09` AI and MCP
 - `ATT-05` Optional malware-scanning hook, with files quarantined …
 - `ATT-06` Pluggable storage
 
 **Work packages (outline):**
 
-- Folders, pages (Tiptap editor) and files; versions and compare; templates; trash
+- Folders, pages (Tiptap editor) and files; versions and compare; ready-made pages; trash
 - Edit locks for pages; live issue chips; document search
 - Virus-scanning hook; S3-compatible storage
 

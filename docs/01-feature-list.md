@@ -379,12 +379,12 @@ storage, preview and search systems as issues and attachments, so nothing is bui
   - **pages** (Markdown, rich editor);
   - **files** (any uploaded file, with previews from ATT-04).
 - **DOC-02 (V1)** — **Versioning**: every save or upload creates a version. You can compare two versions and restore an old one, and each version records author, time and change note.
-- **DOC-03 (V1)** — Permissions are inherited from the project, with overrides per folder and per document. Restricted documents use the same visibility groups as restricted issues (SEC-05). Viewing, editing, deleting and managing versions are separate permissions.
+- **DOC-03 (V1)** — Permissions are inherited from the project, with overrides per folder and per document that only narrow: a *Restricted* folder or document is seen only by its chosen groups, never by more people than the project allows. Restricted documents use the same visibility groups as restricted issues (SEC-05). Viewing, editing, deleting and managing versions are separate permissions.
 - **DOC-04 (V1)** — Links between documents and issues, in both directions. Issue IDs inside a page (`WEB-142`) render as live chips that show status and title, but only if the reader may see that issue.
 - **DOC-05 (V1)** — Full-text search over pages and file contents (PDF and text in V1, Office formats in L), with results filtered by permissions.
-- **DOC-06 (V1)** — Page templates (specification, runbook, meeting notes, release checklist), editable in the UI.
+- **DOC-06 (V1)** — Ready-made pages (specification, runbook, meeting notes, release checklist) to start a new page from, changed, added and removed by the organization in the UI.
 - **DOC-07 (V1)** — Pages use edit locks and confirmed saves (ISS-17), with a compare dialog when needed. Files can be locked for editing while someone works on them outside Bugaboo.
-- **DOC-08 (V1)** — Trash with restore, and retention rules per project.
+- **DOC-08 (V1)** — Trash with restore, and a keep period per project.
 - **DOC-09 (V1)** — AI and MCP: the assistant can answer questions over documents (retrieval filtered by permissions), and MCP gets `search_documents`, `get_document` and `create_page`.
 - **DOC-10 (L)** — Real-time collaborative editing, approval/review workflow for documents, and documents in search.
 

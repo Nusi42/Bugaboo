@@ -26,7 +26,7 @@ Decided already: ADR-0032 (files), ADR-0019 (edit locks and confirmed saves), AD
 - **No count leaks** (PRIV-13): a folder shows no count of what it holds beyond what the reader sees, a search no total, an issue's *Documents* block only the documents the reader may open, and a restricted document leaves no trace (name, count, chip, search hit, answer of the assistant) for anybody outside its groups.
 - **Nothing moves under the cursor** (UX design §6.4): every new screen is measured with `expectStill`, the editor and the page while a chip resolves included.
 - **The new reads use the budgets that exist:** `page` (100 ms) for a folder, a page with its chips, its versions and an issue's *Documents* block; `search` (300 ms) for document search. Reading text out of a file, a virus check and a copy to S3-compatible storage are new kinds of work whose lengths are written down first (`[written_down]`), as backups were. No new budget name (SSOT, `tools/checks/perf-bench.toml`).
-- **"Template" is a word the glossary keeps out of the screens** (*Starter workflows*: "template (in UI)"). DOC-06's page templates are proposed as ***Ready-made pages***, like *Ready-made box* (*Words proposed for the glossary*, below).
+- **"Template" is a word the glossary keeps out of the screens** (*Starter workflows*: "template (in UI)"). DOC-06's page templates are called ***Ready-made pages***, like *Ready-made box* (the glossary).
 - The release 0.7.0 at the exit gets the long run of ten people (two hours on each database, by hand on a quiet computer), as every release does since M9 (TEST-CONCURRENT).
 
 ## Waves
@@ -163,103 +163,96 @@ As written in 04-milestones (M11), broken into steps, with the other features pr
 10. **"A deleted folder comes back"**: Lea deletes *Old specs*, finds it in the trash with its pages and files, and restores it.
 11. **"Ana reaches her documents fast"**: she pins *Login flow*; it stands under *Pinned* and under *Recently opened* on *Home*, and Quick search finds it by its name.
 
-## Words proposed for the glossary
+## Words of M11
 
-Proposed, not yet in [the glossary](../../glossary.md): WP-02 adds them, with the maintainer's answers, before any screen uses them (TXT-TERMS). Each is checked against the message catalogue and the API first.
-
-| Say (proposed) | Meaning | Don't say |
-|----------------|---------|-----------|
-| **Folder** (of documents) | A named place in a project's *Documents* that holds pages, files and other folders | space, directory (in UI) |
-| **Ready-made page** | A page to start a new page from, such as *Specification*, *Runbook*, *Meeting notes* or *Release checklist*; the organization changes the list | template (in UI), blueprint |
-| **Change note** | The short sentence a person may write when saving a page or uploading a file, kept with the version | commit message, check-in comment |
-| **Compare** (of versions) | See what differs between two versions of a page or a file | diff (in UI) |
-| **Restore** (of a version) | Make a new version from an old one; nothing is lost | roll back, revert (in UI) |
-| **Delete this version** | Delete one older version of a document for good, with *Manage versions* | purge, prune (in UI) |
-| **Unlock** / **Keep it locked** | End one's own (or, with the permission, someone else's) *Lock for editing*; keep it after uploading a new version | check in, release the lock (in UI) |
-| **Restricted** (of a folder or document) | Seen only by the chosen groups, among the people who may see the project's documents; the meaning of *Visibility* grows by documents | private, secret (for this) |
-| **Mentioned in** | The link a page makes to an issue it names | backlink, reference (in UI) |
-| **Link a document** / **Link an issue** | Connect a document and an issue by hand | attach a document (for this) |
-| **Related issues** (on a page) | The issues a page names or is linked to, as the reader may see them | — |
-| **Search documents** | Find words in the names, pages and files of documents | wiki search, full-text search (in UI) |
-| **Recently opened** | The block of *Home* with the last issues and documents a person opened | history (for this) |
-| **Virus check** | The organization setting that has every new file checked before anybody gets it | malware scanning hook, antivirus (in UI) |
-| **Waiting for its check** / **Held back** | A file not yet checked, which nobody can get; a file the check found harmful, which nobody can get | quarantined, infected (in UI) |
-| **File storage**: **This computer** / **S3-compatible storage** | Where Bugaboo keeps its files | blob store, backend (in UI) |
-| **Move files** | Copy every file from one file storage to the other and check it (`bugaboo files move`) | migrate (in UI) |
-| **Password again** | The second box of a new password, which must match the first (WP-01) | confirm password, repeat password |
-| **See documents**, **Change documents**, **Delete documents**, **Manage versions** | The four permissions of documents (M11-Q2) | read, write, admin (for these) |
-
-Entries that grow: *Documents* (folders, restricted folders), *Version* (its change note), *Lock for editing* (at most 7 days, M11-Q7), *Visibility* (documents), *Follow / followers* (documents, as the entry already says).
+The words of M11 are in [the glossary](../../glossary.md) since 2026-12-04, each with what not to say (TXT-TERMS): *Folder*, *Ready-made page*, *Change note*, *Compare*, *Restore*, *Delete this version*, *Unlock*, *Keep it locked*, *Restricted*, *Mentioned in*, *Link a document*, *Link an issue*, *Related issues*, *Search documents*, *Recently opened*, *Virus check*, *Waiting for its check*, *Held back*, *File storage* (*This computer*, *S3-compatible storage*), *Move files*, *Password again* and the four permissions *See documents*, *Change documents*, *Delete documents*, *Manage versions*. *Documents*, *Version*, *Lock for editing*, *Visibility* and *Pinned* grew.
 
 ## Questions for the maintainer
 
 Each question has its options and the lead's recommendation with the reason. The answers are written by WP-02 where they belong.
 
+**Decided (2026-12-04): the maintainer took every recommendation below.** Nothing is cut up front; M11-Q14 is the order of cuts if wave 3 runs late.
+
 **M11-Q1: Can a folder or a document be closed to people who see the project?** DOC-03: "Permissions are inherited from the project, with overrides per folder and per document. Restricted documents use the same visibility groups as restricted issues (SEC-05)." Restricted issues come in M12.
 
 - Options: (a) M11 builds *Restricted* for folders and documents with visibility groups (chosen groups only), and M12 uses the same rule for issues; (b) M11 has no restriction: documents follow the project only, and restricted documents come with restricted issues in M12; (c) an override may also give a role more on a folder than the project gives.
 - **Recommendation: (a), narrowing only.** A handbook or a contract folder that only HR or the leads may read is the reason people ask for documents in a tracker, and it is the same rule SEC-05 needs: built once now, used twice. An override never gives more than the project, so the checks of the project stay the upper bound; a sub-folder and a document inherit the restriction of their folder and may narrow it further, never widen it. Outside the groups nothing tells of a restricted document: no name, no count, no chip, no hit, nothing the assistant is given.
+- **Answer (2026-12-04):** as recommended: (a), narrowing only. *Restricted* for folders and documents with chosen groups; a sub-folder and a document inherit it and may narrow it, never widen it; nothing tells of a restricted document outside its groups; M12 uses the same rule for issues. Written in ADR-0051, decisions 6 and 7; ADR-0025, amendment 2026-12-04; the glossary (*Restricted*, *Visibility*); the feature list (DOC-03); UX design §4.8.
 
 **M11-Q2: Which permissions, and who has them at the start?** DOC-03: "Viewing, editing, deleting and managing versions are separate permissions."
 
 - **Recommendation:** four project permissions: ***See documents*** (Administrator, Project lead, Team member, Contributor, Viewer), ***Change documents*** (make and change folders, pages and files, upload, lock a file; Administrator, Project lead, Team member), ***Delete documents*** (to the trash, and restore; Administrator, Project lead, Team member) and ***Manage versions*** (delete one version for good, M11-Q8; Administrator, Project lead). Guests and HR start without any; an organization may give Guests *See documents*. *Restricted* is set by whoever may *Decide who has which role* in the project, because it is a decision about access. *Edit anyway* on a page is the permission that exists (*Take over text someone else is editing*).
+- **Answer (2026-12-04):** as recommended. *See documents*, *Change documents*, *Delete documents* and *Manage versions* with the starting roles above; *Restricted* is set by whoever may *Decide who has which role*; *Manage versions* is of kind *Manage* and no key holds it. Written in ADR-0051, decision 5; ADR-0025, amendment 2026-12-04; the glossary.
 
 **M11-Q3: What do the trash and "retention rules per project" do?** DOC-08: "Trash with restore, and retention rules per project." ADR-0045 says a keep period is a minimum, business records are deleted only by an administrator, the trash empties itself after 30 days, and rules per project are "not now".
 
 - Options: (a) documents are business records: kept until somebody deletes them; the trash empties itself after its period as for issues; a project may set a longer **keep period** for its documents, during which no document or version of it can be deleted for good (not from the trash, not by *Delete this version*); after it, an administrator deletes old documents with *Delete them*, as for time entries; (b) a project may also make Bugaboo delete documents older than a period by itself; (c) one rule for the whole organization only.
 - **Recommendation: (a).** It keeps the maintainer's rule that business data is deleted only on purpose, and gives a project with contracts or audits the one thing it needs: a guarantee that nothing goes too early. DOC-08 is reworded to "Trash with restore, and a keep period per project". The trash of documents is one row of `KEEP_KINDS`; the keep period of documents another, with the organization's period as the floor of a project's.
+- **Answer (2026-12-04):** as recommended: (a). Documents are business records; the trash empties itself after its period; a project may set a longer keep period for its documents, inside which nothing is deleted for good; after it an administrator uses *Delete them*. The organization's period starts as *none* (ADR-0045, amendment). Written in ADR-0051, decision 11; ADR-0045, amendment 2026-12-04; the feature list (DOC-08); UX design §5.7.
 
 **M11-Q4: What is the address of a document?** UX design §2.1 draws `/p/WEB/docs/specs/login-flow`, by the names of its folders. A rename or a move would break every link people pasted elsewhere.
 
 - Options: (a) the address by names, as drawn, with the old address sent on to the new one after a rename or a move; (b) a short random ID with the name after it, `/p/WEB/docs/K7Q2X/login-flow`, where only the ID counts.
 - **Recommendation: (b).** A link keeps working through every rename and move without a table of old addresses, says nothing about folders the reader may not see, and still reads well. The ID is random (no counting, PRIV-13). UX design §2.1 is changed.
+- **Answer (2026-12-04):** as recommended: (b). `/p/WEB/docs/<id>/<name>`, where only the random ID counts. Written in ADR-0051, decision 2; UX design §2.1.
 
 **M11-Q5: What links a document to an issue, and who sees the link?** DOC-04: "Links between documents and issues, in both directions."
 
 - **Recommendation:** two ways. A page that names an issue in its newest version is linked to it by itself (*Mentioned in*); and anybody who may change a document or the issue may link them by hand (*Link a document*, *Link an issue*), which also works for files. An issue's *Documents* block and a page's *Related issues* list only what the reader may open on both ends. A link is removed with the mention or by hand; a document in the trash shows its links to nobody.
+- **Answer (2026-12-04):** as recommended. *Mentioned in* by the server and links by hand (*Link a document*, *Link an issue*), each shown only where the reader may open both ends. Written in ADR-0051, decision 8; the glossary; UX design §4.4 and §4.8.
 
 **M11-Q6: Where do ready-made pages live, and who changes them?** DOC-06: "Page templates (specification, runbook, meeting notes, release checklist), editable in the UI." The glossary keeps *template* out of the screens.
 
 - **Recommendation:** they are called ***Ready-made pages***. They belong to the organization: the four of DOC-06 to start with, changed, added and removed in *Organization settings › Ready-made pages* by people with *Change organization settings*. *New page* offers them, and an empty page. A page made from one is a copy; changing the ready-made page later changes no page. No ready-made pages per project in M11.
+- **Answer (2026-12-04):** as recommended. *Ready-made pages* of the organization, changed in *Organization settings › Work › Ready-made pages*; a page made from one is a copy; none per project. Written in ADR-0051, decision 9; the glossary; the feature list (DOC-06); UX design §4.8 and §5.1.
 
 **M11-Q7: How long does a file lock last, and who can let go of it?** DOC-07: "Files can be locked for editing while someone works on them outside Bugaboo."
 
 - **Recommendation:** the lock holds until its holder uploads a new version (with *Keep it locked* as a choice) or lets go, or for at most 7 days, after which it ends by itself and the holder is told. While it holds, only the holder uploads a new version, moves, renames or deletes the file; others see who locked it and since when, and may *Ask … to finish*. A person with *Delete documents* may let go of someone else's lock, which tells the holder and is written to the security log, as for *Edit anyway*. A lock ends at *Switch off* and *Remove a person*.
+- **Answer (2026-12-04):** as recommended. A file lock holds until a new version (or *Keep it locked*), *Unlock* or 7 days; *Delete documents* may unlock somebody else's, told and logged; it ends at *Switch off* and *Remove a person*. Written in ADR-0051, decision 10; ADR-0019 and ADR-0044, amendments 2026-12-04; the glossary (*Lock for editing*, *Unlock*, *Keep it locked*); UX design §4.8.
 
 **M11-Q8: What is a version, and can one be deleted?** DOC-02: "every save or upload creates a version".
 
 - **Recommendation:** each *Save* of a page and each upload of a file makes a version, with its author, time and an optional change note; a draft is not a version. *Compare* shows the words that changed between two versions of a page and two versions of a file side by side (their previews; the text of a text file as words). *Restore* makes a new version from an old one, so nothing is lost. One version can be deleted for good with *Manage versions*, for a file uploaded by mistake (a password in a screenshot): the security log records who and which document, never the content; the newest version cannot be deleted, and nothing inside a project's keep period (M11-Q3).
+- **Answer (2026-12-04):** as recommended. A version for each save and upload with its author, time and *Change note*; *Compare*, *Restore*, and *Delete this version* with *Manage versions*. Written in ADR-0051, decision 4; the glossary; UX design §4.8.
 
 **M11-Q9: What does document search find, and where?** DOC-05: "Full-text search over pages and file contents (PDF and text in V1, Office formats in L), with results filtered by permissions." DOC-10 (later) names "documents in search".
 
 - **Recommendation:** *Search documents* in a project's *Documents* and over every project the reader sees, by words (the rules of ADR-0016: no stemming, a word with `*`), finding names, the newest version of each page, and the text inside the newest version of PDF and plain-text files (at most the first 1 MiB of text of a file). Quick search finds documents by name. The search language of issues does not find documents; that is DOC-10. Text of scanned PDFs (pictures of text) is not read.
+- **Answer (2026-12-04):** as recommended. Names, the newest version of each page and the first 1 MiB of text of the newest PDF and plain-text files, read in the child process; Quick search by name; no search language for documents. Written in ADR-0016, amendment 2026-12-04; ADR-0051, decision 13; UX design §4.8 and §6.2.
 
 **M11-Q10: How does the assistant answer from documents, and what may AI write?** DOC-09: "the assistant can answer questions over documents (retrieval filtered by permissions), and MCP gets `search_documents`, `get_document` and `create_page`."
 
 - Options for reading: (a) the assistant uses the tools `search_documents` and `get_document` and answers from what they return; (b) also a store of embeddings for searching by meaning, which needs a new library and sends every document to the provider of the embeddings.
 - **Recommendation: reading (a); writing only new pages.** Retrieval is the document search, with the reader's rights and without the projects kept from AI, so nothing new leaves the organization beyond what a question needs. `create_page` makes a new page with a preview and *Written with the assistant*; AI apps for a person and agents with *Change documents* may call it; no tool changes or deletes an existing page or a file in M11. The answer names the pages it read.
+- **Answer (2026-12-04):** as recommended: reading (a), writing only new pages. `search_documents`, `get_document` and `create_page`; the answer names its pages. Written in ADR-0051, decision 13; ADR-0013 and ADR-0042, amendments 2026-12-04.
 
 **M11-Q11: How does the virus check work?** ATT-05: "Optional malware-scanning hook (ClamAV), with files quarantined until scanned."
 
 - **Recommendation:** off at the start. When an administrator gives the address of a ClamAV daemon (`clamd`, by TCP or a Unix socket), every new file (attachments and documents) waits as *Waiting for its check*: nobody can download it or see a preview, and the person who added it sees why. A clean file becomes usable; a file found harmful is ***Held back***: nobody can get it, the person who added it and the administrators are told, the security log records it, and an administrator may delete it (it is not deleted by itself). When the daemon does not answer, files wait and the status page says so; nothing is let through unchecked. Files stored before the check was switched on are checked once by a job when it is switched on. Bugaboo talks to the daemon by its own short protocol (`INSTREAM`), so no library is added.
+- **Answer (2026-12-04):** as recommended. Off at the start; ClamAV by its own protocol; *Waiting for its check* and *Held back*; fail closed; files stored before checked once. Written in ADR-0052, decisions 1 to 7; ADR-0032, amendment 2026-12-04; the glossary; UX design §4.4, §4.8 and §5.1.
 
 **M11-Q12: Which library talks to S3-compatible storage, and what does a backup hold?** ATT-06: "local disk (default) or S3-compatible". The tech stack names `object_store`. A backup today holds the files (ADR-0046).
 
 - Options for the library: (a) `object_store` (Apache Arrow), as the tech stack says; (b) our own small client on `ureq` with the signatures of S3 written by hand.
 - Options for backups: (a) a backup holds every file whatever the store, so a restore needs nothing else; (b) a backup with files in S3-compatible storage holds the database only, and the store keeps its own copies.
 - **Recommendation: library (a), backups (a).** Signing requests, uploads in parts and the many S3-compatible servers have edge cases a well-used library already handles, and the tech stack chose it; its weight is checked (DEP-SBOM, the size of the program) before it is added. One rule for backups is simpler to trust: a restore of a backup works without the store. `bugaboo files move` copies files between the stores in both directions and checks every one; the server does not start with files missing from the store it is set to.
+- **Answer (2026-12-04):** as recommended: library (a), backups (a). `object_store`; every file read back checked; `bugaboo files move`; a backup holds every file whatever the store. Written in ADR-0052, decisions 8 to 12; ADR-0032 and ADR-0046, amendments 2026-12-04; the glossary (*File storage*, *Move files*); UX design §5.1.
 
 **M11-Q13: Do documents have followers and own fields?** ISS-07 (M) says "Follow issues (and documents)"; CF-08 (M) says own fields work "also on … documents"; both were left for when documents come (M3 README).
 
 - **Recommendation: yes to both, small.** A person may follow a document and hears of each new version, as of an issue; a mention in a page tells the person as a mention in a comment does, as UX design §4.1 draws. Own fields may be made for documents with the same field types and permissions and are shown and set in the side panel of a page or file; search of documents by own fields waits (DOC-10). They are the first cut if the milestone runs late (M11-Q14).
+- **Answer (2026-12-04):** as recommended. Following documents, mentions in pages, own fields on documents in the side panel; these are the first cut. Written in ADR-0051, decision 12; ADR-0033, amendment 2026-12-04; UX design §4.1 and §4.8.
 
 **M11-Q14: What is cut if M11 is too big?** Eleven features, nineteen packages, two new kinds of store.
 
 - **Recommendation:** no cut up front. If wave 3 runs late, cut in this order: (1) own fields on documents (M11-Q13), (2) the side-by-side compare of two file versions, keeping the compare of pages, (3) the check of files stored before the virus check was switched on. The features stay whole without them.
+- **Answer (2026-12-04):** as recommended. No cut up front; if wave 3 runs late, cut own fields on documents, then the side-by-side compare of files, then the check of files stored before. Written in ADR-0051, decision 12, and ADR-0052, decision 6.
 
 **M11-Q15: What stays out of M11?**
 
 - **Recommendation:** the list below.
+- **Answer (2026-12-04):** as recommended. The list below stays out. Written in ADR-0051, decision 14, and the section that follows.
 
 ## What stays out of M11 (M11-Q15)
 
@@ -276,7 +269,7 @@ Each item keeps its place in the feature list and the plan:
 
 ## What the maintainer still does
 
-- **Before wave 1:** answer M11-Q1…Q15 on the question page (link outside the repository); look at the mocks of M11-Q1 (a restricted folder for an insider and an outsider), Q4 (the address), Q5 (*Documents* on an issue, *Related issues* on a page), Q7 (a locked file), Q8 (compare) and Q11 (*Waiting for its check*, *Held back*) on it. Wave 0 runs meanwhile.
+- **Before wave 1:** answer M11-Q1…Q15 on the question page (link outside the repository); look at the mocks of M11-Q1 (a restricted folder for an insider and an outsider), Q4 (the address), Q5 (*Documents* on an issue, *Related issues* on a page), Q7 (a locked file), Q8 (compare) and Q11 (*Waiting for its check*, *Held back*) on it. Wave 0 runs meanwhile. Done 2026-12-04: every recommendation taken.
 - **During wave 3:** look at the first pictures of the *Documents* section and the editor when the lead posts them (UX quality gate).
 - **At the exit:** try the demo, approve on the review page; the lead then signs and publishes the release 0.7.0.
 
