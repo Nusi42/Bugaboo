@@ -73,6 +73,8 @@ export const messages = {
   "dashboards.rename": "Rename",
   "dashboards.rename-text": "The new name of the dashboard.",
   "dashboards.more": "More actions for {name}",
+  "dashboards.show-all": "Show all",
+  "dashboards.show-all-of": "Show all that {title} reads",
   "dashboards.delete": "Delete",
   "dashboards.deleted": "{name} was moved to the trash.",
 } as const;

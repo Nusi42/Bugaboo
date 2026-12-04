@@ -2230,6 +2230,8 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "dashboards.share-note",
         "Each box shows everyone only the issues and fields they are allowed to see.",
     ),
+    ("dashboards.show-all", "Show all"),
+    ("dashboards.show-all-of", "Show all that {title} reads"),
     ("dashboards.span.my-week", "My time this week"),
     ("dashboards.span.search", "The issues of the search"),
     (

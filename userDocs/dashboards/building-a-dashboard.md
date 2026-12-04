@@ -29,6 +29,7 @@ A dashboard holds at most 20 boxes, and boxes you cannot see now (their search n
 
 - Drag a box by its **title** to put it somewhere else. While you drag, the other boxes stay where they are and a shadow shows where the box will land; the others move aside only when you let go.
 - Drag the **corner** at the bottom right to change the width or the height of the box.
+- A box keeps the height it had when it was first shown. If the search it reads finds more later, the box does not grow and the boxes under it do not move: it shows what fits and ends with **Show all**, which opens the search.
 
 The boxes always move up as far as they can: there is never an empty row above a box. A box moved below others in its column moves back up if nothing stands above it.
 

@@ -7664,6 +7664,27 @@ textarea,
   overflow-wrap: anywhere;
 }
 
+[data-part="dashboard-box.content"] {
+  position: relative;
+}
+
+[data-part="dashboard-box.content"][data-state~="held"] {
+  max-height: calc(var(--box-held) * var(--size-px));
+  overflow: clip;
+}
+
+[data-part="dashboard-box.inner"] {
+  display: flow-root;
+}
+
+[data-part="dashboard-box.all"] {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  padding-inline: var(--space-2);
+  background: var(--bg-raised);
+}
+
 [data-part="dashboard-box.corner"] {
   position: absolute;
   inset-inline-end: 0;

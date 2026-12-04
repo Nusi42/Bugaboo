@@ -126,6 +126,7 @@
   --box-row: 1;
   --box-width: 1;
   --box-height: 1;
+  --box-held: 0;
   --chart-share: 0;
   --dashboard-columns: 12;
   --size-dashboard-row: 72px;
@@ -8887,6 +8888,27 @@ textarea,
   flex: 1;
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+[data-part="dashboard-box.content"] {
+  position: relative;
+}
+
+[data-part="dashboard-box.content"][data-state~="held"] {
+  max-height: calc(var(--box-held) * var(--size-px));
+  overflow: clip;
+}
+
+[data-part="dashboard-box.inner"] {
+  display: flow-root;
+}
+
+[data-part="dashboard-box.all"] {
+  position: absolute;
+  inset-inline-end: 0;
+  bottom: 0;
+  padding-inline: var(--space-2);
+  background: var(--bg-raised);
 }
 
 [data-part="dashboard-box.corner"] {

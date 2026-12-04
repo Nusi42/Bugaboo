@@ -39,6 +39,7 @@ export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: Gri
           grid.onPressHandle(at);
         },
       }}
+      ready={read.data !== undefined}
       menu={
         changing ? (
           <BoxMenu title={box.title} actions={grid.actionsOf(box, at, onChangeBox)} />

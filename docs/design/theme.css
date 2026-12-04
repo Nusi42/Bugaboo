@@ -126,6 +126,7 @@
   --box-row: 1;
   --box-width: 1;
   --box-height: 1;
+  --box-held: 0;
   --chart-share: 0;
   --dashboard-columns: 12;
   --size-dashboard-row: 72px;

@@ -2449,6 +2449,9 @@ pub const DASHBOARDS_SAVE_COPY_TEXT: MessageKey = MessageKey::new("dashboards.sa
 /// The message `dashboards.share-note`.
 pub const DASHBOARDS_SHARE_NOTE: MessageKey = MessageKey::new("dashboards.share-note");
 
+/// The message `dashboards.show-all`.
+pub const DASHBOARDS_SHOW_ALL: MessageKey = MessageKey::new("dashboards.show-all");
+
 /// The message `dashboards.span.my-week`.
 pub const DASHBOARDS_SPAN_MY_WEEK: MessageKey = MessageKey::new("dashboards.span.my-week");
 
@@ -16825,6 +16828,15 @@ pub fn dashboards_removed(title: impl std::fmt::Display) -> Message {
 pub fn dashboards_resized(title: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("dashboards.resized"),
+        vec![("title", Value::Text(title.to_string()))],
+    )
+}
+
+/// The message `dashboards.show-all-of`.
+#[must_use]
+pub fn dashboards_show_all_of(title: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("dashboards.show-all-of"),
         vec![("title", Value::Text(title.to_string()))],
     )
 }

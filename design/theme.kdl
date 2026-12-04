@@ -272,6 +272,8 @@ tokens {
     size "box-row" "1" run-time="true"
     size "box-width" "1" run-time="true"
     size "box-height" "1" run-time="true"
+    // The height in pixels that a box of a dashboard holds once its first read is in, set by the code.
+    size "box-held" "0" run-time="true"
     // The share of the largest value a bar of a chart takes, in percent, set by the code for each bar.
     size "chart-share" "0" run-time="true"
     // The columns of the grid of a dashboard: `bb_core::dashboard::GRID_COLUMNS`, which a test of the theme file holds it to.
@@ -8751,6 +8753,32 @@ part "dashboard-box.body" {
     min-width 0
     // A long word (an address, an ID in a sentence) breaks rather than pushing the box wider.
     overflow-wrap anywhere
+}
+
+// What a box shows, apart from the link that ends it: once the first read of the box is in, it is held at the height that
+// read gave it. What a later read holds beyond it is cut off, not scrolled and not grown (one way to scroll, UX §6.5,
+// and nothing moves under the cursor, §6.4): *Show all* ends it and opens the search the box reads.
+part "dashboard-box.content" {
+    position relative
+}
+
+part "dashboard-box.content[state=held]" {
+    max-height "calc($box-held * $size-px)"
+    overflow clip
+}
+
+// What the box shows, as tall as it is: its height is what the first read gave, and what a later read adds is measured here.
+part "dashboard-box.inner" {
+    display flow-root
+}
+
+// *Show all* stands at the foot of a held box, over its last line, on the surface of the box.
+part "dashboard-box.all" {
+    position absolute
+    inset-inline-end 0
+    bottom 0
+    padding-inline "$space-2"
+    background "$bg-raised"
 }
 
 // The corner a pointer drags to resize a box: a target of its own at the end of the bottom edge.

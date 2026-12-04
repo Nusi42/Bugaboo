@@ -368,6 +368,7 @@ export interface MessageArguments {
   "dashboards.place-now": { column: number; height: number; row: number; width: number };
   "dashboards.removed": { title: string | number };
   "dashboards.resized": { title: string | number };
+  "dashboards.show-all-of": { title: string | number };
   "data-exports.deleted-on": { date: string | number };
   "data-exports.download-name": { name: string | number };
   "data-exports.file.ready": { size: string | number };
