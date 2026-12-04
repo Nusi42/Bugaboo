@@ -1,7 +1,18 @@
 {
   "paths": {
     "/api/v1/ticket/{id}": {},
-    "/api/v1/bulk/x": {}
+    "/api/v1/bulk/x": {},
+    "/api/v1/issues": {
+      "get": {
+        "operationId": "listIssues",
+        "parameters": [
+          {
+            "name": "state",
+            "in": "query"
+          }
+        ]
+      }
+    }
   },
   "components": {
     "schemas": {

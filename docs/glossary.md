@@ -15,10 +15,11 @@ Rules:
    in the user docs or in API names (paths, schema names, property names, enum values, operation IDs, parameter names); a word inside a
    longer word does not count. A bracket at the end of a cell says where an entry applies:
    `(in UI)` and its kind are checked, the others (`(as object)`) are left to review. A bracket may
-   also name the kind of thing the word is wrong for, after `for` (`state (in UI, for issues)`):
-   the check then reads the word only where that kind of thing is named, and the table of the
-   check (`xtask/src/checks/txt_terms/places.rs`) says where that is; the glossary names no path
-   of the code. Code names
+   also name the kinds of thing the word is right for, after `right for`
+   (`state (in UI, right for releases, agents and apps)`): the check still reads the word
+   everywhere and leaves out only the places of those kinds, which the table of the check
+   (`xtask/src/checks/txt_terms/places.rs`) names; the glossary names no path of the code, and a
+   kind the table does not know fails. Code names
    (the types, functions, constants, modules, enum variants, files and folders that Rust and
    TypeScript declare here, and the message keys) are read for an entry only when its bracket says
    `code` (`(in UI and code)`), because most entries are ordinary words of programming (*state*,
@@ -91,8 +92,8 @@ Rules:
 
 | Say                      | Meaning                                                            | Don't say                          |
 |--------------------------|--------------------------------------------------------------------|------------------------------------|
-| **Status**               | Where an issue stands right now (*Open*, *Fixing*, *Testing*, *Done*) | state (in UI, for issues)       |
-| **State** (of a release, of agent work, of an agent) | Where a release (*Planned*, *Released*, *Retired*), a piece of agent work (*Waiting for you* and the others) or an agent (*active*, *paused*, *stopped*) stands, and whether a hand-over, a standing rule or a proposal of agent work is still open or has ended. Only for these; where an issue stands is its *Status*, and the check reads the word only where issues are named (the row of *Status*) | — |
+| **Status**               | Where an issue stands right now (*Open*, *Fixing*, *Testing*, *Done*) | state (in UI, right for releases, agents and apps) |
+| **State** (of a release, of agent work, of an agent) | Where a release (*Planned*, *Released*, *Retired*), a piece of agent work (*Waiting for you* and the others) or an agent (*active*, *paused*, *stopped*) stands, and whether a hand-over, a standing rule or a proposal of agent work is still open or has ended. Only for these; where an issue stands is its *Status*, and the row of *Status* names these places as the ones where the word is right | — |
 | **Status group**         | Every status belongs to one of: *In progress*, *Not started*, *Done* (the order a list shows its groups in; sorting and comparing use another, see architecture 04 *search*) | status category, To Do         |
 | **Workflow**             | The statuses an issue type can have and the allowed changes between them | —                            |
 | **Status change**        | Moving an issue from one status to another                         | transition                         |

@@ -55,6 +55,8 @@ Adding a rule should be easy, and forgetting part of it impossible. The **META**
 
 Some checks keep a file of named exceptions, each with a reason, that shrinks as the routes are fixed and fails when an entry goes stale. `ARCH-VERSIONED` (`tools/checks/version-exemptions.toml`) has two lists. `[[exempt]]` names changes that take no `version` at all (signing in, making a new record). `[[optional]]` names changes whose `version` was added after the freeze of the API (ADR-0008): only `required` is waived, so the member must still be in the body, the `409` must still be the `ConflictProblem`, and an entry whose `version` is required now, or that has none, or whose route is gone, or whose request body already had `version` in the frozen copy of the API, fails. The tests of the check have good and bad examples for both lists.
 
+`TXT-TERMS` reads the *Don't say* column of the glossary. A word that is right for some kinds of thing is not exempted place by place: its bracket names those kinds after `right for` (`state (in UI, right for releases, agents and apps)`), and one table of the check (`xtask/src/checks/txt_terms/places.rs`) says which messages, pages, API schemas and parameters each kind holds. The word is still read everywhere else, and a kind the table does not know fails in the glossary. A parameter is named with its operation (`getAuthorization.state`), so a place can say whose parameter it is. A single place where a word is right in another sense keeps its entry in `tools/checks/terms-exemptions.toml`.
+
 ## Adding a rule
 
 1. Write the rule where it belongs (coding standards, a decision record, or a chapter here), with `Enforced by: <ID>`.

@@ -26,9 +26,10 @@
 //!   is only wrong in one sense, which no program can tell: those entries are left to review.
 //!   Entries that hold a quote mark (`any "xQL" name`) describe a family of words and are left to
 //!   review as well.
-//! - A bracket may also name, after `for`, the kind of thing the word is wrong for
-//!   (`state (in UI, for issues)`): the entry is then read only in the places of that kind, which the
-//!   one table of `places.rs` names. A kind the table does not know fails in the glossary.
+//! - A bracket may also name, after `right for`, the kinds of thing the word is right for
+//!   (`state (in UI, right for releases, agents and apps)`): the entry is read everywhere but in the
+//!   places of those kinds, which the one table of `places.rs` names. A kind the table does not know
+//!   fails in the glossary, in any bracket.
 //!
 //! A word that is right in another sense in a place the check reads (a *link* to send, the *network*
 //! a session came from) gets an entry in `tools/checks/terms-exemptions.toml`, with the places it is allowed in (for a
@@ -117,9 +118,9 @@ struct Term {
     people: bool,
     /// Read in the names the code declares (the bracket of the entry says `code`).
     code: bool,
-    /// The kind of place the entry is wrong in (`for issues` in its bracket), or none for every
-    /// place; the word the bracket names, and the kind when the check knows it.
-    only: Option<(String, Option<&'static places::PlaceKind>)>,
+    /// The kinds of place the word is right in (`right for releases` in its bracket): their places
+    /// are left out, and the word is read everywhere else.
+    right: Vec<&'static places::PlaceKind>,
 }
 
 /// Where a word was found: `key` is what an exemption names, `shown` is what a finding names.
@@ -209,21 +210,31 @@ fn scan_with(
     } else {
         Exemptions::default()
     };
-    findings.extend(unknown_places(&terms));
+    findings.extend(unknown_places(&glossary));
     let sources = sources(repo, files, code_files)?;
     findings.extend(evaluate_with(&terms, &sources, &exemptions, coverage)?);
     Ok(findings)
 }
 
-/// A finding for every entry whose bracket names a kind of place the check does not know.
-fn unknown_places(terms: &[Term]) -> Vec<Finding> {
-    let mut words: Vec<&str> = terms
-        .iter()
-        .filter_map(|term| match &term.only {
-            Some((word, None)) => Some(word.as_str()),
-            _ => None,
+/// A finding for every kind of place a bracket of the *Don't say* column names after `right for`
+/// that the check does not know, in every bracket: also of an entry that is left to review.
+fn unknown_places(glossary: &str) -> Vec<Finding> {
+    let mut words: Vec<String> = dont_say_cells(glossary)
+        .into_iter()
+        .flat_map(|(cell, _)| {
+            let (entries, cell_bracket) = split_bracket(cell.trim());
+            let mut brackets: Vec<String> = cell_bracket.map(str::to_owned).into_iter().collect();
+            brackets.extend(
+                split_entries(entries)
+                    .iter()
+                    .filter_map(|entry| split_bracket(entry).1.map(str::to_owned)),
+            );
+            brackets
         })
+        .flat_map(|bracket| places::right_for(&bracket))
+        .filter_map(|(word, kind)| kind.is_none().then_some(word))
         .collect();
+    words.sort_unstable();
     words.dedup();
     words
         .into_iter()
@@ -231,7 +242,7 @@ fn unknown_places(terms: &[Term]) -> Vec<Finding> {
             Finding::at(
                 GLOSSARY,
                 format!(
-                    "A bracket names \"for {word}\", a kind of place TXT-TERMS does not know. Name one of the table of `xtask/src/checks/txt_terms/places.rs`, or add the kind there."
+                    "A bracket names \"right for {word}\", a kind of place TXT-TERMS does not know. Name one of the table of `xtask/src/checks/txt_terms/places.rs`, or add the kind there."
                 ),
             )
         })
@@ -338,9 +349,10 @@ fn code_sources(repo: &Repo, files: &[String]) -> anyhow::Result<Vec<Source>> {
     Ok(sources)
 }
 
-/// The banned words of every table with a *Don't say* column.
-fn banned_terms(glossary: &str) -> Vec<Term> {
-    let mut terms = Vec::new();
+/// Every cell of the *Don't say* column of every table, with what to say instead (the first column
+/// of its row).
+fn dont_say_cells(glossary: &str) -> Vec<(&str, String)> {
+    let mut cells_found = Vec::new();
     let mut column: Option<usize> = None;
     for line in glossary.lines() {
         if !line.trim_start().starts_with('|') {
@@ -369,10 +381,17 @@ fn banned_terms(glossary: &str) -> Vec<Term> {
         {
             continue;
         }
-        let say = cells[0].replace("**", "");
-        terms.extend(cell_terms(cell, &say));
+        cells_found.push((*cell, cells[0].replace("**", "")));
     }
-    terms
+    cells_found
+}
+
+/// The banned words of every table with a *Don't say* column.
+fn banned_terms(glossary: &str) -> Vec<Term> {
+    dont_say_cells(glossary)
+        .into_iter()
+        .flat_map(|(cell, say)| cell_terms(cell, &say))
+        .collect()
 }
 
 /// The entries of one cell of the *Don't say* column that this check reads.
@@ -392,7 +411,12 @@ fn cell_terms(cell: &str, say: &str) -> Vec<Term> {
                 .split(|c: char| !c.is_alphanumeric())
                 .any(|word| word == READ_IN_CODE)
         });
-        let only = bracket.and_then(places::named_in);
+        let right: Vec<&'static places::PlaceKind> = bracket
+            .map(places::right_for)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|(_, kind)| kind)
+            .collect();
         let written = written.trim();
         if !(people || code) || written.is_empty() || written == "—" || written.contains('"') {
             continue;
@@ -425,7 +449,7 @@ fn cell_terms(cell: &str, say: &str) -> Vec<Term> {
                     exact,
                     people,
                     code,
-                    only: only.clone(),
+                    right: right.clone(),
                 });
             }
         }
@@ -618,11 +642,8 @@ fn evaluate_with(
             } else {
                 term.people
             };
-            let in_place = match &term.only {
-                Some((_, Some(kind))) => kind.holds(&source.place.key),
-                _ => true,
-            };
-            if !reads || !in_place {
+            let right_here = term.right.iter().any(|kind| kind.holds(&source.place.key));
+            if !reads || right_here {
                 continue;
             }
             let Some(at) = find_in(&cut, term, source.kind) else {

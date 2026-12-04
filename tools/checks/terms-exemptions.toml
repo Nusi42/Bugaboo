@@ -172,8 +172,8 @@ reason = "The Link button of the Markdown editor and the web addresses it writes
 [[allow]]
 term = "challenge"
 at = [
-  "api:parameter code_challenge",
-  "api:parameter code_challenge_method",
+  "api:parameter getAuthorization.code_challenge",
+  "api:parameter getAuthorization.code_challenge_method",
   "api:property AuthorizationParams.code_challenge",
   "api:property AuthorizationParams.code_challenge_method",
 ]

@@ -423,7 +423,7 @@ fn txt_terms_the_whole_api_description_is_read() {
         .collect();
     for wanted in [
         ("operation", "getTicketNumber"),
-        ("parameter", "work_item"),
+        ("parameter", "getTicketNumber.work_item"),
         ("enum", "Body login"),
         ("property", "Body.ticket"),
     ] {
@@ -448,7 +448,7 @@ fn txt_terms_the_whole_api_description_is_read() {
     let places: Vec<String> = findings.into_iter().filter_map(|f| f.location).collect();
     for wanted in [
         "operation getTicketNumber",
-        "parameter work_item",
+        "parameter getTicketNumber.work_item",
         "enum Body login",
     ] {
         assert!(
@@ -515,6 +515,8 @@ fn bad_example() {
     for wanted in [
         "messages/en.json: ",
         "messages/en.json: issues.where",
+        "messages/en.json: board.card",
+        "openapi.json: parameter listIssues.state",
         "userDocs/page.md:",
         "openapi.json: path",
         "openapi.json: schema",
@@ -566,75 +568,99 @@ fn at(key: &str, kind: Kind, words: &str) -> Source {
 }
 
 #[test]
-fn txt_terms_a_term_for_issues_is_read_only_where_issues_are_named() {
+fn txt_terms_a_word_right_for_some_kinds_is_still_read_everywhere_else() {
     let terms = banned_terms(
-        "| Say | Meaning | Don't say |\n|---|---|---|\n| **Status** | Where an issue stands | state (in UI, for issues) |\n",
+        "| Say | Meaning | Don't say |
+|---|---|---|
+| **Status** | Where an issue stands | state (in UI, right for releases, agents and apps) |
+",
     );
-    let found = |source: Source| {
-        evaluate(&terms, &[source], &Exemptions::default())
+    let found = |key: &str, kind: Kind, words: &str| {
+        evaluate(&terms, &[at(key, kind, words)], &Exemptions::default())
             .unwrap()
             .len()
     };
-    // Where issues are named, the word fails.
-    assert_eq!(
-        found(at(
+    // Everywhere but the places of the kinds named, the word fails: issues, cards, anything new.
+    let wrong = [
+        (
             "messages/en.json#issues.where",
             Kind::Text,
-            "The state of the issue."
-        )),
-        1
-    );
-    assert_eq!(
-        found(at(
+            "The state of the issue.",
+        ),
+        (
+            "messages/en.json#board.card",
+            Kind::Text,
+            "The state of a card.",
+        ),
+        (
             "userDocs/issues/statuses.md",
             Kind::Text,
-            "Its state changes."
-        )),
-        1
-    );
-    assert_eq!(
-        found(at("api:property IssueItem.state", Kind::Name, "state")),
-        1
-    );
-    assert_eq!(
-        found(at(
+            "Its state changes.",
+        ),
+        ("api:property IssueItem.state", Kind::Name, "state"),
+        ("api:parameter listIssues.state", Kind::Name, "state"),
+        ("api:operation getIssueState", Kind::Name, "getIssueState"),
+        (
             "api:path /api/v1/issues/{issue}/state",
             Kind::Name,
-            "/api/v1/issues/{issue}/state"
-        )),
-        1
-    );
-    // Anywhere else it is right: the state of a release, of agent work, the state of OAuth.
-    assert_eq!(
-        found(at(
+            "/api/v1/issues/{issue}/state",
+        ),
+        ("api:parameter state", Kind::Name, "state"),
+    ];
+    for (key, kind, words) in wrong {
+        assert_eq!(found(key, kind, words), 1, "{key}");
+    }
+    // In the places of a release, of agent work and of the sign-in of an app it is right.
+    let right = [
+        (
             "messages/en.json#releases.state-line",
             Kind::Text,
-            "The state of the release."
-        )),
-        0
-    );
-    assert_eq!(
-        found(at(
+            "The state of the release.",
+        ),
+        (
+            "messages/en.json#issue-field.agent-state",
+            Kind::Text,
+            "Agent state",
+        ),
+        (
             "userDocs/agents/README.md",
             Kind::Text,
-            "The states of agent work."
-        )),
-        0
-    );
-    assert_eq!(
-        found(at("api:property ReleaseItem.state", Kind::Name, "state")),
-        0
-    );
-    assert_eq!(found(at("api:parameter state", Kind::Name, "state")), 0);
+            "The states of agent work.",
+        ),
+        ("api:property ReleaseItem.state", Kind::Name, "state"),
+        ("api:property ChangeReleaseBody.state", Kind::Name, "state"),
+        ("api:schema AgentWorkState", Kind::Name, "AgentWorkState"),
+        ("api:parameter getAuthorization.state", Kind::Name, "state"),
+        (
+            "api:property AuthorizationParams.state",
+            Kind::Name,
+            "state",
+        ),
+    ];
+    for (key, kind, words) in right {
+        assert_eq!(found(key, kind, words), 0, "{key}");
+    }
 }
 
 #[test]
 fn txt_terms_a_place_the_check_does_not_know_fails_in_the_glossary() {
-    let glossary = "| Say | Meaning | Don't say |\n|---|---|---|\n| **Status** | Where an issue stands | state (in UI, for teapots) |\n";
-    let messages: Vec<String> = unknown_places(&banned_terms(glossary))
-        .into_iter()
-        .map(|finding| finding.message)
-        .collect();
-    assert_eq!(messages.len(), 1, "{messages:?}");
-    assert!(messages[0].contains("teapots"), "{messages:?}");
+    // In a checked bracket, in a bracket left to review, and in one that asks for code.
+    for bracket in [
+        "in UI, right for teapots",
+        "as object, right for teapots",
+        "in UI and code, right for releases and teapots",
+    ] {
+        let glossary = format!(
+            "| Say | Meaning | Don't say |
+|---|---|---|
+| **Status** | Where an issue stands | state ({bracket}) |
+"
+        );
+        let messages: Vec<String> = unknown_places(&glossary)
+            .into_iter()
+            .map(|finding| finding.message)
+            .collect();
+        assert_eq!(messages.len(), 1, "{bracket}: {messages:?}");
+        assert!(messages[0].contains("teapots"), "{messages:?}");
+    }
 }

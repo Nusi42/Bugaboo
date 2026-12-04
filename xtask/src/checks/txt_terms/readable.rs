@@ -154,7 +154,7 @@ fn without_spans(line: &str) -> String {
 pub(super) struct ApiName {
     /// What kind of name: `path`, `schema`, `property`, `enum`, `operation`, `parameter`.
     pub(super) kind: &'static str,
-    /// The name with what it belongs to, for the place (`Schema.property`).
+    /// The name with what it belongs to, for the place (`Schema.property`, `operationId.parameter`).
     pub(super) place: String,
     /// The text that is read as words.
     pub(super) text: String,
@@ -178,8 +178,10 @@ pub(super) fn api_names(spec: &Value) -> Vec<ApiName> {
         if let Some(id) = operation.text("operationId") {
             add("operation", id.to_owned(), id);
         }
+        // A parameter is named with its operation, so a place can say whose parameter it is.
+        let id = operation.text("operationId").unwrap_or_default();
         parameters(operation.body, &mut |name| {
-            add("parameter", name.to_owned(), name);
+            add("parameter", format!("{id}.{name}"), name);
         });
     }
     for parameter in api_spec::shared_parameters(spec) {
