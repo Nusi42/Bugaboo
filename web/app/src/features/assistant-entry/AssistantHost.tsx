@@ -1,4 +1,5 @@
 import { t } from "@bugaboo/messages";
+import { iconName } from "@bugaboo/ui/icons";
 import { useLocation } from "@tanstack/react-router";
 import { lazy, Suspense, useEffect, useState } from "react";
 
@@ -14,6 +15,7 @@ const AssistantPanel = lazy(async () => ({
 /** The entry of quick search that opens the panel. */
 const quickAsk = {
   id: "ask-assistant",
+  icon: iconName.assistant,
   get title() {
     return t("assistant.quick-ask");
   },

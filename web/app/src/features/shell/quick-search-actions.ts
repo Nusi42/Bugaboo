@@ -1,5 +1,6 @@
 import { t } from "@bugaboo/messages";
-import { containsEveryWord } from "@bugaboo/ui";
+import { containsEveryWord, type IconName } from "@bugaboo/ui";
+import { iconName } from "@bugaboo/ui/icons";
 
 import { createRegistry } from "./registry.ts";
 import type { QuickResult, QuickSearchAsker, QuickSearchSource } from "./quick-search-sources.ts";
@@ -9,6 +10,8 @@ export interface QuickAction {
   readonly id: string;
   /** What the person reads. */
   readonly title: string;
+  /** The icon of what it does, before its name in quick search (UX §6.2). */
+  readonly icon?: IconName;
   readonly run: () => void;
 }
 
@@ -19,14 +22,23 @@ export const addQuickAction = actions.add;
 
 /** The actions that belong to the shell itself. */
 function ownActions(asker: QuickSearchAsker): readonly QuickAction[] {
-  return [{ id: "sign-out", title: t("nav.sign-out"), run: asker.signOut }];
+  return [
+    { id: "sign-out", title: t("nav.sign-out"), icon: iconName["sign-out"], run: asker.signOut },
+  ];
 }
 
 /** The actions whose names hold every word typed. */
 function findActions(query: string, asker: QuickSearchAsker): readonly QuickResult[] {
   return [...actions.list(), ...ownActions(asker)].flatMap((action) => {
     return containsEveryWord(action.title, query)
-      ? [{ id: action.id, title: action.title, run: action.run }]
+      ? [
+          {
+            id: action.id,
+            title: action.title,
+            run: action.run,
+            ...(action.icon === undefined ? {} : { icon: action.icon }),
+          },
+        ]
       : [];
   });
 }

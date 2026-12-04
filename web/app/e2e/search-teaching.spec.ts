@@ -34,7 +34,8 @@ test("qry_01 did you mean is a button that fixes and runs", async ({ page }) => 
 
 test("qry_03 a mistake in the address says how to go on, with Help", async ({ page }) => {
   await openSearch(page, 'nosuchfield is "x"');
-  await expect(page.getByText(t("search.fix-to-see"))).toBeVisible();
+  // The note stands in the window, not cut to nothing by the frame of the list that has no rows.
+  await expect(page.getByText(t("search.fix-to-see"))).toBeInViewport();
 });
 
 test("qry_02 a search that found nothing shows its filters, each to take away", async ({

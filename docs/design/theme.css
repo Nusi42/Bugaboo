@@ -170,7 +170,7 @@
   --size-palette: 640px;
   --size-palette-field: 48px;
   --size-palette-list: min(480px, calc(var(--size-viewport) - 240px));
-  --size-words-box: 280px;
+  --size-words-box: 400px;
   --size-icon: 20px;
   --size-icon-small: 16px;
   --size-dot: 8px;

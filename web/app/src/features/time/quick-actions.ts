@@ -1,4 +1,5 @@
 import { t } from "@bugaboo/messages";
+import { iconName } from "@bugaboo/ui/icons";
 
 import { messageOf } from "../../shared/errors.ts";
 import { queryClient } from "../../shared/query-client.ts";
@@ -18,6 +19,7 @@ export const timerQuickActions: readonly QuickAction[] = [
   {
     id: "start-timer",
     title: t("time.timer.start"),
+    icon: iconName.play,
     run: () => {
       const open = openIssueId(window.location.pathname);
       if (open === undefined) {
@@ -30,6 +32,7 @@ export const timerQuickActions: readonly QuickAction[] = [
   {
     id: "stop-timer",
     title: t("time.timer.stop-timer"),
+    icon: iconName.stop,
     run: () => {
       queryClient.query({ ...timerQuery, staleTime: 0 }).then(
         (reading) => {

@@ -1,4 +1,5 @@
 import { t } from "@bugaboo/messages";
+import { iconName } from "@bugaboo/ui/icons";
 
 import { addOverlayHost, addQuickAction, addQuickSearchSource } from "../shell/index.ts";
 import { openNewIssue } from "./new-issue-state.ts";
@@ -21,6 +22,7 @@ export function registerIssues(): void {
   addQuickAction({
     id: "create-issue",
     title: t("search.create-issue"),
+    icon: iconName.plus,
     run: () => {
       openNewIssue();
     },

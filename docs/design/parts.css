@@ -2034,6 +2034,10 @@ textarea,
   overflow-y: hidden;
 }
 
+[data-part="list-frame"]:has([data-part="alert"]) {
+  overflow: visible;
+}
+
 [data-part="list-char-probe"] {
   position: absolute;
   inset-block-start: 0;
@@ -8269,6 +8273,7 @@ textarea,
 
 @media (max-width: calc(768px - 1px)) {
   [data-part="quick-search.name"] {
+    flex-basis: 40%;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -8301,6 +8306,18 @@ textarea,
 
 [data-part="quick-search.item"][data-focused] [data-part="quick-search.enter"] {
   visibility: visible;
+}
+
+@media (max-width: calc(768px - 1px)) {
+  [data-part="quick-search.place"] {
+    max-width: 25%;
+  }
+}
+
+@media (max-width: calc(768px - 1px)) {
+  [data-part="quick-search.item"]:has([data-part="issue-id"]) [data-part="quick-search.place"] {
+    display: none;
+  }
 }
 
 [data-part="quick-search.title"] [data-part="issue-id"] {
@@ -10999,6 +11016,7 @@ textarea,
 [data-part="search-filter.words"] {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-width: 0;
   padding-inline: var(--space-3);
   overflow: hidden;

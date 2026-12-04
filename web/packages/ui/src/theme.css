@@ -170,7 +170,7 @@
   --size-palette: 640px;
   --size-palette-field: 48px;
   --size-palette-list: min(480px, calc(var(--size-viewport) - 240px));
-  --size-words-box: 280px;
+  --size-words-box: 400px;
   --size-icon: 20px;
   --size-icon-small: 16px;
   --size-dot: 8px;
@@ -3303,6 +3303,10 @@ textarea,
   min-width: 0;
   overflow-x: auto;
   overflow-y: hidden;
+}
+
+[data-part="list-frame"]:has([data-part="alert"]) {
+  overflow: visible;
 }
 
 [data-part="list-char-probe"] {
@@ -9540,6 +9544,7 @@ textarea,
 
 @media (max-width: calc(768px - 1px)) {
   [data-part="quick-search.name"] {
+    flex-basis: 40%;
     overflow: hidden;
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -9572,6 +9577,18 @@ textarea,
 
 [data-part="quick-search.item"][data-focused] [data-part="quick-search.enter"] {
   visibility: visible;
+}
+
+@media (max-width: calc(768px - 1px)) {
+  [data-part="quick-search.place"] {
+    max-width: 25%;
+  }
+}
+
+@media (max-width: calc(768px - 1px)) {
+  [data-part="quick-search.item"]:has([data-part="issue-id"]) [data-part="quick-search.place"] {
+    display: none;
+  }
 }
 
 [data-part="quick-search.title"] [data-part="issue-id"] {
@@ -12270,6 +12287,7 @@ textarea,
 [data-part="search-filter.words"] {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   min-width: 0;
   padding-inline: var(--space-3);
   overflow: hidden;

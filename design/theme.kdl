@@ -348,8 +348,8 @@ tokens {
     size "size-palette-field" "48px" touch="52px"
     // The list of quick search keeps one height while the person types, also when it is empty (UX §6.2, §6.4).
     size "size-palette-list" "min(480px, calc($size-viewport - 240px))"
-    // The words box of a search bar (UX §4.3): room for a few words before the filters, never all of the bar.
-    size "size-words-box" "280px"
+    // The words box of a search bar (UX §4.3): room for its hint and a few words before the filters, never all of the bar.
+    size "size-words-box" "400px"
     size "size-icon" "20px"
     size "size-icon-small" "16px"
     size "size-dot" "8px"
@@ -3347,6 +3347,12 @@ part "list-frame" {
     min-width 0
     overflow-x auto
     overflow-y hidden
+}
+
+// A search the server refused (a mistake in the address) has no rows, only its note: the frame is as high as the note,
+// so a column that is given no room does not cut it to nothing (the review of search: the page stood empty).
+part "list-frame:has(alert)" {
+    overflow visible
 }
 
 // Ten characters of the code font that nobody sees: the code measures them, so the ID column is as wide as the font really draws its IDs, whichever font the computer has for it.
@@ -9357,9 +9363,11 @@ part "quick-search.name" {
     overflow-wrap anywhere
 }
 
-// On a phone a title keeps to one line and ends in "…", so a result is one row (the review of search: three lines).
+// On a phone a title keeps to one line and ends in "…", so a result is one row (the review of search: three lines), and it
+// keeps the most of the row: where the result lives gives way first.
 part "quick-search.name" {
     media "(max-width: calc($bp-tablet - 1px))" {
+        flex-basis "40%"
         overflow hidden
         white-space nowrap
         text-overflow ellipsis
@@ -9394,6 +9402,21 @@ part "quick-search.enter" {
 
 part "quick-search.item[focused] quick-search.enter" {
     visibility visible
+}
+
+// On a phone where a result lives gives way to its name, which keeps most of the narrow row.
+part "quick-search.place" {
+    media "(max-width: calc($bp-tablet - 1px))" {
+        max-width "25%"
+    }
+}
+
+// An issue on a phone already has its ID, its icons and its priority in the narrow row: its project goes, so the
+// title keeps room to be read.
+part "quick-search.item:has(issue-id) quick-search.place" {
+    media "(max-width: calc($bp-tablet - 1px))" {
+        display none
+    }
 }
 
 // The ID before the title of an issue found, as in every row of issues.
@@ -18393,6 +18416,7 @@ part "search-filter[variant=text]" {
 part "search-filter.words" {
     display inline-flex
     align-items center
+    gap "$space-1"
     min-width 0
     padding-inline "$space-3"
     overflow hidden
