@@ -141,31 +141,8 @@ impl Later for Everything {
         self.left.work_since = Some(work_since);
         self.left.agent_keys = agent_keys;
         self.left.agent_work_unchangeable = unchangeable;
-        // What a server does every day (the job `history.catch-up`): the history of every issue
-        // is read from the events, so the first page that shows one does not have to.
-        world
-            .services
-            .ctx(world.request())
-            .catch_up_history()
-            .await
-            .map_err(|error| SampleError::step(Step::History, &error))?;
-        // And the index of the text search follows the changes the same way (the job
-        // `text-index.catch-up`), so a search on the sample finds what was written.
-        world
-            .services
-            .ctx(world.request())
-            .catch_up_text_index()
-            .await
-            .map_err(|error| SampleError::step(Step::TextIndex, &error))?;
-        // And the notifications are made from the events (every round of the job runner does it), so
-        // the first page that lists them does not read every event of the working hours first: that
-        // took seconds on a computer at work and timed out under load.
-        world
-            .services
-            .ctx(world.request())
-            .catch_up_notifications()
-            .await
-            .map_err(|error| SampleError::step(Step::Notifications, &error))?;
+        // The catch-up of the history, the text index and the notifications runs once at the end of
+        // the sample (`World::catch_up`), after the last change: the keys of the people come after this.
         Ok(())
     }
 }

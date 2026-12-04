@@ -131,6 +131,28 @@ impl World<'_> {
         request()
     }
 
+    /// What a server does after changes, once at the end of the sample: the history of every issue,
+    /// the index of the text search and the notifications are read from the events (the jobs
+    /// `history.catch-up`, `text-index.catch-up` and every round of the job runner), so the first
+    /// page that shows them does not have to. Reading every event of the working hours first took
+    /// seconds on a computer at work and timed out under load.
+    ///
+    /// # Errors
+    /// The step that failed.
+    pub async fn catch_up(&self) -> Result<(), SampleError> {
+        let ctx = self.services.ctx(self.request());
+        ctx.catch_up_history()
+            .await
+            .map_err(|error| SampleError::step(Step::History, &error))?;
+        ctx.catch_up_text_index()
+            .await
+            .map_err(|error| SampleError::step(Step::TextIndex, &error))?;
+        ctx.catch_up_notifications()
+            .await
+            .map_err(|error| SampleError::step(Step::Notifications, &error))?;
+        Ok(())
+    }
+
     /// Moves the clock on by a second, so the next change has a moment of its own.
     pub fn tick(&self) {
         self.clock.advance(1);
@@ -435,6 +457,7 @@ pub async fn create<L: Later>(
     };
     later.after_people(&world).await?;
     let keys = keys_at_the_end(&world).await?;
+    world.catch_up().await?;
     for (at, key) in keys {
         if let Some(person) = made.get_mut(at) {
             person.access_key = Some(key);
