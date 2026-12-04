@@ -23,7 +23,9 @@ const PROJECTS_SEPARATOR: char = ',';
 #[derive(Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct OwnPermissionsParams {
-    /// The IDs of the projects, separated by commas; at most 100.
+    /// The IDs of the projects, separated by commas; at most 100. Left out, no project is asked
+    /// about and the answer is empty.
+    #[serde(default)]
     projects: String,
 }
 

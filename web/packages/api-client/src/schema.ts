@@ -22911,9 +22911,12 @@ export interface operations {
   };
   getOwnProjectPermissions: {
     parameters: {
-      query: {
-        /** @description The IDs of the projects, separated by commas; at most 100. */
-        projects: string;
+      query?: {
+        /**
+         * @description The IDs of the projects, separated by commas; at most 100. Left out, no project is asked
+         *     about and the answer is empty.
+         */
+        projects?: string;
       };
       header?: never;
       path?: never;
