@@ -136,6 +136,8 @@ tokens {
     // issues over its foot may not fit, so the main column scrolls them into reach. A plain number, as a media query
     // needs; head-room-computer.spec.ts measures the head of each pane against it.
     size "size-low-window" "680px"
+    // The room at the end of the head of a pane that the button *Show the tools* of a folded head stands in.
+    size "size-unfold-room" "calc(136px * $text-scale)"
     // A window lower than this on a computer (a laptop at 150 %, 1280 by 720) gives the room over a list to its rows: the
     // legend stands behind a button and the count and the time of a list share one line (UX §6.5).
     size "bp-window-low" "800px"
@@ -19102,6 +19104,9 @@ part "pane-head.unfold" {
     inset-block-start "$ring-room"
     inset-inline-end "$ring-room"
     z-index "$z-raised"
+    display flex
+    justify-content flex-end
+    width "$size-unfold-room"
 }
 
 // What the head holds, at its whole height: the room under it to the boxes is part of it.
@@ -19110,6 +19115,9 @@ part "pane[variant=folds] pane-head.content" {
     flex-direction column
     gap "$space-4"
     padding "$ring-room $ring-room $space-4"
+    // The end of the head keeps the room of the button that opens a folded head, always, so the button never stands
+    // over a control of the head and nothing moves when it comes (UX §6.5).
+    padding-inline-end "calc($ring-room + $size-unfold-room)"
     // On paper the head stands in the page, not reaching out over its edges: its text starts at the edge of the page.
     media "print" {
         padding-inline 0

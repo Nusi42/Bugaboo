@@ -11801,6 +11801,9 @@ textarea,
   inset-block-start: var(--ring-room);
   inset-inline-end: var(--ring-room);
   z-index: var(--z-raised);
+  display: flex;
+  justify-content: flex-end;
+  width: var(--size-unfold-room);
 }
 
 [data-part="pane"][data-variant~="folds"] [data-part="pane-head.content"] {
@@ -11808,6 +11811,7 @@ textarea,
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--ring-room) var(--ring-room) var(--space-4);
+  padding-inline-end: calc(var(--ring-room) + var(--size-unfold-room));
 }
 
 @media print {

@@ -256,6 +256,7 @@ export const tokenNames = [
   "pad-nothing",
   "size-list-scroll-least",
   "size-low-window",
+  "size-unfold-room",
   "bp-window-low",
   "size-edge",
   "size-name",
