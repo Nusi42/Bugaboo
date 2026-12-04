@@ -182,13 +182,17 @@ export async function createRelease(
   }
 }
 
-/** Changes a release on the version that was looked at. */
-export async function changeRelease(release: Release, change: ReleaseChange): Promise<Changed> {
+/** Changes a release on the version given: the one that was looked at, or the one a change of its own made. */
+export async function changeReleaseOn(
+  release: Pick<Release, "id" | "project">,
+  version: number,
+  change: ReleaseChange,
+): Promise<Changed> {
   try {
     const changed = dataOf(
       await api.client.PATCH("/api/v1/projects/{project}/releases/{release}", {
         params: { path: { project: release.project.id, release: release.id } },
-        body: { version: release.version, ...change },
+        body: { version, ...change },
       }),
     );
     await refreshReleases();
@@ -196,6 +200,11 @@ export async function changeRelease(release: Release, change: ReleaseChange): Pr
   } catch (error) {
     return { refused: refusedOf(error) };
   }
+}
+
+/** Changes a release on the version that was looked at. */
+export function changeRelease(release: Release, change: ReleaseChange): Promise<Changed> {
+  return changeReleaseOn(release, release.version, change);
 }
 
 /**

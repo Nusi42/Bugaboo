@@ -837,6 +837,10 @@ export interface MessageArguments {
   "releases.state-line": { found: number; planned: number; state: string | number };
   "releases.take-out-name": { name: string | number };
   "releases.title": { project: string | number };
+  "releases.was-planned": { name: string | number };
+  "releases.was-released": { name: string | number };
+  "releases.was-retired": { name: string | number };
+  "releases.was-saved": { name: string | number };
   "releases.window-title": { name: string | number; project: string | number };
   "removal.comments": { name: string | number };
   "removal.confirm": { name: string | number };

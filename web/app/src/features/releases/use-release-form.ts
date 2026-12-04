@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { useMistakes, type FormMistakes } from "../../shared/mistakes.ts";
 import type { Refused } from "../../shared/refused.ts";
+import { offerUndoOfChange } from "./undo-release.ts";
 import {
   changeRelease,
   createRelease,
@@ -94,7 +95,11 @@ export function useReleaseForm({ project, release, onClose }: ReleaseFormInput):
   const day = date === "" ? null : date;
   const change = (body: ReleaseChange): void => {
     if (release !== undefined) {
-      void sending.run(async () => refusalOf(await changeRelease(release, body)));
+      void sending.run(async () => {
+        const changed = await changeRelease(release, body);
+        offerUndoOfChange(release, body, changed);
+        return refusalOf(changed);
+      });
     }
   };
   return {

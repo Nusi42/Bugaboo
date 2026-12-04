@@ -32,6 +32,11 @@ export const messages = {
   "releases.changed-first":
     "Somebody changed this release first. Close the window and look at it again.",
   "releases.deleted": "Release {name} deleted",
+  "releases.was-saved": "Release {name} saved",
+  "releases.was-released": "Release {name} marked as released",
+  "releases.was-retired": "Release {name} retired",
+  "releases.was-planned": "Release {name} is back to Planned",
+  "releases.undo-reason": "Taken back with Undo",
   "releases.not-read": "The release could not be read.",
   "releases.no-date": "No date",
   "releases.none": "This project has no releases yet.",

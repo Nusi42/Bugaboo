@@ -58,7 +58,11 @@ test("iss_08_manage_releases_makes_marks_retires_and_deletes_on_the_releases_pag
   await changeButton(page, releases.open).click();
   await page.getByRole("button", { name: t("releases.delete") }).click();
   await expect(rowOf(page, state.planned, releases.open)).toHaveCount(0);
-  await page.getByRole("button", { name: t("common.undo"), exact: true }).click();
+  // The changes before it offer *Undo* too; the newest offer is the last.
+  await page
+    .getByRole("button", { name: t("common.undo"), exact: true })
+    .last()
+    .click();
   await expect(rowOf(page, state.planned, releases.open)).toBeVisible();
 });
 

@@ -9298,6 +9298,9 @@ pub const RELEASES_SEARCH: MessageKey = MessageKey::new("releases.search");
 /// The message `releases.take-out`.
 pub const RELEASES_TAKE_OUT: MessageKey = MessageKey::new("releases.take-out");
 
+/// The message `releases.undo-reason`.
+pub const RELEASES_UNDO_REASON: MessageKey = MessageKey::new("releases.undo-reason");
+
 /// The message `removal.deleted-now`.
 pub const REMOVAL_DELETED_NOW: MessageKey = MessageKey::new("removal.deleted-now");
 
@@ -22627,6 +22630,42 @@ pub fn releases_title(project: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("releases.title"),
         vec![("project", Value::Text(project.to_string()))],
+    )
+}
+
+/// The message `releases.was-planned`.
+#[must_use]
+pub fn releases_was_planned(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("releases.was-planned"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The message `releases.was-released`.
+#[must_use]
+pub fn releases_was_released(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("releases.was-released"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The message `releases.was-retired`.
+#[must_use]
+pub fn releases_was_retired(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("releases.was-retired"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The message `releases.was-saved`.
+#[must_use]
+pub fn releases_was_saved(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("releases.was-saved"),
+        vec![("name", Value::Text(name.to_string()))],
     )
 }
 
