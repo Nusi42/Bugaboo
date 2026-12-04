@@ -17,6 +17,16 @@ export interface GridBoxProps {
   readonly onChangeBox: (box: Box) => void;
 }
 
+/**
+ * Whether a box is held at the height of its first read. *My timer* is not: it is the person's own controls and its
+ * content comes from reads of its own (the timer, the work day), after the read of the box. What they do in it (start
+ * the work day) grows it, and a hold would cut its buttons off; the boxes under it move with it, as the sidebar of a
+ * computer does.
+ */
+function isHeld(box: Box): boolean {
+  return box.kind !== boxKind.myTimer;
+}
+
 /** One box of the grid with what its read answers for the person who looks at it, and in *Change* its menu. */
 export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: GridBoxProps) {
   const read = useBoxAnswer(dashboard.id, box);
@@ -45,7 +55,12 @@ export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: Gri
         },
       }}
       // The answer of what the box was before it was changed does not count: it is held from its own first read.
-      ready={read.data !== undefined && !read.isPlaceholderData && (!lazy || shownFor === shows)}
+      ready={
+        isHeld(box) &&
+        read.data !== undefined &&
+        !read.isPlaceholderData &&
+        (!lazy || shownFor === shows)
+      }
       menu={
         changing ? (
           <BoxMenu title={box.title} actions={grid.actionsOf(box, at, onChangeBox)} />

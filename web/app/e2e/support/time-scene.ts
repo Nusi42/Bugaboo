@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { paths } from "../../src/shared/paths.ts";
 import { signedInAdmin } from "./access.ts";
@@ -17,8 +17,8 @@ import { endWorkDayIfRunning, workDayRuns } from "./work-day.ts";
 
 export { endWorkDayIfRunning, workDayRuns } from "./work-day.ts";
 
-/** The button that is the running timer, on the issue with this ID. */
-export function chipOf(page: Page, issue: string) {
+/** The button that is the running timer, on the issue with this ID, in the page or in the part of it given. */
+export function chipOf(page: Page | Locator, issue: string) {
   return page.getByRole("button", {
     name: new RegExp(`^${t("time.timer.running-on")} ${issue}`, "u"),
   });
@@ -88,7 +88,14 @@ export async function idleScene(server: Parameters<typeof signedInAdmin>[0]) {
   await reset();
   const start = (): Promise<void> => startTimerOn(admin, issue);
   const workDayStarted = (): Promise<boolean> => workDayRuns(admin);
-  return { admin, issue, reset, start, workDayStarted, dispose: () => admin.dispose() };
+  return {
+    admin,
+    issue,
+    reset,
+    start,
+    workDayStarted,
+    dispose: () => admin.dispose(),
+  };
 }
 
 /**
