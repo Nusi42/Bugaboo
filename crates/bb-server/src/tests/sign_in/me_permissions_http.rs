@@ -58,11 +58,12 @@ async fn plan_06_the_permissions_read_answers_only_the_persons_own_for_every_sta
                     "{role:?}"
                 );
                 // Nothing but the project and the permissions: nobody else is named.
-                let members: Vec<&String> = projects[0]
+                let mut members: Vec<&String> = projects[0]
                     .as_object()
                     .ok_or("not an object")?
                     .keys()
                     .collect();
+                members.sort();
                 assert_eq!(members, ["permissions", "project"], "{role:?}");
             } else {
                 // A role that does not see ACME learns nothing of it either.
