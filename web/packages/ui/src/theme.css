@@ -198,6 +198,7 @@
   --gap-stack: var(--space-4);
   --size-details-room: calc(var(--size-details) + var(--gap-details));
   --size-floating-note: var(--size-dialog);
+  --size-row-chevron-room: calc(var(--space-3) + var(--size-icon-small) + var(--space-2));
   --size-floating-note-room: calc(var(--size-floating-note) + var(--space-4));
   --size-reading: 75ch;
   --size-main: 780px;
@@ -7301,7 +7302,7 @@ textarea,
 
 [data-part="people.person"] {
   position: relative;
-  padding-inline-end: calc(var(--space-3) + var(--size-icon-small) + var(--space-2));
+  padding-inline-end: var(--size-row-chevron-room);
 }
 
 [data-part="people.person-text"] {
@@ -7320,8 +7321,8 @@ textarea,
 }
 
 [data-part="people-head"] {
-  padding: var(--space-2) calc(var(--space-3) + var(--size-icon-small) + var(--space-2))
-    var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  padding-inline-end: var(--size-row-chevron-room);
   color: var(--fg-muted);
   font-size: var(--fs-base);
 }

@@ -406,6 +406,8 @@ tokens {
     // The warning that floats at the bottom of the start side beside the sidebar (the one of a timer that runs
     // long), and the room it takes: the offers to undo leave that room free.
     size "size-floating-note" "$size-dialog"
+    // The room at the end of a row of the people for its chevron (`row-chevron`), kept by the head of the columns too.
+    size "size-row-chevron-room" "calc($space-3 + $size-icon-small + $space-2)"
     size "size-floating-note-room" "calc($size-floating-note + $space-4)"
     size "size-reading" "75ch"
     size "size-main" "780px"
@@ -1112,6 +1114,11 @@ mixin "input-box" {
 }
 
 // A row of a list that is picked from: the people, the results of quick search.
+// The room around the words of a row to pick, which the head of columns over such rows keeps too.
+mixin "pick-row-room" {
+    padding "$space-2 $space-3"
+}
+
 mixin "pick-row" {
     display flex
     flex-direction column
@@ -1120,7 +1127,7 @@ mixin "pick-row" {
     gap "$space-1"
     box-sizing border-box
     min-height "$size-control"
-    padding "$space-2 $space-3"
+    use "pick-row-room"
     color "$fg"
     text-decoration none
     cursor pointer
@@ -7249,7 +7256,7 @@ part "people.person" "pick-list.row" {
 
 part "people.person" {
     position relative
-    padding-inline-end "calc($space-3 + $size-icon-small + $space-2)"
+    padding-inline-end "$size-row-chevron-room"
 }
 
 part "people.person-text" {
@@ -7268,8 +7275,10 @@ part "people.person-text[variant=table]" "people-head" {
     gap "$space-4"
 }
 
+// The head of the columns keeps the room of the rows under it, so each head stands over its column.
 part "people-head" {
-    padding "$space-2 calc($space-3 + $size-icon-small + $space-2) $space-2 $space-3"
+    use "pick-row-room"
+    padding-inline-end "$size-row-chevron-room"
     color "$fg-muted"
     font-size "$fs-base"
 }

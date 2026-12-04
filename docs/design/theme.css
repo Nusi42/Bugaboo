@@ -198,6 +198,7 @@
   --gap-stack: var(--space-4);
   --size-details-room: calc(var(--size-details) + var(--gap-details));
   --size-floating-note: var(--size-dialog);
+  --size-row-chevron-room: calc(var(--space-3) + var(--size-icon-small) + var(--space-2));
   --size-floating-note-room: calc(var(--size-floating-note) + var(--space-4));
   --size-reading: 75ch;
   --size-main: 780px;

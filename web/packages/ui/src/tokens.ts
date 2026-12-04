@@ -401,6 +401,7 @@ export const tokenNames = [
   "gap-stack",
   "size-details-room",
   "size-floating-note",
+  "size-row-chevron-room",
   "size-floating-note-room",
   "size-reading",
   "size-main",
