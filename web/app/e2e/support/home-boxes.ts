@@ -5,6 +5,7 @@ import { bodyOf } from "../../src/shared/box-body.ts";
 import { homeStartOf } from "../../src/shared/home-start.ts";
 import { paths } from "../../src/shared/paths.ts";
 import type { ApiSession } from "./api.ts";
+import type { FirstMove } from "./first-read.ts";
 import { layoutOf } from "./layout.ts";
 
 // The boxes *Home* starts with (ADR-0050, decision 6): a computer shows the timer in its sidebar, so a *Home* first
@@ -51,4 +52,18 @@ export async function homeWithTimer(api: ApiSession): Promise<void> {
       },
     }),
   );
+}
+
+/**
+ * The moves of a first read of *Home* that happen above the bar of a phone: the bar shows how many notifications are
+ * unread when that read answers, which is not the grid.
+ */
+export async function movesAboveTheBar(
+  page: Page,
+  moves: readonly FirstMove[],
+): Promise<readonly FirstMove[]> {
+  const top = await page.evaluate(
+    () => document.querySelector('[data-part="bottom-bar"]')?.getBoundingClientRect().y ?? Infinity,
+  );
+  return moves.filter((move) => move.from.y < top);
 }
