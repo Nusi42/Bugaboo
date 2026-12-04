@@ -8907,6 +8907,9 @@ textarea,
   position: absolute;
   inset-inline-end: 0;
   bottom: 0;
+  display: flex;
+  align-items: center;
+  min-height: var(--size-target-compact);
   padding-inline: var(--space-2);
   background: var(--bg-raised);
 }

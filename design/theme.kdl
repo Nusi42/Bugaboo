@@ -8777,6 +8777,9 @@ part "dashboard-box.all" {
     position absolute
     inset-inline-end 0
     bottom 0
+    display flex
+    align-items center
+    min-height "$size-target-compact"
     padding-inline "$space-2"
     background "$bg-raised"
 }

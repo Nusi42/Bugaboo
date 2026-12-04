@@ -1,10 +1,11 @@
 import { useHoldWhileReading } from "@bugaboo/ui";
+import { useState } from "react";
 
 import { dragKinds } from "../../shared/drag-kinds.ts";
 import { BoxContent } from "./BoxContent.tsx";
 import { BoxFrame } from "./BoxFrame.tsx";
 import { BoxMenu } from "./BoxMenu.tsx";
-import { useBoxAnswer, type Box, type Dashboard } from "./dashboards.ts";
+import { boxKind, shownBy, useBoxAnswer, type Box, type Dashboard } from "./dashboards.ts";
 import type { GridControls } from "./use-grid-placing.ts";
 
 export interface GridBoxProps {
@@ -21,6 +22,10 @@ export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: Gri
   const read = useBoxAnswer(dashboard.id, box);
   // A box grows with what it holds: the page shows the boxes once their first reads are in, so none pushes another.
   useHoldWhileReading(read.isLoading);
+  // A box whose content is loaded when first shown is held only once that content stands (what it shows now, `shownBy`).
+  const shows = shownBy(box);
+  const [shownFor, setShownFor] = useState("");
+  const lazy = box.kind === boxKind.smallTimeline || box.kind === boxKind.recentChanges;
   return (
     <BoxFrame
       box={box}
@@ -40,14 +45,20 @@ export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: Gri
         },
       }}
       // The answer of what the box was before it was changed does not count: it is held from its own first read.
-      ready={read.data !== undefined && !read.isPlaceholderData}
+      ready={read.data !== undefined && !read.isPlaceholderData && (!lazy || shownFor === shows)}
       menu={
         changing ? (
           <BoxMenu title={box.title} actions={grid.actionsOf(box, at, onChangeBox)} />
         ) : null
       }
     >
-      <BoxContent box={box} read={read} />
+      <BoxContent
+        box={box}
+        read={read}
+        onShown={() => {
+          setShownFor(shows);
+        }}
+      />
     </BoxFrame>
   );
 }

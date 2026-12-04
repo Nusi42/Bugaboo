@@ -1,6 +1,6 @@
 import { Alert, alertTone, DelayedSkeleton, HoldWhileLoading } from "@bugaboo/ui";
 import { lazyRouteComponent } from "@tanstack/react-router";
-import { Suspense } from "react";
+import { Suspense, useEffect } from "react";
 
 import { messageOf } from "../../shared/errors.ts";
 import { TimeSlot, timePlace } from "../shell/index.ts";
@@ -18,8 +18,27 @@ import { WeekChart } from "./WeekChart.tsx";
 const SmallTimeline = lazyRouteComponent(() => import("../timeline/index.ts"), "SmallTimeline");
 const Changes = lazyRouteComponent(() => import("./ChangesBox.tsx"), "Changes");
 
+/**
+ * Stands beside a part that is loaded when it is first shown, inside the same `Suspense`: it appears once that part has, and
+ * says so, so the height of the box is held from what it shows and not from what stood in for it.
+ */
+function Shown({ onShown }: { readonly onShown: (() => void) | undefined }) {
+  useEffect(() => {
+    onShown?.();
+  }, [onShown]);
+  return null;
+}
+
 /** What a box shows of the answer of its read, by the kind of the answer and of the box. */
-function Answered({ box, answer }: { readonly box: Box; readonly answer: BoxAnswer }) {
+function Answered({
+  box,
+  answer,
+  onShown,
+}: {
+  readonly box: Box;
+  readonly answer: BoxAnswer;
+  readonly onShown: (() => void) | undefined;
+}) {
   if (answer.answer === "issues") {
     return <Results issues={answer.issues} />;
   }
@@ -37,6 +56,7 @@ function Answered({ box, answer }: { readonly box: Box; readonly answer: BoxAnsw
     return (
       <Suspense fallback={<HoldWhileLoading />}>
         <SmallTimeline page={answer.timeline} />
+        <Shown onShown={onShown} />
       </Suspense>
     );
   }
@@ -47,12 +67,15 @@ function Answered({ box, answer }: { readonly box: Box; readonly answer: BoxAnsw
   return (
     <Suspense fallback={<HoldWhileLoading />}>
       <Changes changes={answer.changes} />
+      <Shown onShown={onShown} />
     </Suspense>
   );
 }
 
 export interface BoxContentProps {
   readonly box: Box;
+  /** A part of the box that is loaded when first shown is on the screen: told once, by the kinds that have one. */
+  readonly onShown?: (() => void) | undefined;
   /** What the read of the box answered, while it is read, or why it could not be. */
   readonly read: {
     readonly data?: BoxAnswer | undefined;
@@ -66,9 +89,9 @@ export interface BoxContentProps {
  * the slim issue list, the charts, the timer's block, the phone list of the timeline and the sentences of the history.
  * While the first read is on its way, grey shapes stand in only once it takes longer than a moment (UX §6).
  */
-export function BoxContent({ box, read }: BoxContentProps) {
+export function BoxContent({ box, read, onShown }: BoxContentProps) {
   if (read.data !== undefined) {
-    return <Answered box={box} answer={read.data} />;
+    return <Answered box={box} answer={read.data} onShown={onShown} />;
   }
   if (read.isError) {
     return <Alert tone={alertTone.danger}>{messageOf(read.error)}</Alert>;
