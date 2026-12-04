@@ -18,7 +18,7 @@ export interface GridBoxProps {
 
 /** One box of the grid with what its read answers for the person who looks at it, and in *Change* its menu. */
 export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: GridBoxProps) {
-  const read = useBoxAnswer(dashboard.id, box.id);
+  const read = useBoxAnswer(dashboard.id, box);
   // A box grows with what it holds: the page shows the boxes once their first reads are in, so none pushes another.
   useHoldWhileReading(read.isLoading);
   return (
@@ -39,7 +39,8 @@ export function GridBox({ dashboard, box, at, changing, grid, onChangeBox }: Gri
           grid.onPressHandle(at);
         },
       }}
-      ready={read.data !== undefined}
+      // The answer of what the box was before it was changed does not count: it is held from its own first read.
+      ready={read.data !== undefined && !read.isPlaceholderData}
       menu={
         changing ? (
           <BoxMenu title={box.title} actions={grid.actionsOf(box, at, onChangeBox)} />

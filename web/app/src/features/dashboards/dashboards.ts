@@ -8,7 +8,7 @@ import { queryClient } from "../../shared/query-client.ts";
 import { queryKeys } from "../../shared/query-keys.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 import type { ShareTarget } from "../../shared/share.ts";
-import type { AskedBox } from "../../shared/box-body.ts";
+import type { AskedBox, Box } from "../../shared/box-body.ts";
 
 export { bodyOf, type AskedBox, type Box } from "../../shared/box-body.ts";
 
@@ -97,15 +97,32 @@ export function useDashboard(id: string) {
   });
 }
 
+/**
+ * What makes a box show something else: its kind, field, shape, time, search and size. A box that is changed in one of
+ * these is read anew and held anew from that read (`useHeldSpan`), never from the answer of what it was.
+ */
+export function shownBy(box: Box): string {
+  return JSON.stringify([
+    box.kind,
+    box.by,
+    box.shape,
+    box.span,
+    box.saved_search,
+    box.search_text,
+    box.width,
+    box.height,
+  ]);
+}
+
 /** What one box answers for the person who looks at it. */
-export function useBoxAnswer(dashboard: string, box: string) {
+export function useBoxAnswer(dashboard: string, box: Box) {
   return useQuery({
-    queryKey: queryKeys.dashboards.box(dashboard, box),
+    queryKey: queryKeys.dashboards.box(dashboard, box.id, shownBy(box)),
     placeholderData: keepPreviousData,
     queryFn: async () =>
       dataOf(
         await api.client.GET("/api/v1/dashboards/{dashboard}/boxes/{box}", {
-          params: { path: { dashboard, box } },
+          params: { path: { dashboard, box: box.id } },
         }),
       ),
   });

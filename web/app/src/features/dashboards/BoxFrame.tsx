@@ -23,7 +23,7 @@ import {
 import { savedSearchAddress } from "../../shared/paths.ts";
 import { searchHref } from "../../shared/search-address.ts";
 import { readsSearch } from "./box-draft.ts";
-import type { Box } from "./dashboards.ts";
+import { shownBy, timeSpan, type Box } from "./dashboards.ts";
 import { gridPlaceOf } from "./grid-layout.ts";
 import { useHeldSpan } from "./use-held-span.ts";
 import type { DragHandlers } from "./use-grid-drag.ts";
@@ -143,17 +143,12 @@ function BoxHead({
 
 /** Where *Show all* leads: the search a box reads, when it reads one. */
 function allOf(box: Box): string | undefined {
-  if (!readsSearch(box.kind, box.span ?? "search")) {
+  if (!readsSearch(box.kind, box.span ?? timeSpan.search)) {
     return undefined;
   }
   return box.saved_search === null || box.saved_search === undefined
     ? searchHref({ text: box.search_text ?? "" })
     : savedSearchAddress(box.saved_search);
-}
-
-/** What makes a box another content: its kind, its field, its shape, its time and its search. */
-function showsOf(box: Box): string {
-  return JSON.stringify([box.kind, box.by, box.shape, box.span, box.saved_search, box.search_text]);
 }
 
 /**
@@ -172,7 +167,7 @@ function BoxBody({
 }) {
   const content = useRef<HTMLDivElement>(null);
   const inner = useRef<HTMLDivElement>(null);
-  const { held, overflowing } = useHeldSpan({ inner, ready, shows: showsOf(box) });
+  const { held, overflowing } = useHeldSpan({ inner, ready, shows: shownBy(box) });
   usePlace(content, { "box-held": held ?? 0 });
   const all = allOf(box);
   return (
@@ -180,7 +175,7 @@ function BoxBody({
       <div
         ref={content}
         {...partOf(part.dashboardBoxContent, {
-          states: [held !== null && all !== undefined && "held"],
+          states: [held !== null && "held"],
         })}
       >
         <div ref={inner} {...partOf(part.dashboardBoxInner)}>
