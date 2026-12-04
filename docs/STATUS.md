@@ -6,7 +6,7 @@ The lead updates this file after every step (builder started, report in, review 
 
 - **Milestone:** M10 is done, next is M11, documents ([roadmap](04-milestones.md#m11--documents)). The maintainer approved M10 on 2026-12-02 and asked for the fixes from the review page before 0.6.1; they landed on 2026-12-03.
 - **Done:** M0 to M10 (`m0-done` to `m10-done`; M10 tagged on 2026-12-03). Version 0.6.1 (ADR-0040: 167 of 225 features, the patch number rises), GitHub release `v0.6.1` published on 2026-12-03 with six files and one signature. The M10 review page is published (link outside the repository).
-- **Wave:** none. **Next:** plan M11 (documents) by "The lead's routine". The slow reads of whole projects are accepted as known gaps, to be cut lightly in M11 (M10-F150 to F153). Open points of the lead: M10-F207 to F209, F215. The first package of M11 takes M10-F216 to F220 (a password typed twice, zips in a release, the hint on the setup code, the theme chosen before the first sign-in, the height of *New issue*; the maintainer, 2026-12-04).
+- **Wave:** none. **Next:** plan M11 (documents) by "The lead's routine". The slow reads of whole projects are accepted as known gaps, to be cut lightly in M11 (M10-F150 to F153). Open points of the lead: M10-F207 to F209, F215. The first package of M11 takes M10-F216, F218 to F220 (a password typed twice, the hint on the setup code on the sign-in page, the theme chosen before the first sign-in, the height of *New issue*; the maintainer, 2026-12-04). Releases offer a zip for each system since 2026-12-04 (M10-F217); 0.6.1 was packed again and the release 0.6.0 removed from GitHub at the maintainer's request.
 - **`main`:** fast-forwarded to the last green `WIN1`.
 
 ## Work packages (M10)
