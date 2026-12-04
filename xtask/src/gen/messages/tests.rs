@@ -41,6 +41,15 @@ fn file<'a>(output: &'a [Generated], path: &str) -> &'a str {
         .content
 }
 
+/// Every file of the generated Rust, joined: the module and its parts.
+fn rust_files(output: &[Generated]) -> String {
+    messages_rust::OUTPUTS
+        .iter()
+        .map(|path| file(output, path))
+        .collect::<Vec<_>>()
+        .concat()
+}
+
 /// The text of every part of the browser catalog together.
 fn all_parts(output: &[Generated]) -> String {
     PARTS
@@ -64,10 +73,7 @@ fn placeholders_become_typed_arguments() {
     let types = file(&output, TYPES_OUTPUT);
     assert!(types.contains("\"home.b\": { name: string | number };"));
     assert!(!types.contains("\"home.c\": {"));
-    assert!(
-        file(&output, messages_rust::OUTPUT)
-            .contains("pub fn home_b(name: impl std::fmt::Display)")
-    );
+    assert!(rust_files(&output).contains("pub fn home_b(name: impl std::fmt::Display)"));
 }
 
 #[test]
@@ -80,7 +86,7 @@ fn the_browser_catalog_leaves_out_what_only_the_server_shows() {
     assert!(browser.contains("\"home.title\""));
     assert!(!browser.contains("config.x.y"));
     assert!(!browser.contains("server.listening"));
-    let rust = file(&output, messages_rust::OUTPUT);
+    let rust = rust_files(&output);
     assert!(rust.contains("CONFIG_X_Y"));
     assert!(rust.contains("server_listening"));
 }
@@ -93,7 +99,7 @@ fn a_new_area_stays_out_of_the_browser_until_it_is_listed() {
     let browser = all_parts(&output);
     assert!(!browser.contains("brand-new.title"));
     assert!(browser.contains("home.title"));
-    assert!(file(&output, messages_rust::OUTPUT).contains("BRAND_NEW_TITLE"));
+    assert!(rust_files(&output).contains("BRAND_NEW_TITLE"));
 }
 
 #[test]
@@ -378,4 +384,44 @@ fn every_part_has_its_file_in_the_generated_folder() {
 #[test]
 fn duplicate_keys_are_rejected() {
     assert!(generate(&Repo::discover().unwrap(), r#"{"a.b": "x", "a.b": "y"}"#).is_err());
+}
+
+/// The most bytes one file of the generated Rust may have: far under what Git takes (GIT-FILES), so
+/// the catalog can grow for a long time before a part comes near it.
+const RUST_PART_MOST_BYTES: usize = 200 * 1024;
+
+#[test]
+fn the_rust_of_the_catalog_is_split_into_parts_each_far_under_the_size_git_takes() {
+    let repo = Repo::discover().unwrap();
+    let text = std::fs::read_to_string(repo.path(SOURCE_LOCALE_PATH)).unwrap();
+    let output = generate(&repo, &text).unwrap();
+    let rust: Vec<&Generated> = output
+        .iter()
+        .filter(|generated| {
+            messages_rust::OUTPUTS
+                .iter()
+                .any(|path| *path == generated.path)
+        })
+        .collect();
+    assert_eq!(rust.len(), messages_rust::PART_COUNT + 1);
+    for generated in &rust {
+        assert!(
+            generated.content.len() < RUST_PART_MOST_BYTES,
+            "{} has {} bytes",
+            generated.path,
+            generated.content.len()
+        );
+    }
+    // Every constant of the catalog is in exactly one part, and the module joins them all.
+    let joined = rust_files(&output);
+    assert_eq!(joined.matches("pub const SEARCH_LABEL:").count(), 1);
+    let module = file(&output, messages_rust::OUTPUT);
+    for at in 0..messages_rust::PART_COUNT {
+        assert!(module.contains(&format!("pub use part_{at:02}::*;")));
+    }
+    // A key always lands in the same part.
+    assert_eq!(
+        messages_rust::part_of("search.label"),
+        messages_rust::part_of("search.label")
+    );
 }

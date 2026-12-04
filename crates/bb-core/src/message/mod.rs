@@ -1,7 +1,7 @@
 //! Messages: every text a person reads comes from `messages/en.json` by key (UX-07).
 //!
-//! `cargo xtask gen messages` writes `generated.rs` from the catalog (and the texts, sorted by key,
-//! into `catalog.generated.rs`): one constant per message without placeholders and one function
+//! `cargo xtask gen messages` writes the folder `generated` from the catalog (and the texts, sorted by
+//! key, into `catalog.generated.rs`): one constant per message without placeholders and one function
 //! per message with placeholders, with one placeholder as a typed argument and several as the
 //! named fields of a struct, so no two values can change places unseen. Code never writes a
 //! message key as text, so a key that does not exist does not compile (TXT-CATALOG finds keys that

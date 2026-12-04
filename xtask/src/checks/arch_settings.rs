@@ -147,6 +147,7 @@ fn evaluate(sources: &[Source]) -> Vec<Finding> {
         !path.starts_with(REGISTRY_FOLDER)
             && !path.starts_with(MIGRATIONS_FOLDER)
             && !path.contains("generated.")
+            && !path.contains("/generated/")
     }) {
         let code = strip_comments(&without_tests(text));
         for (index, line) in code.lines().enumerate() {
@@ -342,7 +343,7 @@ const name = t(\"appearance.theme\");
             .to_owned(),
         );
         let generated_rust = (
-            "crates/bb-core/src/message/generated.rs".to_owned(),
+            "crates/bb-core/src/message/generated/part_07.rs".to_owned(),
             "pub const X: MessageKey = MessageKey::new(\"appearance.theme\");
 (\"appearance.theme\", \"x\"),
 "

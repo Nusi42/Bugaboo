@@ -547,7 +547,7 @@ mod tests {
                 "let a = message::A_NOT_FOUND; let b = message::a_port(5);",
             ),
             source(
-                "crates/bb-core/src/message/generated.rs",
+                "crates/bb-core/src/message/generated/part_07.rs",
                 "pub const A_LONELY: MessageKey = MessageKey::new(\"a.lonely\");",
             ),
         ];

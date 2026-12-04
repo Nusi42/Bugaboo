@@ -298,10 +298,10 @@ pub(crate) fn output_paths() -> Vec<&'static str> {
     let mut paths = vec![
         TYPES_OUTPUT,
         ALL_OUTPUT,
-        messages_rust::OUTPUT,
         messages_rust::CATALOG_OUTPUT,
         messages_rust::SEARCH_OUTPUT,
     ];
+    paths.extend(messages_rust::OUTPUTS.iter().map(String::as_str));
     paths.extend(PARTS.iter().map(|part| part.path));
     paths
 }
@@ -315,7 +315,14 @@ pub(crate) fn is_generated_catalog(path: &str) -> bool {
 /// Whether a file is a test or generated, so that its strings say nothing about what the product
 /// shows.
 pub(crate) fn is_test_or_generated(path: &str) -> bool {
-    const MARKERS: [&str; 5] = [".test.", ".spec.", "/e2e/", "/tests/", "generated."];
+    const MARKERS: [&str; 6] = [
+        ".test.",
+        ".spec.",
+        "/e2e/",
+        "/tests/",
+        "generated.",
+        "/generated/",
+    ];
     is_generated_catalog(path) || MARKERS.iter().any(|marker| path.contains(marker))
 }
 
@@ -542,10 +549,6 @@ fn generate_from(
         ),
         Generated::new(ALL_OUTPUT, all_file()),
         Generated::new(
-            messages_rust::OUTPUT,
-            messages_rust::generate(repo, &sorted)?,
-        ),
-        Generated::new(
             messages_rust::CATALOG_OUTPUT,
             messages_rust::generate_catalog(repo, &sorted)?,
         ),
@@ -554,6 +557,9 @@ fn generate_from(
             messages_rust::generate_search_keys(repo, &all_messages)?,
         ),
     ];
+    for (path, text) in messages_rust::generate(repo, &sorted)? {
+        generated.push(Generated::new(path, text));
+    }
     for part in &PARTS {
         let own: Vec<&(String, String)> = messages
             .iter()

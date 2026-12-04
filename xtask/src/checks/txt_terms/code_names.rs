@@ -21,7 +21,7 @@ const NOT_READ_FOLDERS: [&str; 2] = ["generated", "node_modules"];
 
 /// Files that are not read, whatever folder they are in: they are written by a program from a
 /// source that is read.
-const NOT_READ_FILES: [&str; 3] = ["generated.rs", "openapi.json", "schema.ts"];
+const NOT_READ_FILES: [&str; 2] = ["openapi.json", "schema.ts"];
 
 /// One name the code declares, and what kind of thing it names.
 #[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
