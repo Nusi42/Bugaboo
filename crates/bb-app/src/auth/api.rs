@@ -147,6 +147,7 @@ use super::{
     workflows,
 };
 
+use crate::access::{OwnPermissions, OwnPermissionsQuery, own_permissions};
 use crate::pins::{
     OrderPins, PinList, PinRequest, PinsQuery, my_pins, order_pins, pin_to_sidebar, unpin,
 };

@@ -3602,6 +3602,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/project-permissions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What the person may do in each of these projects that they see: their own permissions only, so
+     *     a screen that spans projects (the board of a saved search) knows what to offer.
+     */
+    get: operations["getOwnProjectPermissions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/settings": {
     parameters: {
       query?: never;
@@ -11439,6 +11459,18 @@ export interface components {
        *     change; empty when the change takes nothing from the person.
        */
       loses: components["schemas"]["Permission"][];
+    };
+    /** @description What the person may do in each of the projects asked about that they see. */
+    OwnPermissionsBody: {
+      /** @description One for each project asked about that the person sees; none for the others. */
+      projects: components["schemas"]["OwnProjectPermissionsBody"][];
+    };
+    /** @description What the person may do in one project. */
+    OwnProjectPermissionsBody: {
+      /** @description What the person may do there. */
+      permissions: components["schemas"]["Permission"][];
+      /** @description The ID of the project. */
+      project: string;
     };
     /** @description The values of the own fields, by the key (ID) of the field. A value has the form of its field's type. */
     OwnValues: {
@@ -22872,6 +22904,36 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["NotSignedIn"];
       413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getOwnProjectPermissions: {
+    parameters: {
+      query: {
+        /** @description The IDs of the projects, separated by commas; at most 100. */
+        projects: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What the person may do in the projects they see. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnPermissionsBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

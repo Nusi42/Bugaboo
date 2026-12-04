@@ -1,7 +1,8 @@
 import { t } from "@bugaboo/messages";
 
-import { savedSearchAddress } from "../src/shared/paths.ts";
-import { ada, bob, signInThroughApi } from "./support/accounts.ts";
+import { layoutsAddress, savedSearchAddress } from "../src/shared/paths.ts";
+import { createPeopleWithRoles, roleName } from "./support/access.ts";
+import { ada, bob, cleo, signInThroughApi } from "./support/accounts.ts";
 import {
   boardOn,
   cardOf,
@@ -108,4 +109,39 @@ test("plan_06_columns_wider_than_the_room_show_a_shadow_at_the_end_that_has_more
   });
   await expect.poll(() => opacityOf("before")).toBeGreaterThan(0);
   await expect.poll(() => opacityOf("after")).toBe(0);
+});
+
+test("plan_06_a_person_who_manages_layouts_in_one_project_gets_customize_card_there", async ({
+  page,
+  browser,
+  server,
+}) => {
+  // Cleo leads WEB only: she may change its layouts, not those of the whole organization.
+  const admin = await signInThroughApi(server, ada);
+  await createPeopleWithRoles(server, admin, [
+    { person: cleo, role: roleName.projectLead, project: "WEB" },
+  ]);
+  const id = await sharePlanBoard(admin);
+  await admin.dispose();
+  await signIn(page, cleo);
+  await page.goto(savedSearchAddress(id));
+  await expect(boardOn(page)).toBeVisible();
+  const card = page.getByRole("button", { name: t("board.customize-card"), exact: true });
+  await card.click();
+  await expect
+    .poll(() => {
+      const address = new URL(page.url());
+      return address.pathname + address.search;
+    })
+    .toBe(layoutsAddress("WEB", { form: "card" }));
+  // Bob is a Team member of WEB and may not change its layouts.
+  const other = await browser.newPage({ ignoreHTTPSErrors: true });
+  await other.goto(new URL("/", page.url()).href);
+  await signIn(other, bob);
+  await other.goto(savedSearchAddress(id));
+  await expect(cardOf(other, cards.open)).toBeVisible();
+  await expect(
+    other.getByRole("button", { name: t("board.customize-card"), exact: true }),
+  ).toHaveCount(0);
+  await other.close();
 });

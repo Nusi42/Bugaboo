@@ -98,6 +98,7 @@ mod dashboards_more_http;
 mod list_labels_http;
 #[path = "../matrix/mod.rs"]
 mod matrix;
+mod me_permissions_http;
 mod own_access_http;
 mod passkeys;
 mod people_http;

@@ -476,6 +476,7 @@ pub(super) const EXAMPLES: &[Example] = &[
         ],
     ),
     Example::with("downloadFile", &[Quirk::AnIssueOfTheTarget]),
+    Example::with("getOwnProjectPermissions", &[Quirk::SessionOnly]),
     Example::with("listPins", &[Quirk::SessionOnly]),
     Example::with("createPin", &[Quirk::SessionOnly]),
     Example::with("deletePin", &[Quirk::SessionOnly]),

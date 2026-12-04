@@ -596,6 +596,8 @@ macro_rules! each_use_case {
             try_workflow(TryWorkflowQuery) -> Authorized<Tried>;
             /// Tells which roles may change a field in the issues of a project.
             who_may_change(WhoMayChangeQuery) -> Authorized<WhoMayChange>;
+            /// Tells what the person may do in each of some projects they see.
+            own_permissions(OwnPermissionsQuery) -> Authorized<OwnPermissions>;
             /// Makes an agent for the person.
             create_agent(CreateAgent) -> Authorized<AgentView>;
             /// Makes several agents for the person, each with one key, with the password once.

@@ -6,7 +6,6 @@ import type { BoardOptions, ListView } from "../../shared/list-view.ts";
 import type { KeptIn } from "../../shared/use-list-view.ts";
 import { useChangeSearch } from "../search/index.ts";
 import type { BoardColumn } from "./board-data.ts";
-import { CustomizeCardButton } from "./CustomizeCardButton.tsx";
 import { CustomizeWindow, type CustomizeChoices } from "./CustomizeWindow.tsx";
 
 export interface CustomizeButtonProps {
@@ -21,8 +20,8 @@ export interface CustomizeButtonProps {
 }
 
 /**
- * *Customize*: the window that sets the columns, the rows and the card limits, and *Customize › Card*,
- * the way to the layout *Card* for people who may change layouts. Both are quiet buttons, like *Refresh*.
+ * *Customize*: the window that sets the columns, the rows and the card limits, a quiet button like
+ * *Refresh*. *Customize › Card* stands beside it for whoever may change the layout *Card*.
  */
 export function CustomizeButton({
   keptIn,
@@ -53,7 +52,6 @@ export function CustomizeButton({
       >
         {t("board.customize")}
       </Button>
-      <CustomizeCardButton />
       {open ? (
         <CustomizeWindow
           options={view.board}

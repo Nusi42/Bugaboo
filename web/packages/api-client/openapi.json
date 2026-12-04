@@ -12701,6 +12701,61 @@
         "x-permission": "signed-in"
       }
     },
+    "/api/v1/me/project-permissions": {
+      "get": {
+        "tags": ["projects"],
+        "summary": "What the person may do in each of these projects that they see: their own permissions only, so\na screen that spans projects (the board of a saved search) knows what to offer.",
+        "operationId": "getOwnProjectPermissions",
+        "parameters": [
+          {
+            "name": "projects",
+            "in": "query",
+            "description": "The IDs of the projects, separated by commas; at most 100.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the person may do in the projects they see.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnPermissionsBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "signed-in"
+      }
+    },
     "/api/v1/me/settings": {
       "get": {
         "tags": ["settings"],
@@ -33117,6 +33172,38 @@
               "$ref": "#/components/schemas/Permission"
             },
             "description": "The permissions that manage roles and who has which role, held now and not after the\nchange; empty when the change takes nothing from the person."
+          }
+        }
+      },
+      "OwnPermissionsBody": {
+        "type": "object",
+        "description": "What the person may do in each of the projects asked about that they see.",
+        "required": ["projects"],
+        "properties": {
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OwnProjectPermissionsBody"
+            },
+            "description": "One for each project asked about that the person sees; none for the others."
+          }
+        }
+      },
+      "OwnProjectPermissionsBody": {
+        "type": "object",
+        "description": "What the person may do in one project.",
+        "required": ["project", "permissions"],
+        "properties": {
+          "permissions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "description": "What the person may do there."
+          },
+          "project": {
+            "type": "string",
+            "description": "The ID of the project."
           }
         }
       },

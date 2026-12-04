@@ -360,6 +360,11 @@ pub const ROUTES: &[Route] = &[
         Answer::Ordinary,
     ),
     route(
+        "getOwnProjectPermissions",
+        Declared::SignedIn,
+        Answer::NeverStored,
+    ),
+    route(
         "getWhoMayChange",
         Declared::Permission(Permission::SeeIssues),
         Answer::Ordinary,

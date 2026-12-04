@@ -335,6 +335,11 @@ pub(super) fn project_request(
             "/api/v1/projects".into(),
             Some(json!({"short_name": unique_short_name(fixture), "name": "Made by the matrix"})),
         ),
+        "getOwnProjectPermissions" => (
+            "GET",
+            format!("/api/v1/me/project-permissions?projects={target},{sibling}"),
+            None,
+        ),
         "getProjectAi" => ("GET", format!("/api/v1/projects/{target}/ai"), None),
         "changeProjectAi" => (
             "PUT",

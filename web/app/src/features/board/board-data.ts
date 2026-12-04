@@ -165,3 +165,15 @@ export function addShownCards(ask: BoardAsk, before: BoardCell, cell: BoardCell 
 export function refreshBoards(): Promise<void> {
   return queryClient.invalidateQueries({ queryKey: queryKeys.search.board() });
 }
+
+/** The projects of the cards of a board, each once, in the order they first stand. */
+export function cardProjects(board: Board | undefined): readonly Schema<"ProjectRef">[] {
+  const found = new Map<string, Schema<"ProjectRef">>();
+  for (const card of (board?.cells ?? []).flatMap((cell) => cell.cards)) {
+    const project = card.issue.project;
+    if (project !== undefined && project !== null && !found.has(project.id)) {
+      found.set(project.id, project);
+    }
+  }
+  return [...found.values()];
+}

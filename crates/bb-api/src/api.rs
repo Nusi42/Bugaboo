@@ -88,6 +88,7 @@ mod notifications;
 mod oauth;
 mod offers;
 mod own_access;
+mod own_permissions;
 mod people;
 mod people_state;
 mod people_visibility;
@@ -232,6 +233,7 @@ where
         .merge(history::routes())
         .merge(follow::routes())
         .merge(pins::routes())
+        .merge(own_permissions::routes())
         .merge(saved_searches::routes())
         .merge(dashboards::routes(limits))
         .merge(search_mail::routes())

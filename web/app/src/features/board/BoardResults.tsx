@@ -3,6 +3,7 @@ import { Alert, alertTone, part, partOf, useLayout, DelayedSkeleton } from "@bug
 
 import { messageOf } from "../../shared/errors.ts";
 import { useOwnColumns } from "../issues/index.ts";
+import { cardProjects } from "./board-data.ts";
 import { BoardBody } from "./BoardBody.tsx";
 import { BoardHead } from "./BoardHead.tsx";
 import type { BoardResultsProps } from "./results-props.ts";
@@ -34,6 +35,7 @@ export function BoardResults(props: BoardResultsProps) {
         onView={props.onView}
         fields={fields}
         columns={model?.board.columns ?? []}
+        projects={cardProjects(model?.board)}
         keptIn={props.keptIn}
         choices={choicesOf(fields, own)}
         inProject={within !== undefined}

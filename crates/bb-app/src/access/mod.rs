@@ -13,6 +13,7 @@ mod candidates;
 mod changers;
 mod handoff;
 mod own_loss;
+mod own_permissions;
 mod people_known;
 mod starting;
 mod store;
@@ -41,6 +42,9 @@ pub use candidates::{PeopleToCheckPage, PeopleToCheckQuery, people_to_check};
 pub use changers::{ChangingRole, WhoMayChange, WhoMayChangeQuery, who_may_change};
 pub(crate) use handoff::Handoff;
 pub use own_loss::{OwnChange, OwnLoss, OwnLossQuery, own_loss};
+pub use own_permissions::{
+    OwnPermissions, OwnPermissionsQuery, OwnProjectPermissions, PROJECTS_ASKED_MAX, own_permissions,
+};
 pub(crate) use people_known::former_user;
 pub use starting::{CreateStartingRoles, create_starting_roles};
 pub use store::{PlaceLevels, PolicyStore, RoleRecord};
