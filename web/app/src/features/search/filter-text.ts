@@ -208,3 +208,8 @@ export function shownChoices(field: Field, choiceOf: ChoiceOfWord): readonly str
 export function shownWord(field: Field, choiceOf: ChoiceOfWord, word: string): string {
   return choiceOf(field.word, word)?.shownAs ?? word;
 }
+
+/** What tells one filter from the others: its place and its text (two filters may be the same). */
+export function filterKey(language: SearchLanguage, filter: Expr, index: number): string {
+  return `${String(index)}:${sourceOf(language, filter)}`;
+}

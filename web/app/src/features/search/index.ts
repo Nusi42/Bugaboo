@@ -19,6 +19,7 @@ export {
   type SearchMail,
 } from "./search-mails.ts";
 export { SaveSearchButton, type SaveSearchButtonProps } from "./SaveSearchButton.tsx";
+export { NoMatchFilters, type NoMatchFiltersProps } from "./NoMatchFilters.tsx";
 export { withSortBy } from "../../shared/sort-by.ts";
 export {
   historyStep,

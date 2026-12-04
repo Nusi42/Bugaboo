@@ -5,7 +5,7 @@ import { useId } from "react";
 
 import { ariaWords, offerId } from "./aria-words.ts";
 import { MarkedText } from "./MarkedText.tsx";
-import { MistakeList } from "./MistakeList.tsx";
+import { MistakeList, type Fix } from "./MistakeList.tsx";
 import { OfferList } from "./OfferList.tsx";
 import { useAdvancedBox } from "./use-advanced-box.ts";
 import type { SearchBarState } from "./use-search-bar.ts";
@@ -14,6 +14,17 @@ export interface AdvancedSearchProps {
   readonly language: SearchLanguage;
   readonly fields: ReadableFields;
   readonly bar: SearchBarState;
+}
+
+/** The text of the box, and what takes it once a wrong word is put right: it runs as typed, as a step of its own. */
+function fixOf(bar: SearchBarState): Fix {
+  return {
+    text: bar.shown,
+    onFixed: (text) => {
+      bar.type(text);
+      bar.endTyping();
+    },
+  };
 }
 
 /**
@@ -55,7 +66,12 @@ export function AdvancedSearch({ language, fields, bar }: AdvancedSearchProps) {
           {...(active === undefined ? {} : { "aria-activedescendant": offerId(listId, active) })}
         />
       </div>
-      <MistakeList id={mistakesId} mistakes={mistakes} unfinishedAt={unfinishedAt} />
+      <MistakeList
+        id={mistakesId}
+        mistakes={mistakes}
+        unfinishedAt={unfinishedAt}
+        fix={fixOf(bar)}
+      />
       {mistakes.length > 0 ? <p {...partOf(part.muted)}>{t("search.bar.blocked")}</p> : null}
       {showing ? (
         <OfferList id={listId} offers={offers.items} active={active} onTake={take} />

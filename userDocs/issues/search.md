@@ -8,13 +8,15 @@ The box at the start of the bar, "Find words in titles and descriptions", is the
 
 ## Simple search
 
-Each filter is a button, filled with a soft color, for example "Priority: at least high". Press it to change the filter, or press its ✕ to take it away. "Add filter" lists the fields you may read, the most used first, with a box to find the others. "Any of" joins filters with *or*: write them with "or" between them.
+Each filter is a button, filled with a soft color, for example "Priority: at least high". Press it to change the filter, or press its ✕ to take it away. "Add filter" lists the fields you may read, each with the icon of its kind: the most used first, then all fields by name. Its box has the focus at once, so you can type a few letters of a field straight away. "Any of" joins filters with *or*: write them with "or" between them.
 
 A filter that has no picker is a button with a dashed outline and its text. Press it to change it as text.
 
 ## Advanced search
 
 Write the search as text, for example `status is Open and assigned to is me`. The words are marked, suggestions come up where the cursor is, and a mistake is underlined and told in plain words below the box before anything is sent to the server. Press `Esc` to close the suggestions. Press "Help" for a sheet of the words with examples that go into the search with one press.
+
+When Bugaboo thinks you meant another word, a button such as "Use “priority”" puts it right and runs the search. While you are still in the box, the list below keeps the results of the last search without a note; the note that they are the last ones comes when you leave the box. When the address of a page holds a search with a mistake, the page says "Fix the mistake to see issues." with "Help".
 
 A field you may not read is told exactly like a field that does not exist.
 
@@ -41,6 +43,8 @@ A field that holds a length of time is written in hours and minutes: `2 hours`, 
 When you change an open saved search, "Save" (your own) or "Save a copy" (somebody else's) appears next to its name. Leaving without saving keeps the saved search as it was.
 
 "Share" lists the groups and projects you may share with. Everyone sees only the issues and fields they are allowed to see. A project lead can also choose a saved search as the project's list.
+
+When a search finds nothing, the page shows its filters, each with ✕ to take it away, and "Remove all filters".
 
 ## The list
 

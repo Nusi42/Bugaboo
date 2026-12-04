@@ -185,6 +185,7 @@ export const messages = {
   "search.mail-not-sending":
     "E-mail me this search is switched off for your organization, or e-mail is, so nothing is sent until it is switched on again.",
   "search.saved-heading": "Saved searches",
+  "search.help": "Help",
   "shortcut.quick-search": "Open quick search",
   "shortcut.focus-search-bar": "Go to the search bar",
   "shortcut.show-shortcuts": "Show all keyboard shortcuts",

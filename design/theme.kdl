@@ -2627,6 +2627,12 @@ part "picker.legend[variant=boxed]" {
     padding 0
 }
 
+// The list of fields of *Add filter* is as high as it is, at most the height of the list of Quick search, and scrolls inside.
+part "search-panel picker.options" {
+    max-height "$size-palette-list"
+    overflow-y auto
+}
+
 // A list to pick from has no scroll box of its own (UX §6.5): it grows to its full height, and the box of its pane
 // scrolls (the main column, or the box of a window's fields).
 part "picker.options[variant=list]" {
@@ -18209,6 +18215,11 @@ part "search-filter" {
     white-space nowrap
 }
 
+// *Use "priority"* stands after the words of its mistake.
+part "search-mistake > button" {
+    margin-inline-start "$space-2"
+}
+
 // The text of the button of a filter starts a little in from the edge of its outline (R3).
 part "search-filter > button" {
     min-width 0
@@ -18220,6 +18231,14 @@ part "search-filter > button" {
     border-color transparent
     min-height "calc($size-control - $border-width * 2)"
     text-overflow ellipsis
+}
+
+// The heading of a group of the fields of *Add filter* (*Most used*, *All fields*): quiet and small, as a group of Quick search.
+part "search-field-group" {
+    padding "$space-2 $space-3 $space-1"
+    color "$fg-muted"
+    font-size "$fs-xs"
+    list-style none
 }
 
 // What opens over the page for the search: a window of the bar on a phone, the list of fields.
@@ -18382,6 +18401,17 @@ part "search-filter[variant=text]" {
     border-color "$border-control"
 }
 
+// The words of a filter that can only be taken away (the filters of a list that found nothing) start in from the edge (R3).
+part "search-filter.words" {
+    display inline-flex
+    align-items center
+    min-width 0
+    padding-inline "$space-3"
+    overflow hidden
+    white-space nowrap
+    text-overflow ellipsis
+}
+
 part "search-filter.name" {
     color "$fg-muted"
 }
@@ -18523,6 +18553,7 @@ part "search-mistake" {
     line-height "$lh-body"
     overflow-wrap anywhere
 }
+
 
 part "search-held-actions" {
     display flex

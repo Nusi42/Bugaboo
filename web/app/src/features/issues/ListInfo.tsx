@@ -10,6 +10,7 @@ import {
   useHoldWhileReading,
 } from "@bugaboo/ui";
 
+import { useAdvancedTyping } from "../../shared/search-bar-state.ts";
 import { showSearchSheet } from "../../shared/search-sheet.ts";
 import { countLine } from "./count-line.ts";
 import { useFoundCount } from "./found-issues.ts";
@@ -36,8 +37,10 @@ export function ListInfo({ scopeName, shown, stale, customizing }: ListInfoProps
   const count = useFoundCount(search);
   // The count line stands above the rows: the list is held until it is read, so it does not push them (UX §6.4).
   useHoldWhileReading(count.isLoading);
-  // With no earlier list (the address itself has the mistake) the error says it all.
-  const note = stale && failure === null;
+  // With no earlier list (the address itself has the mistake) the error says it all. While the person
+  // is still in the box the note waits, so the list does not move under the typing (UX §4.3, §6.4).
+  const typing = useAdvancedTyping();
+  const note = stale && failure === null && !typing;
   if (count.data === undefined) {
     return null;
   }

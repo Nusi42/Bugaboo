@@ -2,6 +2,7 @@ import type { Mistake, ReadableFields, SearchLanguage } from "@bugaboo/wasm-sear
 import { useState } from "react";
 
 import { applyWord } from "../../shared/apply-suggestion.ts";
+import { setAdvancedTyping } from "../../shared/search-bar-state.ts";
 import { useBoxEvents } from "./use-box-keys.ts";
 import { faultsOf } from "./unfinished.ts";
 import { useOffers, type Offer, type Offers } from "./use-offers.ts";
@@ -32,10 +33,12 @@ function useList(onLeave: () => void) {
   };
   const enter = (): void => {
     setFocused(true);
+    setAdvancedTyping(true);
     setOpen(true);
   };
   const exit = (): void => {
     setFocused(false);
+    setAdvancedTyping(false);
     close();
     onLeave();
   };

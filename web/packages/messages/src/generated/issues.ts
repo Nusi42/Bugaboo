@@ -10,6 +10,7 @@ export const messages = {
   "search.found-stale":
     "These are the issues of the last search without a mistake. Fix the mistake to update them.",
   "search.found-none": "No issues match this search.",
+  "search.fix-to-see": "Fix the mistake to see issues.",
   "search.show-mistake": "Show the mistake",
   "time.timer.row": "Your timer",
   "issues.changed": "{field} changed to {value}.",

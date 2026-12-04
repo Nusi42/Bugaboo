@@ -12,7 +12,7 @@ export interface ContextInput extends ReadInput {
   readonly state: SearchState | undefined;
   readonly open: string | undefined;
   readonly selection: ListContextValue["selection"];
-  readonly onClear: () => void;
+  readonly onSearch: (canonical: string) => void;
   readonly report: ListContextValue["report"];
 }
 
@@ -24,8 +24,8 @@ export function useListContextValue(input: ContextInput): ListContextValue {
   const phone = useLayout() === "phone";
   const listId = useId();
   const now = useNow();
-  const { view, text, within, project, language, openIn, state, open, selection, onClear, report } =
-    input;
+  const { view, text, within, project, language, openIn, state, open, selection } = input;
+  const { onSearch, report } = input;
   const { words, hidden, failure, own } = useListRead(input);
   return useMemo(
     () => ({
@@ -45,7 +45,7 @@ export function useListContextValue(input: ContextInput): ListContextValue {
       language,
       groupBy: view.groupBy,
       failure,
-      onClear,
+      onSearch,
       report,
     }),
     [
@@ -65,7 +65,7 @@ export function useListContextValue(input: ContextInput): ListContextValue {
       text,
       within,
       language,
-      onClear,
+      onSearch,
       report,
     ],
   );

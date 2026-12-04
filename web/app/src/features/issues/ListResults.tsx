@@ -2,6 +2,7 @@ import { t } from "@bugaboo/messages";
 import { Alert, alertTone, Button, buttonLook, Icon, iconName, part, partOf } from "@bugaboo/ui";
 
 import { isInvalidSearch, messageOf } from "../../shared/errors.ts";
+import { showSearchHelp } from "../../shared/search-bar-state.ts";
 import { showSearchSheet } from "../../shared/search-sheet.ts";
 import type { ListView } from "../../shared/list-view.ts";
 import { PlainList } from "./ListBody.tsx";
@@ -27,10 +28,11 @@ export function ListResults({ view }: ListResultsProps) {
           <Icon name={iconName.danger} />
           {messageOf(failure)}
         </span>
-        {phone && isInvalidSearch(failure) ? (
+        {isInvalidSearch(failure) ? (
           <div>
-            <Button look={buttonLook.quiet} onPress={showSearchSheet}>
-              {t("search.show-mistake")}
+            <p {...partOf(part.text)}>{t("search.fix-to-see")}</p>
+            <Button look={buttonLook.quiet} onPress={phone ? showSearchSheet : showSearchHelp}>
+              {phone ? t("search.show-mistake") : t("search.help")}
             </Button>
           </div>
         ) : null}

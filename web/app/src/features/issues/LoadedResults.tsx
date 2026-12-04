@@ -6,7 +6,7 @@ import { ListContext } from "./list-context.ts";
 import { ListMain } from "./ListMain.tsx";
 import { ListPanel } from "./ListPanel.tsx";
 import type { LoadedProps } from "./results-props.ts";
-import { useClearFilters } from "./use-clear-filters.ts";
+import { useWriteText } from "./use-write-text.ts";
 import { useListContextValue } from "./use-list-context-value.ts";
 import { useListShown } from "./use-list-shown.ts";
 
@@ -18,10 +18,10 @@ export function LoadedResults(props: LoadedProps) {
   const [room, setRoom] = useState<number>();
   const [dragged, setDragged] = useState<Readonly<Record<string, number>>>({});
   const shown = useListShown();
-  const onClear = useClearFilters(props.onText);
+  const onSearch = useWriteText(props.onText);
   const context = useListContextValue({
     ...props,
-    onClear,
+    onSearch,
     report: shown.report,
     room,
     dragged,

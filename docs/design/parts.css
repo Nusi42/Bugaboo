@@ -1274,6 +1274,11 @@ textarea,
   padding: 0;
 }
 
+[data-part="search-panel"] [data-part="picker.options"] {
+  max-height: var(--size-palette-list);
+  overflow-y: auto;
+}
+
 [data-part="picker.options"][data-variant~="list"] {
   display: flex;
   flex-direction: column;
@@ -10834,6 +10839,10 @@ textarea,
   white-space: nowrap;
 }
 
+[data-part="search-mistake"] > [data-part="button"] {
+  margin-inline-start: var(--space-2);
+}
+
 [data-part="search-filter"] > [data-part="button"] {
   min-width: 0;
   overflow: hidden;
@@ -10843,6 +10852,13 @@ textarea,
   border-color: transparent;
   min-height: calc(var(--size-control) - var(--border-width) * 2);
   text-overflow: ellipsis;
+}
+
+[data-part="search-field-group"] {
+  padding: var(--space-2) var(--space-3) var(--space-1);
+  color: var(--fg-muted);
+  font-size: var(--fs-xs);
+  list-style: none;
 }
 
 [data-part="search-panel"],
@@ -10993,6 +11009,16 @@ textarea,
 [data-part="search-filter"][data-variant~="text"] {
   border-style: dashed;
   border-color: var(--border-control);
+}
+
+[data-part="search-filter.words"] {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  padding-inline: var(--space-3);
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 [data-part="search-filter.name"] {

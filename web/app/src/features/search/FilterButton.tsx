@@ -6,8 +6,8 @@ import type { FilterLabel } from "./filter-text.ts";
 
 export interface FilterButtonProps {
   readonly label: FilterLabel;
-  /** Opens the window that changes the filter. */
-  readonly onChange: () => void;
+  /** Opens the window that changes the filter; none where the filter can only be taken away (a list that found nothing). */
+  readonly onChange?: () => void;
   /** Takes the filter out of the search. */
   readonly onRemove: () => void;
 }
@@ -43,22 +43,31 @@ function Value({ label }: { readonly label: FilterLabel }) {
  * or its ✕ to take it away. A filter with no picker is shown with a dashed outline and its text.
  */
 export function FilterButton({ label, onChange, onRemove }: FilterButtonProps) {
+  const words = (
+    <>
+      {label.name === undefined ? null : (
+        <span {...partOf(part.searchFilterName)}>
+          {t("search.bar.name-colon", { name: label.name })}
+        </span>
+      )}
+      {label.name === undefined ? null : " "}
+      <span {...partOf(part.searchFilterValue)}>
+        <Value label={label} />
+      </span>
+    </>
+  );
   return (
     <li {...partOf(part.searchFilter, { variants: [label.asText && "text"] })}>
-      <Button
-        aria-label={t("search.bar.change-filter", { filter: spoken(label) })}
-        onPress={onChange}
-      >
-        {label.name === undefined ? null : (
-          <span {...partOf(part.searchFilterName)}>
-            {t("search.bar.name-colon", { name: label.name })}
-          </span>
-        )}
-        {label.name === undefined ? null : " "}
-        <span {...partOf(part.searchFilterValue)}>
-          <Value label={label} />
-        </span>
-      </Button>
+      {onChange === undefined ? (
+        <span {...partOf(part.searchFilterWords)}>{words}</span>
+      ) : (
+        <Button
+          aria-label={t("search.bar.change-filter", { filter: spoken(label) })}
+          onPress={onChange}
+        >
+          {words}
+        </Button>
+      )}
       <IconButton
         icon={iconName.close}
         label={t("search.bar.remove-filter", { filter: spoken(label) })}

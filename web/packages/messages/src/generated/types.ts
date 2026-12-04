@@ -977,6 +977,7 @@ export interface MessageArguments {
     suggestion: string | number;
   };
   "search.mistake.unreadable": { text: string | number };
+  "search.mistake.use": { suggestion: string | number };
   "search.mistake.wrong-date": { field: string | number };
   "search.mistake.wrong-duration": {
     field: string | number;

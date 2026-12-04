@@ -36,8 +36,8 @@ export interface ListContextValue {
   readonly groupBy: string | null;
   /** Why the search was refused, so the list has no rows and no head; none while it has a list. */
   readonly failure: Error | null;
-  /** Takes every filter out of the search (*Remove all filters*). */
-  readonly onClear: () => void;
+  /** Writes another text of the search: one filter less where nothing was found, none for *Remove all filters*. */
+  readonly onSearch: (canonical: string) => void;
   /** A group (or the whole list) tells which issues it shows now. */
   readonly report: ListShown["report"];
 }

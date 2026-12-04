@@ -9823,6 +9823,9 @@ pub const SEARCH_BAR_DAY: MessageKey = MessageKey::new("search.bar.day");
 /// The message `search.bar.day-format`.
 pub const SEARCH_BAR_DAY_FORMAT: MessageKey = MessageKey::new("search.bar.day-format");
 
+/// The message `search.bar.fields-all`.
+pub const SEARCH_BAR_FIELDS_ALL: MessageKey = MessageKey::new("search.bar.fields-all");
+
 /// The message `search.bar.fields-clear`.
 pub const SEARCH_BAR_FIELDS_CLEAR: MessageKey = MessageKey::new("search.bar.fields-clear");
 
@@ -9831,6 +9834,9 @@ pub const SEARCH_BAR_FIELDS_LEGEND: MessageKey = MessageKey::new("search.bar.fie
 
 /// The message `search.bar.fields-list`.
 pub const SEARCH_BAR_FIELDS_LIST: MessageKey = MessageKey::new("search.bar.fields-list");
+
+/// The message `search.bar.fields-most-used`.
+pub const SEARCH_BAR_FIELDS_MOST_USED: MessageKey = MessageKey::new("search.bar.fields-most-used");
 
 /// The message `search.bar.fields-none`.
 pub const SEARCH_BAR_FIELDS_NONE: MessageKey = MessageKey::new("search.bar.fields-none");
@@ -10059,6 +10065,9 @@ pub const SEARCH_CLEAR: MessageKey = MessageKey::new("search.clear");
 
 /// The message `search.create-issue`.
 pub const SEARCH_CREATE_ISSUE: MessageKey = MessageKey::new("search.create-issue");
+
+/// The message `search.fix-to-see`.
+pub const SEARCH_FIX_TO_SEE: MessageKey = MessageKey::new("search.fix-to-see");
 
 /// The message `search.foot.close`.
 pub const SEARCH_FOOT_CLOSE: MessageKey = MessageKey::new("search.foot.close");
@@ -24751,6 +24760,15 @@ pub fn search_mistake_unreadable(text: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("search.mistake.unreadable"),
         vec![("text", Value::Text(text.to_string()))],
+    )
+}
+
+/// The message `search.mistake.use`.
+#[must_use]
+pub fn search_mistake_use(suggestion: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("search.mistake.use"),
+        vec![("suggestion", Value::Text(suggestion.to_string()))],
     )
 }
 
