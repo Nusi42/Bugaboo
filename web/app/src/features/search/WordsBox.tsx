@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { part, partOf, SearchField, useLayout } from "@bugaboo/ui";
+import { part, partOf, SearchField } from "@bugaboo/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { withWords, wordsOfSearch } from "../../shared/title-search.ts";
@@ -42,8 +42,9 @@ export function WordsBox({ bar }: WordsBoxProps) {
       <SearchField
         label={t("search.bar.words")}
         hideLabel
-        // A phone's box is too narrow for the whole hint; its name for screen readers stays whole.
-        placeholder={useLayout() === "phone" ? t("search.bar.words-short") : t("search.bar.words")}
+        // The hint stays short, so no box cuts it; what the box finds is said whole to screen readers.
+        placeholder={t("search.bar.words")}
+        description={t("search.bar.words-description")}
         clearLabel={t("search.bar.words-clear")}
         value={words}
         isDisabled={search === null}

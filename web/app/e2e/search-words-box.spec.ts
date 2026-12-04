@@ -89,11 +89,9 @@ test("qry_02 the words box stands first in the bar of a project's list, above Fi
   await signIn(page, ada);
   await page.goto(projectIssuesAddress("WEB"));
   await expect(wordsBox(page)).toBeVisible();
-  // Its hint: whole on a computer, short on a phone, whose box is too narrow for it.
-  await expect(wordsBox(page)).toHaveAttribute(
-    "placeholder",
-    new RegExp(`^${t("search.bar.words-short")}`, "u"),
-  );
+  // Its hint is short at every size, so no box cuts it; screen readers hear the whole sentence.
+  await expect(wordsBox(page)).toHaveAttribute("placeholder", t("search.bar.words"));
+  await expect(wordsBox(page)).toHaveAccessibleDescription(t("search.bar.words-description"));
   await expectWordsBoxFirst(page);
   await wordsBox(page).fill("avatar");
   await expect(row(page, "Avatar is blurry")).toBeVisible();

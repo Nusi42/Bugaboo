@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "react";
 import { Input, Label, SearchField as AriaSearchField } from "react-aria-components";
 
+import { FieldHint } from "./FieldHint.tsx";
+
 import { Icon } from "./Icon.tsx";
 import { iconName } from "./icons.ts";
 import { IconButton } from "./IconButton.tsx";
@@ -17,6 +19,8 @@ export interface SearchFieldProps {
   readonly clearLabel: string;
   /** What the box is for, shown while it is empty: "Search issues and settings". */
   readonly placeholder?: string;
+  /** What the box finds, in a whole sentence, for screen readers only: the hint is too short to say it. */
+  readonly description?: string;
   /** Another label stands over the box already (the legend of a picker): this one is for screen readers only. */
   readonly hideLabel?: boolean;
   /** The box takes the focus when it appears (a search that opens over the page). */
@@ -32,6 +36,7 @@ export function SearchField({
   onChange,
   clearLabel,
   placeholder,
+  description,
   hideLabel = false,
   focusOnAppear = false,
   isDisabled = false,
@@ -50,6 +55,7 @@ export function SearchField({
       isDisabled={isDisabled}
     >
       <Label {...partOf(hideLabel ? part.visuallyHidden : part.fieldLabel)}>{label}</Label>
+      <FieldHint text={description} hidden />
       <div {...partOf(part.searchFieldBox)}>
         <Icon name={iconName.search} size={iconSize.small} />
         <Input

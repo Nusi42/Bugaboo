@@ -4,7 +4,7 @@ The search bar stands above a list of issues. It has two ways to write the same 
 
 ## The words box
 
-The box at the start of the bar, "Find words in titles and descriptions", is the quickest way to find issues: type a few words and the list follows when you stop typing for a moment. It finds the issues whose title or description has every word. It writes one filter into the search, `title contains "…" or description contains "…"`, which Advanced search shows like any other; empty the box to take it away. On a phone the box stands above "Filters". Press `/` to go to it.
+The box at the start of the bar, "Find words", is the quickest way to find issues: type a few words and the list follows when you stop typing for a moment. It finds the issues whose title or description has every word. It writes one filter into the search, `title contains "…" or description contains "…"`, which Advanced search shows like any other; empty the box to take it away. On a phone the box stands above "Filters". Press `/` to go to it.
 
 ## Simple search
 
