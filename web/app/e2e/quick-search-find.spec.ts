@@ -66,7 +66,13 @@ test("cfg_08_issues_look_like_rows_of_the_list", async ({ page }) => {
   await expect(critical).toHaveAttribute("data-state", /group-in-progress/u);
   await expect(critical).toHaveAttribute("data-state", /priority-critical/u);
   await expect(rowLook(critical).statusIcon).toHaveAttribute("data-variant", /in-progress/u);
-  await expect(rowLook(critical).priority).toContainText(t("priority.critical"));
+  // The priority is named: by its word on a computer, by the name of its icon on a phone.
+  const word = t("priority.critical");
+  await expect(
+    rowLook(critical).priority.and(
+      page.locator(`:is([aria-label="${word}"], :has-text("${word}"))`),
+    ),
+  ).toHaveCount(1);
   await expect(rowLook(critical).typeIcon.first()).toBeVisible();
   await box(page).fill("passkey");
   const done = result(page, titles.passkey);

@@ -89,7 +89,11 @@ test("qry_02 the words box stands first in the bar of a project's list, above Fi
   await signIn(page, ada);
   await page.goto(projectIssuesAddress("WEB"));
   await expect(wordsBox(page)).toBeVisible();
-  await expect(wordsBox(page)).toHaveAttribute("placeholder", t("search.bar.words"));
+  // Its hint: whole on a computer, short on a phone, whose box is too narrow for it.
+  await expect(wordsBox(page)).toHaveAttribute(
+    "placeholder",
+    new RegExp(`^${t("search.bar.words-short")}`, "u"),
+  );
   await expectWordsBoxFirst(page);
   await wordsBox(page).fill("avatar");
   await expect(row(page, "Avatar is blurry")).toBeVisible();
