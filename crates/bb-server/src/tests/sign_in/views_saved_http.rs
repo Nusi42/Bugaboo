@@ -22,6 +22,7 @@ fn views(limit: u32) -> Value {
         "board": {
             "columns": null,
             "rows": "priority",
+            "only_this_project": true,
             "card_limits": [{"column": "Open", "limit": limit}, {"column": "Done", "limit": 9}],
         },
         "calendar": {"dates_field": "start date", "span": "week"},

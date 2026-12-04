@@ -50,6 +50,7 @@ impl Maker<'_, '_> {
             board: Some(BoardOptions {
                 columns: None,
                 rows: Some(plan.board.rows.clone()),
+                only_this_project: false,
                 limits: vec![CardLimit {
                     column: Some(Message::from(message::STATUS_IN_PROGRESS).render()),
                     limit: plan.board.card_limit,

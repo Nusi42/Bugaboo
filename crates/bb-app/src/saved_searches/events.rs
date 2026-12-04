@@ -39,6 +39,7 @@ fn board_json(search: &SavedSearch) -> Value {
     json!({
         "columns": board.columns,
         "rows": board.rows,
+        "only_this_project": board.only_this_project,
         "limits": board
             .limits
             .iter()

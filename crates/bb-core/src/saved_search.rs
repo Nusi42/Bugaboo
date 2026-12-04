@@ -97,6 +97,8 @@ pub struct BoardOptions {
     pub columns: Option<String>,
     /// The field that splits the board into rows, by its search word; `None` for no rows.
     pub rows: Option<String>,
+    /// *Only this project* (PRJ-06): the board of a project leaves out its sub-projects.
+    pub only_this_project: bool,
     /// The soft limits of the columns that have one, each column once.
     pub limits: Vec<CardLimit>,
 }

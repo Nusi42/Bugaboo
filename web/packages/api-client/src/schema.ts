@@ -7212,6 +7212,8 @@ export interface components {
        *     holds one choice; `null` for *Status*, statuses of the same name being one column.
        */
       columns: string | null;
+      /** @description *Only this project*: the board of a project leaves out its sub-projects. Left out, off. */
+      only_this_project?: boolean;
       /**
        * @description The field the rows come from, by its search word (one the readable fields mark
        *     `timeline_group`); `null` for no rows.

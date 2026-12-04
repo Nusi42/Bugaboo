@@ -47,6 +47,7 @@ The person who created a saved search sees **Customize** above its board. The wi
 
 - **Columns from:** *Status*, *Status group* (**Not started**, **In progress** and **Done**, which suits a board over very different workflows) or an own field that holds one choice. A column of **No value** holds the issues without a value.
 - **Rows:** no rows, or a field.
+- **Only this project:** on the board of a project, the switch leaves out its sub-projects. It is off at the start, and the board covers the project and everything below it. The person who created the saved search that the project shows as its list sees it.
 - **Card limits:** a number from 1 to 999 for each column; an empty box means no limit. Limits are set for the columns the board has now, so when you change the field of the columns, save that first.
 
 **Save the board** keeps these with the saved search; people it is shared with open it with their own rights, and only its maker changes it. A board of a search that is not saved has a column for each status, no rows and no limits.

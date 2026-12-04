@@ -25,6 +25,34 @@ function boxOf(column: BoardColumn): string {
   return column.key ?? "";
 }
 
+/** What the boxes of the window say. */
+interface Chosen {
+  readonly by: string;
+  readonly rows: string;
+  readonly only: boolean;
+  /** The columns are the saved ones. */
+  readonly same: boolean;
+}
+
+/** The options *Customize* saves: the limits go along only while the columns are the saved ones. */
+function optionsOf(
+  chosen: Chosen,
+  columns: readonly BoardColumn[],
+  texts: Readonly<Record<string, string>>,
+): BoardOptions {
+  return {
+    columns: chosen.by === statusChoice ? null : chosen.by,
+    rows: chosen.rows === noRows ? null : chosen.rows,
+    only_this_project: chosen.only,
+    card_limits: chosen.same
+      ? limitsOf(
+          columns.map((column) => column.key),
+          texts,
+        )
+      : [],
+  };
+}
+
 /**
  * What *Customize* keeps while it is open: the field of the columns, the field of the rows, a box for
  * the card limit of each column, and what the save is doing. The limits belong to the columns the
@@ -38,6 +66,7 @@ export function useCustomize({ options, columns, onSave, onClose }: CustomizeInp
       columns.map((column) => [boxOf(column), limitText(options.card_limits ?? [], column.key)]),
     ),
   );
+  const [only, setOnly] = useState(options.only_this_project ?? false);
   const [pending, setPending] = useState(false);
   const [refused, setRefused] = useState<string | undefined>();
   const same = by === (options.columns ?? statusChoice);
@@ -47,6 +76,8 @@ export function useCustomize({ options, columns, onSave, onClose }: CustomizeInp
     setBy,
     rows,
     setRows,
+    only,
+    setOnly,
     same,
     problems,
     pending,
@@ -61,16 +92,7 @@ export function useCustomize({ options, columns, onSave, onClose }: CustomizeInp
       }
       setPending(true);
       setRefused(undefined);
-      onSave({
-        columns: by === statusChoice ? null : by,
-        rows: rows === noRows ? null : rows,
-        card_limits: same
-          ? limitsOf(
-              columns.map((column) => column.key),
-              texts,
-            )
-          : [],
-      })
+      onSave(optionsOf({ by, rows, only, same }, columns, texts))
         .then(onClose)
         .catch((error: unknown) => {
           setRefused(messageOf(error));

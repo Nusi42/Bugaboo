@@ -1609,6 +1609,9 @@ pub const BOARD_NO_ROWS: MessageKey = MessageKey::new("board.no-rows");
 /// The message `board.no-value`.
 pub const BOARD_NO_VALUE: MessageKey = MessageKey::new("board.no-value");
 
+/// The message `board.only-this-project`.
+pub const BOARD_ONLY_THIS_PROJECT: MessageKey = MessageKey::new("board.only-this-project");
+
 /// The message `board.read-failed`.
 pub const BOARD_READ_FAILED: MessageKey = MessageKey::new("board.read-failed");
 

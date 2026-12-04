@@ -44,6 +44,7 @@ fn presentation() -> Presentation {
         board: Some(BoardOptions {
             columns: Some("Size".to_owned()),
             rows: Some("priority".to_owned()),
+            only_this_project: true,
             limits: vec![
                 CardLimit {
                     column: Some("Large".to_owned()),

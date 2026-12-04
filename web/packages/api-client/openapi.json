@@ -24811,6 +24811,10 @@
             "type": ["string", "null"],
             "description": "The field the columns come from, by its search word: `status group` or an own field that\nholds one choice; `null` for *Status*, statuses of the same name being one column."
           },
+          "only_this_project": {
+            "type": "boolean",
+            "description": "*Only this project*: the board of a project leaves out its sub-projects. Left out, off."
+          },
           "rows": {
             "type": ["string", "null"],
             "description": "The field the rows come from, by its search word (one the readable fields mark\n`timeline_group`); `null` for no rows."

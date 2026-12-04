@@ -8,9 +8,22 @@ import { queryClient } from "../../shared/query-client.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 import { queryKeys } from "../../shared/query-keys.ts";
 import type { ShareTarget } from "../../shared/share.ts";
+import type { KeptIn } from "../../shared/use-list-view.ts";
 
 /** A saved search as the person sees it. */
 export type SavedSearch = Schema<"SavedSearchItem">;
+
+/** What the board of a saved search keeps its options in: the search itself, for its maker only. */
+export function keptInOf(search: SavedSearch): KeptIn | undefined {
+  return search.mine
+    ? {
+        id: search.id,
+        version: search.version,
+        text: search.search_text,
+        presentation: search.presentation,
+      }
+    : undefined;
+}
 
 /** The two lists of *Saved searches*: the ones the person made, and the ones shared with them. */
 export type SavedSet = Schema<"SearchSet">;

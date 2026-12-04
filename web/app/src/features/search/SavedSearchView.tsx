@@ -12,12 +12,11 @@ import {
   useListView,
   viewIsChanged,
   withoutChanges,
-  type KeptIn,
   type ResultsInput,
 } from "../../shared/use-list-view.ts";
 import { useCanonicalForms } from "./canonical-forms.ts";
 import { MadeByLine } from "./MadeByLine.tsx";
-import type { SavedSearch } from "./saved-searches.ts";
+import { keptInOf, type SavedSearch } from "./saved-searches.ts";
 import { SearchBar } from "./SearchBar.tsx";
 import { SavedSearchActions } from "./SavedSearchActions.tsx";
 
@@ -30,18 +29,6 @@ export interface SavedSearchViewProps {
   readonly results: (input: ResultsInput) => ReactNode;
   /** What a phone shows before *Filters* in the row of the bar (the *Legend* button of the list). */
   readonly phoneStart?: ReactNode;
-}
-
-/** What the board of a saved search keeps its options in: the search itself, for its maker only. */
-function keptInOf(search: SavedSearch): KeptIn | undefined {
-  return search.mine
-    ? {
-        id: search.id,
-        version: search.version,
-        text: search.search_text,
-        presentation: search.presentation,
-      }
-    : undefined;
 }
 
 /** A saved search that was opened: its name, the bar with its text, what it finds with its columns. */

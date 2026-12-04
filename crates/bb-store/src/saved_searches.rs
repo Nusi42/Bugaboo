@@ -20,7 +20,7 @@ mod limits;
 
 /// The columns of a saved search in the order a row of it is read and written: the one list of
 /// them, for the read and for the insert.
-const SEARCH_COLUMNS: [SavedSearchRow; 19] = [
+const SEARCH_COLUMNS: [SavedSearchRow; 20] = [
     SavedSearchRow::Id,
     SavedSearchRow::Name,
     SavedSearchRow::Text,
@@ -34,6 +34,7 @@ const SEARCH_COLUMNS: [SavedSearchRow; 19] = [
     SavedSearchRow::DeadlineDrivers,
     SavedSearchRow::BoardColumns,
     SavedSearchRow::BoardRows,
+    SavedSearchRow::BoardOnlyThisProject,
     SavedSearchRow::CalendarDates,
     SavedSearchRow::CalendarSpan,
     SavedSearchRow::CreatedAt,
@@ -70,6 +71,7 @@ fn read_search(row: &Row) -> Result<SavedSearch, StoreError> {
         board: BoardOptions {
             columns: row.get(SavedSearchRow::BoardColumns)?,
             rows: row.get(SavedSearchRow::BoardRows)?,
+            only_this_project: row.get(SavedSearchRow::BoardOnlyThisProject)?,
             limits: Vec::new(),
         },
         calendar: CalendarOptions {
@@ -457,6 +459,7 @@ impl SavedSearchStore for AuthStorage {
                 Expr::val(search.timeline.deadline_drivers),
                 Expr::val(search.board.columns.clone()),
                 Expr::val(search.board.rows.clone()),
+                Expr::val(search.board.only_this_project),
                 Expr::val(search.calendar.dates.clone()),
                 Expr::val(search.calendar.span.code()),
                 Expr::val(to_micros(search.created_at)),
@@ -493,6 +496,10 @@ impl SavedSearchStore for AuthStorage {
             )
             .value(SavedSearchRow::BoardColumns, search.board.columns.clone())
             .value(SavedSearchRow::BoardRows, search.board.rows.clone())
+            .value(
+                SavedSearchRow::BoardOnlyThisProject,
+                search.board.only_this_project,
+            )
             .value(SavedSearchRow::CalendarDates, search.calendar.dates.clone())
             .value(SavedSearchRow::CalendarSpan, search.calendar.span.code())
             .value(SavedSearchRow::UpdatedAt, to_micros(search.updated_at))

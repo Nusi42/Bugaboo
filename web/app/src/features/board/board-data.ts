@@ -29,13 +29,14 @@ export interface BoardAsk {
 
 /** The body of a request for the board: the cursor of one cell for *Show more*, none for the whole board. */
 function bodyOf(ask: BoardAsk, more?: string) {
-  const { card_limits: limits, columns, rows } = ask.options;
+  const { card_limits: limits, columns, rows, only_this_project: only } = ask.options;
   return {
     search_text: ask.text,
     ...(ask.within === undefined ? {} : { project: ask.within }),
     board: {
       columns,
       rows,
+      only_this_project: only ?? false,
       card_limits: (limits ?? []).map(({ column, limit }) => ({ column, limit })),
     },
     limit: cardsPerCell,

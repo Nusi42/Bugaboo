@@ -8,7 +8,7 @@ import {
   type SearchState,
 } from "../../shared/search-address.ts";
 import { useListView } from "../../shared/use-list-view.ts";
-import { SearchBar, useCanonicalForms, useProjectListChoice } from "../search/index.ts";
+import { keptInOf, SearchBar, useCanonicalForms, useProjectListChoice } from "../search/index.ts";
 import { IssueResults } from "./IssueResults.tsx";
 import type { IssueShow } from "./issue-show.ts";
 import { PhoneActions } from "./ProjectToolbar.tsx";
@@ -59,12 +59,14 @@ function useProjectSearch(
   const onText = (canonical: string, step: HistoryStep): void => {
     onState(withText(state, canonical, usual), step);
   };
-  return { list, text: textShown(state, usual), onText, reading: choice.isLoading };
+  // The project's list is where the options of its board are kept, for its maker only.
+  const keptIn = chosen === undefined ? undefined : keptInOf(chosen);
+  return { list, keptIn, text: textShown(state, usual), onText, reading: choice.isLoading };
 }
 
 export function ProjectList({ project, state, onState, openIn, selection }: ProjectListProps) {
   const [stale, setStale] = useState(false);
-  const { list, text, onText, reading } = useProjectSearch(project, state, onState);
+  const { list, keptIn, text, onText, reading } = useProjectSearch(project, state, onState);
   const save = (
     <ProjectSave text={text} shortName={project.shortName} view={list.view} hasMistake={stale} />
   );
@@ -88,6 +90,7 @@ export function ProjectList({ project, state, onState, openIn, selection }: Proj
       {reading ? null : (
         <IssueResults
           {...list}
+          keptIn={keptIn}
           text={text}
           onText={onText}
           stale={stale}

@@ -384,6 +384,14 @@ async fn prj_06_a_project_view_covers_its_sub_projects_and_only_this_project_nar
         let narrowed = board(&mut ada, only).await?;
         assert_eq!(narrowed["search_text"], "project is ACME", "{narrowed}");
         assert_eq!(keys_in(&narrowed, "Open")?, std::slice::from_ref(&top));
+        // The options of the board say it too, as a saved board keeps them.
+        let by_options = board(
+            &mut ada,
+            acme_board(&site, &json!({"only_this_project": true})),
+        )
+        .await?;
+        assert_eq!(by_options["search_text"], "project is ACME", "{by_options}");
+        assert_eq!(keys_in(&by_options, "Open")?, std::slice::from_ref(&top));
         // The text keeps the rest of the search, and the project test is written once.
         let mut text = acme_board(&site, &json!({}));
         text["search_text"] = json!("project within ACME and priority is high");

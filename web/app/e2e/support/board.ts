@@ -123,6 +123,7 @@ export async function saveBoard(
           board: {
             columns: options.columns,
             rows: options.rows,
+            only_this_project: options.only_this_project ?? false,
             card_limits: (options.card_limits ?? []).map(({ column, limit }) => ({
               column,
               limit,

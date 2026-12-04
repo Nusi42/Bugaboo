@@ -174,6 +174,9 @@ pub(crate) struct BoardOptionsBody {
     #[serde(default)]
     #[schema(required = true)]
     rows: Option<String>,
+    /// *Only this project*: the board of a project leaves out its sub-projects. Left out, off.
+    #[serde(default)]
+    only_this_project: bool,
     /// The card limits of the columns that have one, each column once.
     #[serde(default)]
     card_limits: Vec<CardLimitBody>,
@@ -189,6 +192,11 @@ impl BoardOptionsBody {
     pub(crate) fn rows(&self) -> Option<&str> {
         self.rows.as_deref()
     }
+
+    /// Whether the options narrow the board to its project alone.
+    pub(crate) fn only_this_project(&self) -> bool {
+        self.only_this_project
+    }
 }
 
 impl From<&BoardOptions> for BoardOptionsBody {
@@ -196,6 +204,7 @@ impl From<&BoardOptions> for BoardOptionsBody {
         Self {
             columns: options.columns.clone(),
             rows: options.rows.clone(),
+            only_this_project: options.only_this_project,
             card_limits: options
                 .limits
                 .iter()
@@ -213,6 +222,7 @@ impl From<BoardOptionsBody> for BoardOptions {
         Self {
             columns: body.columns,
             rows: body.rows,
+            only_this_project: body.only_this_project,
             limits: body
                 .card_limits
                 .into_iter()

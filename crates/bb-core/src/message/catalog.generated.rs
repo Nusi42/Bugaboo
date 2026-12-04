@@ -1406,6 +1406,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("board.no-row-value", "{field} not set"),
     ("board.no-rows", "No rows"),
     ("board.no-value", "No value"),
+    ("board.only-this-project", "Only this project"),
     (
         "board.order-menu",
         "Order of the whole board, from {column}",

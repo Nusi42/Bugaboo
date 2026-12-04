@@ -36,6 +36,7 @@ export function BoardResults(props: BoardResultsProps) {
         columns={model?.board.columns ?? []}
         keptIn={props.keptIn}
         choices={choicesOf(fields, own)}
+        inProject={within !== undefined}
         phone={phone}
       />
       {read.isError && model === undefined ? (

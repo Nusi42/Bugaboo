@@ -370,4 +370,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "text_index_keeps_its_pages",
         steps: || Ok(super::m0073_text_index_keeps_its_pages::steps()),
     },
+    Definition {
+        version: 74,
+        name: "board_only_this_project",
+        steps: || Ok(super::m0074_board_only_this_project::steps()),
+    },
 ];

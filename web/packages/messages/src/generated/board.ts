@@ -31,6 +31,7 @@ export const messages = {
   "board.customize-title": "Customize the board",
   "board.columns-from": "Columns from",
   "board.rows": "Rows",
+  "board.only-this-project": "Only this project",
   "board.no-row-value": "{field} not set",
   "board.no-rows": "No rows",
   "board.card-limits-help": "Card limits: leave a box empty for no limit.",
