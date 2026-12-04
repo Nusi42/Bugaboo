@@ -16,7 +16,7 @@ The cards of a column follow the sort of the search: at the start, the priority 
 
 A card shows the Issue ID, the title and the fields of the layout *Card* of its issue type, at most four. The layout is changed in the layouts of your organization; **Customize › Card** opens it for people who may change layouts. A card has the tint of its status group and the mark of its priority, like a row of the list. The title opens the issue.
 
-The columns scroll sideways when they are wider than the window, and a soft shadow at an end says there is more behind it. A long column shows its first cards and **Show more cards**.
+The columns scroll sideways when they are wider than the window, and a soft shadow at an end says there is more behind it. A long column shows its first cards and **Show more cards**. The cards you added stay when the board is read again, after a move or **Refresh**.
 
 ## Move a card
 

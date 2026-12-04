@@ -27,8 +27,16 @@ export interface BoardAsk {
   readonly options: BoardOptions;
 }
 
+/** The most cards one cell gives in one answer (the server's limit). */
+const cardsMost = 50;
+
+/** The name of a cell, from its column and its row (a board without rows has the row `null`). */
+export function cellKey(column: number, row: number | null): string {
+  return `${String(column)}.${row === null ? "-" : String(row)}`;
+}
+
 /** The body of a request for the board: the cursor of one cell for *Show more*, none for the whole board. */
-function bodyOf(ask: BoardAsk, more?: string) {
+function bodyOf(ask: BoardAsk, more?: string, limit = cardsPerCell) {
   const { card_limits: limits, columns, rows, only_this_project: only } = ask.options;
   return {
     search_text: ask.text,
@@ -37,27 +45,116 @@ function bodyOf(ask: BoardAsk, more?: string) {
       columns,
       rows,
       only_this_project: only ?? false,
-      card_limits: (limits ?? []).map(({ column, limit }) => ({ column, limit })),
+      card_limits: (limits ?? []).map(({ column, limit: most }) => ({ column, limit: most })),
     },
-    limit: cardsPerCell,
+    limit,
     ...(more === undefined ? {} : { more }),
   };
+}
+
+/** The key of the board of `ask` in the query cache. */
+function boardKeyOf(ask: BoardAsk) {
+  return queryKeys.search.board(ask.text, ask.within ?? "", JSON.stringify(ask.options));
+}
+
+/** The key of the cards *Show more* added to one cell of the board of `ask`. */
+function shownKeyOf(ask: BoardAsk, cell: BoardCell) {
+  return queryKeys.search.boardShown(
+    ask.text,
+    ask.within ?? "",
+    JSON.stringify(ask.options),
+    cellKey(cell.column, cell.row ?? null),
+  );
+}
+
+/** The next cards of the cell whose cursor this is (*Show more*), with the cursor after them. */
+export async function readMoreCards(
+  ask: BoardAsk,
+  cursor: string,
+  limit = cardsPerCell,
+): Promise<BoardCell | undefined> {
+  const page: Board = dataOf(
+    await api.client.POST("/api/v1/board", { body: bodyOf(ask, cursor, limit) }),
+  );
+  return page.cells[0];
+}
+
+/** `count` cards after `cursor`, a page at a time, and the cursor after them (`null` at the end of the cell). */
+async function readFurther(
+  ask: BoardAsk,
+  cursor: string | null | undefined,
+  count: number,
+): Promise<{ readonly added: readonly BoardCard[]; readonly cursor: string | null }> {
+  if (cursor === null || cursor === undefined || count <= 0) {
+    return { added: [], cursor: cursor ?? null };
+  }
+  const page = await readMoreCards(ask, cursor, Math.min(count, cardsMost));
+  if (page === undefined || page.cards.length === 0) {
+    return { added: [], cursor };
+  }
+  const rest = await readFurther(ask, page.next_cursor, count - page.cards.length);
+  return { added: [...page.cards, ...rest.added], cursor: rest.cursor };
+}
+
+/**
+ * A cell as it was read, with the cards that *Show more* had added to it read again after its first
+ * page, as one page (a long cell: as few pages as the server gives). What the cell holds now decides
+ * how many come back; the cache keeps them for the next read.
+ */
+async function withShown(ask: BoardAsk, cell: BoardCell): Promise<BoardCell> {
+  const key = shownKeyOf(ask, cell);
+  const before = queryClient.getQueryData<readonly BoardCard[]>(key) ?? [];
+  if (before.length === 0 || cell.next_cursor === undefined || cell.next_cursor === null) {
+    queryClient.removeQueries({ queryKey: key });
+    return cell;
+  }
+  const { added, cursor } = await readFurther(ask, cell.next_cursor, before.length);
+  queryClient.setQueryData(key, added);
+  return { ...cell, cards: [...cell.cards, ...added], next_cursor: cursor ?? null };
+}
+
+/** The board of a search: its cells read as one page each, with what *Show more* showed in them. */
+async function readBoard(ask: BoardAsk): Promise<Board> {
+  const first: Board = dataOf(await api.client.POST("/api/v1/board", { body: bodyOf(ask) }));
+  return { ...first, cells: await Promise.all(first.cells.map((cell) => withShown(ask, cell))) };
 }
 
 /** The board of a search, read again after any change of an issue (its key starts with the lists'). */
 export function useBoardRead(ask: BoardAsk) {
   return useQuery({
-    queryKey: queryKeys.search.board(ask.text, ask.within ?? "", JSON.stringify(ask.options)),
+    queryKey: boardKeyOf(ask),
     placeholderData: keepPreviousData,
-    queryFn: async (): Promise<Board> =>
-      dataOf(await api.client.POST("/api/v1/board", { body: bodyOf(ask) })),
+    queryFn: () => readBoard(ask),
   });
 }
 
-/** The next cards of the cell whose cursor this is (*Show more*), with the cursor after them. */
-export async function readMoreCards(ask: BoardAsk, cursor: string): Promise<BoardCell | undefined> {
-  const page: Board = dataOf(await api.client.POST("/api/v1/board", { body: bodyOf(ask, cursor) }));
-  return page.cells[0];
+/**
+ * Puts the next cards of a cell into the board that was read, and into what the cache keeps of the
+ * cell, so that a read again shows them too. `cell` is what *Show more* answered.
+ */
+export function addShownCards(ask: BoardAsk, before: BoardCell, cell: BoardCell | undefined): void {
+  const cards = cell?.cards ?? [];
+  queryClient.setQueryData<Board>(boardKeyOf(ask), (board) =>
+    board === undefined
+      ? board
+      : {
+          ...board,
+          cells: board.cells.map((each) =>
+            each.column === before.column && each.row === before.row
+              ? {
+                  ...each,
+                  cards: [...each.cards, ...cards],
+                  next_cursor: cell?.next_cursor ?? null,
+                }
+              : each,
+          ),
+        },
+  );
+  const key = shownKeyOf(ask, before);
+  queryClient.setQueryData(key, [
+    ...(queryClient.getQueryData<readonly BoardCard[]>(key) ?? []),
+    ...cards,
+  ]);
 }
 
 /** Reads every board again: a card moved, or the person asked for it (*Refresh*). */

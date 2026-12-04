@@ -54,6 +54,11 @@ export const searchKeys = {
    */
   board: (...about: readonly string[]) => ["issues", "list", "board", ...about],
   /**
+   * The cards that *Show more* added to one cell of a board, under the cell's name: kept in the
+   * cache so that the board read again reads them again, as one page, and shows them at once.
+   */
+  boardShown: (...about: readonly string[]) => ["issues", "list", "board-shown", ...about],
+  /**
    * The issues of a search shown as a calendar, for a window of days. It starts with the keys of the
    * lists, so a change of an issue reads it again.
    */

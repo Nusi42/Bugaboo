@@ -2,11 +2,14 @@ import { useState } from "react";
 
 import { messageOf } from "../../shared/errors.ts";
 import {
+  addShownCards,
+  cellKey,
   readMoreCards,
   useBoardRead,
   type Board,
   type BoardAsk,
   type BoardCard,
+  type BoardCell,
 } from "./board-data.ts";
 
 /** What stands in one cell of the board: its cards so far, how many it holds, and where the next ones start. */
@@ -14,23 +17,6 @@ export interface CellView {
   readonly cards: readonly BoardCard[];
   readonly count: number;
   readonly next: string | null;
-}
-
-/** The name of a cell, from its column and its row (a board without rows has the row `null`). */
-function cellKey(column: number, row: number | null): string {
-  return `${String(column)}.${row === null ? "-" : String(row)}`;
-}
-
-/** The cards that *Show more* added to a cell, with the cursor after them. */
-interface Added {
-  readonly cards: readonly BoardCard[];
-  readonly next: string | null;
-}
-
-/** What *Show more* read since the board was read: another read of the board takes it back, so no card shows twice. */
-interface Further {
-  readonly after: number;
-  readonly cells: Readonly<Record<string, Added>>;
 }
 
 /** What the screen draws and does with a board that was read. */
@@ -47,40 +33,29 @@ export interface BoardModel {
   readonly cardOf: (issue: string) => BoardCard | undefined;
 }
 
-/** The cell of a board at a column and a row, with the cards *Show more* added. */
-function viewOf(board: Board, shown: Readonly<Record<string, Added>>) {
+/** The cell of a board at a column and a row, the cards *Show more* added to it included. */
+function cellAt(board: Board, column: number, row: number | null): BoardCell | undefined {
+  return board.cells.find((each) => each.column === column && each.row === row);
+}
+
+/** What the screen draws for one cell. */
+function viewOf(board: Board) {
   return (column: number, row: number | null): CellView => {
-    const cell = board.cells.find((each) => each.column === column && each.row === row);
-    const more = shown[cellKey(column, row)];
-    return {
-      cards: [...(cell?.cards ?? []), ...(more?.cards ?? [])],
-      count: cell?.count ?? 0,
-      next: more === undefined ? (cell?.next_cursor ?? null) : more.next,
-    };
+    const cell = cellAt(board, column, row);
+    return { cards: cell?.cards ?? [], count: cell?.count ?? 0, next: cell?.next_cursor ?? null };
   };
 }
 
-/** The cards that *Show more* reads for the board of `ask`, and the cell that is waiting for them. */
-function useFurther(ask: BoardAsk, readAt: number) {
-  const [further, setFurther] = useState<Further>({ after: 0, cells: {} });
+/** *Show more* of one cell, and the cell that is waiting for its cards. */
+function useFurther(ask: BoardAsk) {
   const [pending, setPending] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
-  const shown = further.after === readAt ? further.cells : {};
-  const more = (key: string, cursor: string): void => {
-    setPending(key);
+  const more = (cell: BoardCell, cursor: string): void => {
+    setPending(cellKey(cell.column, cell.row ?? null));
     setProblem(null);
     readMoreCards(ask, cursor)
-      .then((cell) => {
-        setFurther({
-          after: readAt,
-          cells: {
-            ...shown,
-            [key]: {
-              cards: [...(shown[key]?.cards ?? []), ...(cell?.cards ?? [])],
-              next: cell?.next_cursor ?? null,
-            },
-          },
-        });
+      .then((next) => {
+        addShownCards(ask, cell, next);
       })
       .catch((error: unknown) => {
         setProblem(messageOf(error));
@@ -89,16 +64,16 @@ function useFurther(ask: BoardAsk, readAt: number) {
         setPending(null);
       });
   };
-  return { shown, pending, problem, more };
+  return { pending, problem, more };
 }
 
 /**
- * The board of a search and the cards that *Show more* added to its cells. Server data stays in the
- * query cache; the next pages of a cell are kept only until the board is read again.
+ * The board of a search. Server data stays in the query cache, with the cards that *Show more*
+ * added to each cell: a board read again reads them again, so what was shown stays.
  */
 export function useBoard(ask: BoardAsk) {
   const read = useBoardRead(ask);
-  const { shown, pending, problem, more } = useFurther(ask, read.dataUpdatedAt);
+  const { pending, problem, more } = useFurther(ask);
   const board = read.data;
   const model: BoardModel | undefined =
     board === undefined
@@ -107,16 +82,13 @@ export function useBoard(ask: BoardAsk) {
           board,
           pending,
           problem,
-          cellOf: viewOf(board, shown),
+          cellOf: viewOf(board),
           cardOf: (issue) =>
-            [...board.cells, ...Object.values(shown)]
-              .flatMap((cell) => cell.cards)
-              .find((card) => card.issue.id === issue),
+            board.cells.flatMap((cell) => cell.cards).find((card) => card.issue.id === issue),
           showMore: (column, row) => {
-            const key = cellKey(column, row);
-            const cursor = viewOf(board, shown)(column, row).next;
-            if (cursor !== null) {
-              more(key, cursor);
+            const cell = cellAt(board, column, row);
+            if (cell?.next_cursor !== undefined && cell.next_cursor !== null) {
+              more(cell, cell.next_cursor);
             }
           },
         };
