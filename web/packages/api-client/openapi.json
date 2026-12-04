@@ -12710,7 +12710,7 @@
           {
             "name": "projects",
             "in": "query",
-            "description": "The IDs of the projects, separated by commas; at most 100. Left out, no project is asked\nabout and the answer is empty.",
+            "description": "The IDs of the projects, separated by commas; at most `PROJECTS_ASKED_MAX`. Left out, no project is asked\nabout and the answer is empty.",
             "required": false,
             "schema": {
               "type": "string"

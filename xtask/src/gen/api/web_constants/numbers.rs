@@ -8,6 +8,7 @@ use crate::source::Source;
 
 const MANY_CHANGES_SOURCE: &str = "crates/bb-core/src/many_changes.rs";
 pub(super) const RELATION_MAP_SOURCE: &str = "crates/bb-app/src/relations/map.rs";
+const OWN_PERMISSIONS_SOURCE: &str = "crates/bb-app/src/access/own_permissions.rs";
 
 /// One number of the server as a constant for the browser client: `name` of the Rust file
 /// `source`, written as `export const <ts>` with what it is, so the browser does not write it a
@@ -46,5 +47,17 @@ pub(in super::super) fn relation_map(sources: &[Source]) -> anyhow::Result<Strin
         "MAP_ISSUES_MOST",
         "mapIssuesMost",
         "The most issues one relation map holds",
+    )
+}
+
+/// The most projects one read of the person's permissions asks about: a screen asks in groups of
+/// this many.
+pub(in super::super) fn own_permissions(sources: &[Source]) -> anyhow::Result<String> {
+    one_number(
+        sources,
+        OWN_PERMISSIONS_SOURCE,
+        "PROJECTS_ASKED_MAX",
+        "projectsAskedMax",
+        "The most projects one read of the person's permissions asks about",
     )
 }

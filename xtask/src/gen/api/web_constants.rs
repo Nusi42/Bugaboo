@@ -776,7 +776,7 @@ pub(super) mod settings_page;
 mod texts;
 pub(super) mod user_pages;
 pub(super) use notifications::notifications;
-pub(super) use numbers::{many_changes, relation_map};
+pub(super) use numbers::{many_changes, own_permissions, relation_map};
 pub(super) use safe_html::safe_html;
 #[cfg(test)]
 use safe_html::safe_html_paths;

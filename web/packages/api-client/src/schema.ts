@@ -22913,7 +22913,7 @@ export interface operations {
     parameters: {
       query?: {
         /**
-         * @description The IDs of the projects, separated by commas; at most 100. Left out, no project is asked
+         * @description The IDs of the projects, separated by commas; at most `PROJECTS_ASKED_MAX`. Left out, no project is asked
          *     about and the answer is empty.
          */
         projects?: string;

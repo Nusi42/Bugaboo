@@ -111,6 +111,9 @@ pub(crate) const BOARD_PATH: &str = "web/packages/api-client/src/board.generated
 pub(crate) const MANY_CHANGES_PATH: &str = "web/packages/api-client/src/many-changes.generated.ts";
 /// The most issues one relation map holds, for the browser app.
 pub(crate) const RELATION_MAP_PATH: &str = "web/packages/api-client/src/relation-map.generated.ts";
+/// The most projects one read of the person's permissions asks about, for the browser app.
+pub(crate) const OWN_PERMISSIONS_PATH: &str =
+    "web/packages/api-client/src/own-permissions.generated.ts";
 /// The most days one answer of the calendar covers, for the browser app.
 pub(crate) const CALENDAR_PATH: &str = "web/packages/api-client/src/calendar.generated.ts";
 /// The limits of a question to the assistant, for the browser app.
@@ -161,6 +164,7 @@ pub(crate) fn output_paths() -> Vec<&'static str> {
         BOARD_PATH,
         MANY_CHANGES_PATH,
         RELATION_MAP_PATH,
+        OWN_PERMISSIONS_PATH,
         CALENDAR_PATH,
         ASSISTANT_PATH,
         AGENTS_PATH,
@@ -329,6 +333,10 @@ pub(crate) fn generate(repo: &Repo) -> anyhow::Result<Vec<Generated>> {
     for (path, text) in [
         (MANY_CHANGES_PATH, web_constants::many_changes(&sources)?),
         (RELATION_MAP_PATH, web_constants::relation_map(&sources)?),
+        (
+            OWN_PERMISSIONS_PATH,
+            web_constants::own_permissions(&sources)?,
+        ),
     ] {
         files.push(Generated::new(path, format_with_oxfmt(repo, path, &text)?));
     }

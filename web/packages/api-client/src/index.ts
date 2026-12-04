@@ -82,6 +82,7 @@ export { cardLimitMax, cardsMax } from "./board.generated.ts";
 export { calendarDaysMax } from "./calendar.generated.ts";
 export { manyChangesIssuesMax } from "./many-changes.generated.ts";
 export { mapIssuesMost } from "./relation-map.generated.ts";
+export { projectsAskedMax } from "./own-permissions.generated.ts";
 export { assistantLimits } from "./assistant.generated.ts";
 export { nameableMembers } from "./agent-work.generated.ts";
 export {
