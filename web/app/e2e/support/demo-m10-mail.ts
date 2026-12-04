@@ -14,7 +14,7 @@ import {
 } from "./demo-m10-common.ts";
 import { signIn } from "./flows.ts";
 import { startMailbox, turnMailOn } from "./mailbox.ts";
-import { closeBar, openBar } from "./search-bar.ts";
+import { chooseFromMore, closeBar, openBar } from "./search-bar.ts";
 
 // Step 9 of the exit demo of M10 (`m10-exit-demo.spec.ts`): Ben gets his saved search by e-mail every
 // Monday at 8:00. The browser step opens *E-mail me this search* on his saved search and reads the
@@ -45,7 +45,7 @@ export async function benGetsHisWeeklySearchByEMail(page: Page, server: Instance
   await signIn(page, ben());
   await page.goto(savedSearchAddress(search));
   await openBar(page);
-  await page.getByRole("button", { name: t("search.mail-me"), exact: true }).click();
+  await chooseFromMore(page, t("search.mail-me"));
   const window = page.getByRole("dialog", { name: t("search.mail-title", { name }) });
   await expect(window).toBeVisible();
   // Monday and nothing else, at 8:00, also when nothing changed.

@@ -7,7 +7,13 @@ import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { nothing, onThisLayout } from "./support/layout.ts";
 import { createProjectWithIssue } from "./support/issues.ts";
-import { leftEdgeOf, openBar, wordsStartOf } from "./support/search-bar.ts";
+import {
+  chooseFromMore,
+  leftEdgeOf,
+  moreOfSaved,
+  openBar,
+  wordsStartOf,
+} from "./support/search-bar.ts";
 import { savedSearchAddress } from "../src/shared/paths.ts";
 
 // Share (QRY-06, ADR-0034): the window lists only the groups and the projects the person may share
@@ -45,7 +51,7 @@ test("qry_06 a person who may share only for one project is offered that project
   await signIn(page, ana);
   await page.goto(savedSearchAddress(anasSearch));
   await openBar(page);
-  await page.getByRole("button", { name: t("common.share") }).click();
+  await chooseFromMore(page, t("common.share"));
   const window = page.getByRole("dialog", {
     name: t("common.share-title", { name: "Ana's list" }),
   });
@@ -72,8 +78,14 @@ test("qry_06 a person who may share only for one project is offered that project
 test("qry_06 a person who did not make the search is not offered Share", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(savedSearchAddress(anasSearch));
-  // Ada does not own Ana's search: it is not hers to share, and she is not offered the window.
-  await expect(page.getByRole("button", { name: t("common.share") })).toHaveCount(0);
+  // Ada does not own Ana's search: it is not hers to share, and her *More* does not offer the window.
+  await openBar(page);
+  const openMore = async (): Promise<void> => {
+    await moreOfSaved(page).click();
+  };
+  await onThisLayout(page, { computer: openMore, tablet: openMore, phone: nothing });
+  await expect(page.getByRole("button", { name: t("search.mail-me"), exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: t("common.share"), exact: true })).toHaveCount(0);
 });
 
 test("qry_06 the title, the headings and the tick boxes of Share stand on one edge", async ({
@@ -82,7 +94,7 @@ test("qry_06 the title, the headings and the tick boxes of Share stand on one ed
   await signIn(page, ana);
   await page.goto(savedSearchAddress(anasSearch));
   await openBar(page);
-  await page.getByRole("button", { name: t("common.share") }).click();
+  await chooseFromMore(page, t("common.share"));
   const window = page.getByRole("dialog", {
     name: t("common.share-title", { name: "Ana's list" }),
   });

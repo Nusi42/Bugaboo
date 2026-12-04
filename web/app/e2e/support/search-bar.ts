@@ -187,3 +187,27 @@ export function gapAboveRows(
     return { gap, wanted };
   });
 }
+
+/** The button *More* beside a saved search, which holds what is done with it (R6). */
+export function moreOfSaved(page: Page) {
+  return page.getByRole("button", { name: t("issues.more"), exact: true }).first();
+}
+
+/**
+ * Chooses what is done with a saved search (*Share*, *E-mail me this search*): from *More* beside it on
+ * a computer; on a phone each is a button of its own in the foot of the sheet *Filters*.
+ */
+export async function chooseFromMore(page: Page, label: string): Promise<void> {
+  if (layoutOf(page) !== "phone") {
+    await moreOfSaved(page).click();
+  }
+  await page.getByRole("button", { name: label, exact: true }).click();
+}
+
+/** Opens *More* beside a saved search on a computer; a phone shows its entries as buttons already. */
+export async function openMoreOfSaved(page: Page): Promise<void> {
+  if (layoutOf(page) !== "phone") {
+    await moreOfSaved(page).focus();
+    await page.keyboard.press("Enter");
+  }
+}

@@ -5,7 +5,7 @@
 ## Getting a saved search by e-mail
 
 1. Open a saved search: one of yours, or one somebody shared with you.
-2. Choose **E-mail me this search** beside it.
+2. Choose **More** beside it, then **E-mail me this search**.
 3. Tick the days, choose the hour, and choose **E-mail me this search**.
 
 The hour is in your own time zone (*My settings › Region*). When the clocks change for summer time, the e-mail still comes at the hour you chose.

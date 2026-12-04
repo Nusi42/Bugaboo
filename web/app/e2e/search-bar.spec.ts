@@ -14,6 +14,7 @@ import {
   noMistake,
   openBar,
   openSearch,
+  chooseFromMore,
 } from "./support/search-bar.ts";
 import { createProjectWithIssue } from "./support/issues.ts";
 
@@ -167,7 +168,7 @@ test("qry_06 share lists only what the person may share with", async ({ page }) 
   await signIn(page, ada);
   await page.goto(savedSearchAddress(someSearch));
   await openBar(page);
-  await page.getByRole("button", { name: t("common.share") }).click();
+  await chooseFromMore(page, t("common.share"));
   const window = page.getByRole("dialog", {
     name: t("common.share-title", { name: "Mine to do" }),
   });

@@ -7,7 +7,7 @@ import { ada, createAdmin } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { createProjectWithIssue } from "./support/issues.ts";
-import { openBar } from "./support/search-bar.ts";
+import { chooseFromMore, openBar } from "./support/search-bar.ts";
 import { mailPictures as pictures } from "./support/search-mail.ts";
 
 // *E-mail me this search* (QRY-07, UX design §4.2 and §4.13): the window beside a saved search sets
@@ -38,7 +38,7 @@ test.describe.configure({ mode: "serial" });
 async function openWindow(page: Page) {
   await page.goto(savedSearchAddress(search));
   await openBar(page);
-  await page.getByRole("button", { name: t("search.mail-me"), exact: true }).click();
+  await chooseFromMore(page, t("search.mail-me"));
   const window = page.getByRole("dialog", { name: t("search.mail-title", { name: NAME }) });
   await expect(window).toBeVisible();
   return window;

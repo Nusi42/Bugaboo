@@ -42,7 +42,7 @@ A field that holds a length of time is written in hours and minutes: `2 hours`, 
 
 When you change an open saved search, "Save" (your own) or "Save a copy" (somebody else's) appears next to its name. Leaving without saving keeps the saved search as it was.
 
-"Share" lists the groups and projects you may share with. Everyone sees only the issues and fields they are allowed to see. A project lead can also choose a saved search as the project's list.
+What you can do with an open saved search is under "More" beside it: "Share" (for your own searches), "E-mail me this search" and, with agents, "Create a standing rule". "Share" lists the groups and projects you may share with. Everyone sees only the issues and fields they are allowed to see. A project lead can also choose a saved search as the project's list.
 
 When a search finds nothing, the page shows its filters, each with ✕ to take it away, and "Remove all filters".
 

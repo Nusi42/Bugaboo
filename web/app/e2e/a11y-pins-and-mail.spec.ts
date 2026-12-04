@@ -12,7 +12,7 @@ import {
   pinnedSearchId,
   preparePinned,
 } from "./support/pinned-scene.ts";
-import { openBar } from "./support/search-bar.ts";
+import { openBar, openMoreOfSaved } from "./support/search-bar.ts";
 
 // The accessibility suite for *Pinned* (CFG-05) and the window *E-mail me this search* (QRY-07) (TEST-A11Y): a pinned
 // project and a pinned saved search in the sidebar (on a phone, first in *More*), and the window reached with the
@@ -35,7 +35,11 @@ test("a11y Pinned with a project and a saved search first in More on a phone", a
   await page.goto(projectAddress(pinnedProject.shortName));
   await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
   const sheet = page.getByRole("dialog", { name: t("shell.more") });
-  await expect(sheet.getByRole("link", { name: pinnedSearch, exact: true })).toBeVisible();
+  await expect(
+    sheet
+      .getByRole("region", { name: t("pins.heading") })
+      .getByRole("link", { name: pinnedSearch, exact: true }),
+  ).toBeVisible();
   await expectGoodInEveryLook(page);
 });
 
@@ -43,6 +47,7 @@ test("a11y the window E-mail me this search, with the keyboard only", async ({ p
   await signIn(page, ada);
   await page.goto(savedSearchAddress(pinnedSearchId()));
   await openBar(page);
+  await openMoreOfSaved(page);
   const button = page.getByRole("button", { name: t("search.mail-me"), exact: true });
   await button.focus();
   await page.keyboard.press("Enter");

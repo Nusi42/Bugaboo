@@ -7,6 +7,7 @@ import { signedInAdmin } from "./access.ts";
 import { type ApiSession } from "./api.ts";
 import { prepareWeb, webIssues } from "./issues.ts";
 import { layoutOf } from "./layout.ts";
+import { chooseFromMore } from "./search-bar.ts";
 import { turnAiAppsAndAgentsOn } from "./organization.ts";
 
 /** How many scenes this server has had: agent names are taken for good, so each scene has names of its own. */
@@ -180,5 +181,5 @@ export async function openRuleOfSearch(page: Page): Promise<void> {
   if (layoutOf(page) === "phone") {
     await page.getByRole("button", { name: t("search.bar.filters"), exact: true }).click();
   }
-  await page.getByRole("button", { name: t("agents.rule-new"), exact: true }).click();
+  await chooseFromMore(page, t("agents.rule-new"));
 }
