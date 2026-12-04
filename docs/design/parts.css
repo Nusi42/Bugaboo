@@ -2421,6 +2421,12 @@ textarea,
   gap: var(--space-4);
 }
 
+@container (min-width: 1440px) {
+  [data-part="timeline-body"] {
+    grid-template-columns: minmax(0, 1fr) var(--size-timeline-side-wide);
+  }
+}
+
 @container (max-width: 876px) {
   [data-part="timeline-body"] {
     grid-template-columns: minmax(0, 1fr);
@@ -2535,7 +2541,8 @@ textarea,
 
 [data-part="board-head.cell"] {
   display: flex;
-  flex: 0 0 var(--size-board-column);
+  flex: 1 0 auto;
+  max-width: var(--size-board-column-most);
   align-items: center;
   justify-content: space-between;
   gap: var(--space-2);
@@ -2633,13 +2640,15 @@ textarea,
 [data-part="board-cell"] {
   position: relative;
   display: flex;
-  flex: 0 0 var(--size-board-column);
+  flex: 1 0 auto;
   width: var(--size-board-column);
+  max-width: var(--size-board-column-most);
 }
 
 [data-part="board-cell"][data-variant~="phone"] {
   flex: 1 1 auto;
   width: 100%;
+  max-width: none;
 }
 
 [data-part="board-column"] {
@@ -7062,6 +7071,34 @@ textarea,
   padding-inline: var(--size-page-gutter);
 }
 
+[data-part="app-layout"][data-variant~="side"]:has(
+    [data-part="app-layout.inner"][data-variant~="work"]
+  )
+  [data-part="window-dock"],
+[data-part="app-layout"][data-variant~="side-narrow"]:has(
+    [data-part="app-layout.inner"][data-variant~="work"]
+  )
+  [data-part="window-dock"] {
+  padding-inline: max(
+    var(--size-page-gutter),
+    (100% - var(--sidebar-width) - var(--size-page-work)) / 2
+  );
+}
+
+[data-part="app-layout"][data-variant~="side"]:has(
+    [data-part="app-layout.inner"][data-variant~="settings"]
+  )
+  [data-part="window-dock"],
+[data-part="app-layout"][data-variant~="side-narrow"]:has(
+    [data-part="app-layout.inner"][data-variant~="settings"]
+  )
+  [data-part="window-dock"] {
+  padding-inline: max(
+    var(--size-page-gutter),
+    (100% - var(--sidebar-width) - var(--size-page-settings)) / 2
+  );
+}
+
 [data-part="app-layout.inner"] {
   width: 100%;
   max-width: var(--size-page);
@@ -7074,6 +7111,19 @@ textarea,
 
 [data-part="app-layout.inner"][data-variant~="wide"] {
   max-width: none;
+}
+
+[data-part="app-layout"][data-variant~="side"] [data-part="app-layout.inner"][data-variant~="work"],
+[data-part="app-layout"][data-variant~="side-narrow"]
+  [data-part="app-layout.inner"][data-variant~="work"] {
+  max-width: var(--size-page-work);
+}
+
+[data-part="app-layout"][data-variant~="side"]
+  [data-part="app-layout.inner"][data-variant~="settings"],
+[data-part="app-layout"][data-variant~="side-narrow"]
+  [data-part="app-layout.inner"][data-variant~="settings"] {
+  max-width: var(--size-page-settings);
 }
 
 [data-part="item-screen"] {
@@ -8188,6 +8238,12 @@ textarea,
   border-radius: var(--r-card);
 }
 
+@media (width >= 1600px) {
+  [data-part="side-panel"] {
+    width: var(--size-panel-wide);
+  }
+}
+
 [data-part="side-panel.head"] {
   display: flex;
   flex: none;
@@ -8722,6 +8778,7 @@ textarea,
   flex-direction: column;
   gap: var(--space-4);
   min-width: 0;
+  container-type: inline-size;
 }
 
 [data-part="issue-head"] {
@@ -8789,6 +8846,12 @@ textarea,
   gap: var(--gap-details);
 }
 
+@container (min-width: 1440px) {
+  [data-part="issue-body"] {
+    justify-content: center;
+  }
+}
+
 [data-part="issue-body"][data-variant~="stacked"] {
   flex-direction: column;
   align-items: stretch;
@@ -8825,6 +8888,12 @@ textarea,
   width: var(--size-details);
   max-height: var(--size-viewport);
   overflow-y: auto;
+}
+
+@container (min-width: 1440px) {
+  [data-part="issue-details"] {
+    width: var(--size-details-wide);
+  }
 }
 
 [data-part="issue-details.card"] {
@@ -12645,15 +12714,15 @@ textarea,
 }
 
 [data-part="sheet.col"][data-variant~="issue"] {
-  width: var(--size-sheet-col-issue);
+  width: max(var(--size-sheet-col-issue), var(--size-sheet-words) / 2);
 }
 
 [data-part="sheet.col"][data-variant~="field"] {
-  width: var(--size-sheet-col-field);
+  width: max(var(--size-sheet-col-field), var(--size-sheet-words) / 4);
 }
 
 [data-part="sheet.col"][data-variant~="cost-center"] {
-  width: var(--size-sheet-col-cost-center);
+  width: max(var(--size-sheet-col-cost-center), var(--size-sheet-words) / 4);
 }
 
 [data-part="sheet.col"][data-variant~="day"] {

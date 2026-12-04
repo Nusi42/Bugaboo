@@ -6,6 +6,7 @@ import {
   guestScreens,
   howCurrent,
   mayOpen,
+  pageKindAt,
   placeAt,
   placeCurrent,
   places,
@@ -175,5 +176,37 @@ describe("ux_01 My agents is a screen of its own beside My settings", () => {
     expect(howCurrent(paths.mySettings, paths.myAgents)).toBeUndefined();
     expect(howCurrent(paths.myAgents, paths.myAgents)).toBe(placeCurrent.page);
     expect(howCurrent(paths.mySettings, paths.appearance)).toBe(placeCurrent.page);
+  });
+});
+
+describe("the kind of a page (UX §3.1)", () => {
+  it("ux_wide a list, a search, a dashboard and Home are work pages", () => {
+    for (const address of [
+      paths.home,
+      paths.notifications,
+      "/p/WEB/issues",
+      "/p/WEB/releases",
+      paths.search,
+      savedSearchAddress("01a232d8-4138-7029-82d2-f57fa39cd9c5"),
+    ]) {
+      expect(pageKindAt(address)).toBe("work");
+    }
+  });
+
+  it("ux_wide the topics of the settings are settings pages", () => {
+    for (const address of [
+      paths.appearance,
+      paths.fieldPermissions,
+      paths.accessKeys,
+      "/p/WEB/settings",
+    ]) {
+      expect(pageKindAt(address)).toBe("settings");
+    }
+  });
+
+  it("ux_wide an issue, the AI guide and a project's overview stay reading pages", () => {
+    for (const address of ["/issues/WEB-142", paths.aiGuide, "/p/WEB"]) {
+      expect(pageKindAt(address)).toBeUndefined();
+    }
   });
 });

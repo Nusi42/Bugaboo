@@ -34,6 +34,9 @@
   --gap-sections: calc(28px * var(--density));
   --size-content: 640px;
   --size-page: 960px;
+  --size-page-settings: 1280px;
+  --size-page-work: 1680px;
+  --size-form-column: 720px;
   --size-menu: 240px;
   --size-form: var(--size-dialog);
   --size-qr: 200px;
@@ -83,6 +86,9 @@
   --size-sheet-col-field: 96px;
   --size-sheet-col-cost-center: 96px;
   --size-sheet-col-total: 64px;
+  --size-sheet-words: calc(
+    100% - 7 * (var(--size-sheet-day) + 2 * var(--space-1)) - var(--size-sheet-col-total)
+  );
   --size-window: 760px;
   --size-window-width-min: 560px;
   --size-window-height-min: 360px;
@@ -108,7 +114,10 @@
   --size-timeline-row: var(--size-row-compact);
   --size-timeline-head: var(--size-control);
   --size-timeline-side: 240px;
+  --size-timeline-side-wide: 360px;
+  --bp-timeline-wide: 1440px;
   --size-board-column: 264px;
+  --size-board-column-most: 360px;
   --size-timeline-person: calc(176px * var(--text-scale));
   --size-timeline-label: calc(264px * var(--text-scale));
   --size-map-card-width: calc(208px * var(--text-scale));
@@ -161,6 +170,8 @@
   --size-sidebar: 264px;
   --size-sidebar-narrow: 72px;
   --size-panel: 420px;
+  --size-panel-wide: 520px;
+  --bp-panel-wide: 1600px;
   --size-bar: 56px;
   --pad-bar-block: min(
     var(--space-2),
@@ -182,6 +193,8 @@
   --size-list-item: 240px;
   --legend-start: auto;
   --size-details: 340px;
+  --size-details-wide: 400px;
+  --bp-issue-wide: 1440px;
   --gap-details: var(--space-5);
   --gap-stack: var(--space-4);
   --size-details-room: calc(var(--size-details) + var(--gap-details));
@@ -1050,6 +1063,12 @@
     --size-details-name: 96px;
     --size-number-field: 100%;
     --legend-start: 0px;
+  }
+}
+
+@media (width >= 1280px) {
+  :root {
+    --size-page-gutter: clamp(var(--space-4), 2vw, var(--space-6));
   }
 }
 

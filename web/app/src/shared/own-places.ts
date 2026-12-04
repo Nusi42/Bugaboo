@@ -10,6 +10,7 @@ export const ownPlaces: readonly Place[] = [
     name: "nav.home",
     icon: iconName.home,
     parent: null,
+    page: "work",
     listed: true,
   },
   {
@@ -18,6 +19,7 @@ export const ownPlaces: readonly Place[] = [
     icon: iconName.bell,
     // A destination of the bottom bar of a phone, like the start page: it has no Back.
     parent: null,
+    page: "work",
     listed: true,
   },
   {
@@ -65,6 +67,7 @@ export const ownPlaces: readonly Place[] = [
   {
     path: paths.mySettings,
     area: "settings",
+    page: "settings",
     name: "nav.my-settings",
     icon: iconName.settings,
     parent: paths.home,

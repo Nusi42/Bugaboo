@@ -231,6 +231,7 @@ const organizationTopics: readonly Place[] = [
 const organizationSettings: Place = {
   path: paths.organizationSettings,
   area: "settings",
+  page: "settings",
   name: "nav.organization-settings",
   icon: iconName.organization,
   parent: paths.home,

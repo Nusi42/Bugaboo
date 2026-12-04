@@ -8,6 +8,12 @@ import type { PermissionKey } from "./permissions.ts";
 export type Area = "issues" | "time" | "agents" | "settings";
 
 /**
+ * How wide a page is on a computer (UX §3.1): a work page (a list, a board, a timeline, a dashboard) and a settings page
+ * are wider than a reading page, which every other page is.
+ */
+export type PageKind = "work" | "settings";
+
+/**
  * One screen of the signed-in app, as the menus, the top bar and quick search know it. The list
  * below is the one place that says which screens exist, where they sit and what they are called
  * (SSOT): a screen that is not in it has no menu entry, and one that is has it everywhere.
@@ -24,6 +30,8 @@ export interface Place {
   readonly group?: MessageKey;
   /** The area this screen starts; the screens under it (by `parent`) share it. Without one, a screen is in its parent's. */
   readonly area?: Area;
+  /** How wide the page is on a computer; the screens under it (by `parent`) share it, except under a start of the app. */
+  readonly page?: PageKind;
   /** Whether menus and quick search list it. A screen reached only from another one is not. */
   readonly listed: boolean;
 }

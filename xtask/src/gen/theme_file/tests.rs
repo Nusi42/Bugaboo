@@ -274,3 +274,35 @@ fn the_breakpoint_of_customize_beside_the_list_is_the_room_the_two_need_at_densi
         &ThemeFile::parse_base(&wider).unwrap()
     ));
 }
+
+/// Whether every width of the room a wide screen gives (UX §3.1) grows the way the kinds of page and the columns need:
+/// a reading page is narrower than a settings page, which is narrower than a work page, and every wider width of a
+/// column is at least its narrow one.
+fn wide_widths_grow(file: &ThemeFile) -> bool {
+    let px = |name: &str| token_pixels(file, name);
+    px("size-page") < px("size-page-settings")
+        && px("size-page-settings") < px("size-page-work")
+        && px("size-form-column") < px("size-page-settings")
+        && px("size-board-column") <= px("size-board-column-most")
+        && px("size-timeline-side") <= px("size-timeline-side-wide")
+        && px("size-details") <= px("size-details-wide")
+        && px("size-panel") <= px("size-panel-wide")
+        && px("bp-computer") < px("bp-panel-wide")
+}
+
+#[test]
+fn ux_wide_the_kinds_of_page_and_the_wide_columns_grow_in_order() {
+    let repo = Repo::discover().unwrap();
+    let text = crate::source::read_text(&repo, THEME_PATH).unwrap();
+    assert!(wide_widths_grow(&ThemeFile::parse_base(&text).unwrap()));
+    // A work page made narrower than a settings page is refused.
+    let narrower = text.replacen(
+        "size \"size-page-work\" \"1680px\"",
+        "size \"size-page-work\" \"1200px\"",
+        1,
+    );
+    assert_ne!(narrower, text, "the width of a work page is in the file");
+    assert!(!wide_widths_grow(
+        &ThemeFile::parse_base(&narrower).unwrap()
+    ));
+}

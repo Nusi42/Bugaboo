@@ -39,6 +39,8 @@ variants {
     // Choices the device makes: a touch screen (fingers need 44 px, UX §7.4) and a phone (text 16).
     variant "touch" media="(pointer: coarse), (width < $bp-tablet)"
     variant "phone" media="(width < $bp-tablet)"
+    // The layout of a computer (UX §3.1): what grows with a wide window starts here, so a phone and a tablet keep theirs.
+    variant "computer" media="(width >= $bp-computer)"
 }
 
 // Tokens. The first value (unnamed) is the token's value. A color or a shadow is the base's, a
@@ -96,7 +98,13 @@ tokens {
 
     // Sizes
     size "size-content" "640px"
+    // The three kinds of page on a computer (UX §3.1): a reading page (a text, a form of one topic) as wide as `size-page`,
+    // a settings page as wide as `size-page-settings` with its forms at most `size-form-column`, and a work page (a list,
+    // a board, a timeline, a dashboard) as wide as `size-page-work`. A tablet and a phone are narrower than all three.
     size "size-page" "960px"
+    size "size-page-settings" "1280px"
+    size "size-page-work" "1680px"
+    size "size-form-column" "720px"
     size "size-menu" "240px"
     size "size-form" "$size-dialog"
     size "size-qr" "200px"
@@ -194,6 +202,9 @@ tokens {
     size "size-sheet-col-field" "96px"
     size "size-sheet-col-cost-center" "96px"
     size "size-sheet-col-total" "64px"
+    // What a wide window gives the grid beyond its least goes to the words, never to the days or the total: the issue
+    // takes half of it, Activity and Cost center a quarter each (UX §4.9).
+    size "size-sheet-words" "calc(100% - 7 * ($size-sheet-day + 2 * $space-1) - $size-sheet-col-total)"
     // A window (UX §6.3): it starts 760 wide and as tall as its content, the smallest is 560 wide and, when a person makes it smaller, 360 high (the code holds that height, so a short window is not made taller), and the form follows its own width.
     size "size-window" "760px"
     size "size-window-width-min" "560px"
@@ -243,8 +254,13 @@ tokens {
     size "size-timeline-row" "$size-row-compact" touch="calc($size-control + 2 * $space-1 + $border-width)"
     size "size-timeline-head" "$size-control"
     size "size-timeline-side" "240px"
-    // The width of a column of the board: heads and cells of every row line up on it (UX §4.6).
+    // A timeline wider than `bp-timeline-wide` gives its side column more room (UX §4.7).
+    size "size-timeline-side-wide" "360px"
+    size "bp-timeline-wide" "1440px"
+    // The width of a column of the board: heads and cells of every row line up on it (UX §4.6). The columns share what
+    // the board has evenly, each from its least to its most; the board scrolls sideways only below the least.
     size "size-board-column" "264px"
+    size "size-board-column-most" "360px"
     // The most a name at the end of a bar takes, and the room after a bar its Issue ID and that name need: with less
     // room before the end of the chart, the label stands before the bar (UX §4.7, the person on the bar).
     size "size-timeline-person" "calc(176px * $text-scale)"
@@ -338,6 +354,9 @@ tokens {
     size "size-sidebar" "264px"
     size "size-sidebar-narrow" "72px"
     size "size-panel" "420px"
+    // From a window this wide the side panel beside a list is wider (UX §3.1).
+    size "size-panel-wide" "520px"
+    size "bp-panel-wide" "1600px"
     size "size-bar" "56px"
     // The room above and under the parts of a bar at the top of a phone screen: as much as the density gives, at most so
     // much that a control and the bar's border fit in the height of the bar, so the bar is as high with one as without.
@@ -367,6 +386,9 @@ tokens {
     // Where the Legend stands at the end of the row above a list: at the far end of a computer, at the start edge on a phone, where it has a line of its own.
     size "legend-start" "auto" phone="0px"
     size "size-details" "340px"
+    // An issue page at least `bp-issue-wide` wide gives its Details more room and stands in the middle (UX §4.4).
+    size "size-details-wide" "400px"
+    size "bp-issue-wide" "1440px"
     // The gap between the text of an issue and its Details, and the room both take at the end of the
     // column: the offers to undo keep out of it (one rule for the page and for the offers).
     size "gap-details" "$space-5"
@@ -401,7 +423,7 @@ tokens {
     size "size-body-gap" "$space-4"
     // The room between the edge of the screen or of a column and what stands in the page: the same for the page, and for
     // the strip of a minimized window, so the strip starts where the page column starts.
-    size "size-page-gutter" "$space-4"
+    size "size-page-gutter" "$space-4" computer="clamp($space-4, 2vw, $space-6)"
     // The room above and below the bar of a minimized window inside its strip, and the strip: bar and room.
     size "size-dock-gap" "$space-3"
     size "size-dock-strip" "calc($size-control + 2 * $size-dock-gap)"
@@ -1262,6 +1284,15 @@ mixin "free-on-paper" {
 // The focus view takes the whole width that the narrowed sidebar leaves.
 mixin "page-column-wide" {
     max-width none
+}
+
+// The column of a work page (a list, a board, a timeline, a dashboard) and of a settings page on a computer (UX §3.1).
+mixin "page-column-work" {
+    max-width "$size-page-work"
+}
+
+mixin "page-column-settings" {
+    max-width "$size-page-settings"
 }
 
 // Room for the focus ring inside a box that scrolls (it clips what is outside it): padding of the
@@ -3743,6 +3774,9 @@ part "timeline-body" {
     grid-auto-rows "minmax(0, auto)"
     align-items stretch
     gap "$space-4"
+    container "(min-width: $bp-timeline-wide)" {
+        grid-template-columns "minmax(0, 1fr) $size-timeline-side-wide"
+    }
     container "(max-width: $bp-list-beside)" {
         grid-template-columns "minmax(0, 1fr)"
     }
@@ -3823,7 +3857,8 @@ part "board-head" {
 
 part "board-head.cell" {
     display flex
-    flex "0 0 $size-board-column"
+    flex "1 0 auto"
+    max-width "$size-board-column-most"
     align-items center
     justify-content space-between
     gap "$space-2"
@@ -3914,14 +3949,16 @@ part "board-row.count" {
 part "board-cell" {
     position relative
     display flex
-    flex "0 0 $size-board-column"
+    flex "1 0 auto"
     width "$size-board-column"
+    max-width "$size-board-column-most"
 }
 
 // A phone shows one column, as wide as the screen.
 part "board-cell[variant=phone]" {
     flex "1 1 auto"
     width "100%"
+    max-width none
 }
 
 part "board-column" {
@@ -8271,6 +8308,15 @@ part "app-layout:has(app-layout.inner[variant=wide]) window-dock" {
     padding-inline "$size-page-gutter"
 }
 
+// Beside a work page and a settings page the strip starts where their wider column starts.
+part "app-layout[variant=side]:has(app-layout.inner[variant=work]) window-dock" "app-layout[variant=side-narrow]:has(app-layout.inner[variant=work]) window-dock" {
+    padding-inline "max($size-page-gutter, (100% - var(--sidebar-width) - $size-page-work) / 2)"
+}
+
+part "app-layout[variant=side]:has(app-layout.inner[variant=settings]) window-dock" "app-layout[variant=side-narrow]:has(app-layout.inner[variant=settings]) window-dock" {
+    padding-inline "max($size-page-gutter, (100% - var(--sidebar-width) - $size-page-settings) / 2)"
+}
+
 part "app-layout.inner" {
     use "page-body"
 }
@@ -8278,6 +8324,16 @@ part "app-layout.inner" {
 // The focus view (M2C-F81) takes the whole width that the narrowed sidebar leaves.
 part "app-layout.inner[variant=wide]" {
     use "page-column-wide"
+}
+
+// On a computer a work page and a settings page are wider than a reading page (UX §3.1); the address says which kind a
+// page is, so the column has its width from the first frame. A tablet and a phone keep the one column.
+part "app-layout[variant=side] app-layout.inner[variant=work]" "app-layout[variant=side-narrow] app-layout.inner[variant=work]" {
+    use "page-column-work"
+}
+
+part "app-layout[variant=side] app-layout.inner[variant=settings]" "app-layout[variant=side-narrow] app-layout.inner[variant=settings]" {
+    use "page-column-settings"
 }
 
 // An item of a list on a phone is a screen of its own: the page column and what else the content holds give way to it.
@@ -9283,6 +9339,9 @@ part "side-panel" {
     max-width "100%"
     padding "$space-4"
     border-radius "$r-card"
+    media "(width >= $bp-panel-wide)" {
+        width "$size-panel-wide"
+    }
 }
 
 part "side-panel.head" {
@@ -9801,6 +9860,7 @@ part "issue-page" {
     flex-direction column
     gap "$space-4"
     min-width 0
+    container-type inline-size
 }
 
 part "issue-head" {
@@ -9872,6 +9932,9 @@ part "issue-body" {
     display flex
     align-items flex-start
     gap "$gap-details"
+    container "(min-width: $bp-issue-wide)" {
+        justify-content center
+    }
 }
 
 part "issue-body[variant=stacked]" {
@@ -9911,6 +9974,9 @@ part "issue-details" {
     flex none
     box-sizing border-box
     width "$size-details"
+    container "(min-width: $bp-issue-wide)" {
+        width "$size-details-wide"
+    }
     max-height "$size-viewport"
     overflow-y auto
 }
@@ -19552,15 +19618,15 @@ part "sheet.scroll" {
 }
 
 part "sheet.col[variant=issue]" {
-    width "$size-sheet-col-issue"
+    width "max($size-sheet-col-issue, $size-sheet-words / 2)"
 }
 
 part "sheet.col[variant=field]" {
-    width "$size-sheet-col-field"
+    width "max($size-sheet-col-field, $size-sheet-words / 4)"
 }
 
 part "sheet.col[variant=cost-center]" {
-    width "$size-sheet-col-cost-center"
+    width "max($size-sheet-col-cost-center, $size-sheet-words / 4)"
 }
 
 part "sheet.col[variant=day]" {

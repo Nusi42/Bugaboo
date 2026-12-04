@@ -6,10 +6,10 @@ import { ownPlaces } from "./own-places.ts";
 import { filled, partsOfAddress, paths, routeParam, type Path } from "./paths.ts";
 import { isAtOrUnder } from "./paths-within.ts";
 import type { Permissions } from "./permissions.ts";
-import type { Area, Place } from "./place.ts";
+import type { Area, PageKind, Place } from "./place.ts";
 import { projectPlaces } from "./project-places.ts";
 
-export type { Place } from "./place.ts";
+export type { PageKind, Place } from "./place.ts";
 
 /**
  * The address of a dashboard, `/d/<ID>`: its own address, which is shared (ADR-0050, decision 1). It stands with the
@@ -72,6 +72,7 @@ export const places: readonly Place[] = [
     name: "search.page.title",
     icon: iconName.search,
     parent: paths.home,
+    page: "work",
     listed: false,
   },
   {
@@ -87,6 +88,7 @@ export const places: readonly Place[] = [
     name: "dashboards.heading",
     icon: iconName.dashboards,
     parent: paths.home,
+    page: "work",
     listed: false,
   },
 ];
@@ -118,6 +120,20 @@ export function areaAt(pathname: string): Area {
       ? undefined
       : trailTo(open.path).findLast((place) => place.area !== undefined);
   return started?.area ?? "issues";
+}
+
+/**
+ * How wide the page at an address is on a computer (UX §3.1): its own kind, or that of the screen it sits under. A start
+ * of the app (*Home*, *Notifications*) passes its kind to no screen under it, so an issue stays a reading page.
+ */
+export function pageKindAt(pathname: string): PageKind | undefined {
+  const open = places.find((place) => partsOfAddress(place.path, pathname) !== undefined);
+  if (open === undefined) {
+    return undefined;
+  }
+  return trailTo(open.path).findLast(
+    (place) => place.page !== undefined && (place === open || place.parent !== null),
+  )?.page;
 }
 
 /**
