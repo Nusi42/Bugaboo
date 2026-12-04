@@ -107,7 +107,7 @@ literal_struct! {
         max_chroma_of_states,
     }
     Hovered { text, on, brightness, min, min_more }
-    Dimmed { scrim, opacity, page, text, sheet, min_sheet_light, min_sheet_dark, max_text }
+    Dimmed { scrim, opacity, page, text, sheet, edge, min_sheet_light, min_sheet_dark, max_text, min_edge }
     StrongerText { min, text, on }
     MoreSpec { min_text, min_line, text, lines, line_on }
     PlainLines { drawn, min, colors, on, faded_by }

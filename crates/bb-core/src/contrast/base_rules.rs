@@ -199,9 +199,11 @@ static RULES: Rules = Rules {
             page: Cow::Borrowed("bg-canvas"),
             text: Cow::Borrowed("fg"),
             sheet: Cow::Borrowed("bg-raised"),
+            edge: Cow::Borrowed("edge-floating"),
             min_sheet_light: 4.0,
             min_sheet_dark: 1.1,
             max_text: 1.5,
+            min_edge: 3.0,
         }]),
         more: MoreSpec {
             min_text: 7.0,
@@ -219,6 +221,7 @@ static RULES: Rules = Rules {
                 Cow::Borrowed("st-done"),
                 Cow::Borrowed("on-accent"),
                 Cow::Borrowed("on-disabled"),
+                Cow::Borrowed("found-fg"),
             ]),
             lines: Cow::Borrowed(&[Cow::Borrowed("border"), Cow::Borrowed("border-subtle")]),
             line_on: Cow::Borrowed(&[
@@ -261,6 +264,7 @@ static RULES: Rules = Rules {
             Cow::Borrowed("cat10-fg"),
             Cow::Borrowed("cat11-fg"),
             Cow::Borrowed("cat12-fg"),
+            Cow::Borrowed("found-fg"),
         ]),
         backgrounds: Cow::Borrowed(&[
             Cow::Borrowed("bg-canvas"),
@@ -301,6 +305,7 @@ static RULES: Rules = Rules {
             Cow::Borrowed("area-time-bar"),
             Cow::Borrowed("area-agents-bar"),
             Cow::Borrowed("area-settings-bar"),
+            Cow::Borrowed("found"),
         ]),
         restricted: Cow::Borrowed(&[
             Restricted {
@@ -368,6 +373,10 @@ static RULES: Rules = Rules {
                 text: Cow::Borrowed("cat12-fg"),
                 on: Cow::Borrowed(&[Cow::Borrowed("cat12-bg")]),
             },
+            Restricted {
+                text: Cow::Borrowed("found-fg"),
+                on: Cow::Borrowed(&[Cow::Borrowed("found")]),
+            },
         ]),
         exclusions: Cow::Borrowed(&[
             Exclusion {
@@ -383,6 +392,25 @@ static RULES: Rules = Rules {
                     Cow::Borrowed("st-done"),
                 ]),
                 on: Cow::Borrowed(&[Cow::Borrowed("accent")]),
+                themes: Cow::Borrowed(&[]),
+            },
+            Exclusion {
+                text: Cow::Borrowed(&[
+                    Cow::Borrowed("area-ink"),
+                    Cow::Borrowed("fg"),
+                    Cow::Borrowed("fg-*"),
+                    Cow::Borrowed("accent-fg"),
+                    Cow::Borrowed("on-accent"),
+                    Cow::Borrowed("on-disabled"),
+                    Cow::Borrowed("danger"),
+                    Cow::Borrowed("warning"),
+                    Cow::Borrowed("success"),
+                    Cow::Borrowed("st-ns"),
+                    Cow::Borrowed("st-ip"),
+                    Cow::Borrowed("st-done"),
+                    Cow::Borrowed("cat*-fg"),
+                ]),
+                on: Cow::Borrowed(&[Cow::Borrowed("found")]),
                 themes: Cow::Borrowed(&[]),
             },
             Exclusion {
@@ -540,6 +568,7 @@ static RULES: Rules = Rules {
             Cow::Borrowed("cat11-mark"),
             Cow::Borrowed("cat12-mark"),
             Cow::Borrowed("chart-bar"),
+            Cow::Borrowed("edge-floating"),
             Cow::Borrowed("edge-high"),
             Cow::Borrowed("hover-line"),
             Cow::Borrowed("scrim"),
@@ -662,6 +691,23 @@ static RULES: Rules = Rules {
             min_between_states: 0.0,
             min_delta_e_against_surfaces: Some(30.0),
             min_delta_e_between_states: Some(31.0),
+            max_chroma_of_states: None,
+        },
+        DistinctSpec {
+            groups: Cow::Borrowed(&[DistinctGroup {
+                states: Cow::Borrowed(&[Cow::Borrowed("found")]),
+                surfaces: Cow::Borrowed(&[
+                    Cow::Borrowed("tint-ns"),
+                    Cow::Borrowed("tint-ip"),
+                    Cow::Borrowed("tint-done"),
+                    Cow::Borrowed("bg-raised"),
+                    Cow::Borrowed("bg-selected"),
+                ]),
+            }]),
+            min_against_surfaces: 0.0,
+            min_between_states: 0.0,
+            min_delta_e_against_surfaces: Some(25.0),
+            min_delta_e_between_states: None,
             max_chroma_of_states: None,
         },
         DistinctSpec {

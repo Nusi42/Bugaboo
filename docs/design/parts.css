@@ -998,14 +998,21 @@ textarea,
   width: 100%;
   max-width: var(--size-palette);
   max-height: 100%;
-  border-radius: var(--r-card);
+  border-radius: var(--r-dialog);
 }
 
 [data-part="overlay.modal"][data-variant~="question"] {
   width: 100%;
   max-width: var(--size-dialog);
   max-height: 100%;
-  border-radius: var(--r-card);
+  border-radius: var(--r-dialog);
+}
+
+[data-part="overlay.modal"][data-variant~="center"],
+[data-part="overlay.modal"][data-variant~="question"],
+[data-part="overlay.modal"][data-variant~="window"] {
+  border-color: var(--edge-floating);
+  box-shadow: var(--shadow-dialog);
 }
 
 [data-part="overlay.modal"][data-variant~="full"] {

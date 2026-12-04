@@ -93,12 +93,16 @@ pub struct Dimmed {
     pub text: Text,
     /// The fill of the sheet.
     pub sheet: Text,
+    /// The edge of the sheet, which must be seen against the dimmed page in every theme.
+    pub edge: Text,
     /// The least ratio of the sheet to the dimmed page in a light theme and in a dark one.
     pub min_sheet_light: f64,
     /// The least ratio in a dark theme.
     pub min_sheet_dark: f64,
     /// The most ratio that the dimmed text of the page may have against the dimmed page.
     pub max_text: f64,
+    /// The least ratio of the edge of the sheet to the dimmed page.
+    pub min_edge: f64,
 }
 
 /// Text colors that need more than the usual ratio on some backgrounds, because small words in a
@@ -250,9 +254,9 @@ impl ContrastSpec {
             )
             .chain(self.hovered.iter().flat_map(|rule| [&rule.text, &rule.on]))
             .chain(
-                self.dimmed
-                    .iter()
-                    .flat_map(|rule| [&rule.scrim, &rule.page, &rule.text, &rule.sheet]),
+                self.dimmed.iter().flat_map(|rule| {
+                    [&rule.scrim, &rule.page, &rule.text, &rule.sheet, &rule.edge]
+                }),
             )
             .chain(
                 self.stronger

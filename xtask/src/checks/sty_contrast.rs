@@ -167,6 +167,9 @@ fn message(file: &ThemeFile, theme: &Theme, result: &PairResult) -> String {
         Rule::DimmedText => format!(
             "Theme {name}: the text `{first}` of the page under `{second}` is still {value:.2}:1 against the page; behind a sheet it may be at most {limit:.1}:1. Darken `{second}` or raise its opacity."
         ),
+        Rule::DimmedEdge => format!(
+            "Theme {name}: the edge `{first}` of a window is {value:.2}:1 against the page under `{second}`; it needs {limit:.1}:1 to be seen. Lighten `{first}` in a dark theme or darken it in a light one."
+        ),
         Rule::DistinctRatio => format!(
             "Theme {name}: `{first}` and `{second}` differ by only {value:.3}:1; they need {limit:.2}:1 so the state stays visible."
         ),

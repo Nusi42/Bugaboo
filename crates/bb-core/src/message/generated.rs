@@ -12030,6 +12030,9 @@ pub const THEME_COLOR_DISABLED_FILL: MessageKey = MessageKey::new("theme-color.d
 /// The message `theme-color.divider`.
 pub const THEME_COLOR_DIVIDER: MessageKey = MessageKey::new("theme-color.divider");
 
+/// The message `theme-color.edge-floating`.
+pub const THEME_COLOR_EDGE_FLOATING: MessageKey = MessageKey::new("theme-color.edge-floating");
+
 /// The message `theme-color.edge-high`.
 pub const THEME_COLOR_EDGE_HIGH: MessageKey = MessageKey::new("theme-color.edge-high");
 
@@ -12041,6 +12044,12 @@ pub const THEME_COLOR_FG_MUTED: MessageKey = MessageKey::new("theme-color.fg-mut
 
 /// The message `theme-color.fg-subtle`.
 pub const THEME_COLOR_FG_SUBTLE: MessageKey = MessageKey::new("theme-color.fg-subtle");
+
+/// The message `theme-color.found`.
+pub const THEME_COLOR_FOUND: MessageKey = MessageKey::new("theme-color.found");
+
+/// The message `theme-color.found-fg`.
+pub const THEME_COLOR_FOUND_FG: MessageKey = MessageKey::new("theme-color.found-fg");
 
 /// The message `theme-color.hover-line`.
 pub const THEME_COLOR_HOVER_LINE: MessageKey = MessageKey::new("theme-color.hover-line");

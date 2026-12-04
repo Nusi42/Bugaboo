@@ -60,6 +60,8 @@ tokens {
     size "r-ctl" "6px" own-min="0" own-max="16"
     size "r-card" "10px" own-min="0" own-max="24"
     size "r-pill" "999px"
+    // A dialog over the dimmed page (Quick search, a question) is rounder than a card (UX §7.4).
+    size "r-dialog" "12px"
 
     // Text sizes (times the text size choice)
     size "fs-xs" "calc(12px * $text-scale)"
@@ -524,6 +526,13 @@ tokens {
     // The dimmed page behind a sheet, a menu or Quick search. Dark in every theme: in the light themes the old
     // fill (the sunken surface at 80%) left the text under the panel readable.
     color "scrim" "#1c2029" forced="Canvas"
+    // The edge of a window over the dimmed page (Quick search, a window, a question): the edge of the light themes, a
+    // light line of its own in the dark ones, where a window stood at 1.4:1 against the dimmed page with no edge to see.
+    color "edge-floating" "$border"
+    // The mark of the letters a search found, and their words on it (UX R4): the one color that means "matches what you
+    // typed", far from every tint of a state, so it is never read as a status. Forced colors use the system's marks.
+    color "found" "#fde68a" forced="Mark"
+    color "found-fg" "$fg" forced="MarkText"
     // The twelve colors of choices, labels and tags (UX §7.1), each a fill and its text, with plain names in the catalog
     // (`choice-color.cat1` Pink … `cat12` Sand). The fills are told apart at a glance in every theme (the `distinct`
     // rule below), and the text color, the edge of a swatch, is seen on every surface (the `lines` rule).
@@ -599,13 +608,16 @@ tokens {
     // An own theme may set this shadow as parts: at most `own-layers` layers, each offset, blur and
     // spread within `own-pixels` pixels (ADR-0026 M8).
     shadow "shadow" "0 1px 2px 0 #16181d0f, 0 6px 20px 0 #16181d14" own="true" own-layers="2" own-pixels="64"
+    // The shadow of a dialog (Quick search, a window, a question), deeper than the shadow of a menu (UX §7.4): a hairline
+    // and two soft shadows in the light themes; a light line inside its top and a deep shadow in the dark ones.
+    shadow "shadow-dialog" "0 0 0 1px #16181d14, 0 12px 32px -4px #16181d3d, 0 32px 64px -16px #16181d33"
 }
 
 // Contrast rules (WCAG, THM-03, UX-04, THM-06). Every text color is checked on every
 // background in every theme, except the pairs that are never used, each with its reason.
 contrast min=4.5 {
-    text "area-ink" "fg" "fg-muted" "fg-subtle" "accent-fg" "on-accent" "on-disabled" "danger" "warning" "success" "st-ns" "st-ip" "st-done" "cat1-fg" "cat2-fg" "cat3-fg" "cat4-fg" "cat5-fg" "cat6-fg" "cat7-fg" "cat8-fg" "cat9-fg" "cat10-fg" "cat11-fg" "cat12-fg"
-    backgrounds "bg-canvas" "bg-surface" "bg-raised" "bg-sunken" "bg-hover" "bg-selected" "accent" "accent-soft" "danger-soft" "warning-soft" "success-soft" "st-ns-soft" "st-ip-soft" "st-done-soft" "tint-ns" "tint-ip" "tint-done" "disabled-fill" "cat1-bg" "cat2-bg" "cat3-bg" "cat4-bg" "cat5-bg" "cat6-bg" "cat7-bg" "cat8-bg" "cat9-bg" "cat10-bg" "cat11-bg" "cat12-bg" "area-issues-soft" "area-time-soft" "area-agents-soft" "area-settings-soft" "area-issues-bar" "area-time-bar" "area-agents-bar" "area-settings-bar"
+    text "area-ink" "fg" "fg-muted" "fg-subtle" "accent-fg" "on-accent" "on-disabled" "danger" "warning" "success" "st-ns" "st-ip" "st-done" "cat1-fg" "cat2-fg" "cat3-fg" "cat4-fg" "cat5-fg" "cat6-fg" "cat7-fg" "cat8-fg" "cat9-fg" "cat10-fg" "cat11-fg" "cat12-fg" "found-fg"
+    backgrounds "bg-canvas" "bg-surface" "bg-raised" "bg-sunken" "bg-hover" "bg-selected" "accent" "accent-soft" "danger-soft" "warning-soft" "success-soft" "st-ns-soft" "st-ip-soft" "st-done-soft" "tint-ns" "tint-ip" "tint-done" "disabled-fill" "cat1-bg" "cat2-bg" "cat3-bg" "cat4-bg" "cat5-bg" "cat6-bg" "cat7-bg" "cat8-bg" "cat9-bg" "cat10-bg" "cat11-bg" "cat12-bg" "area-issues-soft" "area-time-soft" "area-agents-soft" "area-settings-soft" "area-issues-bar" "area-time-bar" "area-agents-bar" "area-settings-bar" "found"
     restricted "on-disabled" on="disabled-fill" reason="The words of a main button that cannot be pressed are only ever drawn on its grey fill."
     restricted "area-ink" on="area-issues-soft area-time-soft area-agents-soft area-settings-soft" reason="The words of the open menu item are only ever drawn on the fill of its area."
     restricted "on-accent" on="accent danger" reason="On-accent text is only ever drawn on the accent fill, and on the red of the Close button of a window."
@@ -621,10 +633,15 @@ contrast min=4.5 {
     restricted "cat10-fg" on="cat10-bg" reason="Category 10 text is only ever drawn on its own category 10 background."
     restricted "cat11-fg" on="cat11-bg" reason="Category 11 text is only ever drawn on its own category 11 background."
     restricted "cat12-fg" on="cat12-bg" reason="Category 12 text is only ever drawn on its own category 12 background."
+    restricted "found-fg" on="found" reason="The words of found letters are only ever drawn on their mark."
 
     exclude reason="The accent fill carries only on-accent text." {
         text "fg" "fg-*" "accent-fg" "danger" "warning" "success" "st-ns" "st-ip" "st-done"
         on "accent"
+    }
+    exclude reason="The mark of found letters carries only its own words, found-fg." {
+        text "area-ink" "fg" "fg-*" "accent-fg" "on-accent" "on-disabled" "danger" "warning" "success" "st-ns" "st-ip" "st-done" "cat*-fg"
+        on "found"
     }
     exclude reason="The grey fill of a main button that cannot be pressed carries only its own words, on-disabled." {
         text "fg" "fg-*" "accent-fg" "danger" "warning" "success" "st-ns" "st-ip" "st-done"
@@ -683,6 +700,7 @@ contrast min=4.5 {
     non-text "cue" reason="The shadow at the end of a scrolling box is a shade, not text; it is kept clear by the `distinct` rule below and measured in the browser (edge-cue-strength.spec.ts)."
     non-text "cat1-mark" "cat2-mark" "cat3-mark" "cat4-mark" "cat5-mark" "cat6-mark" "cat7-mark" "cat8-mark" "cat9-mark" "cat10-mark" "cat11-mark" "cat12-mark" reason="The square of a label carries no text: it is a fill to see, kept at 3:1 by the `fills` rule below and told apart by its `distinct` rule."
     non-text "chart-bar" reason="A bar of a chart is a fill that carries no text: its value is written beside it; it is kept at 3:1 by the `fills` rule below."
+    non-text "edge-floating" reason="The edge of a window is a line, not text; it is kept at 3:1 against the dimmed page by the `dimmed` rule below."
     non-text "edge-high" "hover-line" "scrim" reason="The edge of High, the line of a hovered row and the dimmed page behind a sheet are lines and fills, not text; the lines are kept at 3:1 by the `lines` rules below, the dimmed page by the `dimmed` rule below."
 
     lines min=3 reason="The ring of a selected or focused row, the line of a hovered row and the edge of its priority carry state on the tint of the row's status group: WCAG 1.4.11 asks 3:1 against it, in every theme and with more contrast." {
@@ -715,7 +733,7 @@ contrast min=4.5 {
         on "tint-ns" "tint-ip" "tint-done"
     }
 
-    dimmed scrim="scrim" opacity="opacity-scrim" page="bg-canvas" text="fg" sheet="bg-raised" min-sheet-light=4 min-sheet-dark=1.1 max-text=1.5 reason="Behind a sheet, a menu or Quick search the page is dimmed by the scrim as it is drawn: the sheet stands out from the page (4:1 darker in a light theme, still darker in a dark one, where a black page leaves little to dim) and the text of the page is dim against it (at most 1.5:1), so it cannot be read under the panel (M5 exit, R4)."
+    dimmed scrim="scrim" opacity="opacity-scrim" page="bg-canvas" text="fg" sheet="bg-raised" edge="edge-floating" min-sheet-light=4 min-sheet-dark=1.1 max-text=1.5 min-edge=3 reason="Behind a sheet, a menu or Quick search the page is dimmed by the scrim as it is drawn: the sheet stands out from the page (4:1 darker in a light theme, still darker in a dark one, where a black page leaves little to dim), the text of the page is dim against it (at most 1.5:1), so it cannot be read under the panel (M5 exit, R4), and the edge of a window is a line seen against it (3:1, WCAG 1.4.11), so a window has an edge in the dark themes too (the review of search)."
 
     lines min=3 reason="The edge of a swatch of a choice color is drawn in its text color: it is seen at 3:1 on every surface it stands on, in every theme, so a pale fill is never lost on the card (M5 exit)." {
         colors "cat1-fg" "cat2-fg" "cat3-fg" "cat4-fg" "cat5-fg" "cat6-fg" "cat7-fg" "cat8-fg" "cat9-fg" "cat10-fg" "cat11-fg" "cat12-fg"
@@ -745,7 +763,7 @@ contrast min=4.5 {
 
     // With the device setting for more contrast.
     more min-text=7 min-line=3 reason="With the device setting for more contrast, the listed text colors reach 7:1 (WCAG AAA) on every background they are used on, and the listed lines reach 3:1 (WCAG 1.4.11) on the plain surfaces. The other text colors, the category colors, keep their AA ratio: they carry words, never meaning alone." {
-        text "fg" "fg-muted" "fg-subtle" "accent-fg" "danger" "warning" "success" "st-ns" "st-ip" "st-done" "on-accent" "on-disabled"
+        text "fg" "fg-muted" "fg-subtle" "accent-fg" "danger" "warning" "success" "st-ns" "st-ip" "st-done" "on-accent" "on-disabled" "found-fg"
         lines "border" "border-subtle"
         line-on "bg-canvas" "bg-surface" "bg-raised"
     }
@@ -801,6 +819,13 @@ distinct min-delta-e-between-states=40 reason="The squares of Pink and Coral, th
 distinct min-delta-e-between-states=31 min-delta-e-against-surfaces=30 reason="The orange edge of High differs from the red edge of Critical by at least 31 (delta E), and each differs from the plain page by at least 30, in every theme (M5 exit, L24)." {
     states "danger" "edge-high"
     surfaces "bg-canvas"
+}
+
+// The mark of found letters is never read as a state (UX R4): its fill is far from every tint of a status group, from
+// the card and from the chosen fill, in every theme.
+distinct min-delta-e-against-surfaces=25 reason="The mark of found letters differs from the tints of the three status groups, the card and the chosen fill by at least 25 (delta E), in every theme, so it is never read as a state (UX R4, the review of search)." {
+    states "found"
+    surfaces "tint-ns" "tint-ip" "tint-done" "bg-raised" "bg-selected"
 }
 
 // The shadow at the end of a scrolling box (the color it is cast in) is far from the plain surfaces it falls on, in every theme.
@@ -2407,14 +2432,21 @@ part "overlay.modal[variant=center]" {
     width "100%"
     max-width "$size-palette"
     max-height "100%"
-    border-radius "$r-card"
+    border-radius "$r-dialog"
 }
 
 part "overlay.modal[variant=question]" {
     width "100%"
     max-width "$size-dialog"
     max-height "100%"
-    border-radius "$r-card"
+    border-radius "$r-dialog"
+}
+
+// A dialog and a window stand over the dimmed page: an edge that is seen against it in every theme, and the deeper
+// shadow of a dialog (UX §7.4; in Dusk and Midnight Quick search had no edge to see, the review of search).
+part "overlay.modal[variant=center]" "overlay.modal[variant=question]" "overlay.modal[variant=window]" {
+    border-color "$edge-floating"
+    box-shadow "$shadow-dialog"
 }
 
 part "overlay.modal[variant=full]" {

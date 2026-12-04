@@ -112,6 +112,9 @@ export const colorTokens = [
   "edge-high",
   "hover-line",
   "scrim",
+  "edge-floating",
+  "found",
+  "found-fg",
   "cat1-bg",
   "cat1-fg",
   "cat2-bg",
@@ -205,6 +208,7 @@ export const tokenNames = [
   "r-ctl",
   "r-card",
   "r-pill",
+  "r-dialog",
   "fs-xs",
   "fs-sm",
   "fs-base",
@@ -461,6 +465,9 @@ export const tokenNames = [
   "edge-high",
   "hover-line",
   "scrim",
+  "edge-floating",
+  "found",
+  "found-fg",
   "cat1-bg",
   "cat1-fg",
   "cat2-bg",
@@ -523,6 +530,7 @@ export const tokenNames = [
   "area-agents-mark",
   "area-settings-mark",
   "shadow",
+  "shadow-dialog",
 ] as const;
 export type TokenName = (typeof tokenNames)[number];
 
@@ -1441,7 +1449,7 @@ export const partWords = {
     state: ["maximized", "anchored"],
   },
   "overlay.modal": {
-    variant: ["center", "question", "full", "bottom", "start", "end", "top", "window"],
+    variant: ["center", "question", "window", "full", "bottom", "start", "end", "top"],
     state: ["maximized", "loading", "quiet"],
   },
   "overlay.dialog": { variant: [], state: [] },

@@ -50,6 +50,8 @@ pub enum Rule {
     DimmedSheet,
     /// The text of the dimmed page; `first` is the text, `second` the scrim.
     DimmedText,
+    /// The edge of a sheet against the dimmed page; `first` is the edge, `second` the scrim.
+    DimmedEdge,
     /// Two states by their ratio (`distinct`).
     DistinctRatio,
     /// Two states by their difference in color (`distinct`).
@@ -364,11 +366,12 @@ fn dimmed_pairs(spec: &ContrastSpec, colors: &dyn ThemeColors, found: &mut Evalu
             });
             continue;
         };
-        let (Some(scrim), Some(page), Some(text), Some(sheet)) = (
+        let (Some(scrim), Some(page), Some(text), Some(sheet), Some(edge)) = (
             colors.color(&rule.scrim),
             colors.color(&rule.page),
             colors.color(&rule.text),
             colors.color(&rule.sheet),
+            colors.color(&rule.edge),
         ) else {
             continue;
         };
@@ -400,6 +403,17 @@ fn dimmed_pairs(spec: &ContrastSpec, colors: &dyn ThemeColors, found: &mut Evalu
             value: text_ratio,
             limit: rule.max_text,
             rating: plain_rating(text_ratio <= rule.max_text),
+        });
+        let edge_ratio = ratio_of(luminance(edge), dimmed_page);
+        found.results.push(PairResult {
+            rule: Rule::DimmedEdge,
+            mode: Mode::Usual,
+            first: rule.edge.to_string(),
+            second: rule.scrim.to_string(),
+            place: rule.scrim.to_string(),
+            value: edge_ratio,
+            limit: rule.min_edge,
+            rating: plain_rating(edge_ratio >= rule.min_edge),
         });
     }
 }

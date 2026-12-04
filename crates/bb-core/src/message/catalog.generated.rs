@@ -9891,10 +9891,13 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("theme-color.danger-soft", "Danger background"),
     ("theme-color.disabled-fill", "Button that can't be pressed"),
     ("theme-color.divider", "Dividers"),
+    ("theme-color.edge-floating", "Line around a window"),
     ("theme-color.edge-high", "Mark of a high priority"),
     ("theme-color.fg", "Main text"),
     ("theme-color.fg-muted", "Quiet text"),
     ("theme-color.fg-subtle", "Hint text"),
+    ("theme-color.found", "Found letters"),
+    ("theme-color.found-fg", "Text of found letters"),
     ("theme-color.hover-line", "Line under the pointer"),
     ("theme-color.on-accent", "Text on the highlight color"),
     (

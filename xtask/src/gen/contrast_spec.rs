@@ -33,9 +33,11 @@ fn read_dimmed(node: Node<'_>) -> anyhow::Result<Dimmed> {
         page: node.required_prop("page")?.into(),
         text: node.required_prop("text")?.into(),
         sheet: node.required_prop("sheet")?.into(),
+        edge: node.required_prop("edge")?.into(),
         min_sheet_light: node.number_prop("min-sheet-light")?,
         min_sheet_dark: node.number_prop("min-sheet-dark")?,
         max_text: node.number_prop("max-text")?,
+        min_edge: node.number_prop("min-edge")?,
     })
 }
 

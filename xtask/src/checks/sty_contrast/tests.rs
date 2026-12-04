@@ -715,3 +715,39 @@ fn bad_example_a_built_in_hint_that_stands_out_more_than_the_quiet_text() {
         messages(&findings)
     );
 }
+
+#[test]
+fn the_found_letters_are_read_on_their_mark_and_never_look_like_a_state() {
+    // UX R4: `found` marks the letters a search found. Its words are read on it, and its fill is far
+    // from every tint of a state, the card and the chosen fill, so a mark is never read as a status.
+    let findings = evaluate(&with_value("found", "dusk", "#b8a060"));
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.message.contains("`found-fg`") && f.message.contains("`found`")),
+        "{:?}",
+        messages(&findings)
+    );
+    let findings = evaluate(&with_value("found", "daylight", "#d6eefc"));
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.message.contains("`found`") && f.message.contains("`tint-ip`")),
+        "{:?}",
+        messages(&findings)
+    );
+}
+
+#[test]
+fn a_window_has_an_edge_that_is_seen_against_the_dimmed_page() {
+    // The review of search: in Dusk and Midnight Quick search stood at 1.4:1 and 1.2:1 against the
+    // dimmed page, with no edge to see. Its edge reaches 3:1 there in every theme.
+    let findings = evaluate(&with_value("edge-floating", "midnight", "#1c1e22"));
+    assert!(
+        findings
+            .iter()
+            .any(|f| f.message.contains("Theme midnight") && f.message.contains("`edge-floating`")),
+        "{:?}",
+        messages(&findings)
+    );
+}
