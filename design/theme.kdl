@@ -7073,10 +7073,11 @@ part "access.matrix-cell[variant=head]" {
     background "$bg-sunken"
     color "$fg"
     font-weight "$weight-regular"
-    // A long name of a role breaks at a syllable with a hyphen (the page says its language), never in the middle of a
-    // syllable; a browser without the words to hyphenate keeps the name whole and the column takes its width.
+    // A long name of a role breaks at a syllable with a hyphen: the page says its language, and a real browser hyphenates
+    // it. Only a word that still does not fit breaks where it must, so a column is never wider than its compact cells;
+    // the test browser has no words to hyphenate with and shows that fallback (UX §5.2).
     hyphens auto
-    overflow-wrap break-word
+    overflow-wrap anywhere
 }
 
 part "access.matrix-cell[variant=row]" {
