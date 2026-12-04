@@ -3306,7 +3306,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("first-run.code.label", "Setup code"),
     (
         "first-run.code.where",
-        "Look in the window where Bugaboo is running for the line that starts with Setup is open. If Bugaboo runs as a service, the code is in the file setup-code.txt inside its data folder.",
+        "Look in the window where Bugaboo is running for the line that starts with Setup is open. Only when Bugaboo runs as a service is the code saved in a file instead, setup-code.txt in its data folder.",
     ),
     ("first-run.done.go", "Open Bugaboo"),
     (

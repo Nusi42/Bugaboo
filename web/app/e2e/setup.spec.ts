@@ -39,6 +39,17 @@ test("auth_09 a fresh server opens the setup and says where the code is", async 
   await expectGoodInEveryLook(page);
 });
 
+test("auth_09 the setup page says the code file exists only for a service", async ({ page }) => {
+  await page.goto(paths.setup);
+  const where = page.getByText(t("first-run.code.where"));
+  await expect(where).toBeVisible();
+  // The window first, then the file that only a service has.
+  await expect(where).toHaveText(
+    /window where Bugaboo is running.*Only when Bugaboo runs as a service/u,
+  );
+  await expect(where).toContainText("setup-code.txt");
+});
+
 test("auth_09 a wrong setup code is refused and the person goes back to the first step", async ({
   page,
 }) => {

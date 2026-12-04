@@ -78,8 +78,8 @@ If you already have a certificate, put the files into a folder named `tls` insid
 
 The first time Bugaboo starts, nobody has an account. So that only you can create the first one, Bugaboo creates a setup code. It works once and changes every time Bugaboo starts.
 
-- When you start Bugaboo yourself with `bugaboo serve`, the code is shown in that window, on the line that starts with "Setup is open".
-- When Bugaboo runs as a service, the code is in the file `setup-code.txt` inside the data folder.
+- When you start Bugaboo yourself with `bugaboo serve`, the code is shown in that window, on the line that starts with "Setup is open". Look there first.
+- Only when Bugaboo runs as a service is the code saved in a file instead, `setup-code.txt` inside the data folder. A Bugaboo that you started in a window has no such file.
 
 ## Keep the key files safe
 
