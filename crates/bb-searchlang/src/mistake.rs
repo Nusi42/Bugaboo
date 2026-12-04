@@ -24,7 +24,7 @@ pub struct Mistake {
     /// What the person may have meant, closest first; empty when nothing is close.
     pub suggestions: Vec<String>,
     /// How the closest of them puts the mistake right (*Use "priority"*); none when nothing is close.
-    pub fix: Option<Fix>,
+    pub fix: Option<Box<Fix>>,
 }
 
 /// What putting a mistake right with the word the person most likely meant does, so a screen that
@@ -73,10 +73,10 @@ impl Mistake {
 
     /// The mistake, with how the closest suggestion puts it right.
     pub(crate) fn fixed_by(mut self, insert: String, key: &str) -> Self {
-        self.fix = Some(Fix {
+        self.fix = Some(Box::new(Fix {
             insert,
             key: key.to_owned(),
-        });
+        }));
         self
     }
 }
