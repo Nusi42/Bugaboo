@@ -72,6 +72,7 @@ async fn trashed_search(
         timeline: TimelineOptions::default(),
         board: BoardOptions::default(),
         calendar: CalendarOptions::default(),
+        map: bb_core::saved_search::MapOptions::default(),
         created_at: at(1),
         updated_at: at(1),
         deleted_at: None,

@@ -7753,6 +7753,10 @@ pub const PERSONAL_FIELD_SAVED_SEARCH_ID: MessageKey =
 pub const PERSONAL_FIELD_SAVED_SEARCH_MAKER: MessageKey =
     MessageKey::new("personal-field.saved-search.maker");
 
+/// The message `personal-field.saved-search.map`.
+pub const PERSONAL_FIELD_SAVED_SEARCH_MAP: MessageKey =
+    MessageKey::new("personal-field.saved-search.map");
+
 /// The message `personal-field.saved-search.name`.
 pub const PERSONAL_FIELD_SAVED_SEARCH_NAME: MessageKey =
     MessageKey::new("personal-field.saved-search.name");

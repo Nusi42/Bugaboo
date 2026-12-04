@@ -11,7 +11,7 @@ use jiff::Timestamp;
 use serde::Serialize;
 
 use crate::fields::ID_WORD;
-use crate::id::{GroupId, ProjectId, SavedSearchId, UserId};
+use crate::id::{GroupId, ProjectId, RelationKindId, SavedSearchId, UserId};
 use crate::names::name_key;
 use crate::personal::{Entity, NotPersonal};
 
@@ -38,6 +38,10 @@ pub const CARD_LIMITS_MAX: usize = 100;
 
 /// The highest card limit of a column: a soft limit says something only when it is small.
 pub const CARD_LIMIT_MAX: u32 = 999;
+
+/// The most kinds of relation the map of one saved search turns off: more than an organization
+/// makes kinds of relation.
+pub const MAP_HIDDEN_KINDS_MAX: usize = 100;
 
 words! {
     /// The kind of view a saved search is shown as (ADR-0034, decision 1 and the amendment of
@@ -177,6 +181,44 @@ impl Default for CalendarOptions {
     }
 }
 
+/// The options of the view *Map* of a saved search (*Kinds shown*, ADR-0034, amendment of
+/// 2026-11-24, item 1): the kinds of relation turned off, and whether *part of* is shown. Nothing
+/// turned off is every kind, also one made later. The map of a search draws its results and walks
+/// no steps away, so it keeps none.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct MapOptions {
+    /// The kinds of relation turned off, each once.
+    pub hidden_kinds: Vec<RelationKindId>,
+    /// Whether sub-issues and their parents are shown.
+    pub part_of: bool,
+}
+
+impl Default for MapOptions {
+    /// Every kind, and *part of*.
+    fn default() -> Self {
+        Self {
+            hidden_kinds: Vec::new(),
+            part_of: true,
+        }
+    }
+}
+
+impl MapOptions {
+    /// Whether the options can be kept: at most [`MAP_HIDDEN_KINDS_MAX`] kinds, each once. Whether
+    /// a kind exists is not asked: one deleted since turns nothing off.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        self.hidden_kinds.len() <= MAP_HIDDEN_KINDS_MAX
+            && self
+                .hidden_kinds
+                .iter()
+                .enumerate()
+                .all(|(at, kind)| !self.hidden_kinds[..at].contains(kind))
+    }
+}
+
+impl NotPersonal for MapOptions {}
+
 words! {
     /// How many days the timeline shows across the screen (PLAN-01): from a day to a quarter.
     pub enum Zoom {
@@ -252,6 +294,8 @@ pub struct Presentation {
     pub board: Option<BoardOptions>,
     /// The options of the calendar, kept like those of the timeline.
     pub calendar: Option<CalendarOptions>,
+    /// The options of the map, kept like those of the timeline.
+    pub map: Option<MapOptions>,
 }
 
 impl Default for Presentation {
@@ -264,6 +308,7 @@ impl Default for Presentation {
             timeline: None,
             board: None,
             calendar: None,
+            map: None,
         }
     }
 }
@@ -303,6 +348,7 @@ impl Presentation {
                 .as_ref()
                 .and_then(|calendar| calendar.dates.as_deref())
                 .is_none_or(is_word)
+            && self.map.as_ref().is_none_or(MapOptions::is_valid)
     }
 
     /// The presentation of `search` with its `columns` (in any order); the limits of its board are
@@ -324,6 +370,7 @@ impl Presentation {
             timeline: Some(search.timeline.clone()),
             board: Some(search.board.clone()),
             calendar: Some(search.calendar.clone()),
+            map: Some(search.map.clone()),
         }
     }
 
@@ -409,6 +456,9 @@ pub struct SavedSearch {
     /// name of an own field.
     #[personal(category = "content", basis = "legitimate_interests")]
     pub calendar: CalendarOptions,
+    /// The options of the map: kinds of relation by their IDs.
+    #[not_personal]
+    pub map: MapOptions,
     /// When it was made.
     #[not_personal]
     pub created_at: Timestamp,
@@ -425,7 +475,7 @@ pub struct SavedSearch {
 
 impl SavedSearch {
     /// Takes how `presentation` shows the search (the kind of view, the grouping and, when it
-    /// names them, the options of the timeline, the board and the calendar); the columns are rows
+    /// names them, the options of the timeline, the board, the calendar and the map); the columns are rows
     /// of their own ([`Presentation::rows`]), and so are the limits of the board
     /// ([`BoardOptions::limit_rows`]).
     pub fn take_presentation(&mut self, presentation: &Presentation) {
@@ -439,6 +489,9 @@ impl SavedSearch {
         }
         if let Some(calendar) = &presentation.calendar {
             self.calendar.clone_from(calendar);
+        }
+        if let Some(map) = &presentation.map {
+            self.map.clone_from(map);
         }
     }
 }

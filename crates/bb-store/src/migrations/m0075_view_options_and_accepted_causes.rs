@@ -1,20 +1,32 @@
-//! Migration 75: an accepted plan warning is kept for its cause (PLAN-13, ADR-0043, amendment M11).
+//! Migration 75: the options of the view *Map* of a saved search (QRY-06, ADR-0034, amendment of
+//! 2026-11-24, item 1), and an accepted plan warning kept for its cause (PLAN-13, ADR-0043,
+//! amendment M11).
 //!
-//! *Keep and accept* was kept for each issue and kind, so accepting a *Delay* after the date of a
-//! release also faded a *Delay* after an issue it waits for. A row now names its cause as well
-//! (`bb_core::plan::warning::WarningCause`): a *Delay* comes after an issue it waits for, after a
-//! sub-issue or after the date of its release, and every other kind has one cause. A *Delay*
-//! accepted before faded every cause, so it becomes one row for each of the three, and nothing
-//! comes back after the upgrade; a row of any other kind gets the one cause.
+//! - *Kinds shown* of the map of a saved search: the kinds of relation turned off, as a list in
+//!   JSON, and whether *part of* is shown. Every search kept before starts with every kind shown,
+//!   *part of* too, which is what its map showed.
+//! - *Keep and accept* was kept for each issue and kind, so accepting a *Delay* after the date of a
+//!   release also faded a *Delay* after an issue it waits for. A row now names its cause as well
+//!   (`bb_core::plan::warning::WarningCause`): a *Delay* comes after an issue it waits for, after
+//!   a sub-issue or after the date of its release, and every other kind has one cause. A *Delay*
+//!   accepted before faded every cause, so it becomes one row for each of the three, and nothing
+//!   comes back after the upgrade; a row of any other kind gets the one cause.
 //!
-//! The cause joins the primary key. SQLite cannot change a primary key, so the table is made again
+//! The columns of the map are added one at a time, because SQLite adds one column at a time. The
+//! cause joins the primary key of the accepted warnings. SQLite cannot change a primary key, so the table is made again
 //! under another name with the new column, the rows are copied, the old table goes and the new one
 //! takes its name and the index of the walk of a person's data (migration 64). Nothing refers to
 //! the table, so it can go while foreign keys are checked. PostgreSQL adds the column, the rows
 //! and the new key in place.
 
+use sea_query::{ColumnDef, Table};
+
 use super::Step;
 use crate::db::FixedSql;
+use crate::schema::SavedSearchRow;
+
+/// The kinds of relation a map kept before turns off: none.
+const NO_KINDS: &str = "[]";
 
 /// The table made again with the cause in its key, its rows copied (an accepted *Delay* once for
 /// each of its three causes, every other kind with its one cause), and the index of the walk of a
@@ -40,24 +52,63 @@ const POSTGRES_ALTER: [&str; 6] = [
 ];
 
 pub(super) fn steps() -> Vec<Step> {
-    vec![Step::Sql(FixedSql {
-        sqlite: SQLITE_REBUILD.to_vec(),
-        postgres: POSTGRES_ALTER.to_vec(),
-    })]
+    let mut hidden = ColumnDef::new(SavedSearchRow::MapHiddenKinds);
+    hidden.text().not_null().default(NO_KINDS);
+    let mut part_of = ColumnDef::new(SavedSearchRow::MapPartOf);
+    part_of.boolean().not_null().default(true);
+    let add = |column: ColumnDef| {
+        Step::Alter(
+            Table::alter()
+                .table(SavedSearchRow::Table)
+                .add_column(column)
+                .to_owned(),
+        )
+    };
+    vec![
+        add(hidden),
+        add(part_of),
+        Step::Sql(FixedSql {
+            sqlite: SQLITE_REBUILD.to_vec(),
+            postgres: POSTGRES_ALTER.to_vec(),
+        }),
+    ]
 }
 
 #[cfg(test)]
 mod tests {
-    use bb_core::id::UserId;
+    use bb_app::saved_searches::SavedSearchStore as _;
+    use bb_core::id::{SavedSearchId, UserId};
     use bb_core::plan::warning::{WarningCause, WarningKind};
+    use bb_core::saved_search::MapOptions;
     use bb_testing::{TestResult, each_database};
+    use jiff::Timestamp;
     use sea_query::{Expr, IntoIden as _};
 
     use super::super::Database;
-    use super::super::old_rows::insert;
+    use super::super::old_rows::{insert, old_saved_list};
+    use crate::auth::AuthStorage;
     use crate::db::{StoredId as _, to_micros};
     use crate::schema::AcceptedWarningRow;
     use crate::test_support::{at, insert_old_task};
+
+    #[tokio::test]
+    async fn qry_06_migration_75_starts_every_saved_map_with_every_kind_shown() -> TestResult {
+        each_database("migration_75_map_options", async |db| {
+            let database = Database::connect(db.url()).await?;
+            database.migrate_until(74, at(0)).await?;
+            let lea = UserId::from_random([9; 16]);
+            let search = SavedSearchId::from_parts(Timestamp::UNIX_EPOCH, [5; 10])?;
+            old_saved_list(&database, search, lea).await?;
+            database.migrate(at(1)).await?;
+            let mut read = database.begin_read().await?;
+            let kept = AuthStorage::saved_search_in(&mut read, search)
+                .await?
+                .ok_or("the saved search is gone")?;
+            assert_eq!(kept.map, MapOptions::default());
+            Ok(())
+        })
+        .await
+    }
 
     #[tokio::test]
     async fn plan_13_an_accepted_warning_stored_before_the_upgrade_stays_accepted_for_every_cause()

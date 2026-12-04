@@ -92,11 +92,14 @@ function writableBoard(board: NonNullable<Presentation["board"]>) {
 
 /** The presentation as the body of a request takes it: no part of it is read-only. */
 function writable(presentation: Presentation) {
-  const { board, ...rest } = presentation;
+  const { board, map, ...rest } = presentation;
   return {
     ...rest,
     columns: presentation.columns.map((column) => ({ ...column })),
     ...(board === undefined || board === null ? {} : { board: writableBoard(board) }),
+    ...(map === undefined || map === null
+      ? {}
+      : { map: { ...map, hidden_kinds: [...map.hidden_kinds] } }),
   };
 }
 

@@ -15,6 +15,9 @@ import { changeIssue } from "./timeline.ts";
 // issue of a project the Viewer Ana does not see between two of hers.
 
 /** What the starting kinds of relation read from their first issue, as the server writes them. */
+/** The relations between issues of WEB: WEB-1 blocks WEB-4, WEB-5 blocks WEB-4, WEB-1 related to WEB-2, WEB-6 blocks WEB-2, WEB-7 causes WEB-1. */
+export const webRelations = 5;
+
 export const kindWords = {
   blocks: BLOCKS,
   causes: "causes",

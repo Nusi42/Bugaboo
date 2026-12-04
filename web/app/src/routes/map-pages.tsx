@@ -3,6 +3,7 @@ import { createRoute, lazyRouteComponent, useNavigate, useSearch } from "@tansta
 import type { IssueMapAsk } from "../features/relation-map/index.ts";
 import { paths, routeParam } from "../shared/paths.ts";
 import {
+  everyKind,
   kindsShownOf,
   kindsShownParts,
   mapParam,
@@ -30,14 +31,14 @@ interface MapSearch {
 function askOf(search: MapSearch): IssueMapAsk {
   // *Everything* is the address without steps; anything else unknown is *Everything* too.
   const steps = stepChoices.find((each) => each !== undefined && each === search.steps);
-  return { steps, shown: kindsShownOf(search.hide, search.parts) };
+  return { steps, shown: kindsShownOf(search.hide, search.parts, everyKind) };
 }
 
 /** The address of a map with this ask: only what differs from the start. */
 function searchOf(ask: IssueMapAsk): MapSearch {
   return {
     ...(ask.steps === undefined ? {} : { [mapParam.steps]: ask.steps }),
-    ...kindsShownParts(ask.shown),
+    ...kindsShownParts(ask.shown, everyKind),
   };
 }
 

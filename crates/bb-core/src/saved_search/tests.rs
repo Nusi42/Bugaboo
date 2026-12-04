@@ -43,7 +43,7 @@ fn qry_06_a_presentation_is_kept_as_rows_and_read_back_in_order() {
         timeline: Some(TimelineOptions::default()),
         board: Some(BoardOptions::default()),
         calendar: Some(CalendarOptions::default()),
-
+        map: Some(MapOptions::default()),
         ..Presentation::default()
     };
     let mut ids = crate::id::SequentialIds::default();
@@ -64,6 +64,7 @@ fn qry_06_a_presentation_is_kept_as_rows_and_read_back_in_order() {
         timeline: TimelineOptions::default(),
         board: BoardOptions::default(),
         calendar: CalendarOptions::default(),
+        map: MapOptions::default(),
         created_at: Timestamp::UNIX_EPOCH,
         updated_at: Timestamp::UNIX_EPOCH,
         deleted_at: None,
@@ -149,4 +150,48 @@ fn plan_01_a_timeline_keeps_two_different_date_fields_by_their_words() {
         assert!(!timeline(bad).is_valid(), "{bad:?}");
     }
     assert_eq!(Zoom::from_code("quarter"), Some(Zoom::Quarter));
+}
+
+#[test]
+fn qry_06_a_map_turns_each_kind_off_once_and_names_no_field() {
+    let mut ids = crate::id::SequentialIds::default();
+    let kinds: Vec<RelationKindId> = (0..=MAP_HIDDEN_KINDS_MAX)
+        .map(|_| RelationKindId::generate(&mut ids).unwrap())
+        .collect();
+    let map = |hidden: &[RelationKindId]| Presentation {
+        view: ViewKind::Map,
+        map: Some(MapOptions {
+            hidden_kinds: hidden.to_vec(),
+            part_of: false,
+        }),
+        ..Presentation::default()
+    };
+    let two = map(&kinds[..2]);
+    assert!(two.is_valid());
+    assert_eq!(two.fields().count(), 0);
+    assert!(map(&kinds[..MAP_HIDDEN_KINDS_MAX]).is_valid());
+    assert!(!map(&kinds).is_valid());
+    assert!(!map(&[kinds[0], kinds[0]]).is_valid());
+    // Taken into a search, and read back.
+    let mut search = SavedSearch {
+        id: SavedSearchId::generate(&mut ids).unwrap(),
+        name: "Map".to_owned(),
+        text: String::new(),
+        maker: UserId::generate(&mut ids),
+        view: ViewKind::List,
+        group_by: None,
+        timeline: TimelineOptions::default(),
+        board: BoardOptions::default(),
+        calendar: CalendarOptions::default(),
+        map: MapOptions::default(),
+        created_at: Timestamp::UNIX_EPOCH,
+        updated_at: Timestamp::UNIX_EPOCH,
+        deleted_at: None,
+        version: 1,
+    };
+    search.take_presentation(&two);
+    assert_eq!(Presentation::of(&search, &[]).map, two.map);
+    // A presentation that does not name the map keeps it.
+    search.take_presentation(&Presentation::default());
+    assert_eq!(Presentation::of(&search, &[]).map, two.map);
 }

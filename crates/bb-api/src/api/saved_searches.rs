@@ -15,8 +15,8 @@ use bb_app::saved_searches::{
 };
 use bb_core::id::SavedSearchId;
 use bb_core::saved_search::{
-    BoardOptions, CARD_LIMIT_MAX, CalendarOptions, CalendarSpan, CardLimit, Column, Presentation,
-    SearchSet, ShareKind, ShareTarget, TimelineOptions, ViewKind, Zoom,
+    BoardOptions, CARD_LIMIT_MAX, CalendarOptions, CalendarSpan, CardLimit, Column, MapOptions,
+    Presentation, SearchSet, ShareKind, ShareTarget, TimelineOptions, ViewKind, Zoom,
 };
 use bb_policy::{Masked, PersonRef};
 use serde::{Deserialize, Serialize};
@@ -262,6 +262,48 @@ impl From<CalendarOptionsBody> for CalendarOptions {
     }
 }
 
+/// The options of a map view (*Kinds shown*, ADR-0034, amendment of 2026-11-24). Left out, a saved
+/// search keeps every kind shown and *part of*.
+#[derive(Clone, Serialize, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct MapOptionsBody {
+    /// The IDs of the kinds of relation turned off; empty for every kind, also one made later.
+    hidden_kinds: Vec<String>,
+    /// Whether sub-issues and their parents are shown (*part of*).
+    part_of: bool,
+}
+
+impl From<&MapOptions> for MapOptionsBody {
+    fn from(options: &MapOptions) -> Self {
+        Self {
+            hidden_kinds: options
+                .hidden_kinds
+                .iter()
+                .map(ToString::to_string)
+                .collect(),
+            part_of: options.part_of,
+        }
+    }
+}
+
+impl TryFrom<MapOptionsBody> for MapOptions {
+    type Error = ApiError;
+
+    fn try_from(body: MapOptionsBody) -> Result<Self, ApiError> {
+        Ok(Self {
+            hidden_kinds: body
+                .hidden_kinds
+                .iter()
+                .map(|id| {
+                    id.parse()
+                        .map_err(|_| ApiError::new(bb_core::ErrorCode::InvalidRequest))
+                })
+                .collect::<Result<_, _>>()?,
+            part_of: body.part_of,
+        })
+    }
+}
+
 /// How the results of a saved search are shown. How close together the rows are is not part of
 /// it: every list follows the person's setting `appearance.spacing` (ADR-0034, amendment), and a
 /// `spacing` an older client still sends is not read.
@@ -286,6 +328,10 @@ pub(crate) struct PresentationRef {
     /// the ones it has.
     #[serde(default)]
     calendar: Option<CalendarOptionsBody>,
+    /// The options of the map, kept for every view; left out of a change, the search keeps the
+    /// ones it has.
+    #[serde(default)]
+    map: Option<MapOptionsBody>,
 }
 
 impl From<&Presentation> for PresentationRef {
@@ -310,6 +356,7 @@ impl From<&Presentation> for PresentationRef {
                 .calendar
                 .as_ref()
                 .map(CalendarOptionsBody::from),
+            map: presentation.map.as_ref().map(MapOptionsBody::from),
         }
     }
 }
@@ -332,6 +379,7 @@ impl TryFrom<PresentationRef> for Presentation {
             timeline: body.timeline.map(TimelineOptions::try_from).transpose()?,
             board: body.board.map(BoardOptions::from),
             calendar: body.calendar.map(CalendarOptions::from),
+            map: body.map.map(MapOptions::try_from).transpose()?,
         })
     }
 }

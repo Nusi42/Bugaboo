@@ -31328,6 +31328,25 @@
           }
         }
       },
+      "MapOptionsBody": {
+        "type": "object",
+        "description": "The options of a map view (*Kinds shown*, ADR-0034, amendment of 2026-11-24). Left out, a saved\nsearch keeps every kind shown and *part of*.",
+        "required": ["hidden_kinds", "part_of"],
+        "properties": {
+          "hidden_kinds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IDs of the kinds of relation turned off; empty for every kind, also one made later."
+          },
+          "part_of": {
+            "type": "boolean",
+            "description": "Whether sub-issues and their parents are shown (*part of*)."
+          }
+        },
+        "additionalProperties": false
+      },
       "MeBody": {
         "type": "object",
         "description": "Who is signed in, and what they may do for the whole organization (the menus of the browser app\nfollow it; the server decides again at every request).",
@@ -34791,6 +34810,17 @@
           "group_by": {
             "type": ["string", "null"],
             "description": "The field the rows are grouped by, by its search word."
+          },
+          "map": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/MapOptionsBody",
+                "description": "The options of the map, kept for every view; left out of a change, the search keeps the\nones it has."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "timeline": {
             "oneOf": [

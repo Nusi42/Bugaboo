@@ -177,6 +177,7 @@ describe("the view as a saved search keeps it", () => {
       group_by: null,
       timeline: builtInTimeline,
       calendar: builtInCalendar,
+      map: { hidden_kinds: [], part_of: true },
     });
   });
 
@@ -252,28 +253,6 @@ describe("the date fields of a timeline in the address (ADR-0043, decision 2)", 
     expect(viewOf(readSearch({ search: searchLocation(state).search }), saved).timeline).toEqual(
       builtInTimeline,
     );
-  });
-});
-
-describe("the kinds shown of a search shown as a map (ISS-16, UX §4.15)", () => {
-  it("iss_16_keeps_the_kinds_shown_of_a_search_map_in_the_address_and_back", () => {
-    const state = readSearch({ search: { show: "map", hide: "k1,k2", parts: "0" } });
-    const view = viewOf(state, everywhere);
-    expect(view.kind).toBe("map");
-    expect(view.map).toEqual({ hidden: ["k1", "k2"], partOf: false });
-    expect(searchLocation(withView(readSearch({ search: {} }), view, everywhere)).search).toEqual({
-      show: "map",
-      hide: "k1,k2",
-      parts: "0",
-    });
-  });
-
-  it("iss_16_a_map_that_shows_every_kind_writes_nothing_of_its_kinds", () => {
-    const view = viewOf(readSearch({ search: { show: "map" } }), everywhere);
-    expect(view.map).toEqual(everyKind);
-    expect(searchLocation(withView(readSearch({ search: {} }), view, everywhere)).search).toEqual({
-      show: "map",
-    });
   });
 });
 

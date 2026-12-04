@@ -3,9 +3,9 @@
 //! and what is in the trash or made by the person is not in a list of what others shared.
 
 use bb_app::ports::{BoxFuture, ChangeStore};
-use bb_core::id::{GroupId, IdSource, ProjectId, SavedSearchId, UserId};
+use bb_core::id::{GroupId, IdSource, ProjectId, RelationKindId, SavedSearchId, UserId};
 use bb_core::saved_search::{
-    BoardOptions, CalendarOptions, CalendarSpan, CardLimit, Column, Presentation,
+    BoardOptions, CalendarOptions, CalendarSpan, CardLimit, Column, MapOptions, Presentation,
     ProjectDefaultList, SavedSearch, SearchColumn, SearchShare, ShareTarget, TimelineOptions, Zoom,
 };
 use bb_core::version::FIRST_VERSION;
@@ -23,6 +23,8 @@ async fn changed<T: Send>(
 }
 
 fn presentation() -> Presentation {
+    // The same two kinds of relation each time.
+    let mut kinds = ids();
     Presentation {
         columns: vec![
             Column {
@@ -60,6 +62,13 @@ fn presentation() -> Presentation {
             dates: Some("Launch".to_owned()),
             span: CalendarSpan::Week,
         }),
+        map: Some(MapOptions {
+            hidden_kinds: vec![
+                RelationKindId::generate(&mut kinds).unwrap(),
+                RelationKindId::generate(&mut kinds).unwrap(),
+            ],
+            part_of: false,
+        }),
         ..Presentation::default()
     }
 }
@@ -76,12 +85,13 @@ fn search(source: &mut impl IdSource, maker: UserId, name: &str, seconds: i64) -
         timeline: TimelineOptions::default(),
         board: BoardOptions::default(),
         calendar: CalendarOptions::default(),
+        map: MapOptions::default(),
         created_at: at(seconds),
         updated_at: at(seconds),
         deleted_at: None,
         version: FIRST_VERSION,
     };
-    // The options of a timeline, a board and a calendar are kept with every view.
+    // The options of a timeline, a board, a calendar and a map are kept with every view.
     made.take_presentation(&presentation);
     made
 }
@@ -178,6 +188,39 @@ async fn plan_06_a_saved_search_keeps_its_columns_its_board_and_its_calendar_and
         })
         .await?;
         assert!(!applied, "a change from an old version is not written");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn qry_06_the_kinds_shown_are_kept_with_a_saved_map() -> TestResult {
+    each_database("qry_06_store_map_kinds", async |db| {
+        let fixture = fixture(db).await?;
+        let storage = &fixture.storage;
+        let mut source = ids();
+        let maker = UserId::generate(&mut source);
+        let made = search(&mut source, maker, "Map of bugs", 1);
+        insert(storage, &mut source, &made).await?;
+        let kept = storage.saved_search(made.id).await?.ok_or("gone")?;
+        assert_eq!(kept.map, presentation().map.ok_or("no map")?);
+        // Every kind shown again, *part of* too: the options go back to the start.
+        let mut every = kept.clone();
+        every.map = MapOptions::default();
+        every.version = kept.version + 1;
+        let (new, columns) = (every.clone(), presentation().rows(made.id));
+        let applied = changed(storage, &mut source, move |tx| {
+            Box::pin(async move { AuthStorage::update_saved_search(tx, &new, &columns, 1).await })
+        })
+        .await?;
+        assert!(applied);
+        assert_eq!(
+            storage
+                .saved_search(made.id)
+                .await?
+                .map(|search| search.map),
+            Some(MapOptions::default())
+        );
         Ok(())
     })
     .await

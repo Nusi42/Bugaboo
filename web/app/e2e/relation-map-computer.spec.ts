@@ -19,6 +19,7 @@ import {
   mapped,
   openMap,
   prepareRelationMap,
+  webRelations,
 } from "./support/relation-map.ts";
 
 // The relation map on a computer (ISS-16, UX §4.15, ADR-0009 amendment 2026-11-24): the start on
@@ -44,9 +45,6 @@ const timesheetChain = chainSentence(
   "is blocked by",
   mapped.timesheet,
 );
-
-/** The relations between issues of WEB: WEB-1 blocks WEB-4, WEB-5 blocks WEB-4, WEB-1 related to WEB-2, WEB-6 blocks WEB-2, WEB-7 causes WEB-1. */
-const webRelations = 5;
 
 /** The color a token of the theme gives, as the browser writes a computed color. */
 function tokenColor(page: Page, token: string): Promise<string> {

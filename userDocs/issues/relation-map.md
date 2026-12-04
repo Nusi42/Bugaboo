@@ -34,7 +34,7 @@ The words of each line stand on its middle. *What the lines mean* beside the map
 - **Zoom** with a percentage, and **Fit**, which makes the whole map fit its box. Drag the background with the mouse to move around.
 - *Only issues you may see are shown.* stands in the tools as a reminder.
 
-Your choices of *Steps away* and *Kinds shown* are in the address, and *Start from here* keeps them.
+Your choices of *Steps away* and *Kinds shown* are in the address, and *Start from here* keeps them. A search saved while it is shown as a map keeps its *Kinds shown* too: it opens with the kinds it was saved with, and an address that names other kinds shows those for that visit only.
 
 ## Following a chain
 

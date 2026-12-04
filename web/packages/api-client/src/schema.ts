@@ -10562,6 +10562,16 @@ export interface components {
       to: string;
     };
     /**
+     * @description The options of a map view (*Kinds shown*, ADR-0034, amendment of 2026-11-24). Left out, a saved
+     *     search keeps every kind shown and *part of*.
+     */
+    MapOptionsBody: {
+      /** @description The IDs of the kinds of relation turned off; empty for every kind, also one made later. */
+      hidden_kinds: string[];
+      /** @description Whether sub-issues and their parents are shown (*part of*). */
+      part_of: boolean;
+    };
+    /**
      * @description Who is signed in, and what they may do for the whole organization (the menus of the browser app
      *     follow it; the server decides again at every request).
      */
@@ -12218,6 +12228,7 @@ export interface components {
       columns: components["schemas"]["ColumnBody"][];
       /** @description The field the rows are grouped by, by its search word. */
       group_by: string | null;
+      map?: components["schemas"]["MapOptionsBody"] | null;
       timeline?: components["schemas"]["TimelineOptionsBody"] | null;
       /** @description The kind of view. */
       view: components["schemas"]["ViewKind"];

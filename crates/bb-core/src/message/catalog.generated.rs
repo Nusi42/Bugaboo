@@ -6219,6 +6219,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.saved-search.group-by", "Grouped by"),
     ("personal-field.saved-search.id", "Reference"),
     ("personal-field.saved-search.maker", "Created by"),
+    ("personal-field.saved-search.map", "Options of the map"),
     ("personal-field.saved-search.name", "Name of the search"),
     ("personal-field.saved-search.text", "Search text"),
     (

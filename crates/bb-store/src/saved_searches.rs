@@ -4,8 +4,8 @@
 use bb_app::saved_searches::{Reach, SavedSearchStore};
 use bb_core::id::{GroupId, ProjectId, SavedSearchId, UserId};
 use bb_core::saved_search::{
-    BoardOptions, CalendarOptions, CalendarSpan, ProjectDefaultList, SavedSearch, SearchColumn,
-    SearchShare, ShareKind, ShareTarget, TimelineOptions, ViewKind, Zoom,
+    BoardOptions, CalendarOptions, CalendarSpan, MapOptions, ProjectDefaultList, SavedSearch,
+    SearchColumn, SearchShare, ShareKind, ShareTarget, TimelineOptions, ViewKind, Zoom,
 };
 use jiff::Timestamp;
 use sea_query::{Cond, Expr, ExprTrait as _, Order, Query, SelectStatement};
@@ -20,7 +20,7 @@ mod limits;
 
 /// The columns of a saved search in the order a row of it is read and written: the one list of
 /// them, for the read and for the insert.
-const SEARCH_COLUMNS: [SavedSearchRow; 20] = [
+const SEARCH_COLUMNS: [SavedSearchRow; 22] = [
     SavedSearchRow::Id,
     SavedSearchRow::Name,
     SavedSearchRow::Text,
@@ -37,6 +37,8 @@ const SEARCH_COLUMNS: [SavedSearchRow; 20] = [
     SavedSearchRow::BoardOnlyThisProject,
     SavedSearchRow::CalendarDates,
     SavedSearchRow::CalendarSpan,
+    SavedSearchRow::MapHiddenKinds,
+    SavedSearchRow::MapPartOf,
     SavedSearchRow::CreatedAt,
     SavedSearchRow::UpdatedAt,
     SavedSearchRow::DeletedAt,
@@ -79,11 +81,22 @@ fn read_search(row: &Row) -> Result<SavedSearch, StoreError> {
             span: CalendarSpan::from_code(&row.get::<String>(SavedSearchRow::CalendarSpan)?)
                 .ok_or(StoreError::Corrupt("a span of a calendar"))?,
         },
+        map: MapOptions {
+            hidden_kinds: serde_json::from_str(&row.get::<String>(SavedSearchRow::MapHiddenKinds)?)
+                .map_err(|_| StoreError::Corrupt("the kinds a map turns off"))?,
+            part_of: row.get(SavedSearchRow::MapPartOf)?,
+        },
         created_at: row.time(SavedSearchRow::CreatedAt)?,
         updated_at: row.time(SavedSearchRow::UpdatedAt)?,
         deleted_at: row.optional_time(SavedSearchRow::DeletedAt)?,
         version: row.get(SavedSearchRow::Version)?,
     })
+}
+
+/// The kinds of relation the map of a search turns off, as they are kept: a list in JSON.
+fn map_hidden_kinds(search: &SavedSearch) -> Result<String, StoreError> {
+    serde_json::to_string(&search.map.hidden_kinds)
+        .map_err(|_| StoreError::Corrupt("the kinds a map turns off"))
 }
 
 /// The date field the timeline of a search starts its bars from, as it is kept: none for *Start
@@ -462,6 +475,8 @@ impl SavedSearchStore for AuthStorage {
                 Expr::val(search.board.only_this_project),
                 Expr::val(search.calendar.dates.clone()),
                 Expr::val(search.calendar.span.code()),
+                Expr::val(map_hidden_kinds(search)?),
+                Expr::val(search.map.part_of),
                 Expr::val(to_micros(search.created_at)),
                 Expr::val(to_micros(search.updated_at)),
                 Expr::val(search.deleted_at.map(to_micros)),
@@ -502,6 +517,8 @@ impl SavedSearchStore for AuthStorage {
             )
             .value(SavedSearchRow::CalendarDates, search.calendar.dates.clone())
             .value(SavedSearchRow::CalendarSpan, search.calendar.span.code())
+            .value(SavedSearchRow::MapHiddenKinds, map_hidden_kinds(search)?)
+            .value(SavedSearchRow::MapPartOf, search.map.part_of)
             .value(SavedSearchRow::UpdatedAt, to_micros(search.updated_at))
             .value(SavedSearchRow::Version, search.version)
             .and_where(Expr::col(SavedSearchRow::Id).eq(search.id.stored()))

@@ -5,7 +5,7 @@
 use bb_core::id::{ProjectId, ReleaseId, SavedSearchId, UserId};
 use bb_core::project_release::{Release, ReleaseState};
 use bb_core::saved_search::{
-    BoardOptions, CalendarOptions, SavedSearch, TimelineOptions, ViewKind,
+    BoardOptions, CalendarOptions, MapOptions, SavedSearch, TimelineOptions, ViewKind,
 };
 use bb_core::version::FIRST_VERSION;
 
@@ -28,6 +28,7 @@ async fn priv_05_the_clean_up_empties_saved_searches_and_releases_of_the_trash()
         timeline: TimelineOptions::default(),
         board: BoardOptions::default(),
         calendar: CalendarOptions::default(),
+        map: MapOptions::default(),
         created_at: now,
         updated_at: now,
         deleted_at: Some(now),

@@ -191,6 +191,7 @@ async fn qry_06_only_the_maker_changes_a_saved_search() -> Outcome {
             timeline: Some(TimelineOptions::default()),
             board: Some(BoardOptions::default()),
             calendar: Some(CalendarOptions::default()),
+            map: Some(bb_core::saved_search::MapOptions::default()),
             ..Presentation::default()
         }
     );

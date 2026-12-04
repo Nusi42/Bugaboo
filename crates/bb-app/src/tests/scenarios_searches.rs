@@ -5,7 +5,8 @@
 use bb_core::access::AppliesTo;
 use bb_core::id::{GroupId, ProjectId, SavedSearchId};
 use bb_core::saved_search::{
-    BoardOptions, CalendarOptions, Column, Presentation, SearchSet, ShareTarget, TimelineOptions,
+    BoardOptions, CalendarOptions, Column, MapOptions, Presentation, SearchSet, ShareTarget,
+    TimelineOptions,
 };
 use bb_policy::StartingRole;
 
@@ -36,10 +37,11 @@ pub(crate) fn a_presentation() -> Presentation {
             },
         ],
         group_by: Some("statusGroup".to_owned()),
-        // A search read back always names the options of its timeline, board and calendar.
+        // A search read back always names the options of its timeline, board, calendar and map.
         timeline: Some(TimelineOptions::default()),
         board: Some(BoardOptions::default()),
         calendar: Some(CalendarOptions::default()),
+        map: Some(MapOptions::default()),
         ..Presentation::default()
     }
 }
