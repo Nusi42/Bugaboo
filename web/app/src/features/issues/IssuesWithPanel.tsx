@@ -48,6 +48,7 @@ export function IssuesWithPanel({
         <div {...partOf(part.listEditorList)}>
           <PaneWithHead
             look={folds ? paneLook.folds : paneLook.still}
+            unfold={t("common.show-tools")}
             head={
               <ProjectToolbar
                 shortName={project.shortName}

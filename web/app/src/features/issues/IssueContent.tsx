@@ -1,3 +1,4 @@
+import { t } from "@bugaboo/messages";
 import { PaneWithHead, paneLook, partOf, part } from "@bugaboo/ui";
 import { useState, type ReactNode } from "react";
 
@@ -59,7 +60,11 @@ export function IssueContent({ detail, address, changes, blocks, split, head }: 
   );
   // One tree whether the head folds or not, so what is typed in the issue stays when the window changes its layout.
   return (
-    <PaneWithHead head={top} look={split ? paneLook.folds : paneLook.still}>
+    <PaneWithHead
+      head={top}
+      look={split ? paneLook.folds : paneLook.still}
+      unfold={t("common.show-tools")}
+    >
       {body}
     </PaneWithHead>
   );

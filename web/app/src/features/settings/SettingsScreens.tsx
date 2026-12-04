@@ -1,3 +1,4 @@
+import { t } from "@bugaboo/messages";
 import { Card, PaneWithHead, paneLook, ReadingHold, useLayout, partOf, part } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
@@ -50,7 +51,11 @@ export function SettingsScreens({ heading, label, menu, onMenu, children }: Sett
   // What the topic reads first, it shows once read, so no part of it pushes another (UX §6.4).
   const topic = (
     <ReadingHold>
-      <PaneWithHead look={layout === "computer" ? paneLook.folds : paneLook.still} head={null}>
+      <PaneWithHead
+        look={layout === "computer" ? paneLook.folds : paneLook.still}
+        head={null}
+        unfold={t("common.show-tools")}
+      >
         <div {...partOf(part.settingsTopic)} {...keptScroll(scrollBox.topic)}>
           {children}
         </div>

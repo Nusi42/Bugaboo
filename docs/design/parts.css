@@ -11786,6 +11786,13 @@ textarea,
   animation: none;
 }
 
+[data-part="pane-head.unfold"] {
+  position: absolute;
+  inset-block-start: var(--ring-room);
+  inset-inline-end: var(--ring-room);
+  z-index: var(--z-raised);
+}
+
 [data-part="pane"][data-variant~="folds"] [data-part="pane-head.content"] {
   display: flex;
   flex-direction: column;

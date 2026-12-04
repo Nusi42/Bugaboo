@@ -1943,6 +1943,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("common.share-title", "Share {name}"),
     ("common.show-all", "Show all {count, number}"),
     ("common.show-fewer", "Show fewer"),
+    ("common.show-tools", "Show the tools"),
     ("common.swipe-shown", "Actions: {actions}"),
     ("common.time-24", "{hour}:{minute}"),
     ("common.time-am", "{hour}:{minute} AM"),
@@ -2063,15 +2064,11 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "connect-ai-app.certificate.command",
-        "setx NODE_EXTRA_CA_CERTS \"{file}\"",
+        "setx NODE_EXTRA_CA_CERTS \"the place of the certificate file\"",
     ),
     (
         "connect-ai-app.certificate.download",
         "Download the certificate",
-    ),
-    (
-        "connect-ai-app.certificate.file",
-        "the place of the certificate file",
     ),
     (
         "connect-ai-app.certificate.other",

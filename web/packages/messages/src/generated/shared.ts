@@ -653,6 +653,7 @@ export const messages = {
   "conflict.field-only": "{field}",
   "common.done": "Done",
   "issues.new": "New issue",
+  "common.show-tools": "Show the tools",
   "issues.totals-over": "{total} over {valued, number} of {issues, number} issues",
   "issues.totals-over-part": "over {valued, number} of {issues, number} issues",
   "issues.description.edit": "Edit the description",

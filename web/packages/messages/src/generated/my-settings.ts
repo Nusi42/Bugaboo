@@ -115,7 +115,8 @@ export const messages = {
   "connect-ai-app.certificate": "If your browser warned about the certificate of Bugaboo",
   "connect-ai-app.certificate.text":
     "Bugaboo may use a certificate it created itself. Apps built on Node.js, such as Claude Code and mcp-remote, refuse such a certificate until you tell them about it. Ask your administrator for the certificate file (Bugaboo names it in its window when it starts), save it on your computer, and on Windows run this once in a terminal, then open a new terminal:",
-  "connect-ai-app.certificate.command": 'setx NODE_EXTRA_CA_CERTS "{file}"',
+  "connect-ai-app.certificate.command":
+    'setx NODE_EXTRA_CA_CERTS "the place of the certificate file"',
   "connect-ai-app.certificate.other":
     "On a Mac or Linux, put the line export NODE_EXTRA_CA_CERTS= followed by the place of the certificate file in the settings of your shell instead.",
   "connect-ai-app.address-same":
@@ -123,7 +124,6 @@ export const messages = {
   "connect-ai-app.connected": "See the apps you allowed",
   "access-keys.for-ai-apps":
     "To connect Claude Code, Claude Desktop or another AI app, you need no key:",
-  "connect-ai-app.certificate.file": "the place of the certificate file",
   "connect-ai-app.certificate.admin":
     "This Bugaboo uses a certificate it created itself, so apps built on Node.js, such as Claude Code and mcp-remote, refuse it until you tell them about it. Its file is on the server at {path}. Only the public certificate is shared, never its key. Download it to each computer that runs an AI app, and give it to the people who need it. Then, on Windows, run this once in a terminal and open a new terminal:",
   "connect-ai-app.certificate.download": "Download the certificate",

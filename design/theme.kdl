@@ -19093,6 +19093,15 @@ part "pane[variant=folds][state=whole] pane-head" "pane[variant=folds][state=who
     animation none
 }
 
+// The button on the folded head that opens it again (UX §6.5): at the end of the folded line, over it, so nothing in the
+// head moves when it comes or goes.
+part "pane-head.unfold" {
+    position absolute
+    inset-block-start "$ring-room"
+    inset-inline-end "$ring-room"
+    z-index "$z-raised"
+}
+
 // What the head holds, at its whole height: the room under it to the boxes is part of it.
 part "pane[variant=folds] pane-head.content" {
     display flex

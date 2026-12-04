@@ -8,11 +8,13 @@ import {
   type RefObject,
 } from "react";
 
+import { Button } from "./Button.tsx";
 import { doNothing } from "./do-nothing.ts";
 import { useScrollUnderHead } from "./drag-under-head.ts";
 import { useSizesOn, type RunTimeSize } from "./height-variable.ts";
 import { PaneHeadContext, paneLook, useOnPaper, type PaneLook } from "./pane-head.ts";
 import { partOf } from "./parts.ts";
+import { buttonLook } from "./props.ts";
 import { part } from "./tokens.ts";
 
 export interface PaneWithHeadProps {
@@ -25,6 +27,8 @@ export interface PaneWithHeadProps {
   readonly look: PaneLook;
   /** The boxes of the pane: each starts under the whole head, and the first two fold it as they scroll. */
   readonly children: ReactNode;
+  /** The words of the button on the folded head that opens it again (*Show the tools*). */
+  readonly unfold: string;
 }
 
 /** The focus that the keyboard shows: a control reached with the keyboard, not one pressed with the pointer. */
@@ -53,6 +57,64 @@ function useKeyboardFocusIn(ref: Readonly<RefObject<HTMLElement | null>>): boole
     };
   }, [ref]);
   return held;
+}
+
+/** What the button on a folded head knows: whether the head is folded, and whether the button opened it. */
+interface Unfolding {
+  readonly folded: boolean;
+  readonly opened: boolean;
+  readonly toggle: () => void;
+}
+
+/**
+ * Whether the head is folded by the scroll of its boxes (it is lower than its whole content), and the button that opens
+ * it again (UX §6.5). Opened, the head stays whole until a box of the pane scrolls again, which folds it as before.
+ */
+function useUnfolding(
+  pane: Readonly<RefObject<HTMLElement | null>>,
+  top: Readonly<RefObject<HTMLElement | null>>,
+  whole: Readonly<RefObject<HTMLElement | null>>,
+  on: boolean,
+): Unfolding {
+  const [folded, setFolded] = useState(false);
+  const [opened, setOpened] = useState(false);
+  useEffect(() => {
+    const element = pane.current;
+    if (element === null || !on) {
+      return doNothing;
+    }
+    const look = (): void => {
+      setOpened(false);
+      const head = top.current?.getBoundingClientRect().height ?? 0;
+      const content = whole.current?.getBoundingClientRect().height ?? 0;
+      setFolded(head + 0.5 < content);
+    };
+    element.addEventListener("scroll", look, { capture: true, passive: true });
+    return () => {
+      element.removeEventListener("scroll", look, { capture: true });
+    };
+  }, [pane, top, whole, on]);
+  const toggle = useCallback(() => {
+    setOpened((now) => !now);
+  }, []);
+  return { folded, opened, toggle };
+}
+
+/** The button on the folded head that opens it again, at the end of its folded line. */
+function UnfoldButton({
+  unfolding,
+  label,
+}: {
+  readonly unfolding: Unfolding;
+  readonly label: string;
+}) {
+  return unfolding.folded || unfolding.opened ? (
+    <div {...partOf(part.paneHeadUnfold)}>
+      <Button look={buttonLook.quiet} aria-expanded={unfolding.opened} onPress={unfolding.toggle}>
+        {label}
+      </Button>
+    </div>
+  ) : null;
 }
 
 /** Where the whole head ends below the top of the pane: it keeps its size inside the layers that fold it. */
@@ -92,7 +154,7 @@ const headSizes: readonly RunTimeSize[] = [
  * and the theme folds it by the scroll of the boxes, so it never jumps and nothing under the pointer moves. A pane that
  * does not fold keeps the same parts in the same places, so nothing is drawn afresh when the layout changes.
  */
-export function PaneWithHead({ head, look, children }: PaneWithHeadProps) {
+export function PaneWithHead({ head, look, children, unfold }: PaneWithHeadProps) {
   const pane = useRef<HTMLDivElement>(null);
   const whole = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState<HTMLElement | null>(null);
@@ -109,6 +171,7 @@ export function PaneWithHead({ head, look, children }: PaneWithHeadProps) {
   const remeasure = useSizesOn(whole, holder, headSizes, onSizes);
   const folds = look === paneLook.folds && !onPaper;
   useScrollUnderHead(top, pane, folds);
+  const unfolding = useUnfolding(pane, top, whole, folds);
   const above = folds ? end : 0;
   const known = useMemo(
     () => ({ slots: { title, search, view }, above, remeasure }),
@@ -116,8 +179,15 @@ export function PaneWithHead({ head, look, children }: PaneWithHeadProps) {
   );
   return (
     <PaneHeadContext value={known}>
-      <div ref={pane} {...partOf(part.pane, { variants: [look], states: [held && "whole"] })}>
+      <div
+        ref={pane}
+        {...partOf(part.pane, {
+          variants: [look],
+          states: [(held || unfolding.opened) && "whole"],
+        })}
+      >
         <div ref={top} {...partOf(part.paneHead)}>
+          {folds ? <UnfoldButton unfolding={unfolding} label={unfold} /> : null}
           <div {...partOf(part.paneHeadFold)}>
             <div ref={whole} {...partOf(part.paneHeadContent)}>
               <div ref={setTitle} {...partOf(part.paneHeadSlot)} />

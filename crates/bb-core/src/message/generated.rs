@@ -2153,6 +2153,9 @@ pub const COMMON_SHARE_PROJECTS: MessageKey = MessageKey::new("common.share-proj
 /// The message `common.show-fewer`.
 pub const COMMON_SHOW_FEWER: MessageKey = MessageKey::new("common.show-fewer");
 
+/// The message `common.show-tools`.
+pub const COMMON_SHOW_TOOLS: MessageKey = MessageKey::new("common.show-tools");
+
 /// The message `common.try-again`.
 pub const COMMON_TRY_AGAIN: MessageKey = MessageKey::new("common.try-again");
 
@@ -2195,13 +2198,13 @@ pub const CONNECT_AI_APP_APPS: MessageKey = MessageKey::new("connect-ai-app.apps
 /// The message `connect-ai-app.certificate`.
 pub const CONNECT_AI_APP_CERTIFICATE: MessageKey = MessageKey::new("connect-ai-app.certificate");
 
+/// The message `connect-ai-app.certificate.command`.
+pub const CONNECT_AI_APP_CERTIFICATE_COMMAND: MessageKey =
+    MessageKey::new("connect-ai-app.certificate.command");
+
 /// The message `connect-ai-app.certificate.download`.
 pub const CONNECT_AI_APP_CERTIFICATE_DOWNLOAD: MessageKey =
     MessageKey::new("connect-ai-app.certificate.download");
-
-/// The message `connect-ai-app.certificate.file`.
-pub const CONNECT_AI_APP_CERTIFICATE_FILE: MessageKey =
-    MessageKey::new("connect-ai-app.certificate.file");
 
 /// The message `connect-ai-app.certificate.other`.
 pub const CONNECT_AI_APP_CERTIFICATE_OTHER: MessageKey =
@@ -16864,15 +16867,6 @@ pub fn connect_ai_app_certificate_admin(path: impl std::fmt::Display) -> Message
     Message::with_arguments(
         MessageKey::new("connect-ai-app.certificate.admin"),
         vec![("path", Value::Text(path.to_string()))],
-    )
-}
-
-/// The message `connect-ai-app.certificate.command`.
-#[must_use]
-pub fn connect_ai_app_certificate_command(file: impl std::fmt::Display) -> Message {
-    Message::with_arguments(
-        MessageKey::new("connect-ai-app.certificate.command"),
-        vec![("file", Value::Text(file.to_string()))],
     )
 }
 

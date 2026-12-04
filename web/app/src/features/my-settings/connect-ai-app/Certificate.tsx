@@ -33,9 +33,7 @@ export function Certificate() {
         </>
       )}
       <ToCopy
-        text={t("connect-ai-app.certificate.command", {
-          file: t("connect-ai-app.certificate.file"),
-        })}
+        text={t("connect-ai-app.certificate.command")}
         label={t("connect-ai-app.copy-command")}
       />
       <p {...partOf(part.text)}>{t("connect-ai-app.certificate.other")}</p>
