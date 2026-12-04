@@ -272,7 +272,10 @@ pub(crate) async fn wire(
     )
     .with_host(host_paths(settings))
     .with_preview_shut_in(preview_shut_in)
-    .with_database_certificate_unchecked(certificate_unchecked(settings));
+    .with_database_certificate_unchecked(certificate_unchecked(settings))
+    .with_own_certificate(
+        (settings.tls == TlsMode::SelfSigned).then(|| bb_api::tls::certificate_path(&data.tls())),
+    );
     // The first start: the starting roles (and the Administrator role of the people who were
     // administrators in M1), the issue types and kinds of relation, then the setup code.
     let setup_code = first_start(&services)

@@ -153,6 +153,47 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/certificate": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Where the certificate the server created itself is (*Connect an AI app*). Needs *Change
+     *     organization settings*; *not found* when the server uses a certificate of its operator, a proxy
+     *     or plain HTTP.
+     */
+    get: operations["getOwnCertificate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/certificate/file": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The certificate the server created itself, as a file for the computers of the AI apps: the
+     *     public certificate only, never its key. Needs *Change organization settings*.
+     */
+    get: operations["downloadOwnCertificate"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/data-exports": {
     parameters: {
       query?: never;
@@ -11423,6 +11464,11 @@ export interface components {
       /** @description The pins the person sees, in the new order. */
       pins: components["schemas"]["PinBody"][];
     };
+    /** @description Where the certificate the server created itself is, for the AI apps of the organization. */
+    OwnCertificateBody: {
+      /** @description The path of the certificate file on the server's computer. */
+      path: string;
+    };
     /** @description The change that is about to be made. */
     OwnChangeBody:
       | {
@@ -16013,6 +16059,62 @@ export interface operations {
           "application/problem+json": components["schemas"]["ConflictProblem"];
         };
       };
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getOwnCertificate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Where the certificate is. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OwnCertificateBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  downloadOwnCertificate: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The certificate. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/x-pem-file": components["schemas"]["FileBytes"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

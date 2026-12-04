@@ -523,6 +523,100 @@
         "x-permission": "change-organization-settings"
       }
     },
+    "/api/v1/admin/certificate": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Where the certificate the server created itself is (*Connect an AI app*). Needs *Change\norganization settings*; *not found* when the server uses a certificate of its operator, a proxy\nor plain HTTP.",
+        "operationId": "getOwnCertificate",
+        "responses": {
+          "200": {
+            "description": "Where the certificate is.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnCertificateBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "change-organization-settings"
+      }
+    },
+    "/api/v1/admin/certificate/file": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "The certificate the server created itself, as a file for the computers of the AI apps: the\npublic certificate only, never its key. Needs *Change organization settings*.",
+        "operationId": "downloadOwnCertificate",
+        "responses": {
+          "200": {
+            "description": "The certificate.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/x-pem-file": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileBytes"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "change-organization-settings"
+      }
+    },
     "/api/v1/admin/data-exports": {
       "get": {
         "tags": ["privacy"],
@@ -33087,6 +33181,17 @@
               "$ref": "#/components/schemas/PinBody"
             },
             "description": "The pins the person sees, in the new order."
+          }
+        }
+      },
+      "OwnCertificateBody": {
+        "type": "object",
+        "description": "Where the certificate the server created itself is, for the AI apps of the organization.",
+        "required": ["path"],
+        "properties": {
+          "path": {
+            "type": "string",
+            "description": "The path of the certificate file on the server's computer."
           }
         }
       },

@@ -42,7 +42,7 @@ use super::store::{AccessKeyRecord, AuthStore};
 use super::types::{
     AccessKeyPage, AccessKeyRules, AccessKeyRulesQuery, AccessKeyView, AccessKeysQuery,
     CreateAccessKey, CreatedAccessKey, DeleteAccessKey, Done, ProjectChoicePage,
-    ProjectChoicesQuery, RequireSessionQuery, SeeServerStatusQuery,
+    ProjectChoicesQuery, RequireSessionQuery, SeeOwnCertificateQuery, SeeServerStatusQuery,
 };
 use crate::access::{Actor, CredentialSource, KeyInUse};
 use crate::input::{clean_name, cursor_or_invalid};
@@ -660,6 +660,26 @@ pub async fn see_server_status<S: AuthStore>(
     let actor = ctx.actor(&input.session_token).await?;
     let access = ctx
         .require(&actor, Permission::SeeStatus, Place::Organization)
+        .await?;
+    Ok(access.authorize(Done))
+}
+
+/// Whether the person may see where the certificate the server created itself is, and download it
+/// for the AI apps of the organization: only with *Change organization settings*.
+///
+/// # Errors
+/// `auth.not-signed-in` without a session, `auth.forbidden` without the permission.
+pub async fn see_own_certificate<S: AuthStore>(
+    ctx: &Ctx<'_, S>,
+    input: SeeOwnCertificateQuery,
+) -> Result<Authorized<Done>, AppError> {
+    let actor = ctx.actor(&input.session_token).await?;
+    let access = ctx
+        .require(
+            &actor,
+            Permission::ChangeOrganizationSettings,
+            Place::Organization,
+        )
         .await?;
     Ok(access.authorize(Done))
 }

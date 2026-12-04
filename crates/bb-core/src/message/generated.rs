@@ -2177,6 +2177,10 @@ pub const CONNECT_AI_APP_APPS: MessageKey = MessageKey::new("connect-ai-app.apps
 /// The message `connect-ai-app.certificate`.
 pub const CONNECT_AI_APP_CERTIFICATE: MessageKey = MessageKey::new("connect-ai-app.certificate");
 
+/// The message `connect-ai-app.certificate.download`.
+pub const CONNECT_AI_APP_CERTIFICATE_DOWNLOAD: MessageKey =
+    MessageKey::new("connect-ai-app.certificate.download");
+
 /// The message `connect-ai-app.certificate.file`.
 pub const CONNECT_AI_APP_CERTIFICATE_FILE: MessageKey =
     MessageKey::new("connect-ai-app.certificate.file");
@@ -16794,6 +16798,15 @@ pub fn conflict_sentence_plain(values: ConflictSentencePlain<'_>) -> Message {
             ("timed", Value::Text(values.timed.to_owned())),
             ("who", Value::Text(values.who.to_string())),
         ],
+    )
+}
+
+/// The message `connect-ai-app.certificate.admin`.
+#[must_use]
+pub fn connect_ai_app_certificate_admin(path: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("connect-ai-app.certificate.admin"),
+        vec![("path", Value::Text(path.to_string()))],
     )
 }
 

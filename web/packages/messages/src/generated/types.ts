@@ -350,6 +350,7 @@ export interface MessageArguments {
     who: string | number;
   };
   "conflict.sentence-plain": { ago: string | number; timed: string; who: string | number };
+  "connect-ai-app.certificate.admin": { path: string | number };
   "connect-ai-app.certificate.command": { file: string | number };
   "connect-ai-app.claude-code.command": { address: string | number };
   "connect.acts-as": { app: string | number };

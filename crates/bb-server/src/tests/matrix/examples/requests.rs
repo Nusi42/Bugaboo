@@ -308,6 +308,8 @@ pub(super) async fn organization_request(
             Some(json!({"enabled": false, "domains": [], "version": 0})),
         ),
         "getServerStatus" => ("GET", "/api/v1/admin/status".into(), None),
+        "getOwnCertificate" => ("GET", "/api/v1/admin/certificate".into(), None),
+        "downloadOwnCertificate" => ("GET", "/api/v1/admin/certificate/file".into(), None),
         "listBackups" => ("GET", "/api/v1/admin/backups".into(), None),
         "createBackup" => ("POST", "/api/v1/admin/backups".into(), None),
         // How many people with a role still have to set up a second step.

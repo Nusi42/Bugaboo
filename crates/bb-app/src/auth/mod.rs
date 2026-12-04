@@ -249,7 +249,7 @@ pub(crate) use access_keys::narrowing_of;
 pub(crate) use access_keys::{a_try_at_the_key, insert_key};
 pub use access_keys::{
     access_key_rules, access_keys, create_access_key, delete_access_key, project_choices,
-    require_session, see_server_status,
+    require_session, see_own_certificate, see_server_status,
 };
 pub use account::{accept_invitation, change_password, complete_setup, issue_setup_code};
 pub use api::{AuthApi, USE_CASES};

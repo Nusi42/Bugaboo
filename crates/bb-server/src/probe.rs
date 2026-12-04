@@ -9,8 +9,8 @@ use std::time::{Duration, Instant};
 use bb_api::tls::ServedCertificate;
 use bb_app::ports::BoxFuture;
 use bb_app::status::{
-    CertificateState, DataFolderRights, HostRights, LogBreak, LogState, LogWrites, RunningDatabase,
-    ServerProbe, Snapshot,
+    CertificateState, DataFolderRights, HostRights, LogBreak, LogState, LogWrites, OwnCertificate,
+    RunningDatabase, ServerProbe, Snapshot,
 };
 use bb_core::security_log::Digest;
 use bb_files::preview::ShutInSeen;
@@ -107,6 +107,8 @@ pub(crate) struct Probe {
     host: Option<HostPaths>,
     /// Whether the database is reached over the network without a checked certificate.
     database_certificate_unchecked: bool,
+    /// The file of the certificate the server created itself, when it speaks HTTPS with one.
+    own_certificate: Option<PathBuf>,
     /// What the children of previews said about how far the kernel shut them in.
     preview_shut_in: Option<ShutInSeen>,
     log_checking: LogChecking,
@@ -135,6 +137,7 @@ impl Probe {
             data_folder,
             host: None,
             database_certificate_unchecked: false,
+            own_certificate: None,
             preview_shut_in: None,
             log_checking: LogChecking::default(),
             log_memory: Mutex::new(LogMemory::default()),
@@ -161,6 +164,12 @@ impl Probe {
     /// checked certificate.
     pub(crate) fn with_database_certificate_unchecked(mut self, unverified: bool) -> Self {
         self.database_certificate_unchecked = unverified;
+        self
+    }
+
+    /// The same probe, which knows the file of the certificate the server created itself.
+    pub(crate) fn with_own_certificate(mut self, path: Option<PathBuf>) -> Self {
+        self.own_certificate = path;
         self
     }
 
@@ -285,6 +294,17 @@ pub(crate) fn log_state(result: &Result<Verification, bb_store::StoreError>) -> 
 impl ServerProbe for Probe {
     fn database_ok(&self) -> BoxFuture<'_, bool> {
         Box::pin(async move { self.database.ping().await.is_ok() })
+    }
+
+    fn own_certificate(&self) -> BoxFuture<'_, Option<OwnCertificate>> {
+        Box::pin(async move {
+            let path = self.own_certificate.as_ref()?;
+            let pem = tokio::fs::read(path).await.ok()?;
+            Some(OwnCertificate {
+                path: path.display().to_string(),
+                pem,
+            })
+        })
     }
 
     fn snapshot(&self) -> BoxFuture<'_, Snapshot> {

@@ -52,6 +52,8 @@ macro_rules! each_use_case {
             require_session(RequireSessionQuery) -> Done;
             /// Whether the person (or the access key) may see how the server is doing.
             see_server_status(SeeServerStatusQuery) -> Authorized<Done>;
+            /// Says whether the person may see and download the certificate the server created.
+            see_own_certificate(SeeOwnCertificateQuery) -> Authorized<Done>;
             /// Creates an access key.
             create_access_key(CreateAccessKey) -> Authorized<CreatedAccessKey>;
             /// Deletes an access key.

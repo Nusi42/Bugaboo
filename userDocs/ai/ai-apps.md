@@ -49,7 +49,7 @@ Add the address to the app as an MCP server over HTTP (streamable HTTP). An app 
 
 ## A certificate Bugaboo created itself
 
-If your browser warned about the certificate of Bugaboo, Bugaboo uses a certificate it created itself. Apps built on Node.js, such as Claude Code and `mcp-remote`, refuse such a certificate until you tell them about it. Ask your administrator for the certificate file (Bugaboo names it in its window when it starts) and save it on your computer. Then, on Windows, run this once in a terminal and open a new terminal:
+If your browser warned about the certificate of Bugaboo, Bugaboo uses a certificate it created itself. Apps built on Node.js, such as Claude Code and `mcp-remote`, refuse such a certificate until you tell them about it. An administrator finds where the file is, and the button **Download the certificate**, on the page *Connect an AI app*; everybody else asks an administrator for the file. Only the public certificate is shared, never its key. Save it on your computer. Then, on Windows, run this once in a terminal and open a new terminal:
 
 ```text
 setx NODE_EXTRA_CA_CERTS "<the place of the certificate file>"

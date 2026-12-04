@@ -3,8 +3,9 @@
 use std::sync::Arc;
 
 use axum::extract::State;
-use axum::response::Response;
-use bb_app::auth::SeeServerStatusQuery;
+use axum::http::StatusCode;
+use axum::response::{IntoResponse as _, Response};
+use bb_app::auth::{SeeOwnCertificateQuery, SeeServerStatusQuery};
 use bb_app::status::{
     Access, DataFolderRights, HostRights, LogBreak, LogState, RunningDatabase, ServerProbe,
     Snapshot,
@@ -18,8 +19,10 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use super::auth::{
-    AuthHandle, ForbiddenAnswer, Info, NotSignedInAnswer, Session, answer_authorized,
+    AuthHandle, ForbiddenAnswer, Info, NotFoundAnswer, NotSignedInAnswer, Session,
+    answer_authorized,
 };
+use super::files::{FileBytes, download_headers};
 use crate::errors::ApiError;
 
 /// How the server measures itself, if it can. Without a probe (tests of other parts of the API)
@@ -357,6 +360,94 @@ async fn get_server_status(
     answer_authorized(&allowed.map(|_| ServerStatusBody::from(snapshot)))
 }
 
+/// Where the certificate the server created itself is, for the AI apps of the organization.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct OwnCertificateBody {
+    /// The path of the certificate file on the server's computer.
+    path: String,
+}
+
+impl Masked for OwnCertificateBody {}
+
+/// The name the downloaded certificate is saved under.
+const OWN_CERTIFICATE_FILE: &str = "bugaboo-certificate.pem";
+/// The media type of a certificate in PEM.
+const PEM_TYPE: &str = "application/x-pem-file";
+
+/// The certificate the server created itself, with the answer that the person is an administrator
+/// (it carries nothing of its own); *not found* when the server has none of its own.
+async fn own_certificate(
+    auth: &AuthHandle,
+    probe: &ProbeHandle,
+    info: bb_app::auth::RequestInfo,
+    session_token: String,
+) -> Result<
+    (
+        bb_policy::Authorized<bb_app::auth::Done>,
+        bb_app::status::OwnCertificate,
+    ),
+    ApiError,
+> {
+    let allowed = auth
+        .api()?
+        .see_own_certificate(info, SeeOwnCertificateQuery { session_token })
+        .await?;
+    let probe = probe
+        .probe()
+        .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    let found = probe
+        .own_certificate()
+        .await
+        .ok_or_else(|| ApiError::new(ErrorCode::NotFound))?;
+    Ok((allowed, found))
+}
+
+/// Where the certificate the server created itself is (*Connect an AI app*). Needs *Change
+/// organization settings*; *not found* when the server uses a certificate of its operator, a proxy
+/// or plain HTTP.
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/certificate",
+    operation_id = "getOwnCertificate",
+    tag = "admin",
+    responses((status = 200, description = "Where the certificate is.", body = OwnCertificateBody), NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
+)]
+async fn get_own_certificate(
+    State(auth): State<AuthHandle>,
+    State(probe): State<ProbeHandle>,
+    Info(info): Info,
+    Session(session_token): Session,
+) -> Result<Response, ApiError> {
+    let (allowed, found) = own_certificate(&auth, &probe, info, session_token).await?;
+    answer_authorized(&allowed.map(|_| OwnCertificateBody { path: found.path }))
+}
+
+/// The certificate the server created itself, as a file for the computers of the AI apps: the
+/// public certificate only, never its key. Needs *Change organization settings*.
+#[utoipa::path(
+    get,
+    path = "/api/v1/admin/certificate/file",
+    operation_id = "downloadOwnCertificate",
+    tag = "admin",
+    responses(
+        (status = 200, description = "The certificate.", content_type = "application/x-pem-file", body = FileBytes),
+        NotSignedInAnswer,
+        ForbiddenAnswer,
+        NotFoundAnswer
+    )
+)]
+async fn download_own_certificate(
+    State(auth): State<AuthHandle>,
+    State(probe): State<ProbeHandle>,
+    Info(info): Info,
+    Session(session_token): Session,
+) -> Result<Response, ApiError> {
+    let (_allowed, found) = own_certificate(&auth, &probe, info, session_token).await?;
+    let pem = found.pem;
+    let headers = download_headers(OWN_CERTIFICATE_FILE, PEM_TYPE, pem.len() as u64);
+    Ok((StatusCode::OK, headers, pem).into_response())
+}
+
 /// The routes only administrators use.
 pub(crate) fn routes<S>() -> OpenApiRouter<S>
 where
@@ -364,5 +455,8 @@ where
     AuthHandle: axum::extract::FromRef<S>,
     ProbeHandle: axum::extract::FromRef<S>,
 {
-    OpenApiRouter::new().routes(routes!(get_server_status))
+    OpenApiRouter::new()
+        .routes(routes!(get_server_status))
+        .routes(routes!(get_own_certificate))
+        .routes(routes!(download_own_certificate))
 }

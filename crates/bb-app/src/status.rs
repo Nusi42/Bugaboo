@@ -259,4 +259,21 @@ pub trait ServerProbe: Send + Sync {
     /// Everything the status page shows. The security log is checked from the end of the last
     /// good check, not from the start.
     fn snapshot(&self) -> BoxFuture<'_, Snapshot>;
+
+    /// The certificate the server created itself, when it speaks HTTPS with one: where its file is
+    /// and the file itself, which apps on other computers are told to trust. Only the public
+    /// certificate, never its key. `None` for a certificate of the operator's own, a proxy in front
+    /// or plain HTTP.
+    fn own_certificate(&self) -> BoxFuture<'_, Option<OwnCertificate>> {
+        Box::pin(async { None })
+    }
+}
+
+/// The certificate a server created itself (*Connect an AI app*, for administrators).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct OwnCertificate {
+    /// Where the file is on the server's computer.
+    pub path: String,
+    /// The file: the public certificate in PEM.
+    pub pem: Vec<u8>,
 }

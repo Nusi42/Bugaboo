@@ -100,6 +100,7 @@ mod list_labels_http;
 mod matrix;
 mod me_permissions_http;
 mod own_access_http;
+mod own_certificate;
 mod passkeys;
 mod people_http;
 mod perf_agent_changes;

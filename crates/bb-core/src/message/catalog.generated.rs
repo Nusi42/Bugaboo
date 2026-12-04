@@ -2051,8 +2051,16 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "If your browser warned about the certificate of Bugaboo",
     ),
     (
+        "connect-ai-app.certificate.admin",
+        "This Bugaboo uses a certificate it created itself, so apps built on Node.js, such as Claude Code and mcp-remote, refuse it until you tell them about it. Its file is on the server at {path}. Only the public certificate is shared, never its key. Download it to each computer that runs an AI app, and give it to the people who need it. Then, on Windows, run this once in a terminal and open a new terminal:",
+    ),
+    (
         "connect-ai-app.certificate.command",
         "setx NODE_EXTRA_CA_CERTS \"{file}\"",
+    ),
+    (
+        "connect-ai-app.certificate.download",
+        "Download the certificate",
     ),
     (
         "connect-ai-app.certificate.file",

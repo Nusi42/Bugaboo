@@ -20,6 +20,13 @@ pub struct SeeServerStatusQuery {
     pub session_token: String,
 }
 
+/// Whether the person behind a session may see and download the certificate the server created
+/// itself: an administrator, who may change the settings of the organization.
+pub struct SeeOwnCertificateQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+}
+
 /// Who is behind this session.
 pub struct AuthenticateQuery {
     /// The secret of the session of the request.

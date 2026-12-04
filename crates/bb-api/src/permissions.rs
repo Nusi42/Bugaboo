@@ -189,6 +189,18 @@ pub const ROUTES: &[Route] = &[
         Declared::Permission(Permission::SeeStatus),
         Answer::NeverStored,
     ),
+    // The certificate the server created itself, for the AI apps of the organization: only the
+    // public certificate, and only for administrators (*Connect an AI app*).
+    route(
+        "getOwnCertificate",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::NeverStored,
+    ),
+    route(
+        "downloadOwnCertificate",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::NeverStored,
+    ),
     route(
         "listOrganizationSettings",
         Declared::Permission(Permission::ChangeOrganizationSettings),

@@ -124,6 +124,9 @@ export const messages = {
   "access-keys.for-ai-apps":
     "To connect Claude Code, Claude Desktop or another AI app, you need no key:",
   "connect-ai-app.certificate.file": "the place of the certificate file",
+  "connect-ai-app.certificate.admin":
+    "This Bugaboo uses a certificate it created itself, so apps built on Node.js, such as Claude Code and mcp-remote, refuse it until you tell them about it. Its file is on the server at {path}. Only the public certificate is shared, never its key. Download it to each computer that runs an AI app, and give it to the people who need it. Then, on Windows, run this once in a terminal and open a new terminal:",
+  "connect-ai-app.certificate.download": "Download the certificate",
   "connected-apps.list": "Your connected apps",
   "connected-apps.col.app": "App",
   "connected-apps.col.may": "What it may do",
