@@ -1,5 +1,5 @@
 import type { Mistake, ReadableFields, SearchLanguage } from "@bugaboo/wasm-search";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { applyWord } from "../../shared/apply-suggestion.ts";
 import { setAdvancedTyping } from "../../shared/search-bar-state.ts";
@@ -33,16 +33,27 @@ function useList(onLeave: () => void) {
   };
   const enter = (): void => {
     setFocused(true);
-    setAdvancedTyping(true);
     setOpen(true);
   };
   const exit = (): void => {
     setFocused(false);
-    setAdvancedTyping(false);
     close();
     onLeave();
   };
   return { open, setOpen, active, setActive, close, focused, enter, exit };
+}
+
+/** Says while the person types at the end of the text, so the note of the last search waits (UX §4.3). */
+function useTypingAtEnd(atEnd: boolean): void {
+  useEffect(() => {
+    setAdvancedTyping(atEnd);
+  }, [atEnd]);
+  useEffect(
+    () => () => {
+      setAdvancedTyping(false);
+    },
+    [],
+  );
 }
 
 /**
@@ -57,6 +68,7 @@ export function useAdvancedBox(
   const [cursor, setCursor] = useState(bar.shown.length);
   const { open, setOpen, active, setActive, close, focused, enter, exit } = useList(bar.endTyping);
   const offers = useOffers(language, fields, bar.shown, cursor);
+  useTypingAtEnd(focused && cursor >= bar.shown.length);
   const showing = open && offers.items.length > 0;
   const take = (offer: Offer): void => {
     const edited = applyWord(bar.shown, offers.replace, offer.insert);

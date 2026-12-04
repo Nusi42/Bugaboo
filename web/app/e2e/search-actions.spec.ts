@@ -115,9 +115,10 @@ test("qry_03 the results of the last good search stay, say so, and Save waits fo
   await openBar(page);
   await page.getByRole("button", { name: t("search.bar.to-advanced") }).click();
   await box(page).fill("priority is");
-  // The note waits while the person is in the box (UX §4.3), and comes when the box is left.
+  // The note waits while the person types at the end of the text (UX §4.3), and comes once the
+  // cursor moves away from the end.
   await expect(page.getByText(t("search.found-stale"))).toHaveCount(0);
-  await box(page).blur();
+  await box(page).press("Home");
   await expect(page.getByText(t("search.found-stale"))).toBeVisible();
   // The note is a blue one above the list, and the list has no edge of its own.
   await expectStaleNote(page, page.getByText(t("search.found-stale")));
@@ -136,9 +137,10 @@ test("qry_03 the last list with rows has the same note", async ({ page }) => {
   await openBar(page);
   await page.getByRole("button", { name: t("search.bar.to-advanced") }).click();
   await box(page).fill("priority is");
-  // The note waits while the person is in the box (UX §4.3), and comes when the box is left.
+  // The note waits while the person types at the end of the text (UX §4.3), and comes once the
+  // cursor moves away from the end.
   await expect(page.getByText(t("search.found-stale"))).toHaveCount(0);
-  await box(page).blur();
+  await box(page).press("Home");
   await expect(page.getByText(t("search.found-stale"))).toBeVisible();
   await expect(page.locator("[data-part='list-row']").first()).toBeVisible();
   await expectStaleNote(page, page.getByText(t("search.found-stale")));
