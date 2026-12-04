@@ -2,3 +2,6 @@
 
 /** The highest card limit of a column of a board (`CARD_LIMIT_MAX` of the server). */
 export const cardLimitMax = 999;
+
+/** The most cards one cell of a board gives in one answer (`CARDS_MAX` of the server). */
+export const cardsMax = 50;

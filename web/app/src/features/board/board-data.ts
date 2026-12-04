@@ -1,4 +1,4 @@
-import { dataOf, type Schema } from "@bugaboo/api-client";
+import { cardsMax, dataOf, type Schema } from "@bugaboo/api-client";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import { api } from "../../shared/api.ts";
@@ -27,9 +27,6 @@ export interface BoardAsk {
   readonly options: BoardOptions;
 }
 
-/** The most cards one cell gives in one answer (the server's limit). */
-const cardsMost = 50;
-
 /** The name of a cell, from its column and its row (a board without rows has the row `null`). */
 export function cellKey(column: number, row: number | null): string {
   return `${String(column)}.${row === null ? "-" : String(row)}`;
@@ -57,16 +54,6 @@ function boardKeyOf(ask: BoardAsk) {
   return queryKeys.search.board(ask.text, ask.within ?? "", JSON.stringify(ask.options));
 }
 
-/** The key of the cards *Show more* added to one cell of the board of `ask`. */
-function shownKeyOf(ask: BoardAsk, cell: BoardCell) {
-  return queryKeys.search.boardShown(
-    ask.text,
-    ask.within ?? "",
-    JSON.stringify(ask.options),
-    cellKey(cell.column, cell.row ?? null),
-  );
-}
-
 /** The next cards of the cell whose cursor this is (*Show more*), with the cursor after them. */
 export async function readMoreCards(
   ask: BoardAsk,
@@ -88,7 +75,7 @@ async function readFurther(
   if (cursor === null || cursor === undefined || count <= 0) {
     return { added: [], cursor: cursor ?? null };
   }
-  const page = await readMoreCards(ask, cursor, Math.min(count, cardsMost));
+  const page = await readMoreCards(ask, cursor, Math.min(count, cardsMax));
   if (page === undefined || page.cards.length === 0) {
     return { added: [], cursor };
   }
@@ -96,21 +83,43 @@ async function readFurther(
   return { added: [...page.cards, ...rest.added], cursor: rest.cursor };
 }
 
+/** What the count of shown cards needs of a board: its cells with their places and cards. */
+interface Cached {
+  readonly cells: readonly {
+    readonly column: number;
+    readonly row?: number | null | undefined;
+    readonly cards: readonly unknown[];
+  }[];
+}
+
 /**
- * A cell as it was read, with the cards that *Show more* had added to it read again after its first
- * page, as one page (a long cell: as few pages as the server gives). What the cell holds now decides
- * how many come back; the cache keeps them for the next read.
+ * How many cards of `cell` the board in the cache shows beyond the first page: what *Show more* added. A cell the cache
+ * does not hold, or holds in one page, has none.
+ */
+export function shownBeyond(
+  cached: Cached | undefined,
+  cell: Pick<BoardCell, "column" | "row">,
+): number {
+  const found = cached?.cells.find((each) => each.column === cell.column && each.row === cell.row);
+  return Math.max(0, (found?.cards.length ?? 0) - cardsPerCell);
+}
+
+/**
+ * A cell as it was read, with as many cards after its first page as the board in the cache shows now (what *Show more*
+ * added), read again as one page. The count is taken from the cache again when the cards are in, so a *Show more* that
+ * finished while the board was read is not lost.
  */
 async function withShown(ask: BoardAsk, cell: BoardCell): Promise<BoardCell> {
-  const key = shownKeyOf(ask, cell);
-  const before = queryClient.getQueryData<readonly BoardCard[]>(key) ?? [];
-  if (before.length === 0 || cell.next_cursor === undefined || cell.next_cursor === null) {
-    queryClient.removeQueries({ queryKey: key });
+  const cached = (): Board | undefined => queryClient.getQueryData<Board>(boardKeyOf(ask));
+  const missing = shownBeyond(cached(), cell) - Math.max(0, cell.cards.length - cardsPerCell);
+  if (missing <= 0 || cell.next_cursor === undefined || cell.next_cursor === null) {
     return cell;
   }
-  const { added, cursor } = await readFurther(ask, cell.next_cursor, before.length);
-  queryClient.setQueryData(key, added);
-  return { ...cell, cards: [...cell.cards, ...added], next_cursor: cursor ?? null };
+  const { added, cursor } = await readFurther(ask, cell.next_cursor, missing);
+  if (added.length === 0) {
+    return cell;
+  }
+  return withShown(ask, { ...cell, cards: [...cell.cards, ...added], next_cursor: cursor });
 }
 
 /** The board of a search: its cells read as one page each, with what *Show more* showed in them. */
@@ -129,8 +138,8 @@ export function useBoardRead(ask: BoardAsk) {
 }
 
 /**
- * Puts the next cards of a cell into the board that was read, and into what the cache keeps of the
- * cell, so that a read again shows them too. `cell` is what *Show more* answered.
+ * Puts the next cards of a cell into the board that was read: the board in the cache is what a read again counts
+ * the cards of. `cell` is what *Show more* answered.
  */
 export function addShownCards(ask: BoardAsk, before: BoardCell, cell: BoardCell | undefined): void {
   const cards = cell?.cards ?? [];
@@ -150,11 +159,6 @@ export function addShownCards(ask: BoardAsk, before: BoardCell, cell: BoardCell 
           ),
         },
   );
-  const key = shownKeyOf(ask, before);
-  queryClient.setQueryData(key, [
-    ...(queryClient.getQueryData<readonly BoardCard[]>(key) ?? []),
-    ...cards,
-  ]);
 }
 
 /** Reads every board again: a card moved, or the person asked for it (*Refresh*). */
