@@ -8,6 +8,8 @@ use proptest as _;
 use serde as _;
 use serde_json as _;
 
+mod common;
+
 use bb_searchlang::messages;
 use bb_searchlang::vectors::{ACCEPTED, REFUSED, sample_fields};
 use bb_searchlang::{
@@ -15,16 +17,7 @@ use bb_searchlang::{
     MAX_TEXT_BYTES, MAX_WORD_BYTES, MIN_PREFIX_CHARS, Mistake, Operand, ReadableFields, Suggestion,
     Test, check, parse, parse_with, print, range_filter_text, suggest,
 };
-
-/// A text parsed and checked against the sample fields, printed.
-fn checked(text: &str) -> Result<String, Vec<Mistake>> {
-    let search = parse_with(text, &sample_fields()).map_err(|mistake| vec![mistake])?;
-    check(search, &sample_fields()).map(|search| print(search.search()))
-}
-
-fn mistakes_of(text: &str) -> Vec<Mistake> {
-    checked(text).expect_err(text)
-}
+use common::{checked, mistakes_of};
 
 #[test]
 fn qry_01_the_example_parses_checks_and_prints_back() {
