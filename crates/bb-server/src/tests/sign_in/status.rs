@@ -17,6 +17,11 @@ use super::rig::{PASSWORD, Rig};
 use crate::probe::{LogChecking, Probe};
 
 const STATUS: &str = "/api/v1/admin/status";
+/// A certificate as its file holds it: the tests need only its bytes.
+const OWN_CERTIFICATE: &str = "-----BEGIN CERTIFICATE-----
+MIIB
+-----END CERTIFICATE-----
+";
 
 /// The router of the rig with a real probe.
 pub(super) fn app_with_probe(
@@ -33,6 +38,11 @@ pub(super) fn app_with_probe_and_limits(
     limits: LimitsConfig,
 ) -> axum::Router {
     let mut options = options(rig, limits);
+    // A certificate the server created itself, as a server in self-signed mode has one, so every
+    // read of the administrators answers (the routes of the certificate are tested in
+    // `own_certificate`).
+    let own_certificate = rig.folder.path().join("own-certificate.pem");
+    let written = std::fs::write(&own_certificate, OWN_CERTIFICATE).is_ok();
     // These tests change the log or its anchor file from outside and look again at once, so the
     // page keeps no answer.
     options.probe = ProbeHandle::new(Arc::new(
@@ -48,7 +58,8 @@ pub(super) fn app_with_probe_and_limits(
             keep: std::time::Duration::ZERO,
             rights_keep: std::time::Duration::ZERO,
             ..LogChecking::default()
-        }),
+        })
+        .with_own_certificate(written.then_some(own_certificate)),
     ));
     router(options)
 }
