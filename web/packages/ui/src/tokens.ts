@@ -309,6 +309,8 @@ export const tokenNames = [
   "size-map-gap",
   "size-map-row-gap",
   "size-map-head",
+  "size-map-word-char",
+  "size-map-word-height",
   "size-map-side",
   "timeline-day",
   "timeline-days",

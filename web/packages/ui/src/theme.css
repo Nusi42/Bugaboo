@@ -114,6 +114,8 @@
   --size-map-gap: calc(160px * var(--text-scale));
   --size-map-row-gap: var(--space-4);
   --size-map-head: calc(32px * var(--text-scale));
+  --size-map-word-char: calc(var(--fs-xs) * 0.6);
+  --size-map-word-height: calc(var(--fs-xs) * 1.5 + 2 * var(--space-1));
   --size-map-side: 280px;
   --timeline-day: 0;
   --timeline-days: 0;

@@ -16,6 +16,9 @@ export function mapSizes(): MapSizes {
     rowGap: pixelsOf("size-map-row-gap"),
     head: pixelsOf("size-map-head"),
     arrow: pixelsOf("space-2"),
+    wordChar: pixelsOf("size-map-word-char"),
+    wordHeight: pixelsOf("size-map-word-height"),
+    wordPad: pixelsOf("space-2"),
   };
 }
 

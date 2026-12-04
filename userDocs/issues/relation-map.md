@@ -11,7 +11,7 @@ The **relation map** is a picture of everything connected to an issue: in any di
 
 - The issue you start from stands on the **left**, with an accent border and a small *Start* tab.
 - To its right stands one **column for each step away**: first the issues one relation away, then the issues two relations away, and so on. Each column is named: *1 step away*, *2 steps away*.
-- Inside a column the issues always stand in the same order: by kind of relation, then by Issue ID. The same answer always gives the same picture, and nothing moves by itself. The picture changes only when you change *Steps away*, *Kinds shown* or the start.
+- Inside a column the issues always stand in the same order: by kind of relation, then by Issue ID. The same answer always gives the same picture, and nothing moves by itself. The word of a line stands in the middle of the line; when it would meet another word or stand on another line, it slides along its own line to the nearest free place. The picture changes only when you change *Steps away*, *Kinds shown* or the start.
 - Each issue is a card with its status icon, ID, type and title, tinted by its status group, with a colored strip at the left for a high or critical priority, like a line of a list.
 - On the map of a search, each group of connected results starts with its first result in the order of the search.
 

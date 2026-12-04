@@ -18,6 +18,12 @@ export interface MapSizes {
   readonly head: number;
   /** The length of the head of an arrow. */
   readonly arrow: number;
+  /** The width of one character of the word of a line, a little more than an average one. */
+  readonly wordChar: number;
+  /** The height of the word of a line with its padding. */
+  readonly wordHeight: number;
+  /** The padding at each side of the word of a line. */
+  readonly wordPad: number;
 }
 
 /** A place in the picture, in pixels. */
@@ -26,14 +32,22 @@ export interface Point {
   readonly y: number;
 }
 
-/** A line as it is drawn: its path, the head of its arrow, and where its word stands. */
+/** A cubic curve: its two ends and the two points that bend it. */
+export interface Curve {
+  readonly from: Point;
+  readonly first: Point;
+  readonly second: Point;
+  readonly to: Point;
+}
+
+/** A line as it is drawn: its path, the head of its arrow, and the curve its word stands on. */
 export interface DrawnLine {
   readonly key: string;
   readonly line: MapLine;
   readonly path: string;
   /** The head of the arrow at the issue the line reads `backward` from; none for a line without direction. */
   readonly head: string | undefined;
-  readonly label: Point;
+  readonly curve: Curve;
 }
 
 /** Where the corner of a card stands. */
@@ -75,12 +89,16 @@ function arrowHead(tip: Point, towards: 1 | -1, size: number): string {
   return `M${n(tip.x)} ${n(tip.y)}L${n(back)} ${n(tip.y - half)}L${n(back)} ${n(tip.y + half)}Z`;
 }
 
-/** The point halfway along a cubic curve. */
-function middleOf(from: Point, first: Point, second: Point, to: Point): Point {
-  return {
-    x: (from.x + 3 * first.x + 3 * second.x + to.x) / 8,
-    y: (from.y + 3 * first.y + 3 * second.y + to.y) / 8,
-  };
+/** The point of a curve at `share` of the way along it, from 0 at its start to 1 at its end. */
+export function pointOf({ from, first, second, to }: Curve, share: number): Point {
+  const rest = 1 - share;
+  const weights = [rest ** 3, 3 * rest ** 2 * share, 3 * rest * share ** 2, share ** 3] as const;
+  const along = (pick: (point: Point) => number): number =>
+    weights[0] * pick(from) +
+    weights[1] * pick(first) +
+    weights[2] * pick(second) +
+    weights[3] * pick(to);
+  return { x: along((point) => point.x), y: along((point) => point.y) };
 }
 
 /**
@@ -131,6 +149,6 @@ export function drawnLine(
     line,
     path: `M${n(start.x)} ${n(start.y)}C${n(first.x)} ${n(first.y)} ${n(second.x)} ${n(second.y)} ${n(end.x)} ${n(end.y)}`,
     head: directed ? arrowHead(end, towards, sizes.arrow) : undefined,
-    label: middleOf(start, first, second, end),
+    curve: { from: start, first, second, to: end },
   };
 }

@@ -9,12 +9,14 @@ import {
   drawnLine,
   headPlace,
   pictureSize,
+  pointOf,
   type DrawnLine,
   type MapSizes,
   type Point,
 } from "./geometry.ts";
 import { hasDirection, lookOfLine, type LineLook, type Looks } from "./line-look.ts";
 import { onChainOf, type MapPicture as Picture, type OnChain } from "./layout.ts";
+import { middleShare, placeWords } from "./word-places.ts";
 
 export interface MapPictureProps extends Pointing {
   readonly picture: Picture;
@@ -34,10 +36,11 @@ export interface MapPictureProps extends Pointing {
   readonly onFit: (zoom: number) => void;
 }
 
-/** A line as it is drawn, with the look of its kind. */
+/** A line as it is drawn, with the look of its kind and where its word stands. */
 interface LookedLine {
   readonly each: DrawnLine;
   readonly look: LineLook;
+  readonly word: Point;
 }
 
 /** Something that stands on a place of the picture: a word of a line (`on` its shown chain), or the name of a column. */
@@ -95,13 +98,31 @@ function markOf(on: boolean, shown: boolean): ChainMark {
 }
 
 /** A line and its arrow: its word is a part of its own, above every line. */
-function Line({ each, look, mark }: LookedLine & { readonly mark: ChainMark }) {
+function Line({ each, look, mark }: Omit<LookedLine, "word"> & { readonly mark: ChainMark }) {
   return (
     <g {...partOf(part.mapLine, { variants: [look], states: [mark] })}>
       <path d={each.path} />
       {each.head === undefined ? null : <path {...partOf(part.mapLineHead)} d={each.head} />}
     </g>
   );
+}
+
+/** The lines of the picture as they are drawn, each with the look of its kind and where its word stands. */
+function lookedLines(picture: Picture, looks: Looks, sizes: MapSizes): readonly LookedLine[] {
+  const lines: readonly Omit<LookedLine, "word">[] = picture.lines.flatMap((line) => {
+    const look = lookOfLine(line, looks);
+    const each = drawnLine(picture, line, sizes, hasDirection(look));
+    return each === undefined ? [] : [{ each, look }];
+  });
+  const words = placeWords(
+    lines.map(({ each }) => each),
+    sizes,
+  );
+  return lines.map(({ each, look }) => ({
+    each,
+    look,
+    word: words.get(each.key) ?? pointOf(each.curve, middleShare),
+  }));
 }
 
 /** What the figure holds: the lines, the names of the columns, the words of the lines and the cards. */
@@ -122,14 +143,8 @@ function Stage(
         ))}
       </svg>
       {picture.start === undefined ? null : <ColumnHeads picture={picture} sizes={sizes} />}
-      {drawn.map(({ each }) => (
-        <Placed
-          key={each.key}
-          at={each.label}
-          label
-          on={lineOn(each.key)}
-          text={each.line.forward}
-        />
+      {drawn.map(({ each, word }) => (
+        <Placed key={each.key} at={word} label on={lineOn(each.key)} text={each.line.forward} />
       ))}
       {Object.values(picture.cards).map((card) => (
         <MapCardButton
@@ -176,11 +191,7 @@ export function MapPicture(props: MapPictureProps) {
   usePlace(canvas, { "map-width": size.width, "map-height": size.height, "map-zoom": zoom });
   const active = pointed ?? chosen;
   const drag = useBackgroundDrag();
-  const drawn: readonly LookedLine[] = picture.lines.flatMap((line) => {
-    const look = lookOfLine(line, looks);
-    const each = drawnLine(picture, line, sizes, hasDirection(look));
-    return each === undefined ? [] : [{ each, look }];
-  });
+  const drawn = lookedLines(picture, looks, sizes);
   return (
     <div
       ref={box}

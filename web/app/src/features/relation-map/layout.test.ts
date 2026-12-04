@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { cardPlace, drawnLine, pictureSize, type MapSizes } from "./geometry.ts";
+import { cardPlace, drawnLine, pictureSize, pointOf, type MapSizes } from "./geometry.ts";
 import {
   chainOf,
   loopSteps,
@@ -70,6 +70,9 @@ const sizes: MapSizes = {
   rowGap: 16,
   head: 30,
   arrow: 8,
+  wordChar: 7,
+  wordHeight: 22,
+  wordPad: 8,
 };
 
 /** The picture as text: each column with its readable IDs, in order. */
@@ -167,10 +170,11 @@ describe("the lines", () => {
   const [first, second] = picture.lines;
   const blocking = first === undefined ? undefined : drawnLine(picture, first, sizes, true);
   const alike = second === undefined ? undefined : drawnLine(picture, second, sizes, false);
+  const blockingMiddle = blocking === undefined ? undefined : pointOf(blocking.curve, 0.5);
 
   it("iss_16_a_line_runs_from_the_edge_of_its_card_and_its_word_stands_between_the_columns", () => {
     expect(blocking?.path).toMatch(/^M200 60C/u);
-    expect(blocking?.label.x).toBe(280);
+    expect(blockingMiddle?.x).toBe(280);
     expect(blocking?.head).toBeDefined();
   });
 

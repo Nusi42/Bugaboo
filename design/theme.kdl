@@ -252,6 +252,11 @@ tokens {
     size "size-map-gap" "calc(160px * $text-scale)"
     size "size-map-row-gap" "$space-4"
     size "size-map-head" "calc(32px * $text-scale)"
+    // The room the word of a line of the relation map takes, which the layout keeps apart from the other words and
+    // lines before anything is drawn (M10-F111): the width of a character, a little more than an average one of the
+    // smallest text, and the height of the word with its padding, a little more than its line.
+    size "size-map-word-char" "calc($fs-xs * 0.6)"
+    size "size-map-word-height" "calc($fs-xs * 1.5 + 2 * $space-1)"
     size "size-map-side" "280px"
     // Where the screen puts things on the timeline, set by the code (UX §4.7, M3-F163): the width of a day at the
     // zoom, how many days and rows the chart has, and for one thing on it its row, its first day counted from the
