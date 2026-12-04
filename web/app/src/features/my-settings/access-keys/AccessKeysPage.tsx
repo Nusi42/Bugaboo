@@ -1,7 +1,8 @@
 import { t } from "@bugaboo/messages";
-import { Button, buttonLook, Card, partOf, part } from "@bugaboo/ui";
+import { Button, buttonLook, Card, Link, partOf, part } from "@bugaboo/ui";
 import { useState } from "react";
 
+import { paths } from "../../../shared/paths.ts";
 import { usePageTitle } from "../../../shared/use-page.ts";
 import { KeyList } from "./KeyList.tsx";
 import { CreateKeyForm } from "./CreateKeyForm.tsx";
@@ -35,6 +36,8 @@ export function AccessKeysPage() {
             </Button>
           </div>
         ) : null}
+        <p {...partOf(part.text)}>{t("access-keys.for-ai-apps")}</p>
+        <Link href={paths.connectAiApp}>{t("nav.connect-ai-app")}</Link>
       </Card>
       {making.step === "shown" ? <ShownOnce secret={making.secret} onDone={idle} /> : null}
       {making.step === "form" ? (

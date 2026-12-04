@@ -2,21 +2,60 @@
 
 An **AI app** is a tool outside Bugaboo, such as Claude Code or Claude Desktop, that works with your account through **MCP**, the open way in which AI tools talk to a program such as Bugaboo. It always works as you and never does more than you can. [The AI guide](literacy.md) says what that means; [Connected apps](../access-keys/connected-apps.md) says how you allow an app and how you take it back.
 
-AI apps are off at the start (an upgrade from an older version keeps them as they were). An administrator switches them on or off for the whole organization (*Organization settings › Connections › Set up the assistant*, the card *AI apps*) or for one project (the switch *AI apps in this project* in its settings). The assistant and agents have switches of their own: switching the assistant off does not switch AI apps off.
+AI apps are off at the start (an upgrade from an older version keeps them as they were). An administrator switches them on or off for the whole organization (*Organization settings › Connections › Set up the assistant*, the card *AI apps*; *Connect an AI app* leads there) or for one project (the switch *AI apps in this project* in its settings). The assistant and agents have switches of their own: switching the assistant off does not switch AI apps off.
+
+## Where to start: Connect an AI app
+
+*My settings › Connect an AI app* shows the address of your Bugaboo for AI apps, with a button that copies it, and what to type in Claude Code, Claude Desktop and other apps. Quick search finds it by "MCP", "Claude" or "AI app". If AI apps are switched off, the page says so, and an administrator finds the way to the switch there.
+
+Give an app exactly the address the page shows. It is the public address of Bugaboo followed by `/mcp`. An address that names the server another way, by its IP address for example, is refused when the app signs in.
 
 ## Connecting Claude Code
 
-1. Find the address of Bugaboo: the one you open it at, followed by `/mcp`.
-2. In a terminal, add it as an MCP server of Claude Code:
+1. In a terminal, add Bugaboo as an MCP server of Claude Code, with the address from the page:
 
    ```text
    claude mcp add --transport http bugaboo https://your-bugaboo.example/mcp
    ```
 
-3. Start Claude Code and type `/mcp`. Bugaboo asks you to sign in: your browser opens the page "Claude Code wants to work with your account". Sign in if you are not, look at what it asks, type your password, and press **Allow**. Press **Cancel** and nothing is allowed.
-4. Back in Claude Code, ask something about your issues, for example "What is on my list in the project WEB?".
+2. Start Claude Code and type `/mcp`. Bugaboo asks you to sign in: your browser opens the page "Claude Code wants to work with your account". Sign in if you are not, look at what it asks, type your password, and press **Allow**. Press **Cancel** and nothing is allowed.
+3. Back in Claude Code, ask something about your issues, for example "What is on my list in the project WEB?".
 
 Claude Code runs on your own computer, so nobody has to set it up for it: it tells Bugaboo who it is and the page sends the answer back to your computer. An app that runs on the web signs in only from a web address an administrator allowed.
+
+## Connecting Claude Desktop
+
+Claude Desktop can reach Bugaboo in two ways:
+
+- **As a custom connector**, under *Settings › Connectors › Add custom connector*, with the address from the page. Claude then reaches Bugaboo from Anthropic's servers, not from your computer, so this works only if Bugaboo can be reached from the internet over HTTPS on the usual port 443.
+- **Through the bridge `mcp-remote`**, for a Bugaboo inside your organization. It needs Node.js on your computer. Add Bugaboo to the file `claude_desktop_config.json` (on Windows in the folder `%APPDATA%\Claude`, on a Mac in `~/Library/Application Support/Claude`) and start Claude Desktop again. The page *Connect an AI app* shows these settings with your address, ready to copy:
+
+  ```json
+  {
+    "mcpServers": {
+      "bugaboo": {
+        "command": "npx",
+        "args": ["-y", "mcp-remote", "https://your-bugaboo.example/mcp"]
+      }
+    }
+  }
+  ```
+
+  Your browser then opens Bugaboo, where you press **Allow**.
+
+## Other apps
+
+Add the address to the app as an MCP server over HTTP (streamable HTTP). An app that signs in the way MCP describes opens Bugaboo in your browser, where you press **Allow**. An app that cannot sign in that way can use an [access key](../access-keys/README.md) instead: it sends the header `Authorization: Bearer <your access key>`. The key works only while AI apps are switched on and until it runs out; a key that ran out is answered 401, like a key that never existed.
+
+## A certificate Bugaboo created itself
+
+If your browser warned about the certificate of Bugaboo, Bugaboo uses a certificate it created itself. Apps built on Node.js, such as Claude Code and `mcp-remote`, refuse such a certificate until you tell them about it. Ask your administrator for the certificate file (Bugaboo names it in its window when it starts) and save it on your computer. Then, on Windows, run this once in a terminal and open a new terminal:
+
+```text
+setx NODE_EXTRA_CA_CERTS "<the place of the certificate file>"
+```
+
+On a Mac or Linux, put `export NODE_EXTRA_CA_CERTS=<the place of the certificate file>` in the settings of your shell.
 
 ## What happens next
 

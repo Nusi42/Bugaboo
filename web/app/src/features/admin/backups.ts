@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 
 import { api } from "../../shared/api.ts";
 import { personNameInside, someoneName } from "../../shared/person.ts";
+import { userDocsAddress } from "../../shared/user-docs.ts";
 
 type File = Schema<"BackupFileBody">;
 type Run = Schema<"BackupRunBody">;
@@ -131,8 +132,7 @@ export function createState(asked: Asked | null, ask: AskState): SaveState {
 }
 
 /** The step-by-step page of the user docs for a restore. */
-export const RESTORE_DOCS =
-  "https://github.com/Nusi42/Bugaboo/blob/main/userDocs/install/backups.md#restore-a-backup";
+export const RESTORE_DOCS = userDocsAddress("install/backups.md#restore-a-backup");
 
 /** Who created a backup, in words: a person by the name the viewer may see them under, else the maker. */
 export function makerText(row: Readonly<BackupRow>): string {

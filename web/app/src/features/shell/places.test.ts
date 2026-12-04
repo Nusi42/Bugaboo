@@ -108,6 +108,7 @@ describe("ux_01 the topics of a settings screen", () => {
       paths.security,
       paths.sessions,
       paths.accessKeys,
+      paths.connectAiApp,
       paths.connectedApps,
       paths.myData,
       paths.about,
@@ -207,6 +208,17 @@ describe("the kind of a page (UX §3.1)", () => {
   it("ux_wide an issue, the AI guide and a project's overview stay reading pages", () => {
     for (const address of ["/issues/WEB-142", paths.aiGuide, "/p/WEB"]) {
       expect(pageKindAt(address)).toBeUndefined();
+    }
+  });
+});
+
+describe("Connect an AI app in quick search (AI-20)", () => {
+  it("ai_22 the words MCP, Claude and AI app find it", async () => {
+    const results = await Promise.all(
+      ["MCP", "Claude", "AI app", "connect"].map((words) => found(words, [])),
+    );
+    for (const result of results) {
+      expect(result).toContain(paths.connectAiApp);
     }
   });
 });

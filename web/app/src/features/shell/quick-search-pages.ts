@@ -16,7 +16,8 @@ function findPages(query: string, asker: QuickSearchAsker): readonly QuickResult
       const parent = place.parent === null ? undefined : placeAt(place.parent);
       const section = parent === undefined || parent.parent === null ? undefined : t(parent.name);
       const title = t(place.name);
-      return containsEveryWord(`${title} ${section ?? ""}`, query)
+      const words = place.words === undefined ? "" : t(place.words);
+      return containsEveryWord(`${title} ${section ?? ""} ${words}`, query)
         ? [
             {
               id: place.path,

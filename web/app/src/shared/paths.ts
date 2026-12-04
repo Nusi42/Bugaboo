@@ -29,6 +29,7 @@ export const paths = {
   sessions: appPaths.sessions,
   accessKeys: "/me/access-keys",
   connectedApps: "/me/connected-apps",
+  connectAiApp: "/me/connect-ai-app",
   myData: "/me/data",
   myAgents: "/me/agents",
   agent: "/me/agents/$agent",
@@ -288,7 +289,6 @@ export function savedSearchAddress(id: string): string {
 
 /** The name of the parameter that asks for the menu of the settings of a project instead of a section. */
 const SETTINGS_MENU_PARAM = "menu";
-
 /** The menu of the settings of a project, which a phone shows as a screen of its own before a section. */
 export function projectSettingsMenuAddress(shortName: string): string {
   return `${addressInProject(paths.projectSettings, shortName)}?${SETTINGS_MENU_PARAM}`;

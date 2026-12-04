@@ -85,6 +85,9 @@ pub const ACCESS_KEYS_EMPTY: MessageKey = MessageKey::new("access-keys.empty");
 /// The message `access-keys.expires`.
 pub const ACCESS_KEYS_EXPIRES: MessageKey = MessageKey::new("access-keys.expires");
 
+/// The message `access-keys.for-ai-apps`.
+pub const ACCESS_KEYS_FOR_AI_APPS: MessageKey = MessageKey::new("access-keys.for-ai-apps");
+
 /// The message `access-keys.help.everything`.
 pub const ACCESS_KEYS_HELP_EVERYTHING: MessageKey = MessageKey::new("access-keys.help.everything");
 
@@ -2162,6 +2165,97 @@ pub const CONFIG_TLS_FILES_MISSING: MessageKey = MessageKey::new("config.tls-fil
 /// The message `config.tls-files-unused`.
 pub const CONFIG_TLS_FILES_UNUSED: MessageKey = MessageKey::new("config.tls-files-unused");
 
+/// The message `connect-ai-app.address`.
+pub const CONNECT_AI_APP_ADDRESS: MessageKey = MessageKey::new("connect-ai-app.address");
+
+/// The message `connect-ai-app.address-same`.
+pub const CONNECT_AI_APP_ADDRESS_SAME: MessageKey = MessageKey::new("connect-ai-app.address-same");
+
+/// The message `connect-ai-app.apps`.
+pub const CONNECT_AI_APP_APPS: MessageKey = MessageKey::new("connect-ai-app.apps");
+
+/// The message `connect-ai-app.certificate`.
+pub const CONNECT_AI_APP_CERTIFICATE: MessageKey = MessageKey::new("connect-ai-app.certificate");
+
+/// The message `connect-ai-app.certificate.file`.
+pub const CONNECT_AI_APP_CERTIFICATE_FILE: MessageKey =
+    MessageKey::new("connect-ai-app.certificate.file");
+
+/// The message `connect-ai-app.certificate.other`.
+pub const CONNECT_AI_APP_CERTIFICATE_OTHER: MessageKey =
+    MessageKey::new("connect-ai-app.certificate.other");
+
+/// The message `connect-ai-app.certificate.text`.
+pub const CONNECT_AI_APP_CERTIFICATE_TEXT: MessageKey =
+    MessageKey::new("connect-ai-app.certificate.text");
+
+/// The message `connect-ai-app.claude-code`.
+pub const CONNECT_AI_APP_CLAUDE_CODE: MessageKey = MessageKey::new("connect-ai-app.claude-code");
+
+/// The message `connect-ai-app.claude-code.add`.
+pub const CONNECT_AI_APP_CLAUDE_CODE_ADD: MessageKey =
+    MessageKey::new("connect-ai-app.claude-code.add");
+
+/// The message `connect-ai-app.claude-code.sign-in`.
+pub const CONNECT_AI_APP_CLAUDE_CODE_SIGN_IN: MessageKey =
+    MessageKey::new("connect-ai-app.claude-code.sign-in");
+
+/// The message `connect-ai-app.claude-desktop`.
+pub const CONNECT_AI_APP_CLAUDE_DESKTOP: MessageKey =
+    MessageKey::new("connect-ai-app.claude-desktop");
+
+/// The message `connect-ai-app.claude-desktop.cloud`.
+pub const CONNECT_AI_APP_CLAUDE_DESKTOP_CLOUD: MessageKey =
+    MessageKey::new("connect-ai-app.claude-desktop.cloud");
+
+/// The message `connect-ai-app.claude-desktop.local`.
+pub const CONNECT_AI_APP_CLAUDE_DESKTOP_LOCAL: MessageKey =
+    MessageKey::new("connect-ai-app.claude-desktop.local");
+
+/// The message `connect-ai-app.claude-desktop.sign-in`.
+pub const CONNECT_AI_APP_CLAUDE_DESKTOP_SIGN_IN: MessageKey =
+    MessageKey::new("connect-ai-app.claude-desktop.sign-in");
+
+/// The message `connect-ai-app.connected`.
+pub const CONNECT_AI_APP_CONNECTED: MessageKey = MessageKey::new("connect-ai-app.connected");
+
+/// The message `connect-ai-app.copied`.
+pub const CONNECT_AI_APP_COPIED: MessageKey = MessageKey::new("connect-ai-app.copied");
+
+/// The message `connect-ai-app.copy-address`.
+pub const CONNECT_AI_APP_COPY_ADDRESS: MessageKey = MessageKey::new("connect-ai-app.copy-address");
+
+/// The message `connect-ai-app.copy-command`.
+pub const CONNECT_AI_APP_COPY_COMMAND: MessageKey = MessageKey::new("connect-ai-app.copy-command");
+
+/// The message `connect-ai-app.copy-settings`.
+pub const CONNECT_AI_APP_COPY_SETTINGS: MessageKey =
+    MessageKey::new("connect-ai-app.copy-settings");
+
+/// The message `connect-ai-app.docs`.
+pub const CONNECT_AI_APP_DOCS: MessageKey = MessageKey::new("connect-ai-app.docs");
+
+/// The message `connect-ai-app.intro`.
+pub const CONNECT_AI_APP_INTRO: MessageKey = MessageKey::new("connect-ai-app.intro");
+
+/// The message `connect-ai-app.off`.
+pub const CONNECT_AI_APP_OFF: MessageKey = MessageKey::new("connect-ai-app.off");
+
+/// The message `connect-ai-app.off-admin`.
+pub const CONNECT_AI_APP_OFF_ADMIN: MessageKey = MessageKey::new("connect-ai-app.off-admin");
+
+/// The message `connect-ai-app.other`.
+pub const CONNECT_AI_APP_OTHER: MessageKey = MessageKey::new("connect-ai-app.other");
+
+/// The message `connect-ai-app.other.text`.
+pub const CONNECT_AI_APP_OTHER_TEXT: MessageKey = MessageKey::new("connect-ai-app.other.text");
+
+/// The message `connect-ai-app.switch-on`.
+pub const CONNECT_AI_APP_SWITCH_ON: MessageKey = MessageKey::new("connect-ai-app.switch-on");
+
+/// The message `connect-ai-app.title`.
+pub const CONNECT_AI_APP_TITLE: MessageKey = MessageKey::new("connect-ai-app.title");
+
 /// The message `connect.allow`.
 pub const CONNECT_ALLOW: MessageKey = MessageKey::new("connect.allow");
 
@@ -2179,6 +2273,9 @@ pub const CONNECT_HELP_SEE_AND_CHANGE: MessageKey = MessageKey::new("connect.hel
 
 /// The message `connect.help.see-only`.
 pub const CONNECT_HELP_SEE_ONLY: MessageKey = MessageKey::new("connect.help.see-only");
+
+/// The message `connect.how-to`.
+pub const CONNECT_HOW_TO: MessageKey = MessageKey::new("connect.how-to");
 
 /// The message `connect.invalid`.
 pub const CONNECT_INVALID: MessageKey = MessageKey::new("connect.invalid");
@@ -5446,6 +5543,12 @@ pub const NAV_BACKUPS: MessageKey = MessageKey::new("nav.backups");
 
 /// The message `nav.check-access`.
 pub const NAV_CHECK_ACCESS: MessageKey = MessageKey::new("nav.check-access");
+
+/// The message `nav.connect-ai-app`.
+pub const NAV_CONNECT_AI_APP: MessageKey = MessageKey::new("nav.connect-ai-app");
+
+/// The message `nav.connect-ai-app.words`.
+pub const NAV_CONNECT_AI_APP_WORDS: MessageKey = MessageKey::new("nav.connect-ai-app.words");
 
 /// The message `nav.connected-apps`.
 pub const NAV_CONNECTED_APPS: MessageKey = MessageKey::new("nav.connected-apps");
@@ -16691,6 +16794,24 @@ pub fn conflict_sentence_plain(values: ConflictSentencePlain<'_>) -> Message {
             ("timed", Value::Text(values.timed.to_owned())),
             ("who", Value::Text(values.who.to_string())),
         ],
+    )
+}
+
+/// The message `connect-ai-app.certificate.command`.
+#[must_use]
+pub fn connect_ai_app_certificate_command(file: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("connect-ai-app.certificate.command"),
+        vec![("file", Value::Text(file.to_string()))],
+    )
+}
+
+/// The message `connect-ai-app.claude-code.command`.
+#[must_use]
+pub fn connect_ai_app_claude_code_command(address: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("connect-ai-app.claude-code.command"),
+        vec![("address", Value::Text(address.to_string()))],
     )
 }
 

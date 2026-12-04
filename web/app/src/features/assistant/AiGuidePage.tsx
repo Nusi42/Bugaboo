@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../shared/api.ts";
 import { paths } from "../../shared/paths.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
+import { AI_APPS_DOCS } from "../../shared/user-docs.ts";
 import { QueryGate } from "../shell/index.ts";
 
 /**
@@ -21,7 +22,13 @@ export function AiGuidePage() {
         {(shown) => (
           <>
             <MarkdownView html={shown.html} />
-            <Link href={paths.connectedApps}>{t("assistant.guide-apps-link")}</Link>
+            <div {...partOf(part.row)}>
+              <Link href={paths.connectAiApp}>{t("nav.connect-ai-app")}</Link>
+              <Link href={paths.connectedApps}>{t("assistant.guide-apps-link")}</Link>
+              <Link href={AI_APPS_DOCS} external>
+                {t("connect-ai-app.docs")}
+              </Link>
+            </div>
           </>
         )}
       </QueryGate>

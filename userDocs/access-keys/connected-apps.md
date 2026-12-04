@@ -6,7 +6,7 @@ This page is for AI apps that you sign in to Bugaboo from yourself. A script tha
 
 ## Allowing an app
 
-1. In the app, add Bugaboo as a server (the address is the one you open Bugaboo at, followed by `/mcp`).
+1. In the app, add Bugaboo as a server. *My settings › Connect an AI app* shows the address to give it and what to type in Claude Code, Claude Desktop and other apps ([AI apps](../ai/ai-apps.md)).
 2. The app opens a page of Bugaboo: "Claude Code wants to work with your account". If you are not signed in, you sign in first and come back to this page.
 3. Look at what it asks:
    - **See only**: the app can look at what you can look at and change nothing. An app that asks for this only is shown the sentence and nothing to choose.

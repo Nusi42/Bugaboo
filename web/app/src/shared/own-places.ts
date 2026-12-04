@@ -170,6 +170,16 @@ export const ownPlaces: readonly Place[] = [
     listed: true,
   },
   {
+    // *Connect an AI app*: the address of the MCP server and what to type in each app (AI-20, AI-22).
+    path: paths.connectAiApp,
+    name: "nav.connect-ai-app",
+    words: "nav.connect-ai-app.words",
+    icon: iconName["connected-apps"],
+    parent: paths.mySettings,
+    group: "nav.group.sign-in",
+    listed: true,
+  },
+  {
     path: paths.connectedApps,
     name: "nav.connected-apps",
     icon: iconName["connected-apps"],

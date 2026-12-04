@@ -9,3 +9,13 @@ export const assistantSettingsRoute = createRoute({
   path: paths.assistantSettings,
   component: lazyRouteComponent(() => import("../features/my-settings/index.ts"), "AssistantPage"),
 });
+
+/** *My settings › Connect an AI app*: the address of Bugaboo for AI apps and what to type in each (AI-20). */
+export const connectAiAppRoute = createRoute({
+  getParentRoute: () => mySettingsRoute,
+  path: paths.connectAiApp,
+  component: lazyRouteComponent(
+    () => import("../features/my-settings/index.ts"),
+    "ConnectAiAppPage",
+  ),
+});

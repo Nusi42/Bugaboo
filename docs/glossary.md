@@ -258,6 +258,7 @@ Rules:
 | **Access key**           | A secret for scripts and apps to sign in as you. It can do at most what you can, and it always runs out | personal access token, PAT |
 | **See only / See and change / Everything I can do** | The three choices of what an access key may do; single permissions sit under *More options* | read-only, read-write, full access (in UI) |
 | **Connected apps**       | Apps you allowed to use your account, including AI apps            | OAuth clients                      |
+| **Connect an AI app**    | The topic of *My settings* that shows the address of Bugaboo for AI apps (its public address and `/mcp`) and what to type in Claude Code, Claude Desktop and other apps | MCP setup, MCP endpoint (in UI) |
 | **Sign in / Sign out**   | Open or end your use of Bugaboo with your password or a passkey    | log in, log out, login, logout     |
 | **Sign out everywhere**  | End all your sessions at once, this one included                   | revoke all tokens, global logout   |
 | **Session**              | One place where you're signed in, for example one browser. *Where you're signed in* lists them and lets you end any | login session, token (in UI) |

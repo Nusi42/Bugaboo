@@ -3,6 +3,8 @@
 import { register } from "../registry.ts";
 
 export const messages = {
+  "connect.how-to":
+    "This page opens when an AI app asks to work with your account. To connect one, start here:",
   "connect.title": "{app} wants to work with your account",
   "connect.acts-as": "{app} will act as you and can never do more than you can.",
   "connect.where-computer": "The app runs on this computer.",

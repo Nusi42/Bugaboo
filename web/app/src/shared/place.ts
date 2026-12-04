@@ -32,6 +32,8 @@ export interface Place {
   readonly area?: Area;
   /** How wide the page is on a computer; the screens under it (by `parent`) share it, except under a start of the app. */
   readonly page?: PageKind;
+  /** More words quick search finds the screen by, besides its name (*MCP* and *Claude* for *Connect an AI app*). */
+  readonly words?: MessageKey;
   /** Whether menus and quick search list it. A screen reached only from another one is not. */
   readonly listed: boolean;
 }
