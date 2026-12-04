@@ -18244,6 +18244,16 @@ part "search-filter > button" {
     text-overflow ellipsis
 }
 
+// The chip is filled evenly: the button that changes the filter and its cross have no fill of their own, in any
+// state; pointing at either brightens the whole chip, so it reads as one thing and not as two buttons.
+part "search-filter > button" "search-filter > button[hovered]" "search-filter > button[pressed]" {
+    background transparent
+}
+
+part "search-filter:hover" {
+    background "$bg-hover"
+}
+
 // The heading of a group of the fields of *Add filter* (*Most used*, *All fields*): quiet and small, as a group of Quick search.
 part "search-field-group" {
     padding "$space-2 $space-3 $space-1"

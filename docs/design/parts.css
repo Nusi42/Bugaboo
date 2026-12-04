@@ -10856,6 +10856,16 @@ textarea,
   text-overflow: ellipsis;
 }
 
+[data-part="search-filter"] > [data-part="button"],
+[data-part="search-filter"] > [data-part="button"][data-hovered],
+[data-part="search-filter"] > [data-part="button"][data-pressed] {
+  background: transparent;
+}
+
+[data-part="search-filter"]:hover {
+  background: var(--bg-hover);
+}
+
 [data-part="search-field-group"] {
   padding: var(--space-2) var(--space-3) var(--space-1);
   color: var(--fg-muted);
