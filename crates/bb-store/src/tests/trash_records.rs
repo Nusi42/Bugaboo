@@ -18,10 +18,7 @@ use bb_core::id::{
 use bb_core::issue::Issue;
 use bb_core::keeping::KeepKind;
 use bb_core::project_release::{Release, ReleaseState};
-use bb_core::saved_search::{
-    BoardOptions, CalendarOptions, SavedSearch, SearchColumn, SearchShare, ShareTarget,
-    TimelineOptions, ViewKind,
-};
+use bb_core::saved_search::{SearchColumn, SearchShare, ShareTarget};
 use bb_core::search_mail::{MailDays, MailHour, SearchMail};
 use bb_core::version::{FIRST_VERSION, Version};
 use bb_testing::{Failure, TestResult, each_database};
@@ -62,22 +59,7 @@ async fn trashed_search(
     (maker, project): (UserId, bb_core::id::ProjectId),
     trashed: i64,
 ) -> Result<SavedSearchId, Failure> {
-    let search = SavedSearch {
-        id: SavedSearchId::generate(source)?,
-        name: "Open bugs".to_owned(),
-        text: "status is open".to_owned(),
-        maker,
-        view: ViewKind::List,
-        group_by: None,
-        timeline: TimelineOptions::default(),
-        board: BoardOptions::default(),
-        calendar: CalendarOptions::default(),
-        map: bb_core::saved_search::MapOptions::default(),
-        created_at: at(1),
-        updated_at: at(1),
-        deleted_at: None,
-        version: FIRST_VERSION,
-    };
+    let search = crate::test_support::open_bugs(source, maker)?;
     let id = search.id;
     let column = SearchColumn {
         search: id,

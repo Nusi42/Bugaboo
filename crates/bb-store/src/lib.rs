@@ -342,6 +342,33 @@ mod test_support {
         SequentialIds::default()
     }
 
+    /// A new private saved search *Open bugs* of `maker`, shown as a list with the starting options
+    /// of every view, made at second 1.
+    pub(crate) fn open_bugs(
+        source: &mut impl IdSource,
+        maker: UserId,
+    ) -> Result<bb_core::saved_search::SavedSearch, bb_core::id::IdError> {
+        use bb_core::saved_search::{
+            BoardOptions, CalendarOptions, MapOptions, SavedSearch, TimelineOptions, ViewKind,
+        };
+        Ok(SavedSearch {
+            id: bb_core::id::SavedSearchId::generate(source)?,
+            name: "Open bugs".to_owned(),
+            text: "status is open".to_owned(),
+            maker,
+            view: ViewKind::List,
+            group_by: None,
+            timeline: TimelineOptions::default(),
+            board: BoardOptions::default(),
+            calendar: CalendarOptions::default(),
+            map: MapOptions::default(),
+            created_at: at(1),
+            updated_at: at(1),
+            deleted_at: None,
+            version: FIRST_VERSION,
+        })
+    }
+
     /// An event about a new record of the kind `issue`, made by a person, at `seconds`.
     pub(crate) fn event(ids: &mut impl IdSource, seconds: i64) -> DomainEvent {
         let person = UserId::generate(ids);

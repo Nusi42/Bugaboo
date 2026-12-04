@@ -6,12 +6,8 @@
 use bb_app::ports::{BoxFuture, ChangeStore};
 use bb_app::saved_searches::SavedSearchStore as _;
 use bb_core::id::{IdSource, JobId, SavedSearchId, SearchMailId, UserId};
-use bb_core::saved_search::{
-    BoardOptions, CalendarOptions, SavedSearch, TimelineOptions, ViewKind,
-};
 use bb_core::search_mail::{MailDays, MailHour, MailPause, SearchMail};
 use bb_core::technical::TechnicalName;
-use bb_core::version::FIRST_VERSION;
 use bb_testing::{TestResult, each_database};
 use serde_json::json;
 
@@ -31,22 +27,7 @@ async fn a_search(
     source: &mut impl IdSource,
     maker: UserId,
 ) -> Result<SavedSearchId, StoreError> {
-    let search = SavedSearch {
-        id: SavedSearchId::generate(source).unwrap(),
-        name: "Open bugs".to_owned(),
-        text: "status is open".to_owned(),
-        maker,
-        view: ViewKind::List,
-        group_by: None,
-        timeline: TimelineOptions::default(),
-        board: BoardOptions::default(),
-        calendar: CalendarOptions::default(),
-        map: bb_core::saved_search::MapOptions::default(),
-        created_at: at(1),
-        updated_at: at(1),
-        deleted_at: None,
-        version: FIRST_VERSION,
-    };
+    let search = crate::test_support::open_bugs(source, maker).unwrap();
     let id = search.id;
     changed(storage, source, move |tx| {
         Box::pin(async move { AuthStorage::insert_saved_search(tx, &search, &[]).await })
