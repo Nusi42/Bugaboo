@@ -62,7 +62,7 @@ A choice that is the maintainer's and is not settled above stops the package and
 - e2e `ux_wide work pages use the room`: the card of the list is at least 1600 wide at 1920, at most `size-page-work` at 2560; field permissions show every role of the sample without sideways scroll at 1536.
 - e2e `ux_wide the board shows every column` at 1920, 1707 and 1536.
 - e2e `ux_wide the timeline chart is at least 1000 wide at 1920`.
-- e2e `ux_wide a low window shows at least ten rows of a list` at 1280x720, with the button *Legend*.
+- e2e `ux_wide a low window shows the legend behind its button and the lines over the list as one` at 1280x720: *New issue* and *Legend* on the line of the heading, the count at the end of the line of *Show as*, and at least eight issues whole in the list (six before). Eight, not ten: with the search bar, the options and the head of the columns over the list, ten would need the bar or the options to give way, which the head that folds already does as the list scrolls.
 - e2e `ux_01 a work page never widens after it is read` (`expectStill` from the first frame: list, board, timeline, dashboard).
 - e2e `ux_wide reading text stays readable at 2560` (the lines of the AI guide are at most `size-reading`).
 - The phone does not change: its reference pictures stay as they are.
@@ -84,7 +84,7 @@ UX design §3.1, §4.2, §4.6, §4.7, §4.10, §4.13 (new), §5.1, §6.5; the us
 
 ## Review
 
-UX review of the pictures at the six sizes in daylight and midnight: no empty side wider than the gutter plus (main − `size-page-work`) / 2 on the list, the board, the timeline, a dashboard, search and the settings at the five computer sizes; nothing hidden for lack of room that need not be; at 1280x720 at least ten rows of a list and the first row of cards of the board in the upper half; the phone unchanged; a new administrator connects Claude Code following only the app. Code review with the SSOT/DRY/ODR gate: widths only as tokens, one switch component, one source of the address and the commands. Security review of the new page: it shows the address and the path of the certificate, never a key or a token.
+UX review of the pictures at the six sizes in daylight and midnight: no empty side wider than the gutter plus (main − `size-page-work`) / 2 on the list, the board, the timeline, a dashboard, search and the settings at the five computer sizes; nothing hidden for lack of room that need not be; at 1280x720 at least eight issues whole in a list and the first row of cards of the board in the upper half; the phone unchanged; a new administrator connects Claude Code following only the app. Code review with the SSOT/DRY/ODR gate: widths only as tokens, one switch component, one source of the address and the commands. Security review of the new page: it shows the address and the path of the certificate, never a key or a token.
 
 ## Personal data
 
