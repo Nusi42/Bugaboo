@@ -22,3 +22,4 @@
 - [Nothing moves under the cursor](nothing-moves-under-the-cursor.md) — a change moves only what changed; checked per screen with frame samples (M8 WP-13)
 - [Public repo: only what cloners need](public-repo-only-what-cloners-need.md) — no personal setup in ADRs, docs, STATUS or memory; it goes into CLAUDE.local.md
 - [Publish releases myself](publish-releases-myself.md) — after milestone approval the lead signs and publishes the GitHub release itself
+- [Quiet during full ci](quiet-during-full-ci.md) — builders hold browser tests, full Rust suites and check all while the lead's ci runs
