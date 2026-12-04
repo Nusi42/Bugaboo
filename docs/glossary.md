@@ -114,6 +114,8 @@ Rules:
 |--------------------------|--------------------------------------------------------------------|------------------------------------|
 | **Search**               | Finding issues. *Simple search* uses filter buttons; *Advanced search* is typed text | query (in UI)    |
 | **Filter**               | One condition in a search, shown as a button (`Status: not Done`)  | clause, predicate (in UI)          |
+| **Words box**            | The box first in every search bar that finds issues by the words of their title and description (`title contains "…" or description contains "…"`) | keyword search, full-text box (in UI) |
+| **Found** (letters)      | The letters of a result that match what was typed, marked in the one color that means it (UX R4) | search hit (in UI) |
 | **Saved search**         | A search plus how its results are shown, saved under a name        | view, filter (as saved object)     |
 | **Save search**          | Keep the search you have open, with its columns and order, under a name | save view, save filter      |
 | **Save a copy**          | Keep an open saved search as a new one of your own, private at first; in the theme editor, keep a theme as a new own theme to change | clone, fork (in UI)               |
