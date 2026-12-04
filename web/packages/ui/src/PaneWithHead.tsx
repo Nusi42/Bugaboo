@@ -83,11 +83,16 @@ function useUnfolding(
     if (element === null || !on) {
       return doNothing;
     }
-    const look = (): void => {
-      setOpened(false);
+    // The head folds by the scroll timeline, which the browser moves in the frame after the scroll: it is measured
+    // there, not in the scroll event, where it still has its height from before.
+    const measure = (): void => {
       const head = top.current?.getBoundingClientRect().height ?? 0;
       const content = whole.current?.getBoundingClientRect().height ?? 0;
       setFolded(head + 0.5 < content);
+    };
+    const look = (): void => {
+      setOpened(false);
+      requestAnimationFrame(measure);
     };
     element.addEventListener("scroll", look, { capture: true, passive: true });
     return () => {
