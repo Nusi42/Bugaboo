@@ -1,10 +1,10 @@
-import { pointOf, type Curve, type DrawnLine, type MapSizes, type Point } from "./geometry.ts";
+import { pointOf, type DrawnLine, type MapSizes, type Point } from "./geometry.ts";
 
 /**
  * Where the word of each line of the relation map stands (UX §4.15, M10-F111). A word stands in the
  * middle of its curve; one that would meet a word placed before it, or stand on another line, slides
- * along its own curve to the nearest free place. The lines are placed in the order of their keys, so
- * the same answer gives the same places, and all of it is worked out before anything is drawn:
+ * along its own curve to the nearest free place. The lines are placed in an order made from their
+ * curves and keys only, so the same answer gives the same places, and all of it is worked out before anything is drawn:
  * nothing moves afterwards.
  */
 
@@ -41,23 +41,78 @@ export function wordBox(text: string, at: Point, sizes: MapSizes): WordBox {
   return { at, width: text.length * sizes.wordChar + 2 * sizes.wordPad, height: sizes.wordHeight };
 }
 
-function meet(one: WordBox, other: WordBox): boolean {
+/** Whether two boxes overlap. */
+export function meet(one: WordBox, other: WordBox): boolean {
   return (
     Math.abs(one.at.x - other.at.x) * 2 < one.width + other.width &&
     Math.abs(one.at.y - other.at.y) * 2 < one.height + other.height
   );
 }
 
-/** The curve as a chain of short straight pieces. */
-function piecesOf(curve: Curve): readonly (readonly [Point, Point])[] {
+/** A straight piece of the curve of a line, with the key of its line. */
+interface Piece {
+  readonly key: string;
+  readonly from: Point;
+  readonly to: Point;
+}
+
+/** The straight pieces of the curve of a line. */
+function piecesOf(line: DrawnLine): readonly Piece[] {
   const points = Array.from({ length: curvePoints + 1 }, (_, at) =>
-    pointOf(curve, at / curvePoints),
+    pointOf(line.curve, at / curvePoints),
   );
-  return points.slice(1).map((point, at) => [points[at] ?? point, point] as const);
+  return points.slice(1).map((to, at) => ({ key: line.key, from: points[at] ?? to, to }));
+}
+
+/** The box round a straight piece. */
+function boxOfPiece({ from, to }: Piece): WordBox {
+  return {
+    at: { x: (from.x + to.x) / 2, y: (from.y + to.y) / 2 },
+    width: Math.abs(to.x - from.x),
+    height: Math.abs(to.y - from.y),
+  };
+}
+
+/** Things kept in the square cells of the picture their boxes touch, to ask only what stands near. */
+interface Grid<T> {
+  readonly add: (item: T, box: WordBox) => void;
+  readonly near: (box: WordBox) => ReadonlySet<T>;
+}
+
+function gridOf<T>(cell: number): Grid<T> {
+  const cells = new Map<string, T[]>();
+  const keysOf = (box: WordBox): readonly string[] => {
+    const [left, right] = [box.at.x - box.width / 2, box.at.x + box.width / 2].map((x) =>
+      Math.floor(x / cell),
+    );
+    const [top, bottom] = [box.at.y - box.height / 2, box.at.y + box.height / 2].map((y) =>
+      Math.floor(y / cell),
+    );
+    const keys: string[] = [];
+    for (let x = left ?? 0; x <= (right ?? 0); x += 1) {
+      for (let y = top ?? 0; y <= (bottom ?? 0); y += 1) {
+        keys.push(`${String(x)} ${String(y)}`);
+      }
+    }
+    return keys;
+  };
+  return {
+    add: (item, box) => {
+      for (const key of keysOf(box)) {
+        const found = cells.get(key);
+        if (found === undefined) {
+          cells.set(key, [item]);
+        } else {
+          found.push(item);
+        }
+      }
+    },
+    near: (box) => new Set(keysOf(box).flatMap((key) => cells.get(key) ?? [])),
+  };
 }
 
 /** Whether a straight piece passes through a box (Liang and Barsky's clipping). */
-function crosses([from, to]: readonly [Point, Point], box: WordBox): boolean {
+function crosses({ from, to }: Piece, box: WordBox): boolean {
   const [left, right] = [box.at.x - box.width / 2, box.at.x + box.width / 2];
   const [top, bottom] = [box.at.y - box.height / 2, box.at.y + box.height / 2];
   const [dx, dy] = [to.x - from.x, to.y - from.y];
@@ -89,27 +144,81 @@ interface Placing {
   readonly stuck: string | undefined;
 }
 
+/** How many times the lines are placed again with a stuck word first, at most. */
+const roundsMost = 3;
+
+/** Whether a string comes before another by its code units, the same everywhere. */
+function byCodeUnits(one: string, other: string): number {
+  if (one === other) {
+    return 0;
+  }
+  return one < other ? -1 : 1;
+}
+
+/** How far a line rises or falls from one end to the other. */
+function rise(line: DrawnLine): number {
+  return Math.abs(line.curve.to.y - line.curve.from.y);
+}
+
+/** A place a word may stand at, asked about for the word of one line. */
+interface Asked {
+  readonly box: WordBox;
+  /** The key of the line of the word: its own pieces are no conflict. */
+  readonly line: string;
+  /** What meeting another word weighs. */
+  readonly meeting: number;
+  /** The count at which the place is no better than the best one found. */
+  readonly enough: number;
+}
+
+/**
+ * The conflicts of a place: the words before it that it meets, and the pieces of other lines it
+ * stands on. The fewer pieces, the nearer the edge of a line, which leaves room beside it. Only what
+ * stands near the place is asked, and the counting stops at `enough`.
+ */
+function conflictsAt(
+  { box, line, meeting, enough }: Asked,
+  placed: Grid<WordBox>,
+  pieces: Grid<Piece>,
+): number {
+  let found = 0;
+  for (const before of placed.near(box)) {
+    if (meet(box, before)) {
+      found += meeting;
+      if (found >= enough) {
+        return found;
+      }
+    }
+  }
+  for (const piece of pieces.near(box)) {
+    if (piece.key !== line && crosses(piece, box)) {
+      found += 1;
+      if (found >= enough) {
+        return found;
+      }
+    }
+  }
+  return found;
+}
+
 function placeInOrder(
   ordered: readonly DrawnLine[],
-  piecesOfLine: (key: string) => readonly (readonly [Point, Point])[],
+  pieces: Grid<Piece>,
   sizes: MapSizes,
 ): Placing {
-  const placed: WordBox[] = [];
+  const placed = gridOf<WordBox>(sizes.wordHeight * 2);
   const places = new Map<string, Point>();
+  // Meeting a word weighs more than every piece of a line a word could stand on.
+  const meeting = ordered.length * curvePoints + 1;
   let stuck: string | undefined;
   for (const each of ordered) {
-    const others = ordered.flatMap((other) =>
-      other.key === each.key ? [] : piecesOfLine(other.key),
-    );
-    // Meeting a word weighs more than every line it could stand on.
-    const conflicts = (box: WordBox): number =>
-      placed.filter((before) => meet(box, before)).length * (others.length + 1) +
-      others.filter((piece) => crosses(piece, box)).length;
+    const conflicts = (box: WordBox, enough: number): number =>
+      conflictsAt({ box, line: each.key, meeting, enough }, placed, pieces);
     let best: WordBox | undefined;
     let fewest = Number.POSITIVE_INFINITY;
     for (const share of shares) {
       const box = wordBox(each.line.forward, pointOf(each.curve, share), sizes);
-      const found = conflicts(box);
+      const found = conflicts(box, fewest);
       if (found < fewest) {
         [best, fewest] = [box, found];
       }
@@ -118,10 +227,10 @@ function placeInOrder(
       }
     }
     if (best !== undefined) {
-      if (stuck === undefined && fewest > others.length) {
+      if (stuck === undefined && fewest >= meeting) {
         stuck = each.key;
       }
-      placed.push(best);
+      placed.add(best, best);
       places.set(each.key, best.at);
     }
   }
@@ -129,22 +238,28 @@ function placeInOrder(
 }
 
 /**
- * The middle of each word, by the key of its line. The lines are placed in the order of their keys;
- * when a word finds no place clear of the words before it, its line is placed first and all are
- * placed again, so the words with the least room choose before the others.
+ * The middle of each word, by the key of its line, worked out afresh. The lines with the least room
+ * are placed first; when a word still finds no place clear of the words before it, its line is
+ * placed first and all are placed again, a few times at most.
  */
-function placeAll(drawn: readonly DrawnLine[], sizes: MapSizes): ReadonlyMap<string, Point> {
-  let ordered = drawn.toSorted((one, other) => one.key.localeCompare(other.key));
-  const pieces = new Map(ordered.map((each) => [each.key, piecesOf(each.curve)] as const));
-  const piecesOfLine = (key: string): readonly (readonly [Point, Point])[] => pieces.get(key) ?? [];
-  let placing = placeInOrder(ordered, piecesOfLine, sizes);
-  for (let round = 0; round < ordered.length && placing.stuck !== undefined; round += 1) {
+export function layWords(drawn: readonly DrawnLine[], sizes: MapSizes): ReadonlyMap<string, Point> {
+  // The words with the least room choose first: a line that rises least has the least room to
+  // slide a word clear of another; lines that rise alike go in the order of their keys.
+  let ordered = drawn.toSorted(
+    (one, other) => rise(one) - rise(other) || byCodeUnits(one.key, other.key),
+  );
+  const pieces = gridOf<Piece>(sizes.wordHeight * 2);
+  for (const piece of ordered.flatMap((each) => piecesOf(each))) {
+    pieces.add(piece, boxOfPiece(piece));
+  }
+  let placing = placeInOrder(ordered, pieces, sizes);
+  for (let round = 0; round < roundsMost && placing.stuck !== undefined; round += 1) {
     const first = placing.stuck;
     ordered = [
       ...ordered.filter((each) => each.key === first),
       ...ordered.filter((each) => each.key !== first),
     ];
-    placing = placeInOrder(ordered, piecesOfLine, sizes);
+    placing = placeInOrder(ordered, pieces, sizes);
   }
   return placing.places;
 }
@@ -156,7 +271,7 @@ function placeAll(drawn: readonly DrawnLine[], sizes: MapSizes): ReadonlyMap<str
  */
 let last: { readonly key: string; readonly places: ReadonlyMap<string, Point> } | undefined;
 
-/** The middle of each word, by the key of its line ([`placeAll`]), worked out once for the same lines. */
+/** The middle of each word, by the key of its line ([`layWords`]), worked out once for the same lines. */
 export function placeWords(
   drawn: readonly DrawnLine[],
   sizes: MapSizes,
@@ -166,7 +281,7 @@ export function placeWords(
     ...drawn.map((each) => `${each.key} ${each.path} ${each.line.forward}`),
   ].join("|");
   if (last?.key !== key) {
-    last = { key, places: placeAll(drawn, sizes) };
+    last = { key, places: layWords(drawn, sizes) };
   }
   return last.places;
 }

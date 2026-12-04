@@ -1,8 +1,9 @@
+import { mapIssuesMost } from "@bugaboo/api-client";
 import { describe, expect, it } from "vitest";
 
 import { drawnLine, type DrawnLine, type MapSizes, type Point } from "./geometry.ts";
 import { pictureOf, type MapAnswer, type MapIssue, type MapLine } from "./layout.ts";
-import { placeWords, wordBox, type WordBox } from "./word-places.ts";
+import { layWords, meet, placeWords, wordBox, type WordBox } from "./word-places.ts";
 
 // The words of the lines of the relation map kept apart (ISS-16, UX §4.15, M10-F111): a word that
 // meets another word or stands on another line slides along its own curve to the nearest free place,
@@ -46,6 +47,49 @@ const kinds = [
   { relation_kind: "copy", forward: "is a copy of", backward: "has the copy" },
 ] as const;
 
+/**
+ * The map of an issue as dense as a map gets: the most issues a map holds, in three columns, each
+ * with two lines.
+ */
+function densest(): MapAnswer {
+  const next = numbers(11);
+  const keys = Array.from({ length: mapIssuesMost }, (_, at) => `WEB-${String(at + 1)}`);
+  const lines: MapLine[] = keys.flatMap((from, at) =>
+    [1, 2].map((step) => {
+      const kind = kinds[Math.floor(next() * kinds.length)] ?? kinds[0];
+      return {
+        from,
+        to: keys[(at + step * 67) % keys.length] ?? from,
+        relation_kind: kind.relation_kind,
+        forward: kind.forward,
+        backward: kind.backward,
+      };
+    }),
+  );
+  return {
+    start: "WEB-1",
+    issues: keys.map((key, at) => ({ steps: at === 0 ? 0 : 1 + (at % 2), issue: issueOf(key) })),
+    lines,
+    loops: [],
+    truncated: false,
+  };
+}
+
+/** The places of the words as a record, which does not depend on the order they were made in. */
+function placesOf(drawn: readonly DrawnLine[]): Readonly<Record<string, Point>> {
+  return Object.fromEntries(layWords(drawn, sizes));
+}
+
+/** The lines in an order of their own, the same for the same seed. */
+function shuffled(drawn: readonly DrawnLine[], seed: number): readonly DrawnLine[] {
+  const next = numbers(seed);
+  const order = new Map(drawn.map((each) => [each.key, next()] as const));
+  return drawn.toSorted((one, other) => (order.get(one.key) ?? 0) - (order.get(other.key) ?? 0));
+}
+
+/** How long laying the words of the densest map may take on the computer of the tests, in ms. */
+const densestBudget = 1000;
+
 /** A map of a search: issues in two or three columns, with lines that cross between them. */
 function generated(seed: number): MapAnswer {
   const next = numbers(seed);
@@ -72,16 +116,9 @@ function drawnOf(answer: MapAnswer): readonly DrawnLine[] {
   return picture.lines.flatMap((line) => drawnLine(picture, line, sizes, true) ?? []);
 }
 
-function meet(one: WordBox, other: WordBox): boolean {
-  return (
-    Math.abs(one.at.x - other.at.x) * 2 < one.width + other.width &&
-    Math.abs(one.at.y - other.at.y) * 2 < one.height + other.height
-  );
-}
-
 /** The boxes of the words of a map as they are placed, one for each line. */
 function boxesOf(drawn: readonly DrawnLine[]): readonly WordBox[] {
-  const places = placeWords(drawn, sizes);
+  const places = layWords(drawn, sizes);
   return drawn.flatMap((each) => {
     const at: Point | undefined = places.get(each.key);
     return at === undefined ? [] : [wordBox(each.line.forward, at, sizes)];
@@ -102,7 +139,7 @@ function alone(): { readonly word: number; readonly middle: number } {
   return first === undefined
     ? { word: Number.NaN, middle: Number.NaN }
     : {
-        word: placeWords([first], sizes).get(first.key)?.x ?? Number.NaN,
+        word: layWords([first], sizes).get(first.key)?.x ?? Number.NaN,
         middle: (first.curve.from.x + first.curve.to.x) / 2,
       };
 }
@@ -119,9 +156,25 @@ describe("the words of the lines", () => {
   });
 
   it("iss_16 the same answer gives the same places for the words", () => {
-    expect([...placeWords(drawnOf(generated(7)), sizes)]).toEqual([
-      ...placeWords(drawnOf(generated(7)), sizes),
-    ]);
+    const drawn = drawnOf(generated(7));
+    const places = placesOf(drawn);
+    expect(Object.keys(places)).toHaveLength(drawn.length);
+    // Worked out afresh from the lines in any order, the words stand in the same places.
+    for (const seed of [1, 2, 3]) {
+      expect(placesOf(shuffled(drawn, seed))).toEqual(places);
+    }
+    // The places the picture draws are the same as those worked out afresh.
+    expect(Object.fromEntries(placeWords(drawn, sizes))).toEqual(places);
+  });
+
+  it("iss_16 the words of the densest map are laid out in time", () => {
+    const drawn = drawnOf(densest());
+    expect(drawn.length).toBeGreaterThan(mapIssuesMost);
+    const started = performance.now();
+    const places = layWords(drawn, sizes);
+    const took = performance.now() - started;
+    expect(places.size).toBe(drawn.length);
+    expect(took).toBeLessThan(densestBudget);
   });
 
   it("iss_16 a word with room stays in the middle of its line", () => {
