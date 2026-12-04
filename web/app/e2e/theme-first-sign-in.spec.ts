@@ -12,16 +12,20 @@ import type { Person } from "./support/accounts.ts";
 
 test.describe.configure({ mode: "serial" });
 
-const dusk: Theme = { id: "dusk", label: t("theme.dusk") };
+/** Neither is the standard theme of its kind, so a new account could not show it by itself. */
+const midnight: Theme = { id: "midnight", label: t("theme.midnight") };
+const paper: Theme = { id: "paper", label: t("theme.paper") };
 
-/** What the server keeps of the person's choice of theme: *Always dark*, and which dark theme. */
+/** What the server keeps of the person's choice of theme: the mode and the light and dark themes. */
 async function themeOf(server: Instance, person: Person): Promise<readonly string[]> {
   const session = await signInThroughApi(server, person);
   const found: Schema<"SettingsBody"> = dataOf(await session.client.GET("/api/v1/me/settings"));
   await session.dispose();
-  return [settingKeys.appearanceMode, settingKeys.appearanceDarkTheme].map(
-    (key) => `${key}=${String(found.settings.find((setting) => setting.key === key)?.value)}`,
-  );
+  return [
+    settingKeys.appearanceMode,
+    settingKeys.appearanceLightTheme,
+    settingKeys.appearanceDarkTheme,
+  ].map((key) => `${key}=${String(found.settings.find((setting) => setting.key === key)?.value)}`);
 }
 
 test("thm_02 the theme chosen before the first sign-in is the theme of the first administrator", async ({
@@ -30,16 +34,20 @@ test("thm_02 the theme chosen before the first sign-in is the theme of the first
 }) => {
   await page.goto(paths.setup);
   await expect(page.getByRole("heading", { level: 1, name: t("first-run.title") })).toBeVisible();
-  await chooseTheme(page, dusk);
+  await chooseTheme(page, midnight);
   await enterSetupCode(page, server.setupCode());
   await sendSetupAccount(page, ada);
   await expect(
     page.getByRole("heading", { level: 1, name: t("first-run.safer.title") }),
   ).toBeVisible();
-  expect(await themeOf(server, ada)).toEqual([
-    `${settingKeys.appearanceMode}=dark`,
-    `${settingKeys.appearanceDarkTheme}=dusk`,
-  ]);
+  await expectLook(page, "midnight");
+  await expect
+    .poll(() => themeOf(server, ada))
+    .toEqual([
+      `${settingKeys.appearanceMode}=dark`,
+      `${settingKeys.appearanceLightTheme}=daylight`,
+      `${settingKeys.appearanceDarkTheme}=midnight`,
+    ]);
 });
 
 test("thm_02 the theme chosen before the first sign-in carries over to an invitation", async ({
@@ -51,18 +59,21 @@ test("thm_02 the theme chosen before the first sign-in carries over to an invita
   const guest = await anotherBrowser(browser, server);
   await guest.goto(link);
   await expect(guest.getByRole("heading", { level: 1, name: t("invitation.title") })).toBeVisible();
-  await chooseTheme(guest, dusk);
+  await chooseTheme(guest, paper);
   await guest.getByLabel(t("field.name")).fill(bob.name);
   await fillNewPassword(guest, bob.password);
   await guest.getByRole("button", { name: t("invitation.submit") }).click();
   await expectHome(guest, bob);
+  await expect
+    .poll(() => themeOf(server, bob))
+    .toEqual([
+      `${settingKeys.appearanceMode}=light`,
+      `${settingKeys.appearanceLightTheme}=paper`,
+      `${settingKeys.appearanceDarkTheme}=dusk`,
+    ]);
   await guest.reload();
   await expectHome(guest, bob);
-  await expectLook(guest, "dusk");
-  expect(await themeOf(server, bob)).toEqual([
-    `${settingKeys.appearanceMode}=dark`,
-    `${settingKeys.appearanceDarkTheme}=dusk`,
-  ]);
+  await expectLook(guest, "paper");
 });
 
 test("thm_02 an account made without a choice starts with the standard look", async ({
@@ -85,5 +96,9 @@ test("thm_02 an account made without a choice starts with the standard look", as
       email: "cleo@example.test",
       password: "Granite-Orbit-Meadow-3047",
     }),
-  ).toEqual([`${settingKeys.appearanceMode}=device`, `${settingKeys.appearanceDarkTheme}=dusk`]);
+  ).toEqual([
+    `${settingKeys.appearanceMode}=device`,
+    `${settingKeys.appearanceLightTheme}=daylight`,
+    `${settingKeys.appearanceDarkTheme}=dusk`,
+  ]);
 });

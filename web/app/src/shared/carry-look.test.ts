@@ -1,20 +1,21 @@
 import { settingKeys } from "@bugaboo/api-client";
+import { defaultAppearance, type Appearance } from "@bugaboo/ui";
 import { describe, expect, it } from "vitest";
 
 import { lookToCarry } from "./carry-look.ts";
 
-/** What the theme bar keeps in the browser, as the pages before sign-in write it. */
-const chosen = (theme: string): string => JSON.stringify({ theme });
+/** What the theme bar leaves in the appearance of a device that nobody has signed in on. */
+const chosen = (theme: Appearance["theme"]): Appearance => ({ ...defaultAppearance, theme });
 
 describe("thm_02 the theme chosen before the first sign-in is the theme of the new account", () => {
   it("carries nothing when the bar was never touched", () => {
-    expect(lookToCarry(null)).toEqual([]);
+    expect(lookToCarry(defaultAppearance)).toEqual([]);
   });
 
   it("carries a dark theme as the dark theme with Always dark", () => {
-    expect(lookToCarry(chosen("dusk"))).toEqual([
+    expect(lookToCarry(chosen("midnight"))).toEqual([
       { key: settingKeys.appearanceMode, value: "dark" },
-      { key: settingKeys.appearanceDarkTheme, value: "dusk" },
+      { key: settingKeys.appearanceDarkTheme, value: "midnight" },
     ]);
   });
 
@@ -27,9 +28,5 @@ describe("thm_02 the theme chosen before the first sign-in is the theme of the n
 
   it("keeps Match my device as it is: the new account starts with it", () => {
     expect(lookToCarry(chosen("device"))).toEqual([]);
-  });
-
-  it("carries nothing for a text that is not a look", () => {
-    expect(lookToCarry("not json")).toEqual([]);
   });
 });

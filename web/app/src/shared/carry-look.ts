@@ -1,4 +1,4 @@
-import { parseAppearance, readStored, storageKey } from "@bugaboo/ui";
+import { currentSource, type Appearance } from "@bugaboo/ui";
 
 import { appearanceForShell, appearanceOf, changesForAppearance } from "./appearance-setting.ts";
 import { changeMySettings } from "./change-my-settings.ts";
@@ -9,18 +9,17 @@ import type { SettingChange } from "./setting-change.ts";
  * (the theme bar of the first pages): what differs from the starting look, so a bar that was never
  * touched carries nothing, and *Match my device* stays what a new account has already (THM-02).
  */
-export function lookToCarry(kept: string | null): readonly SettingChange[] {
-  if (kept === null) {
-    return [];
-  }
-  return changesForAppearance(appearanceForShell(appearanceOf()), parseAppearance(kept));
+export function lookToCarry(look: Appearance): readonly SettingChange[] {
+  return changesForAppearance(appearanceForShell(appearanceOf()), look);
 }
 
 /**
- * Gives the account that was just made the look the device had before, so the first page after the
- * first sign-in is the one the person chose. Call it with the person signed in and before the
- * choices of the device are forgotten; a refusal is told the way every change of a setting tells it.
+ * Gives the account that was just made the look the app shows now, from the one source of the
+ * appearance (the device's choice, kept in memory when the browser blocks its storage), so the
+ * first page after the first sign-in is the one the person chose. Call it with the person signed in
+ * and before the choices of the device are forgotten: the look is read at once, and the settings are
+ * written in the background, where a refusal is told the way every change of a setting tells it.
  */
-export async function carryOverLook(): Promise<void> {
-  await changeMySettings(lookToCarry(readStored(storageKey.appearance)));
+export function carryOverLook(): void {
+  void changeMySettings(lookToCarry(currentSource().read()));
 }

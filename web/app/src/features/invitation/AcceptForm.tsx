@@ -22,11 +22,11 @@ export function AcceptForm({ secret, email }: AcceptFormProps) {
   const [password, setPassword] = useState("");
   const [again, setAgain] = useState("");
   const accept = api.query.useMutation("post", "/api/v1/auth/invitations/accept", {
-    onSuccess: async (answer) => {
+    onSuccess: (answer) => {
       // The secret is used up: it leaves the address and the history of the browser.
       window.history.replaceState(null, "", window.location.pathname + window.location.search);
       if (answer.person !== null && answer.person !== undefined) {
-        await carryOverLook();
+        carryOverLook();
       }
       afterSignIn(answer);
     },

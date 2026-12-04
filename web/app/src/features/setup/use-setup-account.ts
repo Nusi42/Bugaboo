@@ -11,10 +11,10 @@ import { forgetPerson, statusOptions } from "../../shared/session.ts";
  */
 export function useSetupAccount(onCreated: () => void, onWrongCode: (message: string) => void) {
   return api.query.useMutation("post", "/api/v1/auth/setup", {
-    onSuccess: async (answer: SignedIn) => {
+    onSuccess: (answer: SignedIn) => {
       if (answer.person !== null && answer.person !== undefined) {
         forgetPerson();
-        await carryOverLook();
+        carryOverLook();
       }
       void queryClient.invalidateQueries({ queryKey: statusOptions().queryKey });
       onCreated();
