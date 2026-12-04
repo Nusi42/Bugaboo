@@ -1,9 +1,10 @@
 import { mapIssuesMost } from "@bugaboo/api-client";
 import { describe, expect, it } from "vitest";
 
-import { drawnLine, type DrawnLine, type MapSizes, type Point } from "./geometry.ts";
+import { drawnLine, pointOf, type DrawnLine, type MapSizes, type Point } from "./geometry.ts";
 import { pictureOf, type MapAnswer, type MapIssue, type MapLine } from "./layout.ts";
-import { layWords, meet, placeWords, wordBox, type WordBox } from "./word-places.ts";
+import { meet, type WordBox } from "./word-boxes.ts";
+import { betweenItsEnds, layWords, middleShare, placeWords, wordBox } from "./word-places.ts";
 
 // The words of the lines of the relation map kept apart (ISS-16, UX §4.15, M10-F111): a word that
 // meets another word or stands on another line slides along its own curve to the nearest free place,
@@ -99,7 +100,11 @@ function generated(seed: number): MapAnswer {
   for (const from of keys) {
     const to = keys[Math.floor(next() * count)];
     const kind = kinds[Math.floor(next() * kinds.length)] ?? kinds[0];
-    if (to !== undefined && to !== from) {
+    // Two lines between the same two issues lie on one another; they do not cross.
+    const joined = lines.some(
+      (line) => (line.from === to && line.to === from) || (line.from === from && line.to === to),
+    );
+    if (to !== undefined && to !== from && !joined) {
       lines.push({ from, to, ...kind });
     }
   }
@@ -144,6 +149,19 @@ function alone(): { readonly word: number; readonly middle: number } {
       };
 }
 
+/** The keys of the lines whose words slid off their middle and past the ends of their line. */
+function slidOffItsLine(drawn: readonly DrawnLine[]): readonly string[] {
+  const places = layWords(drawn, sizes);
+  return drawn
+    .filter((each) => {
+      const middle = pointOf(each.curve, middleShare);
+      const at = places.get(each.key) ?? middle;
+      const slid = at.x !== middle.x || at.y !== middle.y;
+      return slid && !betweenItsEnds(wordBox(each.line.forward, at, sizes), each.curve);
+    })
+    .map((each) => each.key);
+}
+
 const seeds = Array.from({ length: 300 }, (_, at) => at + 1);
 
 describe("the words of the lines", () => {
@@ -155,6 +173,13 @@ describe("the words of the lines", () => {
     expect(maps.flat().length).toBeGreaterThan(1000);
   });
 
+  it("iss_16 a word that slides never leaves the room between the ends of its line", () => {
+    // Off its middle, a word stands between the cards its line joins, never on one of them.
+    expect(seeds.flatMap((seed) => slidOffItsLine(drawnOf(generated(seed))))).toEqual([]);
+  });
+});
+
+describe("the places of the words over time", () => {
   it("iss_16 the same answer gives the same places for the words", () => {
     const drawn = drawnOf(generated(7));
     const places = placesOf(drawn);
