@@ -350,7 +350,7 @@ tokens {
     size "size-palette-list" "min(480px, calc($size-viewport - 240px))"
     // The words box of a search bar (UX §4.3): it starts small, so the filters and the buttons of the bar stand on its row,
     // and takes the room left up to the width of its hint and a few words, never all of the bar.
-    size "size-words-box-least" "200px"
+    size "size-words-box-least" "160px"
     size "size-words-box" "400px"
     size "size-icon" "20px"
     size "size-icon-small" "16px"
