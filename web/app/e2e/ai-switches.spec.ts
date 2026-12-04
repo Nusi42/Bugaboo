@@ -69,12 +69,29 @@ test("m7_wp15 a project has a switch for each kind of AI, agents first and the a
   await model.close();
 });
 
-test("m7_wp15 the page of the assistant says each kind is a switch of its own, AI apps on a topic of their own", async ({
+/** Whether the first element stands before the second in the page (the order a screen reader reads them in). */
+async function comesBefore(first: Locator, second: Locator): Promise<boolean> {
+  const other = await second.elementHandle();
+  return first.evaluate(
+    (node, next) =>
+      next !== null &&
+      (node.compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0,
+    other,
+  );
+}
+
+test("m7_wp15 the page of the assistant says each kind is a switch of its own and puts AI apps before it", async ({
   page,
 }) => {
   await signIn(page, ada);
   await page.goto(paths.aiApps);
   await expect(page.getByRole("heading", { name: t("ai-setup.apps"), exact: true })).toBeVisible();
+  // AI apps come before the assistant: their topic stands before *Set up the assistant* in the menu.
+  const menu = page.getByRole("navigation").or(page.locator("[data-part~='settings-frame.menu']"));
+  const apps = menu.getByRole("link", { name: t("nav.ai-apps"), exact: true }).first();
+  const setUp = menu.getByRole("link", { name: t("nav.ai"), exact: true }).first();
+  const before = await comesBefore(apps, setUp);
+  expect(before).toBe(true);
   await page.goto(paths.ai);
   await expect(page.getByText(t("ai-setup.intro"))).toBeVisible();
   await expect(page.getByRole("link", { name: t("ai-setup.agents-link") })).toBeVisible();

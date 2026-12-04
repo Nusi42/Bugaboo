@@ -10101,6 +10101,13 @@ part "issue-section.title" {
     font-weight "$weight-bold"
 }
 
+// A text to read at length on a reading page (the AI guide): its lines at most `size-reading`, however wide the window
+// (UX §3.1).
+part "reading-text" {
+    max-width "$size-reading"
+    min-width 0
+}
+
 part "issue-section.reading" {
     max-width "$size-reading"
     min-width 0

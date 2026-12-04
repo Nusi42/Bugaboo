@@ -1,3 +1,4 @@
+import { t } from "@bugaboo/messages";
 import type { Page } from "@playwright/test";
 
 import { ada } from "./support/accounts.ts";
@@ -188,4 +189,38 @@ test("ux_wide a form of a settings page is no wider than its column, and a table
   ]);
   expect(card).toBeGreaterThan(most);
   expect(topic - card).toBeLessThanOrEqual(1);
+});
+
+test("ux_wide the lines of the AI guide stay at a reading length at 2560", async ({ page }) => {
+  await page.setViewportSize(windows.wide);
+  await signIn(page, ada);
+  await page.goto(paths.aiGuide);
+  const text = page.locator("[data-part~='reading-text']");
+  await expect(text.locator("[data-part~='markdown']")).toBeVisible();
+  // `size-reading` is a length in the font of the text (75ch), so it is read where the text is.
+  const [width, most] = await text.evaluate((node) => [
+    node.getBoundingClientRect().width,
+    Number(getComputedStyle(node).maxWidth.replace("px", "")),
+  ]);
+  expect(most).toBeGreaterThan(0);
+  expect(width).toBeLessThanOrEqual(most + 0.5);
+  // And the column of the page is wider than the text, so the rule, not the column, holds it.
+  const column = await page
+    .locator("[data-part~='app-layout.inner']")
+    .evaluate((node) => node.getBoundingClientRect().width);
+  expect(column).toBeGreaterThan(most);
+});
+
+test("ux_wide field permissions show every role without scrolling sideways at 1536", async ({
+  page,
+}) => {
+  await page.setViewportSize(windows.at125);
+  await signIn(page, ada);
+  await page.goto(paths.fieldPermissions);
+  const region = page.locator("[data-part~='access.scroll']");
+  await expect(region).toBeVisible();
+  expect(await region.evaluate((node) => node.scrollWidth - node.clientWidth)).toBeLessThanOrEqual(
+    0,
+  );
+  await expect(page.getByText(t("access.scrolls"), { exact: true })).toHaveCount(0);
 });

@@ -21,7 +21,9 @@ export function AiGuidePage() {
       <QueryGate error={guide.error} data={guide.data}>
         {(shown) => (
           <>
-            <MarkdownView html={shown.html} />
+            <div {...partOf(part.readingText)}>
+              <MarkdownView html={shown.html} />
+            </div>
             <div {...partOf(part.row)}>
               <Link href={paths.connectAiApp}>{t("nav.connect-ai-app")}</Link>
               <Link href={paths.connectedApps}>{t("assistant.guide-apps-link")}</Link>

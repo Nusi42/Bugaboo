@@ -10324,6 +10324,11 @@ textarea,
   font-weight: var(--weight-bold);
 }
 
+[data-part="reading-text"] {
+  max-width: var(--size-reading);
+  min-width: 0;
+}
+
 [data-part="issue-section.reading"] {
   max-width: var(--size-reading);
   min-width: 0;
