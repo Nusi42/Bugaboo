@@ -30,7 +30,6 @@ export function ListResults({ view }: ListResultsProps) {
         </span>
         {isInvalidSearch(failure) ? (
           <div>
-            <p {...partOf(part.text)}>{t("search.fix-to-see")}</p>
             <Button look={buttonLook.quiet} onPress={phone ? showSearchSheet : showSearchHelp}>
               {phone ? t("search.show-mistake") : t("search.help")}
             </Button>

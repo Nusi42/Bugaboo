@@ -16,7 +16,7 @@ A filter that has no picker is a button with a dashed outline and its text. Pres
 
 Write the search as text, for example `status is Open and assigned to is me`. The words are marked, suggestions come up where the cursor is, and a mistake is underlined and told in plain words below the box before anything is sent to the server. Press `Esc` to close the suggestions. Press "Help" for a sheet of the words with examples that go into the search with one press.
 
-When Bugaboo thinks you meant another word, a button such as "Use “priority”" puts it right and runs the search. While you are still typing at the end of the text, the list below keeps the results of the last search without a note; the note that they are the last ones comes when you leave the box or move the cursor away from the end. When the address of a page holds a search with a mistake, the page says "Fix the mistake to see issues." with "Help".
+When Bugaboo thinks you meant another word, a button such as "Use “priority”" puts it right and runs the search. While you are still typing at the end of the text, the list below keeps the results of the last search without a note; the note that they are the last ones comes when you leave the box or move the cursor away from the end. When the address of a page holds a search with a mistake, the page says that the search has a mistake, with "Help".
 
 A field you may not read is told exactly like a field that does not exist.
 

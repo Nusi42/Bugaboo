@@ -348,7 +348,9 @@ tokens {
     size "size-palette-field" "48px" touch="52px"
     // The list of quick search keeps one height while the person types, also when it is empty (UX §6.2, §6.4).
     size "size-palette-list" "min(480px, calc($size-viewport - 240px))"
-    // The words box of a search bar (UX §4.3): room for its hint and a few words before the filters, never all of the bar.
+    // The words box of a search bar (UX §4.3): it starts small, so the filters and the buttons of the bar stand on its row,
+    // and takes the room left up to the width of its hint and a few words, never all of the bar.
+    size "size-words-box-least" "200px"
     size "size-words-box" "400px"
     size "size-icon" "20px"
     size "size-icon-small" "16px"
@@ -18179,8 +18181,9 @@ part "search-bar[variant=box]" {
 
 // The words box comes first, as wide as a few words; the filters follow it.
 part "search-words" {
-    flex "0 1 $size-words-box"
+    flex "1 1 $size-words-box-least"
     min-width 0
+    max-width "$size-words-box"
 }
 
 // While the search has a mistake the words box cannot be typed in: it is the grey of a control that cannot be used, so it
@@ -18200,6 +18203,7 @@ part "search-bar.head > search-words" {
     media "(max-width: calc($bp-tablet - 1px))" {
         flex "1 1 100%"
         order -1
+        max-width none
     }
 }
 
@@ -18217,8 +18221,9 @@ part "search-filters" {
     flex-wrap wrap
     align-items center
     gap "$space-2"
-    // As wide as its chips want: the buttons beside it move to the next line before a chip is cut short.
-    flex "1 1 auto"
+    // As wide as its chips want: the buttons beside it move to the next line before a chip is cut short; the room left
+    // goes to the words box.
+    flex "0 1 auto"
     min-width 0
 }
 
@@ -18266,12 +18271,24 @@ part "search-filter:hover" {
     background "$bg-hover"
 }
 
-// The heading of a group of the fields of *Add filter* (*Most used*, *All fields*): quiet and small, as a group of Quick search.
+// A group of the fields of *Add filter* (*Most used*, *All fields*): a list of its own named by its heading, quiet and small
+// as a group of Quick search.
 part "search-field-group" {
+    list-style none
+}
+
+part "search-field-group.heading" {
+    margin 0
     padding "$space-2 $space-3 $space-1"
     color "$fg-muted"
     font-size "$fs-xs"
-    list-style none
+}
+
+part "search-field-group.list" {
+    use "list-reset"
+    display flex
+    flex-direction column
+    gap "$size-option-gap"
 }
 
 // What opens over the page for the search: a window of the bar on a phone, the list of fields.
@@ -18587,7 +18604,6 @@ part "search-mistake" {
     line-height "$lh-body"
     overflow-wrap anywhere
 }
-
 
 part "search-held-actions" {
     display flex

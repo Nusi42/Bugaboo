@@ -10796,8 +10796,9 @@ textarea,
 }
 
 [data-part="search-words"] {
-  flex: 0 1 var(--size-words-box);
+  flex: 1 1 var(--size-words-box-least);
   min-width: 0;
+  max-width: var(--size-words-box);
 }
 
 [data-part="search-words"]
@@ -10815,6 +10816,7 @@ textarea,
   [data-part="search-bar.head"] > [data-part="search-words"] {
     flex: 1 1 100%;
     order: -1;
+    max-width: none;
   }
 }
 
@@ -10834,7 +10836,7 @@ textarea,
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -10878,10 +10880,23 @@ textarea,
 }
 
 [data-part="search-field-group"] {
+  list-style: none;
+}
+
+[data-part="search-field-group.heading"] {
+  margin: 0;
   padding: var(--space-2) var(--space-3) var(--space-1);
   color: var(--fg-muted);
   font-size: var(--fs-xs);
+}
+
+[data-part="search-field-group.list"] {
+  margin: 0;
+  padding: 0;
   list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--size-option-gap);
 }
 
 [data-part="search-panel"],

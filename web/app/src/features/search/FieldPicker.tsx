@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { Icon, iconSize, part, partOf, PickerChoice, SearchPicker } from "@bugaboo/ui";
 import { iconName, type IconName } from "@bugaboo/ui/icons";
 import type { Field, FieldKind, ReadableFields } from "@bugaboo/wasm-search";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { useFieldName, type FieldNameOf } from "./field-name-context.ts";
 
@@ -49,28 +49,33 @@ function FieldGroup({
   readonly nameOf: FieldNameOf;
   readonly onPick: (field: Field) => void;
 }) {
+  const headingId = useId();
   if (fields.length === 0) {
     return null;
   }
   return (
-    <>
-      <li {...partOf(part.searchFieldGroup)}>{heading}</li>
-      {fields.map((field) => (
-        <PickerChoice
-          key={field.word}
-          label={
-            <>
-              <Icon name={kindIcons[field.kind]} size={iconSize.small} />
-              {nameOf(field.word)}
-            </>
-          }
-          accessibleName={t("search.bar.filter-by", { field: nameOf(field.word) })}
-          onPick={() => {
-            onPick(field);
-          }}
-        />
-      ))}
-    </>
+    <li {...partOf(part.searchFieldGroup)}>
+      <p id={headingId} {...partOf(part.searchFieldGroupHeading)}>
+        {heading}
+      </p>
+      <ul {...partOf(part.searchFieldGroupList)} aria-labelledby={headingId}>
+        {fields.map((field) => (
+          <PickerChoice
+            key={field.word}
+            label={
+              <>
+                <Icon name={kindIcons[field.kind]} size={iconSize.small} />
+                {nameOf(field.word)}
+              </>
+            }
+            accessibleName={t("search.bar.filter-by", { field: nameOf(field.word) })}
+            onPick={() => {
+              onPick(field);
+            }}
+          />
+        ))}
+      </ul>
+    </li>
   );
 }
 

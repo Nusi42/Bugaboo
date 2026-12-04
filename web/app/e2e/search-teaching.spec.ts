@@ -32,10 +32,10 @@ test("qry_01 did you mean is a button that fixes and runs", async ({ page }) => 
   await expect(page.locator("[data-part='search-mistake']")).toHaveCount(0);
 });
 
-test("qry_03 a mistake in the address says how to go on, with Help", async ({ page }) => {
+test("qry_03 a mistake in the address shows its note in the window", async ({ page }) => {
   await openSearch(page, 'nosuchfield is "x"');
   // The note stands in the window, not cut to nothing by the frame of the list that has no rows.
-  await expect(page.getByText(t("search.fix-to-see"))).toBeInViewport();
+  await expect(page.getByText(t("error.search.invalid"))).toBeInViewport();
 });
 
 test("qry_02 a search that found nothing shows its filters, each to take away", async ({

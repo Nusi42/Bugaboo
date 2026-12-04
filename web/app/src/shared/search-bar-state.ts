@@ -2,8 +2,9 @@ import { useSyncExternalStore } from "react";
 
 /**
  * What the search bar and the list under it tell each other without knowing each other (ODR, as
- * `search-sheet.ts`): the list asks for the help of the bar, and the bar says while its box of
- * Advanced search has the focus, so the note of a mistake waits until the box is left (UX §4.3).
+ * `search-sheet.ts`): the list asks for the help of the bar, and the bar says while the person types
+ * at the end of the text of Advanced search, so the note of the last search waits until the box is
+ * left or the cursor moves away from the end (UX §4.3).
  */
 const helpListeners = new Set<() => void>();
 const typingListeners = new Set<() => void>();
@@ -24,7 +25,7 @@ export function onShowSearchHelp(listener: () => void): () => void {
   };
 }
 
-/** The box of Advanced search took or left the focus. */
+/** The person started or stopped typing at the end of the text of Advanced search. */
 export function setAdvancedTyping(now: boolean): void {
   if (now !== typing) {
     typing = now;
@@ -41,7 +42,7 @@ function subscribe(listener: () => void): () => void {
   };
 }
 
-/** Whether the person is in the box of Advanced search now. */
+/** Whether the person types at the end of the text of Advanced search now. */
 export function useAdvancedTyping(): boolean {
   return useSyncExternalStore(subscribe, () => typing);
 }

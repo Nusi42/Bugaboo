@@ -10054,6 +10054,9 @@ pub const SEARCH_BAR_WORDS: MessageKey = MessageKey::new("search.bar.words");
 /// The message `search.bar.words-clear`.
 pub const SEARCH_BAR_WORDS_CLEAR: MessageKey = MessageKey::new("search.bar.words-clear");
 
+/// The message `search.bar.words-short`.
+pub const SEARCH_BAR_WORDS_SHORT: MessageKey = MessageKey::new("search.bar.words-short");
+
 /// The message `search.changed-not-saved`.
 pub const SEARCH_CHANGED_NOT_SAVED: MessageKey = MessageKey::new("search.changed-not-saved");
 
@@ -10065,9 +10068,6 @@ pub const SEARCH_CLEAR: MessageKey = MessageKey::new("search.clear");
 
 /// The message `search.create-issue`.
 pub const SEARCH_CREATE_ISSUE: MessageKey = MessageKey::new("search.create-issue");
-
-/// The message `search.fix-to-see`.
-pub const SEARCH_FIX_TO_SEE: MessageKey = MessageKey::new("search.fix-to-see");
 
 /// The message `search.foot.close`.
 pub const SEARCH_FOOT_CLOSE: MessageKey = MessageKey::new("search.foot.close");
