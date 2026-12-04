@@ -242,15 +242,6 @@ pub fn calendar_locked(values: CalendarLocked<'_>) -> Message {
     )
 }
 
-/// The message `connect-ai-app.claude-code.command`.
-#[must_use]
-pub fn connect_ai_app_claude_code_command(address: impl std::fmt::Display) -> Message {
-    Message::with_arguments(
-        MessageKey::new("connect-ai-app.claude-code.command"),
-        vec![("address", Value::Text(address.to_string()))],
-    )
-}
-
 /// The message `invitations.created`.
 #[must_use]
 pub fn invitations_created(email: impl std::fmt::Display) -> Message {

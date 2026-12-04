@@ -1148,7 +1148,6 @@
   "connect-ai-app.claude-desktop": "Claude Desktop",
   "connect-ai-app.other": "Other apps",
   "connect-ai-app.claude-code.add": "In a terminal, add Bugaboo as a server of Claude Code:",
-  "connect-ai-app.claude-code.command": "claude mcp add --transport http bugaboo {address}",
   "connect-ai-app.claude-code.sign-in": "Start Claude Code and type /mcp. Your browser opens Bugaboo: look at what the app asks and press Allow.",
   "connect-ai-app.claude-desktop.cloud": "If Bugaboo can be reached from the internet over HTTPS on the usual port 443, add it in Claude Desktop under Settings, Connectors, Add custom connector, with the address above. Claude then reaches Bugaboo from Anthropic's servers, not from your computer.",
   "connect-ai-app.claude-desktop.local": "Otherwise Claude Desktop reaches Bugaboo through the small bridge mcp-remote, which needs Node.js on your computer. Add these settings to the file claude_desktop_config.json (on Windows in the folder %APPDATA%\\Claude, on a Mac in the folder Claude of your Application Support) and start Claude Desktop again:",

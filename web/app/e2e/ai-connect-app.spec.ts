@@ -1,5 +1,6 @@
 import { t } from "@bugaboo/messages";
 
+import { claudeCodeCommand } from "../src/shared/ai-app-texts.ts";
 import { paths } from "../src/shared/paths.ts";
 import { ada, bob, signInThroughApi } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -30,7 +31,7 @@ test("ai_22 quick search finds Connect an AI app by MCP, and it shows the addres
   await expect(page).toHaveURL(new RegExp(`${paths.connectAiApp}$`, "u"));
   const address = await addressOfMcp(page);
   await expect(page.getByText(address, { exact: true })).toBeVisible();
-  const command = t("connect-ai-app.claude-code.command", { address });
+  const command = claudeCodeCommand(address);
   await expect(page.getByText(command, { exact: true })).toBeVisible();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page

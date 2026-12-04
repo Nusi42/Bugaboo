@@ -101,7 +101,6 @@ export const messages = {
   "connect-ai-app.claude-desktop": "Claude Desktop",
   "connect-ai-app.other": "Other apps",
   "connect-ai-app.claude-code.add": "In a terminal, add Bugaboo as a server of Claude Code:",
-  "connect-ai-app.claude-code.command": "claude mcp add --transport http bugaboo {address}",
   "connect-ai-app.claude-code.sign-in":
     "Start Claude Code and type /mcp. Your browser opens Bugaboo: look at what the app asks and press Allow.",
   "connect-ai-app.claude-desktop.cloud":

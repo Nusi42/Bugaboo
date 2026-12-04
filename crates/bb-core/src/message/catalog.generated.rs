@@ -2085,10 +2085,6 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "In a terminal, add Bugaboo as a server of Claude Code:",
     ),
     (
-        "connect-ai-app.claude-code.command",
-        "claude mcp add --transport http bugaboo {address}",
-    ),
-    (
         "connect-ai-app.claude-code.sign-in",
         "Start Claude Code and type /mcp. Your browser opens Bugaboo: look at what the app asks and press Allow.",
     ),

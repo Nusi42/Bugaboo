@@ -1,5 +1,5 @@
 import type { Schema } from "@bugaboo/api-client";
-import { t, type MessageKey } from "@bugaboo/messages";
+import type { MessageKey } from "@bugaboo/messages";
 
 import { api } from "../../../shared/api.ts";
 
@@ -30,25 +30,8 @@ export const appTabName: Readonly<Record<AppTab, MessageKey>> = {
   other: "connect-ai-app.other",
 };
 
-/**
- * The name Bugaboo has in the settings of an app: the same in the command of Claude Code and in the settings of Claude
- * Desktop, so the user docs and the page say one thing.
- */
-const SERVER_NAME = "bugaboo";
-
-/** The command that adds Bugaboo to Claude Code (verified against the documentation of Claude Code, 2026-12-04). */
-export function claudeCodeCommand(address: string): string {
-  return t("connect-ai-app.claude-code.command", { address });
-}
-
-/**
- * The settings of Claude Desktop for a server on the person's own network: Claude Desktop starts the bridge `mcp-remote`
- * with `npx`, which reaches Bugaboo over HTTP and signs in through the browser (verified against the documentation of
- * Claude Desktop and of `mcp-remote`, 2026-12-04).
- */
-export function claudeDesktopSettings(address: string): string {
-  const settings = {
-    mcpServers: { [SERVER_NAME]: { command: "npx", args: ["-y", "mcp-remote", address] } },
-  };
-  return JSON.stringify(settings, null, 2);
-}
+export {
+  claudeCodeCommand,
+  claudeDesktopSettings,
+  SERVER_NAME,
+} from "../../../shared/ai-app-texts.ts";

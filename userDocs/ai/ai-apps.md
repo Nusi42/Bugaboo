@@ -28,20 +28,24 @@ Claude Code runs on your own computer, so nobody has to set it up for it: it tel
 Claude Desktop can reach Bugaboo in two ways:
 
 - **As a custom connector**, under *Settings › Connectors › Add custom connector*, with the address from the page. Claude then reaches Bugaboo from Anthropic's servers, not from your computer, so this works only if Bugaboo can be reached from the internet over HTTPS on the usual port 443.
-- **Through the bridge `mcp-remote`**, for a Bugaboo inside your organization. It needs Node.js on your computer. Add Bugaboo to the file `claude_desktop_config.json` (on Windows in the folder `%APPDATA%\Claude`, on a Mac in `~/Library/Application Support/Claude`) and start Claude Desktop again. The page *Connect an AI app* shows these settings with your address, ready to copy:
+- **Through the bridge `mcp-remote`**, for a Bugaboo inside your organization. It needs Node.js on your computer. Add Bugaboo to the file `claude_desktop_config.json` (on Windows in the folder `%APPDATA%\Claude`, on a Mac in `~/Library/Application Support/Claude`) and start Claude Desktop again. Your browser then opens Bugaboo, where you press **Allow**.
 
-  ```json
-  {
-    "mcpServers": {
-      "bugaboo": {
-        "command": "npx",
-        "args": ["-y", "mcp-remote", "https://your-bugaboo.example/mcp"]
-      }
+The page *Connect an AI app* shows these settings with your address, ready to copy:
+
+```json
+{
+  "mcpServers": {
+    "bugaboo": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://your-bugaboo.example/mcp"
+      ]
     }
   }
-  ```
-
-  Your browser then opens Bugaboo, where you press **Allow**.
+}
+```
 
 ## Other apps
 
