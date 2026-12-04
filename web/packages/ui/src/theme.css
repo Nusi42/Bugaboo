@@ -7095,7 +7095,7 @@ textarea,
   color: var(--fg);
   font-weight: var(--weight-regular);
   hyphens: auto;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 [data-part="access.matrix-cell"][data-variant~="row"] {
