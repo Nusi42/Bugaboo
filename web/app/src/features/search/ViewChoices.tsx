@@ -1,5 +1,15 @@
 import { t } from "@bugaboo/messages";
-import { SelectField, selectLook, type SelectLook } from "@bugaboo/ui";
+import {
+  ChoiceGroup,
+  choiceGroupLook,
+  Icon,
+  iconSize,
+  part,
+  partOf,
+  SelectField,
+  selectLook,
+  type SelectLook,
+} from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
 import { notGroupable } from "../../shared/list-columns.ts";
@@ -9,6 +19,7 @@ import {
   type ListView,
   type ShownAs,
 } from "../../shared/list-view.ts";
+import { shownAsChoices, shownAsIcon } from "../../shared/shown-as.ts";
 import { timelineGroupable, type SearchFieldsAnswer } from "./search-fields.ts";
 
 /** How the results of a search are shown, and the way to change it. */
@@ -45,14 +56,45 @@ function groupChoicesOf(
     .map((word) => ({ value: word, label: fields.names[word] ?? word }));
 }
 
-/** The ways to show the results (*Show as*, UX §2.1), with the key of each name. */
-const shownAsChoices = [
-  { value: "list", label: "timeline.show-as-list" },
-  { value: "board", label: "board.show-as-board" },
-  { value: "timeline", label: "timeline.show-as-timeline" },
-  { value: "map", label: "timeline.show-as-map" },
-  { value: "calendar", label: "calendar.show-as-calendar" },
-] as const satisfies readonly { readonly value: ShownAs; readonly label: string }[];
+/** The ways to show the results, with their names. */
+const shownAsNamed = shownAsChoices.map((choice) => ({
+  value: choice.value,
+  label: t(choice.label),
+}));
+
+/**
+ * *Show as* (UX §4.3): above the results on a computer a group of five buttons, each with its icon,
+ * that the arrow keys move through; a list to pick from in the *Filters* sheet of a phone.
+ */
+function ShownAsChoice({ view, onView, look }: ListViewControl & { readonly look: SelectLook }) {
+  const change = (kind: ShownAs): void => {
+    const starts = kind === "timeline" && view.kind !== "timeline";
+    onView({ ...view, kind, groupBy: starts ? timelineStartGroup : view.groupBy });
+  };
+  return look === selectLook.inline ? (
+    <ChoiceGroup
+      legend={t("timeline.show-as")}
+      look={choiceGroupLook.segmented}
+      choices={shownAsNamed}
+      value={view.kind}
+      onChange={change}
+      renderLabel={(choice) => (
+        <span {...partOf(part.choiceGroupLabel)}>
+          <Icon name={shownAsIcon(choice.value)} size={iconSize.small} />
+          {choice.label}
+        </span>
+      )}
+    />
+  ) : (
+    <SelectField
+      label={t("timeline.show-as")}
+      look={look}
+      choices={shownAsNamed}
+      value={view.kind}
+      onChange={change}
+    />
+  );
+}
 
 /**
  * *Show as* and *Group by* any field the person may read (UX section 4.2): above the list on a
@@ -73,16 +115,7 @@ export function ViewChoices({
     view.groupBy !== null && Object.hasOwn(fields.names, view.groupBy) && groupable(view.groupBy);
   return (
     <>
-      <SelectField
-        label={t("timeline.show-as")}
-        look={look}
-        choices={shownAsChoices.map((choice) => ({ value: choice.value, label: t(choice.label) }))}
-        value={view.kind}
-        onChange={(kind: ShownAs) => {
-          const starts = kind === "timeline" && view.kind !== "timeline";
-          onView({ ...view, kind, groupBy: starts ? timelineStartGroup : view.groupBy });
-        }}
-      />
+      <ShownAsChoice view={view} onView={onView} look={look} />
       {/* The map stands in columns by steps away, the rows of a board are chosen in its *Customize*, and a calendar stands its issues on days: none of them has groups. */}
       {view.kind === "map" || view.kind === "board" || view.kind === "calendar" ? null : (
         <SelectField

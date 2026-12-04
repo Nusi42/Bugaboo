@@ -243,11 +243,6 @@ export const messages = {
   "issues.group-by-none": "No grouping",
   "search.choose-saved": "Choose a saved search",
   "timeline.show-as": "Show as",
-  "timeline.show-as-list": "List",
-  "timeline.show-as-timeline": "Timeline",
-  "timeline.show-as-map": "Map",
-  "board.show-as-board": "Board",
-  "calendar.show-as-calendar": "Calendar",
 } as const;
 
 register(messages);

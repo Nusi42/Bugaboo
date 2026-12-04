@@ -34,7 +34,9 @@ A field that holds a length of time is written in hours and minutes: `2 hours`, 
 
 ## Saving and sharing
 
-"Save search" keeps the filters, with how the results are shown, under a name. At first only you can see it. A saved search has its own address, `/s/…`, and appears in the menu under "Saved searches": the ones you created, then the ones shared with you.
+"Save search" keeps the filters, with how the results are shown, under a name. At first only you can see it. A saved search has its own address, `/s/…`, and appears in the menu under "Saved searches": the ones you created, then the ones shared with you, each with the icon of how it shows its results (a list, a board, a timeline, a map or a calendar).
+
+"Show as" above the results is a row of five buttons on a computer: List, Board, Timeline, Map and Calendar. The arrow keys move from one to the next. On a phone it is a list to pick from in the sheet of "Filters".
 
 When you change an open saved search, "Save" (your own) or "Save a copy" (somebody else's) appears next to its name. Leaving without saving keeps the saved search as it was.
 

@@ -2363,6 +2363,47 @@ part "choice-group.choices[variant=grid] choice-group.choice" {
     display flex
 }
 
+// The segmented look: a few short choices joined in one row, beside the name of the group (*Show as*, UX §4.3): the
+// name and the row stand on one line with a step of room between them, so the ring of a choice never touches the name.
+part "choice-group:has(choice-group.choices[variant=segmented])" {
+    display flex
+    align-items center
+    gap "$space-2"
+}
+
+part "choice-group:has(choice-group.choices[variant=segmented]) choice-group.legend" {
+    margin 0
+    color "$fg-muted"
+}
+
+part "choice-group.choices[variant=segmented]" {
+    flex-wrap nowrap
+    gap 0
+}
+
+part "choice-group.choices[variant=segmented] choice-group.label" {
+    gap "$space-1"
+    border-radius 0
+    margin-inline-start "calc(-1 * $border-width)"
+}
+
+part "choice-group.choices[variant=segmented] choice-group.choice:first-child choice-group.label" {
+    margin-inline-start 0
+    border-start-start-radius "$r-ctl"
+    border-end-start-radius "$r-ctl"
+}
+
+part "choice-group.choices[variant=segmented] choice-group.choice:last-child choice-group.label" {
+    border-start-end-radius "$r-ctl"
+    border-end-end-radius "$r-ctl"
+}
+
+// The chosen one and the one with the focus stand above their neighbours, so their whole edge and ring are seen.
+part "choice-group.choices[variant=segmented] choice-group.input:checked + choice-group.label" "choice-group.choices[variant=segmented] choice-group.input:focus-visible + choice-group.label" {
+    position relative
+    z-index "$z-raised"
+}
+
 // ───────────── Overlay (sheets, menus, quick search) ─────────────
 //
 // The variant says where it opens from: center, bottom, start or top.

@@ -27,8 +27,9 @@ export interface ChoiceGroupProps<Value extends string> {
   readonly renderLabel?: (choice: Choice<Value>) => ReactNode;
   /**
    * How the choices are laid out besides the usual (side by side while they fit on one line, else under each other):
-   * a grid that wraps, several in a row, for many small choices such as the colors; or radios, a round mark and its
-   * words under each other, for choices that are sentences.
+   * a grid that wraps, several in a row, for many small choices such as the colors; radios, a round mark and its
+   * words under each other, for choices that are sentences; or segmented, a few short choices joined in one row
+   * beside their name, for a choice that is changed often (*Show as*).
    */
   readonly look?: ChoiceGroupLook;
 }

@@ -15,6 +15,8 @@ export interface MadeThing {
   readonly id: string;
   readonly name: string;
   readonly maker: Schema<"PersonRef">;
+  /** Its own icon (how a saved search shows its results); the icon of the section otherwise. */
+  readonly icon?: IconName;
 }
 
 /** One of the two lists as it is read: its items, and whether it is read yet. */
@@ -53,7 +55,7 @@ function MadeLinks({
         {things.map((thing) => (
           <li key={thing.id}>
             <NavLink
-              icon={icon}
+              icon={thing.icon ?? icon}
               label={thing.name}
               {...(shared
                 ? { by: personName(thing.maker), bySeparator: t("common.saved-by-separator") }

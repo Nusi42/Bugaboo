@@ -1440,7 +1440,10 @@ export const partWords = {
   "checkbox.label": { variant: [], state: [] },
   "choice-group": { variant: [], state: [] },
   "choice-group.legend": { variant: [], state: [] },
-  "choice-group.choices": { variant: ["stacked", "radios", "tiles", "grid"], state: [] },
+  "choice-group.choices": {
+    variant: ["stacked", "radios", "tiles", "grid", "segmented"],
+    state: [],
+  },
   "choice-group.choice": { variant: ["danger"], state: [] },
   "choice-group.input": { variant: [], state: [] },
   "choice-group.label": { variant: [], state: [] },
