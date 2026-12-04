@@ -142,6 +142,7 @@
   --box-held: 0;
   --chart-share: 0;
   --dashboard-columns: 12;
+  --bp-dashboard-wide: 1400px;
   --size-dashboard-row: 72px;
   --size-chart-names: calc(120px * var(--text-scale));
   --size-chart-bar: calc(16px * var(--text-scale));

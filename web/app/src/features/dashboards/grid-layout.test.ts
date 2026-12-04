@@ -1,3 +1,4 @@
+import { breakpoints } from "@bugaboo/ui/tokens";
 import { describe, expect, it } from "vitest";
 
 import { testPacker as pack } from "../../shared/wording-testing.ts";
@@ -11,6 +12,7 @@ import {
   swappedInOrder,
   type GridPlace,
 } from "./grid-layout.ts";
+import { newBoxOn } from "./new-box.ts";
 
 /** A place, written short. */
 function at(column: number, row: number, width: number, height: number): GridPlace {
@@ -95,5 +97,17 @@ describe("the keys of the grid of a dashboard", () => {
   it("cfg_03_a_new_box_goes_under_every_box", () => {
     expect(placeAtEnd(three, { width: 6, height: 2 })).toEqual(at(0, 8, 6, 2));
     expect(placeAtEnd([], { width: 6, height: 2 })).toEqual(at(0, 0, 6, 2));
+  });
+});
+
+describe("the size of a new box (UX §4.10)", () => {
+  const asked = { column: 0, row: 4, width: 6, height: 2 };
+
+  it("ux_wide on a grid at least bp-dashboard-wide wide a new box starts a third of the columns wide", () => {
+    expect(newBoxOn(asked, breakpoints.dashboardWide)).toEqual({ ...asked, width: 4 });
+  });
+
+  it("ux_wide on a narrower grid a new box keeps the width it was asked for", () => {
+    expect(newBoxOn(asked, breakpoints.dashboardWide - 1)).toEqual(asked);
   });
 });

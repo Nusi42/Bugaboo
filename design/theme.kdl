@@ -303,6 +303,8 @@ tokens {
     size "chart-share" "0" run-time="true"
     // The columns of the grid of a dashboard: `bb_core::dashboard::GRID_COLUMNS`, which a test of the theme file holds it to.
     size "dashboard-columns" "12"
+    // A grid at least this wide starts a new box a third of the columns wide, not half (UX §4.10).
+    size "bp-dashboard-wide" "1400px"
     // A row of the grid of a dashboard: a box is at least two of them high (ADR-0050, decision 3).
     size "size-dashboard-row" "72px"
     // The column of the names before the bars of a chart.

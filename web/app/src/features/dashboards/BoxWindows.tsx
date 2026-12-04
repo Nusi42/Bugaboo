@@ -5,6 +5,7 @@ import { windowLabels } from "../../shared/window-labels.ts";
 import { AddBoxWindow } from "./AddBoxWindow.tsx";
 import { BoxForm } from "./BoxForm.tsx";
 import { bodyOf, type AskedBox, type Box, type Dashboard } from "./dashboards.ts";
+import { gridWidthNow, newBoxOn } from "./new-box.ts";
 import type { useBoxChanges } from "./use-box-changes.ts";
 
 /** *Change box*: the form of one box, saved over it. */
@@ -67,7 +68,10 @@ export function BoxWindows({
         pending={changes.pending}
         onAdd={(box) => {
           onClose();
-          const boxes = [...dashboard.boxes.map((each) => bodyOf(each)), box];
+          const boxes = [
+            ...dashboard.boxes.map((each) => bodyOf(each)),
+            newBoxOn(box, gridWidthNow()),
+          ];
           changes.save({ boxes, said: t("dashboards.added", { title: box.title }) });
         }}
       />
