@@ -6056,6 +6056,18 @@ pub const PEOPLE_LEVEL_ROLE_ONLY: MessageKey = MessageKey::new("people-level.rol
 pub const PEOPLE_VISIBILITY_TABLE_NAME: MessageKey =
     MessageKey::new("people-visibility.table-name");
 
+/// The message `people.column-email`.
+pub const PEOPLE_COLUMN_EMAIL: MessageKey = MessageKey::new("people.column-email");
+
+/// The message `people.column-groups`.
+pub const PEOPLE_COLUMN_GROUPS: MessageKey = MessageKey::new("people.column-groups");
+
+/// The message `people.column-name`.
+pub const PEOPLE_COLUMN_NAME: MessageKey = MessageKey::new("people.column-name");
+
+/// The message `people.column-roles`.
+pub const PEOPLE_COLUMN_ROLES: MessageKey = MessageKey::new("people.column-roles");
+
 /// The message `people.intro`.
 pub const PEOPLE_INTRO: MessageKey = MessageKey::new("people.intro");
 

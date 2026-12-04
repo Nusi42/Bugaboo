@@ -5499,6 +5499,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "people-visibility.table-name",
         "How each role sees each kind of people information",
     ),
+    ("people.column-email", "E-mail address"),
+    ("people.column-groups", "Groups"),
+    ("people.column-name", "Name"),
+    ("people.column-roles", "Roles"),
     (
         "people.in-groups",
         "{count, plural, one {In the group {groups}} other {In the groups {groups}}}",

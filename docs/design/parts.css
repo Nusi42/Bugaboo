@@ -6008,6 +6008,21 @@ textarea,
   min-width: 0;
 }
 
+[data-part="people.person-text"][data-variant~="table"],
+[data-part="people-head"] {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-items: baseline;
+  gap: var(--space-4);
+}
+
+[data-part="people-head"] {
+  padding: var(--space-2) calc(var(--space-3) + var(--size-icon-small) + var(--space-2))
+    var(--space-2) var(--space-3);
+  color: var(--fg-muted);
+  font-size: var(--fs-base);
+}
+
 [data-part="people.person"] [data-part="row-chevron"] {
   position: absolute;
   inset-inline-end: var(--space-3);

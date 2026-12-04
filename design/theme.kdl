@@ -7248,6 +7248,21 @@ part "people.person-text" {
     min-width 0
 }
 
+// On a computer the people are a table: the name, the e-mail address, the groups and the roles each in a column of
+// their own, under the heads of the columns; a phone and a tablet keep the card of each person (UX §5.1).
+part "people.person-text[variant=table]" "people-head" {
+    display grid
+    grid-template-columns "repeat(4, minmax(0, 1fr))"
+    align-items baseline
+    gap "$space-4"
+}
+
+part "people-head" {
+    padding "$space-2 calc($space-3 + $size-icon-small + $space-2) $space-2 $space-3"
+    color "$fg-muted"
+    font-size "$fs-base"
+}
+
 // The chevron stands at the end of the row, in the middle of its height.
 part "people.person row-chevron" {
     position absolute
