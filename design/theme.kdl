@@ -725,6 +725,11 @@ contrast min=4.5 {
         on "bg-canvas" "bg-surface" "bg-raised"
     }
 
+    fills min=3 reason="A bar of a chart by status group or by priority takes the color of its group or its priority: like the other bars it carries no text, so only its color has to be seen, at 3:1 on the raised and plain surfaces a box stands on, in every theme." {
+        colors "st-ns" "st-ip" "st-done" "danger" "edge-high"
+        on "bg-canvas" "bg-surface" "bg-raised"
+    }
+
     // The order of emphasis of the text colors: what stands out more than what (UX §5.6). An own theme that turns it
     // upside down is warned in the editor, never refused; a built-in theme keeps it (STY-CONTRAST).
     order on="bg-raised" reason="The main text stands out more than the quiet text, and the quiet text more than a hint: a hint made brighter than the quiet text in a dark theme caught the eye first (M8 exit)." {
@@ -8892,6 +8897,41 @@ part "chart-bar.fill" {
     border "$border-width solid $chart-bar"
     border-radius "$r-ctl"
     background "$chart-bar"
+}
+
+// A bar of a chart by status group or by priority has the color of its group or its priority, the colors of the tint
+// and the edge of a row (UX §4.2, R4 and R5): the name and the value stay beside it, so no meaning rests on the color.
+// Forced colors give every bar the one color of the system.
+part "chart-bar.fill[state=group-not-started]" {
+    border-color "$st-ns"
+    background "$st-ns"
+}
+
+part "chart-bar.fill[state=group-in-progress]" {
+    border-color "$st-ip"
+    background "$st-ip"
+}
+
+part "chart-bar.fill[state=group-done]" {
+    border-color "$st-done"
+    background "$st-done"
+}
+
+part "chart-bar.fill[state=priority-critical]" {
+    border-color "$danger"
+    background "$danger"
+}
+
+part "chart-bar.fill[state=priority-high]" {
+    border-color "$edge-high"
+    background "$edge-high"
+}
+
+part "chart-bar.fill[state=group-not-started]" "chart-bar.fill[state=group-in-progress]" "chart-bar.fill[state=group-done]" "chart-bar.fill[state=priority-critical]" "chart-bar.fill[state=priority-high]" {
+    forced {
+        border-color CanvasText
+        background CanvasText
+    }
 }
 
 part "chart-bar.value" {

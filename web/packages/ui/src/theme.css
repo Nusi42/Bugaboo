@@ -9028,6 +9028,42 @@ textarea,
   background: var(--chart-bar);
 }
 
+[data-part="chart-bar.fill"][data-state~="group-not-started"] {
+  border-color: var(--st-ns);
+  background: var(--st-ns);
+}
+
+[data-part="chart-bar.fill"][data-state~="group-in-progress"] {
+  border-color: var(--st-ip);
+  background: var(--st-ip);
+}
+
+[data-part="chart-bar.fill"][data-state~="group-done"] {
+  border-color: var(--st-done);
+  background: var(--st-done);
+}
+
+[data-part="chart-bar.fill"][data-state~="priority-critical"] {
+  border-color: var(--danger);
+  background: var(--danger);
+}
+
+[data-part="chart-bar.fill"][data-state~="priority-high"] {
+  border-color: var(--edge-high);
+  background: var(--edge-high);
+}
+
+@media (forced-colors: active) {
+  [data-part="chart-bar.fill"][data-state~="group-not-started"],
+  [data-part="chart-bar.fill"][data-state~="group-in-progress"],
+  [data-part="chart-bar.fill"][data-state~="group-done"],
+  [data-part="chart-bar.fill"][data-state~="priority-critical"],
+  [data-part="chart-bar.fill"][data-state~="priority-high"] {
+    border-color: CanvasText;
+    background: CanvasText;
+  }
+}
+
 [data-part="chart-bar.value"] {
   flex: none;
   font-size: var(--fs-base);

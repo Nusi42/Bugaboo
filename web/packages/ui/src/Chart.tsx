@@ -3,6 +3,7 @@ import { useRef, useState, type ReactNode } from "react";
 import { DataCell, DataRow, DataRowHead, DataTable } from "./DataTable.tsx";
 import { partOf } from "./parts.ts";
 import { usePlace } from "./place.ts";
+import { toneOfGroup, type ToneSource } from "./chart-tone.ts";
 import { Switch } from "./Switch.tsx";
 import { part } from "./tokens.ts";
 
@@ -18,6 +19,11 @@ export interface ChartRow {
   readonly text: string;
   /** What the value is over, small under a large number and after the value in the table: *over 9 of 14 issues*. */
   readonly detail?: string | undefined;
+  /**
+   * The group the value is of, when the chart is grouped by *Status group* or *Priority*: its bar takes the color of
+   * that group or priority. Left out, or any other group, the bar has the one color of the chart.
+   */
+  readonly group?: ToneSource | undefined;
 }
 
 /** The words of a chart: its name, the names of the two columns of its table, and the switch to the table. */
@@ -45,7 +51,10 @@ function Bar({ row, largest }: { readonly row: ChartRow; readonly largest: numbe
     <li {...partOf(part.chartBar)}>
       <span {...partOf(part.chartBarName)}>{row.name}</span>
       <span {...partOf(part.chartBarLane)}>
-        <span ref={bar} {...partOf(part.chartBarFill)} />
+        <span
+          ref={bar}
+          {...partOf(part.chartBarFill, { states: [toneOfGroup(row.group ?? {})] })}
+        />
         <span {...partOf(part.chartBarValue)}>{row.text}</span>
       </span>
     </li>
@@ -116,7 +125,8 @@ export interface BarChartProps {
 
 /**
  * Horizontal bars with the value written at each bar (M10-Q13), in the order given. A bar is told apart by its name
- * and its value, never by its color alone; every bar has the one color of the chart.
+ * and its value, never by its color alone; every bar has the one color of the chart, unless the chart is grouped by *Status group* or
+ * *Priority*, where a bar takes the color of its group or its priority (`tone`).
  */
 export function BarChart({ rows, labels, none }: BarChartProps) {
   const largest = Math.max(0, ...rows.map((row) => row.value));

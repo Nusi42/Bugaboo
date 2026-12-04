@@ -19,6 +19,8 @@ A new dashboard opens in **Change** by itself.
 - **My timer**: your timer and work day
 - **Recent changes in this project**: the newest changes of the issues of a project
 
+In a chart of bars grouped by status group or by priority, a bar has the color of its group (grey, blue or green, as the tint of a row) or of its priority (red for Critical and orange for High, as the colored mark at the side of a row). Every bar says its name and its value too, so the color never tells anything alone. Any other bar has the one color of the chart.
+
 Press **Add** under one to put it at the bottom of the dashboard. A box that needs something asks for it first: **Recent changes in this project** asks for the project, and **Progress of a release** for the project and then the release (**Choose a release**). The preview then shows what the box will show, and **Add** puts it on the dashboard. Its search names the project and the release, so **Change box** shows them and can change them later. Under the ready-made boxes, **A box of your own** lets you choose the kind, the title and the search, in the search language of the search bar. For **Numbers and chart**, **Group by** chooses the field of the bars, or **Nothing: one number**. For **Time totals**, **Whose time** chooses the issues of the search or your own week.
 
 A dashboard holds at most 20 boxes, and boxes you cannot see now (their search names something you may no longer read) count too. A box whose search has a mistake is not added, and Bugaboo says why.

@@ -49,6 +49,7 @@ export function NumbersChart({ box, totals }: { readonly box: Box; readonly tota
     name: groupName(group),
     value: group.count,
     text: formatNumber(group.count),
+    group,
   }));
   return (
     <BarChart

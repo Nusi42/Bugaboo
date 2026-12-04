@@ -44,6 +44,11 @@ export function groupTint(group: StatusGroup): TintWord {
   return groupWord[group];
 }
 
+/** The word of the edge of a priority: only *High* and *Critical* have one, the others none. */
+export function priorityEdge(priority: PriorityWord): RowStateWord | undefined {
+  return priorityWord[priority];
+}
+
 /**
  * Whether the card of a phone is `plain`: it takes the lines without the column of a box to tick
  * where its list has no such box. The one rule for every list of issues.

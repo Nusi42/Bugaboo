@@ -1995,7 +1995,16 @@ export const partWords = {
   "chart-bar": { variant: [], state: [] },
   "chart-bar.name": { variant: [], state: [] },
   "chart-bar.lane": { variant: [], state: [] },
-  "chart-bar.fill": { variant: [], state: [] },
+  "chart-bar.fill": {
+    variant: [],
+    state: [
+      "group-not-started",
+      "group-in-progress",
+      "group-done",
+      "priority-critical",
+      "priority-high",
+    ],
+  },
   "chart-bar.value": { variant: [], state: [] },
   "chart-numbers": { variant: [], state: [] },
   "chart-number": { variant: [], state: [] },

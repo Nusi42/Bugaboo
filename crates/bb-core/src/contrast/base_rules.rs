@@ -159,6 +159,23 @@ static RULES: Rules = Rules {
                 ]),
                 faded_by: None,
             },
+            PlainLines {
+                drawn: Drawn::Fill,
+                min: 3.0,
+                colors: Cow::Borrowed(&[
+                    Cow::Borrowed("st-ns"),
+                    Cow::Borrowed("st-ip"),
+                    Cow::Borrowed("st-done"),
+                    Cow::Borrowed("danger"),
+                    Cow::Borrowed("edge-high"),
+                ]),
+                on: Cow::Borrowed(&[
+                    Cow::Borrowed("bg-canvas"),
+                    Cow::Borrowed("bg-surface"),
+                    Cow::Borrowed("bg-raised"),
+                ]),
+                faded_by: None,
+            },
         ]),
         hovered: Cow::Borrowed(&[Hovered {
             text: Cow::Borrowed("on-accent"),
