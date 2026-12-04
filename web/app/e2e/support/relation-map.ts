@@ -14,10 +14,10 @@ import { changeIssue } from "./timeline.ts";
 // the map of UX §4.15 around WEB-1 (*Login fails after password reset*), two steps away, and an
 // issue of a project the Viewer Ana does not see between two of hers.
 
-/** What the starting kinds of relation read from their first issue, as the server writes them. */
 /** The relations between issues of WEB: WEB-1 blocks WEB-4, WEB-5 blocks WEB-4, WEB-1 related to WEB-2, WEB-6 blocks WEB-2, WEB-7 causes WEB-1. */
 export const webRelations = 5;
 
+/** What the starting kinds of relation read from their first issue, as the server writes them. */
 export const kindWords = {
   blocks: BLOCKS,
   causes: "causes",
