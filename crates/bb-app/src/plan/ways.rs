@@ -235,6 +235,30 @@ fn ensure_may_accept(
     Ok(())
 }
 
+/// The causes of the warnings of `kind` (of `cause` alone, when one is named) the issue has in the
+/// plan and the person is told, each once, in the order of their codes, so the answer and the
+/// event say them alike each time: an issue can wait for several issues.
+fn told_causes(
+    plan: &Plan,
+    issue: &Issue,
+    (kind, cause): (WarningKind, Option<WarningCause>),
+    named: bool,
+) -> Vec<WarningCause> {
+    let mut causes: Vec<WarningCause> = Vec::new();
+    for (_, warning) in plan.warnings.iter().filter(|(id, warning)| {
+        *id == issue.id
+            && warning.kind() == kind
+            && cause.is_none_or(|asked| warning.cause() == asked)
+            && plan.tells(issue, warning, named)
+    }) {
+        if !causes.contains(&warning.cause()) {
+            causes.push(warning.cause());
+        }
+    }
+    causes.sort_by_key(|each| each.code());
+    causes
+}
+
 /// *Keep and accept*: keeps the warning of this kind and cause on the issue, for the dates the
 /// issue has now, so everybody who sees the issue sees it faded until its dates change. Without a
 /// cause, every cause of the kind the issue has now is kept. The person on the bar and whoever may
@@ -292,20 +316,7 @@ pub async fn accept_warning<S: AuthStore + SearchStore>(
             .await?;
         // Boxed: the plan is a large future, and accepting is only one of its callers.
         let plan = Box::pin(ctx.plan_with_surroundings(ask)).await?;
-        causes.clear();
-        // An issue can wait for several issues: each cause is kept once.
-        for (_, warning) in plan.warnings.iter().filter(|(id, warning)| {
-            *id == issue.id
-                && warning.kind() == input.kind
-                && input.cause.is_none_or(|cause| warning.cause() == cause)
-                && plan.tells(&issue, warning, named)
-        }) {
-            if !causes.contains(&warning.cause()) {
-                causes.push(warning.cause());
-            }
-        }
-        // In the order of their codes, so the answer and the event say them alike each time.
-        causes.sort_by_key(|cause| cause.code());
+        causes = told_causes(&plan, &issue, (input.kind, input.cause), named);
         if causes.is_empty() {
             return Err(ErrorCode::InvalidRequest.into());
         }
