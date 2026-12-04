@@ -428,8 +428,12 @@ pub async fn create<L: Later>(
         } else {
             None
         };
-        // What the person chose for themselves. The keys of the few who have one come at the end.
+        // What the person chose for themselves, and the first keys of the few who have one. They
+        // run out long before the sample ends; the keys of `sign-in.txt` are made again at its end.
         choose_region(&services, &started.session_token, &person).await?;
+        if let Some((name, choice)) = person.access_key.and_then(|at| ACCESS_KEYS.get(at)) {
+            add_access_key(&services, &started.session_token, &password, name, *choice).await?;
+        }
         if at == 0 {
             // The administrator stays signed in to make everybody else.
             administrator_session.clone_from(&started.session_token);
@@ -456,6 +460,9 @@ pub async fn create<L: Later>(
         seed: options.seed,
     };
     later.after_people(&world).await?;
+    // What a server reads from the events, once the history is made; then the keys of
+    // `sign-in.txt`, and what their making added.
+    world.catch_up().await?;
     let keys = keys_at_the_end(&world).await?;
     world.catch_up().await?;
     for (at, key) in keys {
@@ -595,9 +602,10 @@ async fn choose_region(
     Ok(())
 }
 
-/// The access keys of the few people who have one, made at the end of the sample, so the keys that
-/// `sign-in.txt` lists work from its end for as long as a new key does. A key made with the people,
-/// at the start of the sample's history, had run out long before the sample ended.
+/// The access keys of the few people who have one, made again at the end of the sample, so the keys
+/// that `sign-in.txt` lists work from its end for as long as a new key does. The keys made with the
+/// people, at the start of the sample's history, ran out long before the sample ended; they stay, as
+/// a person's old keys do, and the random draws of everything between keep their order.
 async fn keys_at_the_end(world: &World<'_>) -> Result<Vec<(usize, String)>, SampleError> {
     let mut keys = Vec::new();
     for (at, made) in world.people.iter().enumerate() {
