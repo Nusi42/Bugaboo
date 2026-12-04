@@ -13,10 +13,21 @@ export function lastProject(): string | undefined {
   return lastShortName;
 }
 
-/** Opens the new-issue dialog, starting with this project when one is named. */
-export function openNewIssue(shortName?: string): void {
+/** The title the next new-issue form starts with: the words of Quick search when it found nothing. */
+let startTitle = "";
+
+/** The title the form that opens now starts with; it is used once. */
+export function takeStartTitle(): string {
+  const title = startTitle;
+  startTitle = "";
+  return title;
+}
+
+/** Opens the new-issue dialog, starting with this project when one is named, and with this title when one is given. */
+export function openNewIssue(shortName?: string, title = ""): void {
   if (shortName !== undefined) {
     lastShortName = shortName;
   }
+  startTitle = title;
   openOverlay("new-issue");
 }

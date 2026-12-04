@@ -62,6 +62,8 @@ tokens {
     size "r-pill" "999px"
     // A dialog over the dimmed page (Quick search, a question) is rounder than a card (UX §7.4).
     size "r-dialog" "12px"
+    // The mark of found letters is a little rounded, so it reads as a mark, not as a box.
+    size "r-found" "2px"
 
     // Text sizes (times the text size choice)
     size "fs-xs" "calc(12px * $text-scale)"
@@ -341,7 +343,11 @@ tokens {
     size "size-viewport" "100dvh"
     // A question is a small fixed dialog, 440 wide (R10); the palette of quick search is wider.
     size "size-dialog" "440px"
-    size "size-palette" "560px"
+    size "size-palette" "640px"
+    // The box of quick search is the head of its window, bigger than a field (UX §6.2).
+    size "size-palette-field" "48px" touch="52px"
+    // The list of quick search keeps one height while the person types, also when it is empty (UX §6.2, §6.4).
+    size "size-palette-list" "min(480px, calc($size-viewport - 240px))"
     // The words box of a search bar (UX §4.3): room for a few words before the filters, never all of the bar.
     size "size-words-box" "280px"
     size "size-icon" "20px"
@@ -2533,7 +2539,7 @@ part "overlay.modal[variant=top]" {
 // of a window or of a question, the help of the search, the body of a sheet of a phone and the offers
 // of Advanced search, the body of the side panel and the tray *Not scheduled yet* of the timeline (L6, L7). The scroll position drives them, where the browser has scroll timelines.
 // A box that holds its rows or fields back from its edge (a ring room, a padding) moves them in its own rule.
-part "overlay.dialog::before" "list-scroll::before" "window.body::before" "confirm.body::before" "search-panel::before" "bottom-sheet search-bar::before" "search-suggestions::before" "side-panel.body::before" "list-panel::before" "timeline-tray::before" {
+part "overlay.dialog::before" "quick-search.list::before" "list-scroll::before" "window.body::before" "confirm.body::before" "search-panel::before" "bottom-sheet search-bar::before" "search-suggestions::before" "side-panel.body::before" "list-panel::before" "timeline-tray::before" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
         use "edge-from-start"
@@ -2541,7 +2547,7 @@ part "overlay.dialog::before" "list-scroll::before" "window.body::before" "confi
     }
 }
 
-part "overlay.dialog::after" "list-scroll::after" "window.body::after" "confirm.body::after" "search-panel::after" "bottom-sheet search-bar::after" "search-suggestions::after" "side-panel.body::after" "list-panel::after" "timeline-tray::after" {
+part "overlay.dialog::after" "quick-search.list::after" "list-scroll::after" "window.body::after" "confirm.body::after" "search-panel::after" "bottom-sheet search-bar::after" "search-suggestions::after" "side-panel.body::after" "list-panel::after" "timeline-tray::after" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
         use "edge-from-end"
@@ -9267,30 +9273,73 @@ part "more-sheet.who" {
 part "quick-search" {
     display flex
     flex-direction column
-    gap "$space-3"
     min-height 0
-    padding "$space-4"
 }
 
+// The box is the head of the window (UX §6.2): no frame, a quiet line under it, which is the line of the focus while
+// the box has it (the caret alone would not show it).
 part "quick-search.head" {
     display flex
-    align-items flex-end
+    align-items center
     gap "$space-2"
+    padding "0 $space-3 0 $space-4"
+    border-bottom "$border-width solid $border-subtle"
+}
+
+part "quick-search.head:focus-within" {
+    box-shadow "inset 0 calc(-1 * $ring-width) 0 $accent"
+    forced {
+        border-bottom-color Highlight
+    }
+}
+
+part "quick-search.head search-field.box" {
+    min-height "$size-palette-field"
+    padding 0
+    border-color transparent
+    background transparent
+}
+
+part "quick-search.head search-field.box:focus-within" {
+    outline none
+}
+
+part "quick-search.head search-field.input" {
+    font-size "$fs-lg"
+}
+
+// The results keep one height while the person types, also when there are none, and scroll inside (UX §6.4).
+part "quick-search.list" {
+    use "ring-scroll-room"
+    display flex
+    flex-direction column
+    box-sizing border-box
+    height "$size-palette-list"
+    padding "$space-2"
+    overflow-y auto
+}
+
+// The line that teaches: what quick search finds before anything is typed, where it looked when nothing was found.
+part "quick-search.note" {
+    margin 0
+    padding "$space-2 $space-3"
+    color "$fg-muted"
+    font-size "$fs-sm"
 }
 
 part "quick-search.results" {
     display flex
     flex-direction column
-    gap "$space-2"
+    gap "$space-1"
     margin 0
     padding 0
     outline none
 }
 
 part "quick-search.heading" {
-    padding "$space-1 $space-3"
+    padding "$space-2 $space-3 $space-1"
     color "$fg-muted"
-    font-size "$fs-base"
+    font-size "$fs-xs"
     font-weight "$weight-regular"
 }
 
@@ -9302,15 +9351,35 @@ part "quick-search.title" {
     display flex
     align-items center
     gap "$space-2"
-    font-size "$fs-md"
+    min-width 0
+    font-size "$fs-ui"
     font-weight "$weight-regular"
 }
 
-// The words of the title take the room; the priority of an issue found stands at the end, as in a row of the list.
+// The words of the title take the room; where it lives, the keys and the priority stand at the end, as in a row of the list.
 part "quick-search.name" {
     flex 1
     min-width 0
     overflow-wrap anywhere
+}
+
+// On a phone a title keeps to one line and ends in "…", so a result is one row (the review of search: three lines).
+part "quick-search.name" {
+    media "(max-width: calc($bp-tablet - 1px))" {
+        overflow hidden
+        white-space nowrap
+        text-overflow ellipsis
+    }
+}
+
+part "quick-search.place" {
+    flex "0 1 auto"
+    max-width "40%"
+    overflow hidden
+    color "$fg-muted"
+    font-size "$fs-sm"
+    white-space nowrap
+    text-overflow ellipsis
 }
 
 part "quick-search.priority" {
@@ -9318,15 +9387,24 @@ part "quick-search.priority" {
     margin-inline-start auto
 }
 
+// A way on (*Search all issues for …*, *Create issue …*) leads somewhere: its words are in the color of links (R8).
+part "quick-search.item[variant=way] quick-search.name" {
+    color "$accent-fg"
+}
+
+// The key that opens the result with the focus: its room is kept on every row, so nothing moves when the focus does.
+part "quick-search.enter" {
+    flex none
+    visibility hidden
+}
+
+part "quick-search.item[focused] quick-search.enter" {
+    visibility visible
+}
+
 // The ID before the title of an issue found, as in every row of issues.
 part "quick-search.title issue-id" {
     flex none
-}
-
-part "quick-search.empty" {
-    margin 0
-    padding "$space-3"
-    color "$fg-muted"
 }
 
 // One sentence of what a screen reader says about the results: each stands on a line of its own.
@@ -9339,6 +9417,38 @@ part "quick-search.quiet" {
     padding "0 $space-3"
     color "$fg-muted"
     font-size "$fs-base"
+}
+
+// The foot of the window on a computer: the keys of the list, and the way to the Search page.
+part "quick-search.foot" {
+    display flex
+    flex none
+    align-items center
+    justify-content space-between
+    gap "$space-3"
+    min-height "$size-control"
+    padding "0 $space-2 0 $space-4"
+    border-top "$border-width solid $border-subtle"
+    border-radius "0 0 $r-dialog $r-dialog"
+    background "$bg-surface"
+    color "$fg-muted"
+    font-size "$fs-sm"
+}
+
+part "quick-search.keys" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-1" "$space-2"
+}
+
+// The letters a search found (UX R4): the one color that means "matches what you typed", never bold.
+part "found" {
+    padding 0
+    border-radius "$r-found"
+    background "$found"
+    color "$found-fg"
+    font-weight "$weight-regular"
 }
 
 part "settings-frame" {

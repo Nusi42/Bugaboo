@@ -4,7 +4,13 @@ import { useSettled } from "../../shared/use-later.ts";
 import { usePermissions } from "../../shared/use-me.ts";
 import { useSignOut } from "../../shared/use-sign-out.ts";
 import { actionsSource } from "./quick-search-actions.ts";
-import { arrange, collectResults, markStale, type Collected } from "./quick-search-collect.ts";
+import {
+  arrange,
+  collectResults,
+  markStale,
+  shownOf,
+  type Collected,
+} from "./quick-search-collect.ts";
 import { pagesSource } from "./quick-search-pages.ts";
 import { savedSearchesSource } from "./quick-search-saved.ts";
 import {
@@ -91,7 +97,7 @@ export function useQuickResults(query: string): QuickFound {
     // goes and comes back, but it is marked busy and its rows cannot be chosen.
     const waiting = later.to !== query;
     return {
-      ...arrange(sources, query, now.found, markStale(later.found, waiting)),
+      ...shownOf(arrange(sources, query, now.found, markStale(later.found, waiting))),
       waiting,
       quiet: settled === query,
     };

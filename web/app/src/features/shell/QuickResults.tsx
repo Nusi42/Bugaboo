@@ -1,18 +1,24 @@
 import { t } from "@bugaboo/messages";
-import { IssueId, partOf, part, rowStates } from "@bugaboo/ui";
-import { Header, ListBox, ListBoxItem, ListBoxSection, Text } from "react-aria-components";
+import { Announce, Icon, IssueId, iconSize, partOf, part, rowStates } from "@bugaboo/ui";
+import { Header, ListBox, ListBoxItem, ListBoxSection } from "react-aria-components";
 
-import { busyKeys, resultKey } from "./quick-search-collect.ts";
+import { FoundText } from "../../shared/FoundText.tsx";
+import { Keys } from "./Keys.tsx";
+import { announcement, noteOf } from "./quick-search-announce.ts";
+import { busyKeys, countOf, resultKey } from "./quick-search-collect.ts";
 import type { QuickResult } from "./quick-search-sources.ts";
 import type { QuickFound } from "./use-quick-results.ts";
 
-/** The words of React Aria Components for the slots of an item, not text for people. */
-const descriptionSlot = "description";
 /** The way a list that appears gives its first result the virtual focus. */
 const focusFirst = "first";
 
+/** The key that opens the result that has the focus. */
+const openKey = "Enter";
+
 export interface QuickResultsProps {
   readonly found: QuickFound;
+  /** What was typed: the letters of a result that match it are marked. */
+  readonly query: string;
   /** Changes when the list is to be made new, so that its first result gets the focus. */
   readonly listKey: number;
   /** Opens a result by its name. */
@@ -23,45 +29,87 @@ interface QuickItemProps {
   /** The name of the result among all of them. */
   readonly id: string;
   readonly result: QuickResult;
+  readonly query: string;
+}
+
+/** What stands before the name of a result: the marks of an issue, its ID, or the icon of what it is. */
+function Lead({ result }: { readonly result: QuickResult }) {
+  if (result.issue !== undefined) {
+    return result.issue.lead;
+  }
+  if (result.issueId !== undefined) {
+    return <IssueId id={result.issueId} />;
+  }
+  return result.icon === undefined ? null : <Icon name={result.icon} size={iconSize.small} />;
 }
 
 /**
- * One result. An issue reads as in every row of issues, tinted and edged as it: its status, ID and
- * type first, then its title, then its priority (R9).
+ * One result (UX §6.2): what it is, its name with the letters that matched marked, and where it lives
+ * at the end. An issue reads as in every row of issues, tinted and edged as it: its status, ID and
+ * type first, then its title, then its priority (R9). The result that has the focus shows the key
+ * that opens it, for the eye only: a screen reader hears the list's own words.
  */
-function QuickItem({ id, result }: QuickItemProps) {
+function QuickItem({ id, result, query }: QuickItemProps) {
   const { issue } = result;
   return (
     <ListBoxItem
       id={id}
       textValue={result.title}
-      {...partOf(part.quickSearchItem, { states: issue === undefined ? [] : rowStates(issue) })}
+      {...partOf(part.quickSearchItem, {
+        states: issue === undefined ? [] : rowStates(issue),
+        variants: [result.way !== undefined && "way"],
+      })}
     >
       <span {...partOf(part.quickSearchTitle)}>
-        {issue === undefined ? (
-          result.issueId === undefined ? null : (
-            <IssueId id={result.issueId} />
-          )
-        ) : (
-          issue.lead
+        <Lead result={result} />
+        <span {...partOf(part.quickSearchName)}>
+          <FoundText text={result.title} query={result.way === undefined ? query : ""} />
+        </span>
+        {result.place === undefined ? null : (
+          <span {...partOf(part.quickSearchPlace)}>{result.place}</span>
         )}
-        <span {...partOf(part.quickSearchName)}>{result.title}</span>
+        {result.keys === undefined ? null : <Keys sequence={result.keys} />}
         {issue === undefined ? null : (
           <span {...partOf(part.quickSearchPriority)}>{issue.end}</span>
         )}
+        <span {...partOf(part.quickSearchEnter)} aria-hidden>
+          <Keys sequence={openKey} />
+        </span>
       </span>
-      {result.hint === undefined ? null : (
-        <Text slot={descriptionSlot} {...partOf(part.hint)}>
-          {result.hint}
-        </Text>
-      )}
     </ListBoxItem>
   );
 }
 
-/** What quick search found, grouped by where it was found. */
-export function QuickResults({ found, listKey, onOpen }: QuickResultsProps) {
+/**
+ * What quick search found, grouped by where it was found, each group with its count, in a box of one
+ * height that scrolls (UX §6.4), under the line that teaches.
+ */
+export function QuickResults({ found, query, listKey, onOpen }: QuickResultsProps) {
   const { groups, waiting } = found;
+  const note = noteOf(found, query);
+  return (
+    <div {...partOf(part.quickSearchList)}>
+      {note === undefined ? null : <p {...partOf(part.quickSearchNote)}>{note}</p>}
+      <ItemList groups={groups} waiting={waiting} query={query} listKey={listKey} onOpen={onOpen} />
+      {found.failed ? <p {...partOf(part.quickSearchQuiet)}>{t("search.partial")}</p> : null}
+      <Announce>
+        {announcement(found).map((sentence) => (
+          <span key={sentence} {...partOf(part.quickSearchSaid)}>
+            {sentence}
+          </span>
+        ))}
+      </Announce>
+    </div>
+  );
+}
+
+interface ItemListProps extends Omit<QuickResultsProps, "found"> {
+  readonly groups: QuickFound["groups"];
+  readonly waiting: boolean;
+}
+
+/** The list box of the results. */
+function ItemList({ groups, waiting, query, listKey, onOpen }: ItemListProps) {
   return (
     // The list is busy while the server has yet to answer for the words now typed. React Aria
     // drops `aria-busy` from the section of a group, so it is set on the element around the whole
@@ -74,24 +122,26 @@ export function QuickResults({ found, listKey, onOpen }: QuickResultsProps) {
         disabledKeys={busyKeys(groups)}
         aria-label={t("search.results")}
         {...partOf(part.quickSearchResults)}
-        renderEmptyState={() =>
-          // Not "nothing found" while the server has yet to answer.
-          waiting ? null : <p {...partOf(part.quickSearchEmpty)}>{t("search.nothing")}</p>
-        }
         onAction={onOpen}
       >
-        {groups.map((group) => (
-          <ListBoxSection key={group.id} {...partOf(part.column)}>
-            <Header {...partOf(part.quickSearchHeading)}>{group.heading}</Header>
-            {group.results.map((result) => (
-              <QuickItem
-                key={resultKey(group, result)}
-                id={resultKey(group, result)}
-                result={result}
-              />
-            ))}
-          </ListBoxSection>
-        ))}
+        {groups.map((group) => {
+          const count = countOf(group);
+          return (
+            <ListBoxSection key={group.id} {...partOf(part.column)}>
+              <Header {...partOf(part.quickSearchHeading)}>
+                {count === 0 ? group.heading : t("search.group", { heading: group.heading, count })}
+              </Header>
+              {group.results.map((result) => (
+                <QuickItem
+                  key={resultKey(group, result)}
+                  id={resultKey(group, result)}
+                  result={result}
+                  query={query}
+                />
+              ))}
+            </ListBoxSection>
+          );
+        })}
       </ListBox>
     </div>
   );

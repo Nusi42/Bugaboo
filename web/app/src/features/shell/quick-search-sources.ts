@@ -1,8 +1,11 @@
-import type { RowStateInput } from "@bugaboo/ui";
+import type { IconName, RowStateInput } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
 import type { Permissions } from "../../shared/permissions.ts";
+import type { QuickWay } from "../../shared/quick-way.ts";
 import { createRegistry, useRegistry } from "./registry.ts";
+
+export { wayOf, type QuickWay } from "../../shared/quick-way.ts";
 
 /**
  * How a result that is an issue looks like a row of the issue list (R9): the group of its status and
@@ -20,10 +23,16 @@ export interface QuickIssue extends RowStateInput {
 export interface QuickShown {
   /** Stable among the results of one source. */
   readonly id: string;
-  /** What the person reads. */
+  /** What the person reads; the letters that match the words typed are marked in it. */
   readonly title: string;
-  /** A line under the title, such as where it sits. */
-  readonly hint?: string;
+  /** The icon of what it is (a page, a project, an action, how a saved search shows); an issue has its own marks. */
+  readonly icon?: IconName;
+  /** Where it lives, quiet at the end of the row: the project of an issue, the section of a page. */
+  readonly place?: string;
+  /** The keys of an action, drawn as keys at the end of the row (`c`). */
+  readonly keys?: string;
+  /** A way on instead of something found; it is not counted. */
+  readonly way?: QuickWay;
   /** The ID of the issue the result is, shown before its title as in every row of issues. */
   readonly issueId?: string;
   /** The issue the result is, drawn as a row of the list; none where the answer did not carry what the row needs. */
@@ -59,6 +68,11 @@ export interface QuickSearchSource {
    * so a fast typist costs one request, not one for every key (M5-Q10); the others answer at once.
    */
   readonly paused?: boolean;
+  /**
+   * Whether the empty window of quick search offers what this source answers for no words (saved
+   * searches, actions): the pages and the projects wait for a word (UX §6.2).
+   */
+  readonly offeredEmpty?: boolean;
   /** Whether this text asks for this source first: issues, when the text looks like an issue ID (UX §6.2). */
   readonly firstFor?: (query: string) => boolean;
   readonly search: (

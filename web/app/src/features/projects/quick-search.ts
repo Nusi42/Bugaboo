@@ -1,4 +1,5 @@
 import { t } from "@bugaboo/messages";
+import { iconName } from "@bugaboo/ui/icons";
 
 import { api } from "../../shared/api.ts";
 import { fieldList } from "../../shared/paged.ts";
@@ -11,7 +12,7 @@ const RESULTS = 8;
 
 /**
  * Projects as a source of quick search (UX §6.2): the projects the person sees whose name or short
- * name holds every word typed. The short name is the hint, so two projects with one name can be
+ * name holds every word typed. The short name is its place, so two projects with one name can be
  * told apart.
  */
 export const projectsSource: QuickSearchSource = {
@@ -37,7 +38,8 @@ export const projectsSource: QuickSearchSource = {
               id: line.id,
               title: line.name,
               path: projectAddress(line.shortName),
-              hint: line.shortName,
+              icon: iconName.projects,
+              place: line.shortName,
             },
           ];
     });

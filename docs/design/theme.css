@@ -11,6 +11,7 @@
   --r-card: 10px;
   --r-pill: 999px;
   --r-dialog: 12px;
+  --r-found: 2px;
   --fs-xs: calc(12px * var(--text-scale));
   --fs-sm: calc(13px * var(--text-scale));
   --fs-base: calc(14px * var(--text-scale));
@@ -166,7 +167,9 @@
   );
   --size-viewport: 100dvh;
   --size-dialog: 440px;
-  --size-palette: 560px;
+  --size-palette: 640px;
+  --size-palette-field: 48px;
+  --size-palette-list: min(480px, calc(var(--size-viewport) - 240px));
   --size-words-box: 280px;
   --size-icon: 20px;
   --size-icon-small: 16px;
@@ -1031,6 +1034,7 @@
     --size-row-compact: 44px;
     --size-timeline-row: calc(var(--size-control) + 2 * var(--space-1) + var(--border-width));
     --size-bar-least: 44px;
+    --size-palette-field: 52px;
   }
 }
 

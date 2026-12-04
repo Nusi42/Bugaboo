@@ -18,9 +18,17 @@ export const messages = {
   "shell.trail": "You are here",
   "search.title": "Quick search",
   "search.label": "Search",
-  "search.placeholder": "Search issues, saved searches, projects, pages and actions",
+  "search.placeholder": "Find issues, pages and actions",
   "search.results": "Results",
-  "search.nothing": "Nothing found. Try another word.",
+  "search.nothing":
+    "Nothing found. Quick search looks at the IDs and titles of issues, and at projects, saved searches, pages and actions.",
+  "search.hint":
+    "Type an issue ID or words of a title. Quick search also finds projects, saved searches, pages and actions.",
+  "search.group": "{heading} · {count}",
+  "search.foot.move": "Move",
+  "search.foot.open": "Open",
+  "search.foot.close": "Close",
+  "search.foot.search-page": "Open the Search page",
   "search.pages": "Pages",
   "search.actions": "Actions",
   "search.count": "{count, plural, one {# result} other {# results}}",
@@ -34,6 +42,8 @@ export const messages = {
   "shortcut.key.shift": "Shift",
   "shortcut.key.escape": "Esc",
   "shortcut.key.enter": "Enter",
+  "shortcut.key.up": "↑",
+  "shortcut.key.down": "↓",
   "shortcut.then": "then",
   "shortcut.or": "or",
   "shortcut.intro":

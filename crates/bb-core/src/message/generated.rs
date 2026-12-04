@@ -10060,6 +10060,18 @@ pub const SEARCH_CLEAR: MessageKey = MessageKey::new("search.clear");
 /// The message `search.create-issue`.
 pub const SEARCH_CREATE_ISSUE: MessageKey = MessageKey::new("search.create-issue");
 
+/// The message `search.foot.close`.
+pub const SEARCH_FOOT_CLOSE: MessageKey = MessageKey::new("search.foot.close");
+
+/// The message `search.foot.move`.
+pub const SEARCH_FOOT_MOVE: MessageKey = MessageKey::new("search.foot.move");
+
+/// The message `search.foot.open`.
+pub const SEARCH_FOOT_OPEN: MessageKey = MessageKey::new("search.foot.open");
+
+/// The message `search.foot.search-page`.
+pub const SEARCH_FOOT_SEARCH_PAGE: MessageKey = MessageKey::new("search.foot.search-page");
+
 /// The message `search.found-none`.
 pub const SEARCH_FOUND_NONE: MessageKey = MessageKey::new("search.found-none");
 
@@ -10117,6 +10129,9 @@ pub const SEARCH_HELP_YOUR_FIELDS: MessageKey = MessageKey::new("search.help-you
 /// The message `search.help-your-fields-text`.
 pub const SEARCH_HELP_YOUR_FIELDS_TEXT: MessageKey =
     MessageKey::new("search.help-your-fields-text");
+
+/// The message `search.hint`.
+pub const SEARCH_HINT: MessageKey = MessageKey::new("search.hint");
 
 /// The message `search.issues`.
 pub const SEARCH_ISSUES: MessageKey = MessageKey::new("search.issues");
@@ -11703,6 +11718,9 @@ pub const SHORTCUT_INTRO: MessageKey = MessageKey::new("shortcut.intro");
 /// The message `shortcut.key.alt`.
 pub const SHORTCUT_KEY_ALT: MessageKey = MessageKey::new("shortcut.key.alt");
 
+/// The message `shortcut.key.down`.
+pub const SHORTCUT_KEY_DOWN: MessageKey = MessageKey::new("shortcut.key.down");
+
 /// The message `shortcut.key.enter`.
 pub const SHORTCUT_KEY_ENTER: MessageKey = MessageKey::new("shortcut.key.enter");
 
@@ -11717,6 +11735,9 @@ pub const SHORTCUT_KEY_MOD_MAC: MessageKey = MessageKey::new("shortcut.key.mod-m
 
 /// The message `shortcut.key.shift`.
 pub const SHORTCUT_KEY_SHIFT: MessageKey = MessageKey::new("shortcut.key.shift");
+
+/// The message `shortcut.key.up`.
+pub const SHORTCUT_KEY_UP: MessageKey = MessageKey::new("shortcut.key.up");
 
 /// The message `shortcut.list-next`.
 pub const SHORTCUT_LIST_NEXT: MessageKey = MessageKey::new("shortcut.list-next");
@@ -23798,6 +23819,15 @@ pub fn search_index_rebuilt(issues: i64) -> Message {
     )
 }
 
+/// The message `search.all-issues-for`.
+#[must_use]
+pub fn search_all_issues_for(words: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("search.all-issues-for"),
+        vec![("words", Value::Text(words.to_string()))],
+    )
+}
+
 /// The message `search.bar.add-filter-text`.
 #[must_use]
 pub fn search_bar_add_filter_text(field: impl std::fmt::Display) -> Message {
@@ -24086,6 +24116,15 @@ pub fn search_count(count: i64) -> Message {
     )
 }
 
+/// The message `search.create-issue-named`.
+#[must_use]
+pub fn search_create_issue_named(title: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("search.create-issue-named"),
+        vec![("title", Value::Text(title.to_string()))],
+    )
+}
+
 /// The values of the message `search.found-issue`, by name.
 #[derive(Clone, Copy)]
 pub struct SearchFoundIssue<'a> {
@@ -24124,6 +24163,27 @@ pub fn search_found_project(values: SearchFoundProject<'_>) -> Message {
         vec![
             ("name", Value::Text(values.name.to_string())),
             ("short", Value::Text(values.short.to_string())),
+        ],
+    )
+}
+
+/// The values of the message `search.group`, by name.
+#[derive(Clone, Copy)]
+pub struct SearchGroup<'a> {
+    /// The value of `{count}`.
+    pub count: &'a dyn std::fmt::Display,
+    /// The value of `{heading}`.
+    pub heading: &'a dyn std::fmt::Display,
+}
+
+/// The message `search.group`.
+#[must_use]
+pub fn search_group(values: SearchGroup<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("search.group"),
+        vec![
+            ("count", Value::Text(values.count.to_string())),
+            ("heading", Value::Text(values.heading.to_string())),
         ],
     )
 }

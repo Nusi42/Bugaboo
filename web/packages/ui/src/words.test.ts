@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { containsEveryWord, isGap, wordsAndGaps, wordsOnly } from "./words.ts";
+import { containsEveryWord, foundParts, isGap, wordsAndGaps, wordsOnly } from "./words.ts";
 
 describe("ui_words the words of a text and the gaps between them", () => {
   it("keeps every character, in order, and tells a word from a gap", () => {
@@ -25,5 +25,31 @@ describe("ui_words the words of a text without the gaps", () => {
     expect(containsEveryWord("Region and time zone", "ZONE  region")).toBe(true);
     expect(containsEveryWord("Region and time zone", "zone dark")).toBe(false);
     expect(containsEveryWord("Region", "   ")).toBe(true);
+  });
+});
+
+/** The pieces of `foundParts` as text, the found ones in brackets. */
+function marked(text: string, query: string): string {
+  return foundParts(text, query)
+    .map((piece) => (piece.found ? `[${piece.text}]` : piece.text))
+    .join("");
+}
+
+describe("cfg_08 the letters of a text that match what was typed", () => {
+  it("marks every word typed, in any case and any order, and keeps every character", () => {
+    expect(marked("Login fails after a login reset", "LOGIN  res")).toBe(
+      "[Login] fails after a [login] [res]et",
+    );
+    expect(marked("Login screen", "scr log")).toBe("[Log]in [scr]een");
+  });
+
+  it("joins words that touch or overlap into one mark", () => {
+    expect(marked("Loginscreen", "login nscr")).toBe("[Loginscr]een");
+  });
+
+  it("marks nothing when nothing was typed or nothing matches", () => {
+    expect(foundParts("Login", "  ")).toEqual([{ text: "Login", found: false }]);
+    expect(foundParts("Login", "zzq")).toEqual([{ text: "Login", found: false }]);
+    expect(foundParts("", "a")).toEqual([]);
   });
 });

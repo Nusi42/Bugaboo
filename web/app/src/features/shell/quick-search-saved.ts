@@ -5,17 +5,27 @@ import { containsEveryWord } from "@bugaboo/ui";
 import { api } from "../../shared/api.ts";
 import { fieldList, pageSize } from "../../shared/paged.ts";
 import { savedSearchAddress } from "../../shared/paths.ts";
+import { personName } from "../../shared/person.ts";
+import { shownAsIcon } from "../../shared/shown-as.ts";
 import type { QuickResult, QuickSearchSource } from "./quick-search-sources.ts";
 
-/** How many saved searches quick search shows. */
+/** How many saved searches quick search shows for words. */
 const RESULTS = 8;
+
+/** How many of the person's own saved searches the empty window offers. */
+const OFFERED = 3;
 
 type Item = ReadonlyDeep<Schema<"SavedSearchItem">>;
 
-/** The result of a saved search; the ones shared with the person say so. */
-function resultOf(item: Item, scope: Schema<"SearchSet">): QuickResult {
-  const found = { id: item.id, title: item.name, path: savedSearchAddress(item.id) };
-  return scope === "shared" ? { ...found, hint: t("common.saved-shared") } : found;
+/** The result of a saved search: the icon of how it shows its results, and who made it. */
+function resultOf(item: Item): QuickResult {
+  return {
+    id: item.id,
+    title: item.name,
+    path: savedSearchAddress(item.id),
+    icon: shownAsIcon(item.presentation.view),
+    place: t("common.made-by", { person: personName(item.maker) }),
+  };
 }
 
 /** The saved searches of one set (the ones the person made, or the ones shared with them) that the words name. */
@@ -27,14 +37,14 @@ async function namedLike(
     params: {
       query: {
         scope,
-        fields: fieldList<Item>(["id", "name"]),
+        fields: fieldList<Item>(["id", "name", "presentation", "maker"]),
         limit: pageSize.largest,
       },
     },
   });
   return (data?.items ?? [])
     .filter((item: Item) => containsEveryWord(item.name, query))
-    .map((item: Item) => resultOf(item, scope));
+    .map((item: Item) => resultOf(item));
 }
 
 /**
@@ -46,9 +56,10 @@ export const savedSearchesSource: QuickSearchSource = {
   id: "saved-searches",
   heading: t("search.saved-heading"),
   paused: true,
+  offeredEmpty: true,
   search: async (query): Promise<readonly QuickResult[]> => {
     if (query.trim() === "") {
-      return [];
+      return (await namedLike("", "mine")).slice(0, OFFERED);
     }
     const [mine, shared] = await Promise.all([
       namedLike(query, "mine"),

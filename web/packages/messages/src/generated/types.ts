@@ -886,6 +886,7 @@ export interface MessageArguments {
   "runs.title-app-session-named": { app: string | number };
   "runs.undone-message": { back: number; skipped: number };
   "save.saved-at": { time: string | number };
+  "search.all-issues-for": { words: string | number };
   "search.bar.add-filter-text": { field: string | number };
   "search.bar.change-filter": { filter: string | number };
   "search.bar.change-filter-text": { field: string | number };
@@ -915,8 +916,10 @@ export interface MessageArguments {
   "search.bar.with-mistakes": { count: number; filters: string | number };
   "search.copy-name": { name: string | number };
   "search.count": { count: number };
+  "search.create-issue-named": { title: string | number };
   "search.found-issue": { id: string | number; title: string | number };
   "search.found-project": { name: string | number; short: string | number };
+  "search.group": { count: string | number; heading: string | number };
   "search.help-use": { example: string | number };
   "search.mail-hour-choice": { time: string | number; zone: string | number };
   "search.mail-note": { most: string | number };

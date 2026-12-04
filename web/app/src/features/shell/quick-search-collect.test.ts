@@ -3,15 +3,18 @@ import { describe, expect, it, vi } from "vitest";
 import {
   arrange,
   busyKeys,
+  countOf,
   markStale,
   collectResults,
+  nothingFound,
   resultByKey,
   resultKey,
+  shownOf,
   sourceTimeoutMs,
 } from "./quick-search-collect.ts";
 import { doNothing } from "../../shared/do-nothing.ts";
 import { askerFor } from "../../shared/quick-search-testing.ts";
-import type { QuickSearchSource } from "./quick-search-sources.ts";
+import { wayOf, type QuickSearchSource } from "./quick-search-sources.ts";
 
 const asker = askerFor();
 
@@ -152,5 +155,48 @@ describe("cfg_08 a source that never answers", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+/** A source whose results end with a way on (*Search all issues for*) and a way instead (*Create issue*). */
+function withWays(titles: readonly string[]): QuickSearchSource {
+  return {
+    id: "issues",
+    heading: "Issues",
+    search: () => [
+      ...titles.map((title) => ({ id: title, title, path: `/issues/${title}` })),
+      { id: "all", title: "Search all issues", path: "/search", way: wayOf.on },
+      { id: "create", title: "Create issue", path: "/new", way: wayOf.instead },
+    ],
+  };
+}
+
+describe("cfg_08 the ways on that end a group", () => {
+  it("keeps the way on at the end of its group and leaves the way instead out when something was found", async () => {
+    const found = shownOf(await collectResults([withWays(["Login"])], "log", asker));
+    expect(found.groups[0]?.results.map((each) => each.id)).toEqual(["Login", "all"]);
+    expect(found.groups.map((group) => countOf(group))).toEqual([1]);
+    expect(nothingFound(found.groups)).toBe(false);
+  });
+
+  it("offers both ways when nothing else was found anywhere", async () => {
+    const found = shownOf(
+      await collectResults([withWays([]), source("pages", [])], "zzqxw", asker),
+    );
+    expect(found.groups.map((group) => group.results.map((each) => each.id))).toEqual([
+      ["all", "create"],
+    ]);
+    expect(found.groups.map((group) => countOf(group))).toEqual([0]);
+    expect(nothingFound(found.groups)).toBe(true);
+  });
+
+  it("leaves the way instead out when another source found something", async () => {
+    const found = shownOf(
+      await collectResults([withWays([]), source("pages", ["Login rules"])], "login", asker),
+    );
+    expect(found.groups.map((group) => group.results.map((each) => each.id))).toEqual([
+      ["all"],
+      ["Login rules"],
+    ]);
   });
 });

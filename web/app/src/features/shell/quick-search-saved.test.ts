@@ -12,6 +12,16 @@ vi.mock("../../shared/api.ts", () => ({
 
 const { savedSearchesSource } = await import("./quick-search-saved.ts");
 
+/** A saved search as the server lists it, with how it shows and who made it. */
+function item(id: string, name: string, view: string, maker: string) {
+  return {
+    id,
+    name,
+    presentation: { view, columns: [], group_by: null },
+    maker: { shown: "name", id: maker, name: maker },
+  };
+}
+
 beforeEach(() => {
   get.mockReset();
 });
@@ -22,29 +32,40 @@ describe("cfg_08 saved searches in quick search", () => {
     get.mockResolvedValueOnce({
       data: {
         items: [
-          { id: "a", name: "My open bugs" },
-          { id: "b", name: "Done last week" },
+          item("a", "My open bugs", "board", "Ada Brandt"),
+          item("b", "Done last week", "list", "Ada Brandt"),
         ],
       },
     });
-    get.mockResolvedValueOnce({ data: { items: [{ id: "c", name: "Team bugs" }] } });
+    get.mockResolvedValueOnce({ data: { items: [item("c", "Team bugs", "list", "Cleo Park")] } });
     const found = await savedSearchesSource.search("BUGS", asker);
     expect(found.map((one) => [one.id, one.path])).toEqual([
       ["a", "/s/a"],
       ["c", "/s/c"],
     ]);
-    expect(found.map((one) => one.hint)).toEqual([undefined, "Shared with me"]);
+    // Each says how it shows its results, by its icon, and who made it.
+    expect(found.map((one) => [one.icon, one.place])).toEqual([
+      ["board", "Created by Ada Brandt"],
+      ["list", "Created by Cleo Park"],
+    ]);
     const route = "/api/v1/saved-searches";
+    const fields = "id,name,presentation,maker";
     expect(get).toHaveBeenNthCalledWith(1, route, {
-      params: { query: { scope: "mine", fields: "id,name", limit: pageSize.largest } },
+      params: { query: { scope: "mine", fields, limit: pageSize.largest } },
     });
     expect(get).toHaveBeenNthCalledWith(2, route, {
-      params: { query: { scope: "shared", fields: "id,name", limit: pageSize.largest } },
+      params: { query: { scope: "shared", fields, limit: pageSize.largest } },
     });
   });
 
-  it("asks nothing for an empty box", async () => {
-    expect(await savedSearchesSource.search("", asker)).toEqual([]);
-    expect(get).not.toHaveBeenCalled();
+  it("offers the first few of the person's own for an empty box", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        items: ["a", "b", "c", "d"].map((id) => item(id, `Search ${id}`, "list", "Ada Brandt")),
+      },
+    });
+    const found = await savedSearchesSource.search("", asker);
+    expect(found.map((one) => one.id)).toEqual(["a", "b", "c"]);
+    expect(get).toHaveBeenCalledTimes(1);
   });
 });

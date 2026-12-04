@@ -21,6 +21,12 @@ export function keyWord(part: string, mac: boolean = onMac()): string {
     case "Enter": {
       return t("shortcut.key.enter");
     }
+    case "ArrowUp": {
+      return t("shortcut.key.up");
+    }
+    case "ArrowDown": {
+      return t("shortcut.key.down");
+    }
     default: {
       return part.length === 1 ? part.toUpperCase() : part;
     }

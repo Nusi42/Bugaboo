@@ -35,5 +35,6 @@ function findActions(query: string, asker: QuickSearchAsker): readonly QuickResu
 export const actionsSource: QuickSearchSource = {
   id: "actions",
   heading: t("search.actions"),
+  offeredEmpty: true,
   search: findActions,
 };

@@ -3,15 +3,10 @@ import { t } from "@bugaboo/messages";
 import type { SearchLanguage } from "@bugaboo/wasm-search";
 
 import { api } from "../../shared/api.ts";
-import { isInvalidSearch } from "../../shared/errors.ts";
-import { fieldList } from "../../shared/paged.ts";
 import type { QuickResult, QuickSearchSource } from "../shell/index.ts";
-import type { ListedIssue } from "./issues.ts";
-import { resultOf, type FoundIssue } from "./quick-issue.tsx";
-import { titleSearchText } from "../../shared/title-search.ts";
-
-/** How many issues quick search shows for words (M5-Q3). */
-export const ISSUE_RESULTS = 10;
+import { resultOf } from "./quick-issue.tsx";
+import { issuesWithWords } from "./quick-issue-words.ts";
+import { waysOn } from "./quick-ways.ts";
 
 /**
  * The module of the search language, once it was loaded: it is fetched when words are first
@@ -42,11 +37,6 @@ function isNoIssue(error: unknown): boolean {
   return error instanceof ApiError && error.status === NOT_FOUND;
 }
 
-/** The server refuses the text as a search (too many words, too long): it finds nothing. */
-function isRefusedText(error: unknown): boolean {
-  return isInvalidSearch(error);
-}
-
 /**
  * The issue with this ID, if it exists and the person may see it; a hidden one and a missing one
  * are the same: the client throws for both, and both are nothing here.
@@ -65,45 +55,10 @@ async function issueWithId(id: string): Promise<readonly QuickResult[]> {
   }
 }
 
-/** The first issues whose title holds the words, among those the person may see. */
-async function issuesWithWords(
-  module: SearchLanguage,
-  words: string,
-): Promise<readonly QuickResult[]> {
-  const q = titleSearchText(module, words);
-  if (q === undefined) {
-    return [];
-  }
-  try {
-    const { data } = await api.client.GET("/api/v1/search/issues", {
-      params: {
-        query: {
-          q,
-          fields: fieldList<ListedIssue>([
-            "id",
-            "readable_id",
-            "title",
-            "status",
-            "priority",
-            "issue_type",
-          ]),
-          limit: ISSUE_RESULTS,
-        },
-      },
-    });
-    return (data?.items ?? []).flatMap((item: FoundIssue) => resultOf(item));
-  } catch (error) {
-    if (isRefusedText(error)) {
-      return [];
-    }
-    throw error;
-  }
-}
-
 /**
  * Issues as a source of quick search (CFG-08): the issue with the ID that was typed, and the first
  * issues whose title holds the words. Both come from what the person may see, and a text that is no
- * ID asks no ID. The first is not repeated among the second.
+ * ID asks no ID. The first is not repeated among the second. The ways on end the group.
  */
 export const issuesSource: QuickSearchSource = {
   id: "issues",
@@ -118,6 +73,6 @@ export const issuesSource: QuickSearchSource = {
       issuesWithWords(module, query),
     ]);
     const seen = new Set(byId.map((each) => each.id));
-    return [...byId, ...byWords.filter((each) => !seen.has(each.id))];
+    return [...byId, ...byWords.filter((each) => !seen.has(each.id)), ...waysOn(module, query)];
   },
 };

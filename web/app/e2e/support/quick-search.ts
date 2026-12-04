@@ -119,9 +119,11 @@ export function list(page: Page) {
   return dialog(page).getByRole("listbox", { name: t("search.results") });
 }
 
-/** The empty state under the box: its text is said once more by the announcement, so it is found by its part. */
+/** The line over the results that says nothing was found: its text is said once more by the announcement, so it is found by its part. */
 export function nothingFound(page: Page) {
-  return dialog(page).locator("[data-part='quick-search.empty']");
+  return dialog(page)
+    .locator("[data-part='quick-search.note']")
+    .filter({ hasText: t("search.nothing") });
 }
 
 /**

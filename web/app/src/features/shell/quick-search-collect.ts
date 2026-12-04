@@ -1,4 +1,9 @@
-import type { QuickResult, QuickSearchAsker, QuickSearchSource } from "./quick-search-sources.ts";
+import {
+  wayOf,
+  type QuickResult,
+  type QuickSearchAsker,
+  type QuickSearchSource,
+} from "./quick-search-sources.ts";
 
 /** The results of one source under its heading. */
 export interface ResultGroup {
@@ -8,6 +13,8 @@ export interface ResultGroup {
   readonly results: readonly QuickResult[];
   /** The server has yet to answer for the words now typed: these rows are of older words. */
   readonly busy?: boolean;
+  /** The empty window offers this group (the source's `offeredEmpty`). */
+  readonly offeredEmpty?: boolean;
 }
 
 /**
@@ -96,6 +103,7 @@ export async function collectResults(
       id: source.id,
       heading: source.heading,
       results: await withinTime(() => source.search(query, asker)),
+      ...(source.offeredEmpty === true ? { offeredEmpty: true } : {}),
     })),
   );
   const groups: ResultGroup[] = [];
@@ -129,4 +137,32 @@ export function arrange(
     groups: groups.toSorted((a, b) => rank(a.id) - rank(b.id)),
     failed: rounds.some((round) => round.failed),
   };
+}
+
+/** How many things a group found: its ways on are not counted. */
+export function countOf(group: ResultGroup): number {
+  return group.results.filter((result) => result.way === undefined).length;
+}
+
+/** Whether nothing at all was found, only ways on. */
+export function nothingFound(groups: readonly ResultGroup[]): boolean {
+  return groups.every((group) => countOf(group) === 0);
+}
+
+/**
+ * What is shown of what the sources found: the ways instead (*Create issue …*) only when nothing at
+ * all was found, and a group left with nothing to show goes.
+ */
+export function shownOf(found: Collected): Collected {
+  const none = nothingFound(found.groups);
+  const groups = found.groups.flatMap((group): ResultGroup[] => {
+    const results = group.results.filter((result) => none || result.way !== wayOf.instead);
+    return results.length > 0 ? [{ ...group, results }] : [];
+  });
+  return { ...found, groups };
+}
+
+/** The groups the window shows for these words: before a word is typed, only the ones it offers then (UX §6.2). */
+export function groupsFor(groups: readonly ResultGroup[], query: string): readonly ResultGroup[] {
+  return query.trim() === "" ? groups.filter((group) => group.offeredEmpty === true) : groups;
 }

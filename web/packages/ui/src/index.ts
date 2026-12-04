@@ -242,7 +242,7 @@ export {
   SentenceWithValue,
   UnbrokenWords,
 } from "./UnbrokenWords.tsx";
-export { containsEveryWord, isGap, wordsAndGaps, wordsOnly } from "./words.ts";
+export { containsEveryWord, foundParts, isGap, wordsAndGaps, wordsOnly } from "./words.ts";
 export { SubmitButton, type SubmitButtonProps } from "./SubmitButton.tsx";
 export { SwipeActions, type SwipeActionsProps } from "./SwipeActions.tsx";
 export { swipeSide, type SwipeSide } from "./swipe.ts";

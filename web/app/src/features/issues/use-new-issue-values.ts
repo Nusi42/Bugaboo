@@ -11,7 +11,7 @@ import {
   withType,
   type NewIssueValues,
 } from "./new-issue-form.ts";
-import { lastProject } from "./new-issue-state.ts";
+import { lastProject, takeStartTitle } from "./new-issue-state.ts";
 import { useNewIssueDraft } from "./use-new-issue-draft.ts";
 
 /** What the fields of the form of a new issue are made of. */
@@ -57,7 +57,10 @@ function offeredOnly(
  */
 export function useNewIssueValues(): NewIssueValuesState {
   const [address, setAddress] = useState<string | undefined>(lastProject());
-  const [typed, setTyped] = useState<NewIssueValues>(emptyForm);
+  const [typed, setTyped] = useState<NewIssueValues>(() => ({
+    ...emptyForm,
+    title: takeStartTitle(),
+  }));
   const [dropped, setDropped] = useState(false);
   const projectRead = useProject(address);
   const found = projectRead.data;

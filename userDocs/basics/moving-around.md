@@ -31,13 +31,15 @@ Swiping is never needed: the same actions are in the row's "More" button (the th
 
 ## Quick search
 
-Press `Ctrl+K` (or the search button) to open quick search. It finds issues, saved searches, projects, settings pages and a few actions, in groups with their kind above them:
+Press `Ctrl+K` (or the search button) to open quick search. It finds issues, saved searches, projects, settings pages and a few actions, in groups with their kind and how many were found above them:
 
+- Before you type, it shows your saved searches, the actions and a short hint.
 - Type the ID of an issue, such as "WEB-142", to open it.
-- Type words of a title to see the first ten issues whose title has them. The list follows you when you stop typing for a moment.
-- The actions are *Create issue* and *Sign out*. The pages include *Notification settings*.
+- Type words of a title to see the first ten issues whose title has them. The list follows you when you stop typing for a moment. The letters that match what you typed are marked in a soft yellow, the one color that always means "matches what you typed".
+- Each result shows what it is and where it lives: an issue its project, a page the section it is in, a saved search how it shows its results and who created it.
+- "Search all issues for …" at the end of the issues opens the Search page with your words in its words box. When nothing at all is found, quick search says where it looked and also offers "Create issue …" with your words as its title.
 
-Use the arrow keys to pick a result and press Enter. "Esc" closes quick search and puts you back where you were. Quick search shows only what you may see: an issue you may not see is not found, exactly like one that does not exist.
+Use the arrow keys to pick a result and press Enter; the picked result shows the Enter key. "Esc" closes quick search and puts you back where you were. The list keeps its height while you type, so nothing jumps. Quick search shows only what you may see: an issue you may not see is not found, exactly like one that does not exist.
 
 ## Settings
 

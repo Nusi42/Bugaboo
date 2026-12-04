@@ -43,14 +43,25 @@ export function quickIssueOf(item: FoundIssue): QuickResult["issue"] {
 }
 
 /**
- * A line of the answer as a result of quick search: its ID and title, and for the look of a row of
- * the list the status, the priority and the type; nothing for a line without an ID or a title.
+ * A line of the answer as a result of quick search: its ID and title, its project as its place, and
+ * for the look of a row of the list the status, the priority and the type; nothing for a line
+ * without an ID or a title.
  */
 export function resultOf(item: FoundIssue): QuickResult[] {
   const key = item.readable_id;
   const title = item.title;
   const issue = quickIssueOf(item);
+  const place = item.project?.name;
   return typeof key === "string" && typeof title === "string"
-    ? [{ id: key, title, issueId: key, path: issueAddress(key), ...(issue && { issue }) }]
+    ? [
+        {
+          id: key,
+          title,
+          issueId: key,
+          path: issueAddress(key),
+          ...(issue && { issue }),
+          ...(place === undefined ? {} : { place }),
+        },
+      ]
     : [];
 }
