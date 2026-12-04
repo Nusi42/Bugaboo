@@ -82,14 +82,36 @@ mod tests {
     use bb_core::saved_search::MapOptions;
     use bb_testing::{TestResult, each_database};
     use jiff::Timestamp;
-    use sea_query::{Expr, IntoIden as _};
+    use sea_query::{Alias, Expr, ExprTrait as _, IntoIden as _, Query};
 
     use super::super::Database;
     use super::super::old_rows::{insert, old_saved_list};
     use crate::auth::AuthStorage;
+    use crate::db::Dialect;
     use crate::db::{StoredId as _, to_micros};
     use crate::schema::AcceptedWarningRow;
     use crate::test_support::{at, insert_old_task};
+
+    /// Whether the database has an index of this name in its schema.
+    async fn has_index(
+        database: &Database,
+        name: &str,
+    ) -> Result<bool, Box<dyn std::error::Error + Send + Sync>> {
+        let mut select = Query::select();
+        match database.dialect() {
+            Dialect::Sqlite => select
+                .column(Alias::new("name"))
+                .from(Alias::new("sqlite_master"))
+                .and_where(Expr::col(Alias::new("type")).eq("index"))
+                .and_where(Expr::col(Alias::new("name")).eq(name)),
+            Dialect::Postgres => select
+                .column(Alias::new("indexname"))
+                .from(Alias::new("pg_indexes"))
+                .and_where(Expr::cust("schemaname = current_schema()"))
+                .and_where(Expr::col(Alias::new("indexname")).eq(name)),
+        };
+        Ok(database.fetch_optional(&select).await?.is_some())
+    }
 
     #[tokio::test]
     async fn qry_06_migration_75_starts_every_saved_map_with_every_kind_shown() -> TestResult {
@@ -163,6 +185,29 @@ mod tests {
                     (WarningKind::Delay, WarningCause::SubIssue),
                 ]
             );
+            // The table made again keeps the index of the walk of a person's data and its key to
+            // the issue: a row of an issue that does not exist is refused.
+            assert!(has_index(&database, "accepted_warning_by_person").await?);
+            let nowhere = insert(
+                &database,
+                AcceptedWarningRow::Table,
+                [
+                    AcceptedWarningRow::Issue.into_iden(),
+                    AcceptedWarningRow::Kind.into_iden(),
+                    AcceptedWarningRow::Cause.into_iden(),
+                    AcceptedWarningRow::AcceptedBy.into_iden(),
+                    AcceptedWarningRow::AcceptedAt.into_iden(),
+                ],
+                [
+                    Expr::val(UserId::from_random([3; 16]).stored()),
+                    Expr::val(WarningKind::Away.code()),
+                    Expr::val(WarningCause::Only.code()),
+                    Expr::val(lea.stored()),
+                    Expr::val(to_micros(at(2))),
+                ],
+            )
+            .await;
+            assert!(nowhere.is_err(), "a row of no issue was kept");
             Ok(())
         })
         .await
