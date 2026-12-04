@@ -99,6 +99,7 @@ pub(super) async fn ai_request(
             })),
         ),
         "listConnectedApps" => ("GET", "/api/v1/oauth/apps".into(), None),
+        "getAppConnection" => ("GET", "/api/v1/oauth/connection".into(), None),
         "takeBackApp" => ("DELETE", format!("/api/v1/oauth/apps/{NOBODYS_APP}"), None),
         "listAppAddresses" => ("GET", "/api/v1/oauth/web-addresses".into(), None),
         "addAppAddress" => (

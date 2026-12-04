@@ -19,9 +19,9 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
 use axum::routing::{get, post};
 use bb_app::auth::{
-    AddWebAddress, AuthorizationQuery, AuthorizationRequest, ConnectedAppView, ConnectedAppsQuery,
-    DecideAuthorization, OAuthMetadataQuery, RegisterApp, RegisterOutcome, RemoveWebAddress,
-    TakeBack, TokenOutcome, TokenRequest, WebAddressesQuery,
+    AddWebAddress, AiAppConnection, AiAppConnectionQuery, AuthorizationQuery, AuthorizationRequest,
+    ConnectedAppView, ConnectedAppsQuery, DecideAuthorization, OAuthMetadataQuery, RegisterApp,
+    RegisterOutcome, RemoveWebAddress, TakeBack, TokenOutcome, TokenRequest, WebAddressesQuery,
 };
 use bb_core::access_key::KeyChoice;
 use bb_core::id::{GrantId, ProjectId};
@@ -477,6 +477,47 @@ async fn list_connected_apps(
     )?))
 }
 
+/// What a person needs to connect an AI app (*My settings › Connect an AI app*).
+#[derive(Serialize, ToSchema)]
+pub(crate) struct AiAppConnectionBody {
+    /// The address an AI app is given: the public address of the server followed by `/mcp`.
+    address: String,
+    /// Whether an administrator switched AI apps on for the organization.
+    apps_on: bool,
+}
+
+impl Masked for AiAppConnectionBody {}
+
+impl From<&AiAppConnection> for AiAppConnectionBody {
+    fn from(connection: &AiAppConnection) -> Self {
+        Self {
+            address: connection.address.clone(),
+            apps_on: connection.apps_on,
+        }
+    }
+}
+
+/// The address of the MCP server and whether AI apps may sign in: what the page that tells how to
+/// connect an AI app shows. It holds no key and no token.
+#[utoipa::path(
+    get,
+    path = "/api/v1/oauth/connection",
+    operation_id = "getAppConnection",
+    tag = "oauth",
+    responses((status = 200, description = "How to connect an AI app.", body = AiAppConnectionBody), NotSignedInAnswer, ForbiddenAnswer)
+)]
+async fn get_app_connection(
+    State(auth): State<AuthHandle>,
+    Info(info): Info,
+    Session(session_token): Session,
+) -> Result<Response, ApiError> {
+    let connection = auth
+        .api()?
+        .ai_app_connection(info, AiAppConnectionQuery { session_token })
+        .await?;
+    answer_authorized(&connection.map(|found| AiAppConnectionBody::from(&found)))
+}
+
 /// *Take back*: ends what the person allowed an app, at once.
 #[utoipa::path(
     delete,
@@ -634,6 +675,7 @@ where
     OpenApiRouter::new()
         .routes(routes!(get_authorization, decide_authorization))
         .routes(routes!(list_connected_apps))
+        .routes(routes!(get_app_connection))
         .routes(routes!(take_back_app))
         .routes(routes!(list_app_addresses, add_app_address))
         .routes(routes!(remove_app_address))

@@ -21,6 +21,11 @@ pub(super) const ROUTES: &[Route] = &[
         Declared::OwnAccount,
         Answer::NeverStored,
     ),
+    route(
+        "getAppConnection",
+        Declared::OwnAccount,
+        Answer::NeverStored,
+    ),
     route("takeBackApp", Declared::OwnAccount, Answer::Ordinary),
     route(
         "listAppAddresses",

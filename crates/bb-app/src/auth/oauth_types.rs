@@ -213,6 +213,25 @@ pub struct ConnectedAppView {
     pub last_used_at: Option<Timestamp>,
 }
 
+/// What a person needs to connect an AI app (*My settings › Connect an AI app*).
+#[derive(Clone, Debug)]
+pub struct AiAppConnectionQuery {
+    /// The session of the person.
+    pub session_token: String,
+}
+
+/// The address of the MCP server as apps are told it, and whether AI apps may sign in now. Never a
+/// key or a token: everybody who is signed in may read it.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AiAppConnection {
+    /// The public address of the server followed by `/mcp`.
+    pub address: String,
+    /// Whether an administrator switched AI apps on for the organization.
+    pub apps_on: bool,
+}
+
+impl Masked for AiAppConnection {}
+
 /// The apps a person allowed, newest first.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct ConnectedApps {

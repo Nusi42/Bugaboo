@@ -504,6 +504,28 @@ async fn ai_23_a_grant_over_its_limit_waits_and_changes_nothing() -> TestResult 
 }
 
 #[tokio::test]
+async fn ai_22_the_page_to_connect_an_app_names_the_address_the_sign_in_of_apps_names() -> TestResult
+{
+    each_database("ai_22_connection_http", async |db| {
+        let (rig, app) = Mcp::start(db).await?;
+        let (_site, mut ada) = Site::start(&rig, &app).await?;
+        let mcp = Mcp::new(&app);
+        let resource = mcp.get("/.well-known/oauth-protected-resource").await?;
+        let connection = ada.send("GET", "/api/v1/oauth/connection", None).await?;
+        assert_eq!(connection.status, StatusCode::OK, "{}", connection.body);
+        // The one address an app must be given: the one the sign-in of apps checks tokens for.
+        assert_eq!(connection.body["address"], resource.json["resource"]);
+        assert_eq!(connection.body["apps_on"], json!(true));
+        rig.set_organization_switch("ai-apps.enabled", false)
+            .await?;
+        let off = ada.send("GET", "/api/v1/oauth/connection", None).await?;
+        assert_eq!(off.body["apps_on"], json!(false));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn ai_23_an_access_key_works_over_mcp_as_the_person_narrowed_by_it() -> TestResult {
     each_database("ai_23_key_http", async |db| {
         let (rig, app) = Mcp::start(db).await?;

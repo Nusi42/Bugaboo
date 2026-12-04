@@ -4150,6 +4150,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/oauth/connection": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The address of the MCP server and whether AI apps may sign in: what the page that tells how to
+     *     connect an AI app shows. It holds no key and no token.
+     */
+    get: operations["getAppConnection"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/oauth/web-addresses": {
     parameters: {
       query?: never;
@@ -6637,6 +6657,13 @@ export interface components {
      * @enum {string}
      */
     AgreementStatus: "not-needed" | "needed" | "confirmed";
+    /** @description What a person needs to connect an AI app (*My settings › Connect an AI app*). */
+    AiAppConnectionBody: {
+      /** @description The address an AI app is given: the public address of the server followed by `/mcp`. */
+      address: string;
+      /** @description Whether an administrator switched AI apps on for the organization. */
+      apps_on: boolean;
+    };
     /** @description The guide to AI. */
     AiGuideBody: {
       /** @description The guide as safe HTML, made from the text of the user docs when the program was built. */
@@ -24017,6 +24044,33 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getAppConnection: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description How to connect an AI app. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["AiAppConnectionBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

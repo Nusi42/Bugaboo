@@ -42,9 +42,9 @@ use super::events::{by, entity, set_to};
 use super::oauth_rate::Registration;
 use super::oauth_store::{GrantRecord, GrantWithApp};
 use super::oauth_types::{
-    AuthorizationAnswer, AuthorizationQuery, AuthorizationRequest, AuthorizationView,
-    ConnectedAppView, ConnectedApps, ConnectedAppsQuery, DecideAuthorization, RegisterApp,
-    RegisterOutcome, RegisteredApp, TakeBack,
+    AiAppConnection, AiAppConnectionQuery, AuthorizationAnswer, AuthorizationQuery,
+    AuthorizationRequest, AuthorizationView, ConnectedAppView, ConnectedApps, ConnectedAppsQuery,
+    DecideAuthorization, RegisterApp, RegisterOutcome, RegisteredApp, TakeBack,
 };
 use super::store::AuthStore;
 use super::types::Done;
@@ -475,6 +475,24 @@ pub async fn connected_apps<S: AuthStore>(
     }
     let access = ctx.evaluate(person, Place::Organization).await?;
     Ok(access.authorize(ConnectedApps { items }))
+}
+
+/// What a person needs to connect an AI app: the address of the MCP server, the one the sign-in of
+/// apps names (its public address, never the address of a request), and whether AI apps may sign in.
+///
+/// # Errors
+/// `auth.not-signed-in` without a session.
+pub async fn ai_app_connection<S: AuthStore>(
+    ctx: &Ctx<'_, S>,
+    input: AiAppConnectionQuery,
+) -> Result<Authorized<AiAppConnection>, AppError> {
+    let record = ctx.active(&input.session_token).await?;
+    let apps_on = ctx.apps_may_sign_in().await?;
+    let access = ctx.evaluate(record.person.id, Place::Organization).await?;
+    Ok(access.authorize(AiAppConnection {
+        address: ctx.mcp_resource(),
+        apps_on,
+    }))
 }
 
 /// Ends what the person allowed an app, at once: its tokens are dead at the next call.

@@ -268,7 +268,9 @@ pub use limit::NoFailureLimit;
 pub use limit::{FailureLimit, NETWORK_KEY_PREFIX};
 pub(crate) use link_mail::{Capped, LinkMail, MailText};
 pub(crate) use oauth::web_address_of;
-pub use oauth::{authorization, connected_apps, decide_authorization, register_app, take_back};
+pub use oauth::{
+    ai_app_connection, authorization, connected_apps, decide_authorization, register_app, take_back,
+};
 pub use oauth_admin::clean_old_grants;
 pub use oauth_admin::{
     add_web_address, mcp_identity, oauth_metadata, remove_web_address, web_addresses,

@@ -655,6 +655,8 @@ macro_rules! each_use_case {
             exchange_token(TokenRequest) -> TokenOutcome;
             /// Lists the AI apps the person allowed.
             connected_apps(ConnectedAppsQuery) -> Authorized<ConnectedApps>;
+            /// Says what a person needs to connect an AI app.
+            ai_app_connection(AiAppConnectionQuery) -> Authorized<AiAppConnection>;
             /// Ends what the person allowed an AI app.
             take_back(TakeBack) -> Done;
             /// Lists the web addresses AI apps may come back to.

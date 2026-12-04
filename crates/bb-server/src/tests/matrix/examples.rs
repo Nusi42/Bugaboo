@@ -559,6 +559,7 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::route("getAuthorization"),
     Example::route("decideAuthorization"),
     Example::route("listConnectedApps"),
+    Example::route("getAppConnection"),
     Example::with("takeBackApp", &[Quirk::NamesAMissingThing]),
     Example::route("listAppAddresses"),
     Example::route("addAppAddress"),

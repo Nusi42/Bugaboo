@@ -14693,6 +14693,50 @@
         "x-secret": true
       }
     },
+    "/api/v1/oauth/connection": {
+      "get": {
+        "tags": ["oauth"],
+        "summary": "The address of the MCP server and whether AI apps may sign in: what the page that tells how to\nconnect an AI app shows. It holds no key and no token.",
+        "operationId": "getAppConnection",
+        "responses": {
+          "200": {
+            "description": "How to connect an AI app.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AiAppConnectionBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "own-account"
+      }
+    },
     "/api/v1/oauth/web-addresses": {
       "get": {
         "tags": ["oauth"],
@@ -23628,6 +23672,21 @@
         "type": "string",
         "description": "Where the agreement for the provider stands: not needed (a model on the organization's own network), needed (and not confirmed for this provider), or confirmed.",
         "enum": ["not-needed", "needed", "confirmed"]
+      },
+      "AiAppConnectionBody": {
+        "type": "object",
+        "description": "What a person needs to connect an AI app (*My settings › Connect an AI app*).",
+        "required": ["address", "apps_on"],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The address an AI app is given: the public address of the server followed by `/mcp`."
+          },
+          "apps_on": {
+            "type": "boolean",
+            "description": "Whether an administrator switched AI apps on for the organization."
+          }
+        }
       },
       "AiGuideBody": {
         "type": "object",
