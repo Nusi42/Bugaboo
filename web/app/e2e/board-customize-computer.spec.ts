@@ -138,8 +138,13 @@ test("plan_06_a_person_who_manages_layouts_in_one_project_gets_customize_card_th
   const other = await browser.newPage({ ignoreHTTPSErrors: true });
   await other.goto(new URL("/", page.url()).href);
   await signIn(other, bob);
+  // The answer of what Bob may do in WEB has come before the button is looked for.
+  const asked = other.waitForResponse((answer) =>
+    answer.url().includes("/api/v1/me/project-permissions"),
+  );
   await other.goto(savedSearchAddress(id));
   await expect(cardOf(other, cards.open)).toBeVisible();
+  expect((await asked).ok()).toBe(true);
   await expect(
     other.getByRole("button", { name: t("board.customize-card"), exact: true }),
   ).toHaveCount(0);
