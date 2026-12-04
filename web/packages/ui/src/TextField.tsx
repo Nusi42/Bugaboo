@@ -3,12 +3,12 @@ import {
   FieldError,
   Input,
   Label,
-  Text,
   TextArea,
   TextField as AriaTextField,
 } from "react-aria-components";
 
 import { autoComplete, type AutoComplete } from "./autocomplete.ts";
+import { FieldHint } from "./FieldHint.tsx";
 import { partOf } from "./parts.ts";
 import { fieldKind, fieldShape, type FieldKind } from "./props.ts";
 import { part } from "./tokens.ts";
@@ -16,18 +16,6 @@ import { part } from "./tokens.ts";
 /** Words of the HTML standard, not text for people. */
 const inputTypes = { text: "text", password: "password" } as const;
 const inputModes = { text: "text", email: "email" } as const;
-
-/** The name of the slot of the help text, in the words of React Aria Components. */
-const descriptionSlot = "description";
-
-/** The hint of a field: its explanation or an example, read with the field. */
-function Hint({ text }: { readonly text: ReactNode }) {
-  return text === undefined ? null : (
-    <Text slot={descriptionSlot} {...partOf(part.fieldDescription)}>
-      {text}
-    </Text>
-  );
-}
 
 export interface TextFieldProps {
   /** The visible name of the field, already in the person's language. */
@@ -179,7 +167,7 @@ export function TextField({
       validate={(text) => problemOf(text, kind, requiredMessage, emailMessage, check)}
     >
       <Label {...partOf(hideLabel ? part.visuallyHidden : part.fieldLabel)}>{label}</Label>
-      {hintAbove ? <Hint text={description} /> : null}
+      {hintAbove ? <FieldHint text={description} /> : null}
       {kind === fieldKind.multiline ? (
         <TextArea {...partOf(part.fieldInput, { variants: [fieldShape.multiline] })} rows={4} />
       ) : (
@@ -187,7 +175,7 @@ export function TextField({
           <Input {...partOf(part.fieldInput)} {...inputAttributes(placeholder)} />
         </InputWithUnit>
       )}
-      {hintAbove ? null : <Hint text={description} />}
+      {hintAbove ? null : <FieldHint text={description} />}
       <FieldError {...partOf(part.fieldError)}>{errorMessage}</FieldError>
     </AriaTextField>
   );
