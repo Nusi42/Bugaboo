@@ -9,6 +9,7 @@ export { type SettingActions } from "./setting-actions.ts";
 export { type ControlRenderer } from "./SettingRow.tsx";
 export { SettingsForm, type SettingsFormProps } from "./SettingsForm.tsx";
 export { AiPage } from "./AiPage.tsx";
+export { AiAppsCard } from "./AiAppsCard.tsx";
 export { NeverSentFields } from "./NeverSentFields.tsx";
 export { OrganizationTopic, type OrganizationTopicProps } from "./OrganizationTopic.tsx";
 export { ProjectAiSection } from "./ProjectAiSection.tsx";

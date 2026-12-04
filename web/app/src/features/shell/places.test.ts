@@ -126,6 +126,7 @@ describe("ux_01 the topics of a settings screen", () => {
       paths.themes,
       paths.workingHours,
       paths.mailServer,
+      paths.aiApps,
       paths.ai,
       paths.organizationAgents,
       paths.keepRules,

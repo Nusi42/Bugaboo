@@ -62,6 +62,7 @@ export const paths = {
   about: "/me/about",
   mailServer: "/settings/email",
   ai: "/settings/ai",
+  aiApps: "/settings/ai-apps",
   organizationAgents: "/settings/agents",
   projects: "/settings/projects",
   fieldPermissions: "/settings/field-permissions",
@@ -293,7 +294,6 @@ const SETTINGS_MENU_PARAM = "menu";
 export function projectSettingsMenuAddress(shortName: string): string {
   return `${addressInProject(paths.projectSettings, shortName)}?${SETTINGS_MENU_PARAM}`;
 }
-
 /** Whether the address (its search part) asks for the menu of the settings of a project. */
 export function asksForSettingsMenu(searchStr: string): boolean {
   return new URLSearchParams(searchStr).has(SETTINGS_MENU_PARAM);

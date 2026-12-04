@@ -158,6 +158,16 @@ const organizationTopics: readonly Place[] = [
     listed: true,
   },
   {
+    // *AI apps*: whether AI apps may sign in and the web addresses they may come back to (AI-22).
+    path: paths.aiApps,
+    name: "nav.ai-apps",
+    icon: iconName["connected-apps"],
+    parent: paths.organizationSettings,
+    anyOf: ["change-organization-settings"],
+    group: "nav.group.connections",
+    listed: true,
+  },
+  {
     path: paths.ai,
     name: "nav.ai",
     icon: iconName.assistant,

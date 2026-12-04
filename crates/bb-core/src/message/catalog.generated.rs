@@ -923,6 +923,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "ai-setup.assistant-intro",
         "The assistant is the helper in the panel beside the page. Everything below is only about the assistant: agents and AI apps are not switched by it. How much it may look up for one question is set here.",
     ),
+    ("ai-setup.connect-now", "Connect an app now"),
     (
         "ai-setup.guide-link",
         "Read the AI guide for your people: what AI can and cannot do",
@@ -5076,6 +5077,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("nav.about", "About"),
     ("nav.access-keys", "Access keys"),
     ("nav.ai", "Set up the assistant"),
+    ("nav.ai-apps", "AI apps"),
     ("nav.appearance", "Appearance"),
     ("nav.assistant-settings", "Assistant"),
     ("nav.backups", "Backups"),

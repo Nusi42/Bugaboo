@@ -58,3 +58,16 @@ test("ai_22 with AI apps on the page has no notice", async ({ page, server }) =>
   await expect(page.getByRole("heading", { name: t("connect-ai-app.address") })).toBeVisible();
   await expect(page.getByText(t("connect-ai-app.off"))).toHaveCount(0);
 });
+
+test("ai_22 the switch of AI apps has its own topic, and switched on it offers Connect an app now", async ({
+  page,
+}) => {
+  await signIn(page, ada);
+  await page.goto(paths.ai);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("ai-setup.apps") })).toHaveCount(0);
+  await page.goto(paths.aiApps);
+  await expect(page.getByRole("heading", { name: t("ai-setup.apps") })).toBeVisible();
+  await page.getByRole("link", { name: t("ai-setup.connect-now") }).click();
+  await expect(page).toHaveURL(new RegExp(`${paths.connectAiApp}$`, "u"));
+});

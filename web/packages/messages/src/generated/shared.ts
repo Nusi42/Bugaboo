@@ -297,6 +297,7 @@ export const messages = {
   "nav.connect-ai-app.words": "MCP Claude Code Desktop AI app connect",
   "connect-ai-app.docs": "More on AI apps in the user docs",
   "nav.ai": "Set up the assistant",
+  "nav.ai-apps": "AI apps",
   "assistant.guide-title": "The AI guide",
   "ai-setup.never-sent": "Never sent to AI",
   "ai-setup.never-sent-help":

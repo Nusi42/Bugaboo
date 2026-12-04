@@ -1432,7 +1432,8 @@ sort by priority, highest first</div>
           <tr><td><code>security.session-*</code>, <code>security.two-step-required</code>, <code>auth.access-key-*</code></td><td>People › Sign-in rules (how long people stay signed in, two-step sign-in for everybody, how long access keys live)</td></tr>
           <tr><td><code>appearance.*</code> (the organization's defaults)</td><td>Look › Themes</td></tr>
           <tr><td><code>working-hours.*</code> (the preset, each rule, the keep period, <i>Totals only</i>), <code>time.billable</code> and <code>work-times.holidays</code> (the organization's choice of <i>Holidays</i>)</td><td>Work › Working hours</td></tr>
-          <tr><td><code>ai.*</code> (AI on or off, the AI provider, <i>Send names of people</i>, AI apps)</td><td>Connections › AI</td></tr>
+          <tr><td><code>ai.*</code> (AI on or off, the AI provider, <i>Send names of people</i>)</td><td>Connections › Set up the assistant</td></tr>
+           <tr><td><code>ai-apps.*</code> (whether AI apps may sign in) and the web addresses apps may come back to</td><td>Connections › AI apps</td></tr>
           <tr><td><code>agents.*</code> (agents on or off, the organization's maximum limits)</td><td>Connections › Agents</td></tr>
           <tr><td><code>files.virus-check</code> (off, or the address of the ClamAV daemon)</td><td>System › Virus check</td></tr>
           <tr><td>The keep period of documents (the organization's, the floor of a project's)</td><td>Privacy › Keep and delete rules; a project's own in its project settings, <i>Documents</i></td></tr>
@@ -1522,7 +1523,7 @@ sort by priority, highest first</div>
     </div></div></div></div>
     <ul>
       <li><b>AI</b> (AI-01, AI-02, PRIV-08): off at the start. <i>Set up the assistant</i> picks the AI provider (<i>Anthropic</i>, or <i>OpenAI-compatible</i>, which covers a local model), the model, the address and the API key, stored as a secret and never shown again in full. An outside provider needs the <i>Data processing agreement</i> box first; <i>What goes where</i> says what goes to which provider and country. <i>Send names of people</i> is off at the start (M7-Q5).</li>
-      <li><b>AI apps</b> (M7-Q4): on when AI is on, and can be switched off for the organization. Apps on the person's own computer register by themselves; an app on a web address needs its address here first.</li>
+      <li><b>AI apps</b> (M7-Q4): a topic of its own, <i>Connections › AI apps</i>, with the switch and the allowed web addresses; <i>Set up the assistant</i> keeps only the assistant. Switched on, it offers <i>Connect an app now</i>, which opens <i>My settings › Connect an AI app</i>. On when AI is on, and can be switched off for the organization. Apps on the person's own computer register by themselves; an app on a web address needs its address here first.</li>
       <li><b>Agents</b> (AI-30, AI-37): every agent with its person and <i>Stop</i>; agents off for the organization; the maximum limits (at the start 60 changes a minute, 5 issues at once, 5 attempts on one issue).</li>
       <li>A project switches AI and agents off for itself and its sub-projects; it cannot switch on what the organization switched off.</li>
     </ul>

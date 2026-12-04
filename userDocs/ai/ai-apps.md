@@ -2,7 +2,7 @@
 
 An **AI app** is a tool outside Bugaboo, such as Claude Code or Claude Desktop, that works with your account through **MCP**, the open way in which AI tools talk to a program such as Bugaboo. It always works as you and never does more than you can. [The AI guide](literacy.md) says what that means; [Connected apps](../access-keys/connected-apps.md) says how you allow an app and how you take it back.
 
-AI apps are off at the start (an upgrade from an older version keeps them as they were). An administrator switches them on or off for the whole organization (*Organization settings › Connections › Set up the assistant*, the card *AI apps*; *Connect an AI app* leads there) or for one project (the switch *AI apps in this project* in its settings). The assistant and agents have switches of their own: switching the assistant off does not switch AI apps off.
+AI apps are off at the start (an upgrade from an older version keeps them as they were). An administrator switches them on or off for the whole organization (*Organization settings › Connections › AI apps*, which also holds the web addresses apps may come back to; *Connect an AI app* leads there, and switching AI apps on offers *Connect an app now*) or for one project (the switch *AI apps in this project* in its settings). The assistant and agents have switches of their own: switching the assistant off does not switch AI apps off.
 
 ## Where to start: Connect an AI app
 

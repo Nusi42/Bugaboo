@@ -1,8 +1,10 @@
 import { t } from "@bugaboo/messages";
-import { Card } from "@bugaboo/ui";
+import { Card, Link, partOf, part } from "@bugaboo/ui";
 
 import { aiAppsEnabledKey } from "../../shared/ai-kinds.ts";
 import type { Setting } from "../../shared/my-settings.ts";
+import { paths } from "../../shared/paths.ts";
+import { useOrganizationSettings } from "./organization.ts";
 import { AiAppAddresses } from "./AiAppAddresses.tsx";
 import { OrganizationTopic } from "./OrganizationTopic.tsx";
 
@@ -18,13 +20,23 @@ const APP_HELPS = {
 };
 
 /**
- * *Apps that may sign in* (AI-22, M7-Q4, M7-F42): whether AI apps can sign in at all, which the one
+ * *Organization settings › Connections › AI apps*, its one card. *Apps that may sign in* (AI-22, M7-Q4, M7-F42): whether AI apps can sign in at all, which the one
  * settings form draws like any other setting, and the web addresses an administrator allows.
  */
 export function AiAppsCard() {
+  // The same read as the switch draws, so the offer follows the switch at once.
+  const { settings } = useOrganizationSettings(APP_TOPICS);
+  const on = settings?.settings.some(
+    (each) => each.key === aiAppsEnabledKey && each.value === true,
+  );
   return (
     <Card heading={t("ai-setup.apps")} intro={t("ai-setup.apps-intro")}>
       <OrganizationTopic topics={APP_TOPICS} searchable={false} helps={APP_HELPS} />
+      {on === true ? (
+        <div {...partOf(part.row)}>
+          <Link href={paths.connectAiApp}>{t("ai-setup.connect-now")}</Link>
+        </div>
+      ) : null}
       <AiAppAddresses />
     </Card>
   );

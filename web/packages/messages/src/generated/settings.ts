@@ -152,6 +152,7 @@ export const messages = {
   "ai-setup.switch": "Switch on",
   "ai-setup.switch-needs-agreement": "Confirm the agreement above before AI is switched on.",
   "ai-setup.apps": "AI apps",
+  "ai-setup.connect-now": "Connect an app now",
   "ai-setup.apps-intro": "Outside AI apps that people connect to their accounts.",
   "ai-setup.addresses-intro":
     "Apps that run on the web sign in only from the web addresses you allow here. An app on a person’s own computer needs none.",

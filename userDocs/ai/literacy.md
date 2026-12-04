@@ -62,7 +62,7 @@ These are rules of the product, not settings.
 
 ## For administrators: a short list
 
-1. Decide for each kind whether it is on: **agents** (*Organization settings › Connections › Agents*, and the most an agent may do), **AI apps** (the card *AI apps* on *Organization settings › Connections › Set up the assistant*; *My settings › Connected apps* shows what each app was allowed) and **the assistant** (**Set up the assistant** on the same page as AI apps; confirm the agreement for a provider on the internet).
+1. Decide for each kind whether it is on: **agents** (*Organization settings › Connections › Agents*, and the most an agent may do), **AI apps** (*Organization settings › Connections › AI apps*; *My settings › Connect an AI app* says how to connect one and *Connected apps* shows what each app was allowed) and **the assistant** (*Organization settings › Connections › Set up the assistant*; confirm the agreement for a provider on the internet).
 2. Decide which **projects** have each kind (each project has a switch for each of the three), and mark what is **Never sent to AI**.
 3. Decide how many look-ups the assistant may use for one question (*Most look-ups for one question*, also *No limit*). Each person may choose a lower number for themselves under *My settings › Assistant*.
 4. Tell your people where this guide is (they reach it from *Set up the assistant* and from the assistant), and ask them to check what an AI wrote before they rely on it.

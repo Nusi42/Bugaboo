@@ -1010,6 +1010,9 @@ pub const AI_SETUP_ASSISTANT: MessageKey = MessageKey::new("ai-setup.assistant")
 /// The message `ai-setup.assistant-intro`.
 pub const AI_SETUP_ASSISTANT_INTRO: MessageKey = MessageKey::new("ai-setup.assistant-intro");
 
+/// The message `ai-setup.connect-now`.
+pub const AI_SETUP_CONNECT_NOW: MessageKey = MessageKey::new("ai-setup.connect-now");
+
 /// The message `ai-setup.guide-link`.
 pub const AI_SETUP_GUIDE_LINK: MessageKey = MessageKey::new("ai-setup.guide-link");
 
@@ -5535,6 +5538,9 @@ pub const NAV_ACCESS_KEYS: MessageKey = MessageKey::new("nav.access-keys");
 
 /// The message `nav.ai`.
 pub const NAV_AI: MessageKey = MessageKey::new("nav.ai");
+
+/// The message `nav.ai-apps`.
+pub const NAV_AI_APPS: MessageKey = MessageKey::new("nav.ai-apps");
 
 /// The message `nav.appearance`.
 pub const NAV_APPEARANCE: MessageKey = MessageKey::new("nav.appearance");
