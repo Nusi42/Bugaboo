@@ -174,7 +174,7 @@ export const ownPlaces: readonly Place[] = [
     path: paths.connectAiApp,
     name: "nav.connect-ai-app",
     words: "nav.connect-ai-app.words",
-    icon: iconName["connected-apps"],
+    icon: iconName["connect-ai-app"],
     parent: paths.mySettings,
     group: "nav.group.sign-in",
     listed: true,
