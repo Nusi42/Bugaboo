@@ -7911,6 +7911,8 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "search.bar.with-mistakes",
         "{filters} · {count, plural, one {# mistake} other {# mistakes}}",
     ),
+    ("search.bar.words", "Find words in titles and descriptions"),
+    ("search.bar.words-clear", "Clear the words"),
     ("search.changed-not-saved", "Changed, not saved"),
     ("search.choose-saved", "Choose a saved search"),
     ("search.clear", "Clear the search"),

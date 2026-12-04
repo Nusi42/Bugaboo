@@ -13,11 +13,11 @@ import { messageOf } from "../../shared/errors.ts";
 
 import { useSearchFields, type SearchFieldsAnswer } from "./search-fields.ts";
 import { useSearchLanguageRead } from "./search-language.ts";
-import { PhoneFilters } from "./PhoneFilters.tsx";
+import { PhoneFilters, type PhoneFiltersProps } from "./PhoneFilters.tsx";
 import { SearchBarBody } from "./SearchBarBody.tsx";
-import type { ListViewControl } from "./ViewChoices.tsx";
 import { useSearchKey } from "./use-search-key.ts";
 import { useSearchBar, type SearchBarInput } from "./use-search-bar.ts";
+import { WordsBox } from "./WordsBox.tsx";
 
 export interface SearchBarProps {
   /** The canonical text the address holds. */
@@ -31,7 +31,7 @@ export interface SearchBarProps {
   /** Buttons for what is done with the search (*Save search*, *Share*, *Help*), at the end. */
   readonly actions?: ReactNode;
   /** How the results are shown: on a phone *Group by* is in the sheet of the filters (D2). */
-  readonly listView?: ListViewControl;
+  readonly listView?: NonNullable<PhoneFiltersProps["listView"]>;
   /** What a phone shows in the row of its one button, before it: *New issue* and *Legend* of a list. */
   readonly phoneStart?: ReactNode;
   /** What the bar searches is still read (the text of a project's own list): it waits, as for its language. */
@@ -95,7 +95,7 @@ export function SearchBar({
 
 type LoadedProps = Omit<SearchBarProps, "within" | "onStale" | "listView" | "phoneStart"> & {
   readonly onStale: ((stale: boolean) => void) | undefined;
-  readonly listView: ListViewControl | undefined;
+  readonly listView: PhoneFiltersProps["listView"];
   /** The fields the person may read, their names and the ones a timeline groups by. */
   readonly answer: SearchFieldsAnswer;
 } & Required<Pick<Parameters<typeof useSearchBar>[0], "language">>;
@@ -108,40 +108,45 @@ function LoadedBar(props: LoadedProps) {
   useEffect(() => {
     onStale?.(stale);
   }, [onStale, stale]);
-  const layout = useLayout();
   const [open, setOpen] = useState(false);
   const container = useSearchKey(() => {
     setOpen(true);
   });
-  const phone = layout === "phone";
-  // On a phone what is done with the search stands in the foot of the sheet, next to *Done*.
+  const phone = useLayout() === "phone";
+  const words = <WordsBox bar={bar} />;
+  // On a phone what is done with the search stands in the foot of the sheet, next to *Done*, and the
+  // words box above the row of *Filters*, out of the sheet (UX §4.3).
   const body = (
     <SearchBarBody
       language={language}
       fields={fields}
       names={names}
       bar={bar}
+      words={phone ? undefined : words}
       actions={phone ? undefined : actions}
     />
   );
   if (!phone) {
     return (
-      <div {...partOf(part.searchBar)} ref={container}>
+      <div {...partOf(part.searchBar, { variants: ["box"] })} ref={container}>
         {body}
       </div>
     );
   }
   return (
-    <PhoneFilters
-      search={bar.search}
-      mistakes={bar.answer.mistakes.length}
-      open={open}
-      onOpenChange={setOpen}
-      fields={{ names, timelineGroups }}
-      listView={listView}
-      footer={actions}
-    >
-      {body}
-    </PhoneFilters>
+    <>
+      {words}
+      <PhoneFilters
+        search={bar.search}
+        mistakes={bar.answer.mistakes.length}
+        open={open}
+        onOpenChange={setOpen}
+        fields={{ names, timelineGroups }}
+        listView={listView}
+        footer={actions}
+      >
+        {body}
+      </PhoneFilters>
+    </>
   );
 }

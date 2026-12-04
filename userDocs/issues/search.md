@@ -2,9 +2,13 @@
 
 The search bar stands above a list of issues. It has two ways to write the same search. Switching between them never loses anything.
 
+## The words box
+
+The box at the start of the bar, "Find words in titles and descriptions", is the quickest way to find issues: type a few words and the list follows when you stop typing for a moment. It finds the issues whose title or description has every word. It writes one filter into the search, `title contains "…" or description contains "…"`, which Advanced search shows like any other; empty the box to take it away. On a phone the box stands above "Filters". Press `/` to go to it.
+
 ## Simple search
 
-Each filter is a button, for example "Priority: at least high". Press it to change the filter, or press its ✕ to take it away. "Add filter" lists the fields you may read, the most used first, with a box to find the others. "Any of" joins filters with *or*: write them with "or" between them.
+Each filter is a button, filled with a soft color, for example "Priority: at least high". Press it to change the filter, or press its ✕ to take it away. "Add filter" lists the fields you may read, the most used first, with a box to find the others. "Any of" joins filters with *or*: write them with "or" between them.
 
 A filter that has no picker is a button with a dashed outline and its text. Press it to change it as text.
 
@@ -14,7 +18,7 @@ Write the search as text, for example `status is Open and assigned to is me`. Th
 
 A field you may not read is told exactly like a field that does not exist.
 
-Press `/` to go to the search bar.
+Press `/` to go to the search bar: to the words box in Simple search, to the box of the text in Advanced search.
 
 ### Looking for words
 

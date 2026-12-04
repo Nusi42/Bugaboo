@@ -9,6 +9,8 @@ export interface FilterListProps {
   readonly language: SearchLanguage;
   readonly fields: ReadableFields;
   readonly filters: readonly Expr[];
+  /** The place of the condition of the words box among the filters, which that box shows instead of a button. */
+  readonly words?: number | undefined;
   readonly onChange: (filter: Expr, index: number) => void;
   readonly onRemove: (index: number) => void;
   readonly onAdd: (field: Field) => void;
@@ -20,6 +22,7 @@ export function FilterList({
   language,
   fields,
   filters,
+  words,
   onChange,
   onRemove,
   onAdd,
@@ -30,6 +33,7 @@ export function FilterList({
       <FilterButtons
         language={language}
         filters={filters}
+        except={words}
         onChange={onChange}
         onRemove={onRemove}
       />

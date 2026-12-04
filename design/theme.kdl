@@ -342,6 +342,8 @@ tokens {
     // A question is a small fixed dialog, 440 wide (R10); the palette of quick search is wider.
     size "size-dialog" "440px"
     size "size-palette" "560px"
+    // The words box of a search bar (UX §4.3): room for a few words before the filters, never all of the bar.
+    size "size-words-box" "280px"
     size "size-icon" "20px"
     size "size-icon-small" "16px"
     size "size-dot" "8px"
@@ -17999,6 +18001,28 @@ part "search-bar.head" {
     gap "$space-2" "$space-3"
 }
 
+// On a computer the words box, the filters, *+ Add filter* and *Any of* stand together in one box (UX §4.3).
+part "search-bar[variant=box]" {
+    padding "$space-3"
+    border "$border-width solid $border-subtle"
+    border-radius "$r-card"
+    background "$bg-surface"
+}
+
+// The words box comes first, as wide as a few words; the filters follow it.
+part "search-words" {
+    flex "0 1 $size-words-box"
+    min-width 0
+}
+
+// On a phone it has a line of its own above *Filters* (and *New issue* before it).
+part "search-bar.head > search-words" {
+    media "(max-width: calc($bp-tablet - 1px))" {
+        flex "1 1 100%"
+        order -1
+    }
+}
+
 part "search-bar.actions" {
     display flex
     flex-wrap wrap
@@ -18018,9 +18042,14 @@ part "search-filters" {
     min-width 0
 }
 
-// A filter: the button that changes it and the button that takes it away, in one outline.
+// A filter: the button that changes it and the button that takes it away, filled with the color of a chosen thing and
+// without an outline, so it is told from the buttons that do something (UX §4.3).
 part "search-filter" {
-    use "control-box"
+    box-sizing border-box
+    min-height "$size-control"
+    border "$border-width solid transparent"
+    border-radius "$r-ctl"
+    background "$bg-selected"
     font-size "$fs-ui"
     display inline-flex
     align-items center
@@ -18199,6 +18228,7 @@ part "bottom-sheet search-bar.actions" {
 
 part "search-filter[variant=text]" {
     border-style dashed
+    border-color "$border-control"
 }
 
 part "search-filter.name" {

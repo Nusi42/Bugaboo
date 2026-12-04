@@ -21,6 +21,8 @@ export interface SearchFieldProps {
   readonly hideLabel?: boolean;
   /** The box takes the focus when it appears (a search that opens over the page). */
   readonly focusOnAppear?: boolean;
+  /** The box cannot be typed in now; it keeps its place. */
+  readonly isDisabled?: boolean;
 }
 
 /** A box to type a search in, with a button that empties it. */
@@ -32,6 +34,7 @@ export function SearchField({
   placeholder,
   hideLabel = false,
   focusOnAppear = false,
+  isDisabled = false,
 }: SearchFieldProps) {
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => {
@@ -40,7 +43,12 @@ export function SearchField({
     }
   }, [focusOnAppear]);
   return (
-    <AriaSearchField {...partOf(part.field)} value={value} onChange={onChange}>
+    <AriaSearchField
+      {...partOf(part.field)}
+      value={value}
+      onChange={onChange}
+      isDisabled={isDisabled}
+    >
       <Label {...partOf(hideLabel ? part.visuallyHidden : part.fieldLabel)}>{label}</Label>
       <div {...partOf(part.searchFieldBox)}>
         <Icon name={iconName.search} size={iconSize.small} />
@@ -52,7 +60,7 @@ export function SearchField({
         {/* The place of the clear mark is kept while the box is empty, so the box does not narrow under
             the text when the first letter brings the mark (M5 exit F-A7: the end of the text hid). */}
         <span {...partOf(part.searchFieldClear)}>
-          {value === "" ? null : (
+          {value === "" || isDisabled ? null : (
             <ClearButton
               label={clearLabel}
               onPress={() => {

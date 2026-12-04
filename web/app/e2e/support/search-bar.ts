@@ -56,7 +56,7 @@ export async function inViewChoices(
 /** The key `/` went to the bar: to its first control on a computer, into its sheet on a phone. */
 export async function expectBarKeyWorked(page: Page): Promise<void> {
   const first = async (): Promise<void> => {
-    await expect(page.getByRole("button", { name: t("search.bar.add-filter") })).toBeFocused();
+    await expect(wordsBox(page)).toBeFocused();
   };
   await onThisLayout(page, {
     computer: first,
@@ -82,6 +82,11 @@ export function mistakesOf(body: unknown): readonly RouteMistake[] {
   const found: unknown =
     typeof body === "object" && body !== null ? Reflect.get(body, "mistakes") : undefined;
   return Array.isArray(found) ? (found as readonly RouteMistake[]) : [];
+}
+
+/** The words box of the search bar (UX §4.3). */
+export function wordsBox(page: Page) {
+  return page.getByRole("searchbox", { name: t("search.bar.words"), exact: true });
 }
 
 /** The box of Advanced search. */

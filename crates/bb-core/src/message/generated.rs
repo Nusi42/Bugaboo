@@ -10042,6 +10042,12 @@ pub const SEARCH_BAR_VALUE: MessageKey = MessageKey::new("search.bar.value");
 /// The message `search.bar.when`.
 pub const SEARCH_BAR_WHEN: MessageKey = MessageKey::new("search.bar.when");
 
+/// The message `search.bar.words`.
+pub const SEARCH_BAR_WORDS: MessageKey = MessageKey::new("search.bar.words");
+
+/// The message `search.bar.words-clear`.
+pub const SEARCH_BAR_WORDS_CLEAR: MessageKey = MessageKey::new("search.bar.words-clear");
+
 /// The message `search.changed-not-saved`.
 pub const SEARCH_CHANGED_NOT_SAVED: MessageKey = MessageKey::new("search.changed-not-saved");
 

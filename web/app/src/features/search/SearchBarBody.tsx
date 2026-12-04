@@ -16,17 +16,27 @@ export interface SearchBarBodyProps {
   /** How each readable field is called, by its word. */
   readonly names: Readonly<Record<string, string>>;
   readonly bar: SearchBarState;
+  /** The words box, first in the bar; none where it stands elsewhere (above *Filters* on a phone). */
+  readonly words?: ReactNode;
   readonly actions?: ReactNode;
 }
 
 /** The bar itself: the mode, the filters or the box, and the buttons at the end. */
-export function SearchBarBody({ language, fields, names, bar, actions }: SearchBarBodyProps) {
+export function SearchBarBody({
+  language,
+  fields,
+  names,
+  bar,
+  words,
+  actions,
+}: SearchBarBodyProps) {
   const simple = bar.mode === barMode.simple && bar.search !== null;
   const choiceOf = useChoiceWordsOf(language);
   return (
     <ChoiceWords value={choiceOf}>
       <FieldNames value={(word) => names[word] ?? word}>
         <div {...partOf(part.searchBarHead)}>
+          {words}
           {simple && bar.search !== null ? (
             <SimpleSearch language={language} fields={fields} bar={bar} search={bar.search} />
           ) : null}

@@ -43,6 +43,8 @@ export const messages = {
   "search.bar.kind-name": "name",
   "search.bar.to-advanced": "Advanced search",
   "search.bar.to-simple": "Simple search",
+  "search.bar.words": "Find words in titles and descriptions",
+  "search.bar.words-clear": "Clear the words",
   "search.bar.filters-count": "Filters ({count})",
   "search.bar.with-mistakes": "{filters} · {count, plural, one {# mistake} other {# mistakes}}",
   "search.bar.sheet-done": "Done",
