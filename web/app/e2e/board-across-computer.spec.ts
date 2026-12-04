@@ -1,18 +1,15 @@
-import { t } from "@bugaboo/messages";
-
 import { savedSearchAddress } from "../src/shared/paths.ts";
 import { ada, signInThroughApi } from "./support/accounts.ts";
 import {
   cards,
   columnOf,
   headOf,
-  plannedBoardId,
   prepareBoard,
   statusNames,
   webProjectId,
 } from "./support/board.ts";
 import {
-  manyOpenCards,
+  openLongColumn,
   nextProjectName,
   resetBoard,
   saveExtraBoard,
@@ -77,14 +74,7 @@ test("prj_06_a_board_across_sub_projects_merges_status_columns_by_name", async (
 });
 
 test("plan_06_a_long_column_shows_its_first_page_and_show_more", async ({ page, server }) => {
-  const admin = await signInThroughApi(server, ada);
-  await manyOpenCards(admin, extraCards);
-  await admin.dispose();
-  await signIn(page, ada);
-  await page.goto(savedSearchAddress(plannedBoardId()));
-  const open = columnOf(page, statusNames.open);
-  const shown = open.getByRole("listitem").filter({ has: page.locator("a") });
-  const more = open.getByRole("button", { name: t("board.show-more") });
+  const { shown, more } = await openLongColumn(page, server, extraCards);
   // The first page is not all of it: three cards of the scene and the new ones are more than a page.
   await expect(more).toBeVisible();
   const first = await shown.count();

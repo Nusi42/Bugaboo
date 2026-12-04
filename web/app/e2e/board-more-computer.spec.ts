@@ -1,19 +1,8 @@
 import { t } from "@bugaboo/messages";
 
-import { savedSearchAddress } from "../src/shared/paths.ts";
-import { ada, signInThroughApi } from "./support/accounts.ts";
-import {
-  cardOf,
-  cards,
-  columnOf,
-  headOf,
-  plannedBoardId,
-  prepareBoard,
-  statusNames,
-} from "./support/board.ts";
-import { manyOpenCards, resetBoard } from "./support/board-reset.ts";
+import { cardOf, cards, headOf, prepareBoard, statusNames } from "./support/board.ts";
+import { openLongColumn, resetBoard } from "./support/board-reset.ts";
 import { expect, test } from "./support/fixtures.ts";
-import { signIn } from "./support/flows.ts";
 import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
 
 // The cards that *Show more* adds stay while the board is read again (PLAN-06, UX §4.6 and §6.4): a
@@ -29,14 +18,7 @@ test.beforeEach(async ({ server }) => {
 });
 
 test("plan_06 cards shown by show more stay after a read again", async ({ page, server }) => {
-  const admin = await signInThroughApi(server, ada);
-  await manyOpenCards(admin, extraCards);
-  await admin.dispose();
-  await signIn(page, ada);
-  await page.goto(savedSearchAddress(plannedBoardId()));
-  const open = columnOf(page, statusNames.open);
-  const shown = open.getByRole("listitem").filter({ has: page.locator("a") });
-  const more = open.getByRole("button", { name: t("board.show-more") });
+  const { shown, more } = await openLongColumn(page, server, extraCards);
   await more.click();
   await expect(shown).toHaveCount(extraCards + 3);
   // A read again of the whole board: every head and the first card of the column stand still, and

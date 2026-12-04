@@ -1,9 +1,13 @@
 import { dataOf, type Schema } from "@bugaboo/api-client";
+import { t } from "@bugaboo/messages";
+import type { Locator, Page } from "@playwright/test";
 
+import { savedSearchAddress } from "../../src/shared/paths.ts";
 import { ada, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import {
   cards,
   added,
+  columnOf,
   moveTo,
   prepareBoard,
   plannedBoardId,
@@ -13,6 +17,7 @@ import {
   statusNames,
   webProjectId,
 } from "./board.ts";
+import { signIn } from "./flows.ts";
 import { createIssue, issueOf, versionOf } from "./issues.ts";
 import { inOrder } from "./sequence.ts";
 import { askForWhoWorks } from "./workflows.ts";
@@ -28,6 +33,27 @@ export async function manyOpenCards(session: ApiSession, count: number): Promise
       added.issues.push(issue.key);
     }),
   );
+}
+
+/**
+ * Adds `extra` cards to the scene, signs `person` in and opens *Plan board*: the column *Open* is longer than its
+ * first page. Answers the cards of that column and its *Show more* button.
+ */
+export async function openLongColumn(
+  page: Page,
+  server: Instance,
+  extra: number,
+): Promise<{ readonly shown: Locator; readonly more: Locator }> {
+  const admin = await signInThroughApi(server, ada);
+  await manyOpenCards(admin, extra);
+  await admin.dispose();
+  await signIn(page, ada);
+  await page.goto(savedSearchAddress(plannedBoardId()));
+  const open = columnOf(page, statusNames.open);
+  return {
+    shown: open.getByRole("listitem").filter({ has: page.locator("a") }),
+    more: open.getByRole("button", { name: t("board.show-more") }),
+  };
 }
 
 /** Saves another board of WEB that `resetBoard` throws away again. */
