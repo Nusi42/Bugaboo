@@ -96,8 +96,17 @@ test("qry_03 a mistake shows before the server is asked and matches the server",
   expect(server.status()).toBe(400);
   const [mistake = noMistake] = mistakesOf(await server.json());
   expect(mistake.key).not.toBe("");
-  // The words on the page are the words of the route's mistake, and the place is the same.
-  await expect(page.getByText(textByKey(mistake.key, mistake.args), { exact: true })).toBeVisible();
+  // The words on the page are the words of the route's mistake, and the place is the same; what it
+  // asks (*Did you mean*) is the button that puts the word right.
+  const said = mistake.key.replace(/-did-you-mean$/u, "");
+  await expect(page.locator("[data-part='search-mistake']").first()).toContainText(
+    textByKey(said, mistake.args),
+  );
+  await expect(
+    page.getByRole("button", {
+      name: t("search.mistake.use", { suggestion: String(mistake.args["suggestion"]) }),
+    }),
+  ).toBeVisible();
   expect([mistake.start, mistake.end]).toEqual([0, 4]);
   // The text with the mistake was not sent to the server by the bar.
   const requested = await page.evaluate(() =>

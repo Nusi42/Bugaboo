@@ -97,7 +97,6 @@ export const messages = {
   "issues.choose-project": "Choose a project",
   "issues.change-field": "Change {field}",
   "issues.title-of": "{key} {title}",
-  "issues.more": "More",
   "issues.copy-link": "Copy the address",
   "issues.copy-link-of": "{key}, copy the address",
   "issues.link-copied": "Address copied",

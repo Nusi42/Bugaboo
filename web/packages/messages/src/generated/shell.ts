@@ -19,6 +19,7 @@ export const messages = {
   "search.title": "Quick search",
   "search.label": "Search",
   "search.placeholder": "Find issues, pages and actions",
+  "search.close-key": "Close ({key})",
   "search.results": "Results",
   "search.nothing":
     "Nothing found. Quick search looks at the IDs and titles of issues, and at projects, saved searches, pages and actions.",

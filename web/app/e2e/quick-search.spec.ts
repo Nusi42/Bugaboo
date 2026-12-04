@@ -40,7 +40,7 @@ test("cfg_08 Ctrl+K opens quick search, finds a page and goes there", async ({ p
   await expect(found).toBeVisible();
   await expect(found).toContainText(t("nav.my-settings"));
   await expectGoodInEveryLook(page);
-  await page.keyboard.press("ArrowDown");
+  // The page is the first result; the way on to the Search page ends the list.
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(addressEndingAt(paths.appearance));
   await expect(dialog(page)).toHaveCount(0);
@@ -74,13 +74,12 @@ test("cfg_08 the search button opens it too, and a word with no match says so", 
     .first()
     .click();
   await expect(dialog(page)).toBeVisible();
-  await expect(
-    dialog(page).getByRole("option", { name: new RegExp(t("nav.home"), "u") }),
-  ).toBeVisible();
+  // Before a word is typed the window teaches what it finds (UX §6.2).
+  await expect(dialog(page).getByText(t("search.hint"))).toBeVisible();
   await box(page).fill("zzzzzz");
   await expect(nothingFound(page)).toBeVisible();
   await dialog(page)
-    .getByRole("button", { name: t("common.close") })
+    .getByRole("button", { name: new RegExp(`^${t("common.close")}`, "u") })
     .click();
   await expect(dialog(page)).toHaveCount(0);
 });

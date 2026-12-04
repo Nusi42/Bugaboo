@@ -583,6 +583,7 @@ export const part = {
   choiceGroupLabel: "choice-group.label",
   themePickerTile: "theme-picker.tile",
   choiceGroupDot: "choice-group.dot",
+  showAs: "show-as",
   overlay: "overlay",
   overlayModal: "overlay.modal",
   overlayDialog: "overlay.dialog",
@@ -1460,6 +1461,7 @@ export const partWords = {
   "choice-group.label": { variant: [], state: [] },
   "theme-picker.tile": { variant: [], state: [] },
   "choice-group.dot": { variant: [], state: [] },
+  "show-as": { variant: [], state: [] },
   overlay: {
     variant: ["center", "bottom", "question", "full", "start", "end", "top", "window"],
     state: ["maximized", "anchored"],

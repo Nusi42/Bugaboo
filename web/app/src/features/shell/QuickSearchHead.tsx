@@ -2,6 +2,7 @@ import { t } from "@bugaboo/messages";
 import { Button, buttonLook, composing, SearchField, partOf, part, inPlace } from "@bugaboo/ui";
 import { useEffect, useRef, type KeyboardEvent } from "react";
 
+import { keyWord } from "./key-words.ts";
 import { Keys } from "./Keys.tsx";
 import { closeOverlay } from "./overlay-state.ts";
 
@@ -46,7 +47,11 @@ export function QuickSearchHead({ query, onQuery }: QuickSearchHeadProps) {
           onChange={onQuery}
         />
       </div>
-      <Button look={buttonLook.quiet} aria-label={t("common.close")} onPress={closeOverlay}>
+      <Button
+        look={buttonLook.quiet}
+        aria-label={t("search.close-key", { key: keyWord(closeKey) })}
+        onPress={closeOverlay}
+      >
         <Keys sequence={closeKey} />
       </Button>
     </div>

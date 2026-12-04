@@ -2369,6 +2369,11 @@ part "choice-group.choices[variant=grid] choice-group.choice" {
     display flex
 }
 
+// *Show as* in its row of tools: the group stands in the row as if the box around it were not there.
+part "show-as" {
+    display contents
+}
+
 // The segmented look: a few short choices joined in one row, beside the name of the group (*Show as*, UX §4.3): the
 // name and the row stand on one line with a step of room between them, so the ring of a choice never touches the name.
 part "choice-group:has(choice-group.choices[variant=segmented])" {
@@ -2625,12 +2630,6 @@ part "picker.legend[variant=list]" {
 part "picker.legend[variant=boxed]" {
     use "control-label"
     padding 0
-}
-
-// The list of fields of *Add filter* is as high as it is, at most the height of the list of Quick search, and scrolls inside.
-part "search-panel picker.options" {
-    max-height "$size-palette-list"
-    overflow-y auto
 }
 
 // A list to pick from has no scroll box of its own (UX §6.5): it grows to its full height, and the box of its pane
@@ -9282,21 +9281,14 @@ part "quick-search" {
     min-height 0
 }
 
-// The box is the head of the window (UX §6.2): no frame, a quiet line under it, which is the line of the focus while
-// the box has it (the caret alone would not show it).
+// The box is the head of the window (UX §6.2): no frame, a quiet line under it. The ring of the focus keeps its room
+// inside the window, so the window never cuts it.
 part "quick-search.head" {
     display flex
     align-items center
     gap "$space-2"
-    padding "0 $space-3 0 $space-4"
+    padding "$space-2 $space-4"
     border-bottom "$border-width solid $border-subtle"
-}
-
-part "quick-search.head:focus-within" {
-    box-shadow "inset 0 calc(-1 * $ring-width) 0 $accent"
-    forced {
-        border-bottom-color Highlight
-    }
 }
 
 part "quick-search.head search-field.box" {
@@ -9304,10 +9296,6 @@ part "quick-search.head search-field.box" {
     padding 0
     border-color transparent
     background transparent
-}
-
-part "quick-search.head search-field.box:focus-within" {
-    outline none
 }
 
 part "quick-search.head search-field.input" {
@@ -9433,7 +9421,7 @@ part "quick-search.foot" {
     justify-content space-between
     gap "$space-3"
     min-height "$size-control"
-    padding "0 $space-2 0 $space-4"
+    padding "$space-2 $space-4"
     border-top "$border-width solid $border-subtle"
     border-radius "0 0 $r-dialog $r-dialog"
     background "$bg-surface"

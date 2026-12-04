@@ -29,8 +29,9 @@ test.use({ preparation: { run: prepareScene } });
 test("cfg_08 the box points at the first result, and Enter opens the top one", async ({ page }) => {
   await signIn(page, ada);
   await ask(page, "login");
-  // Several results in several groups: the saved search is on top, then the two issues.
-  await expect(list(page).getByRole("option")).toHaveCount(3);
+  // Several results in several groups: the saved search is on top, then the two issues and the way
+  // on to the Search page at the end of the issues.
+  await expect(list(page).getByRole("option")).toHaveCount(4);
   await expect(result(page, titles.secret)).toBeVisible();
   await expect(list(page).getByRole("option").first()).toContainText(savedSearchName);
   await expectBoxPointsAtFirst(page);
@@ -141,9 +142,14 @@ test("cfg_08 an arrow key at once after the words keeps the first row when the a
 test("cfg_08 End goes to the last result and Enter opens it", async ({ page }) => {
   await signIn(page, ada);
   await ask(page, "login");
-  await expect(list(page).getByRole("option")).toHaveCount(3);
+  await expect(list(page).getByRole("option")).toHaveCount(4);
   await expectBoxPointsAtFirst(page);
+  // The last row is the way on to the Search page; the one before it is the last issue.
   await page.keyboard.press("End");
+  await expect(list(page).locator("[data-focused='true']")).toContainText(
+    t("search.all-issues-for", { words: "login" }),
+  );
+  await page.keyboard.press("ArrowUp");
   await expect(list(page).locator("[data-focused='true']")).toContainText("WEB-1");
   await page.keyboard.press("Enter");
   await expect(page).toHaveURL(addressEndingAt(issueAddress("WEB-1")));
@@ -154,7 +160,7 @@ test("cfg_08 an arrow key goes on from the first result and the focus stays wher
 }) => {
   await signIn(page, ada);
   await ask(page, "login");
-  await expect(list(page).getByRole("option")).toHaveCount(3);
+  await expect(list(page).getByRole("option")).toHaveCount(4);
   await expectBoxPointsAtFirst(page);
   const focused = list(page).locator("[data-focused='true']");
   await page.keyboard.press("ArrowDown");
@@ -168,9 +174,9 @@ test("cfg_08 an arrow key goes on from the first result and the focus stays wher
 test("cfg_08 Enter on the Close button closes the dialog and opens nothing", async ({ page }) => {
   await signIn(page, ada);
   await ask(page, "login");
-  await expect(list(page).getByRole("option")).toHaveCount(3);
+  await expect(list(page).getByRole("option")).toHaveCount(4);
   await dialog(page)
-    .getByRole("button", { name: t("common.close") })
+    .getByRole("button", { name: new RegExp(`^${t("common.close")}`, "u") })
     .focus();
   await page.keyboard.press("Enter");
   await expect(dialog(page)).toHaveCount(0);

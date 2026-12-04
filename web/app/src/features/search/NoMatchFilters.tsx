@@ -34,6 +34,7 @@ export function NoMatchFilters({ language, names, text, onText }: NoMatchFilters
         <FilterButton
           key={filterKey(language, filter, index)}
           label={filterLabel(language, filter, nameOf, choiceOf)}
+          removeLabel={(spoken) => t("search.bar.search-without", { filter: spoken })}
           onRemove={() => {
             onText(language.print(removeFilter(search, { index })));
           }}

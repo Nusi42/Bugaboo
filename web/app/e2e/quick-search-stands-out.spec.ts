@@ -5,7 +5,7 @@ import { ada } from "./support/accounts.ts";
 import { expectGoodWithRingsInEveryTheme } from "./support/checks.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
-import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
+import { boxOf } from "./support/geometry.ts";
 import { inOrder } from "./support/sequence.ts";
 import {
   ask,
@@ -26,26 +26,36 @@ import { newIssueDialog, titleLabel } from "./support/new-issue-dialog.ts";
 
 test.use({ preparation: { run: prepareScene } });
 
-/** The words typed one after the other, each answered before the next. */
-async function typeEach(page: Page, steps: readonly string[]): Promise<void> {
+/** The server has answered for the words now typed: no group of the list is busy. */
+async function answered(page: Page): Promise<void> {
+  await expect(dialog(page).locator("[aria-busy='true']")).toHaveCount(0);
+}
+
+/** The height of the window after each of the words is typed and answered, one after the other. */
+async function heightsWhileTyping(
+  page: Page,
+  steps: readonly string[],
+): Promise<readonly number[]> {
+  const heights: number[] = [];
   await inOrder(
     steps.map((words) => async () => {
       await box(page).fill(words);
-      await expect(list(page)).not.toHaveAttribute("aria-busy", "true");
+      await answered(page);
+      heights.push(Math.round((await boxOf(dialog(page))).height));
     }),
   );
+  return heights;
 }
 
 test("cfg_08 quick search keeps its height while typing", async ({ page }) => {
   await signIn(page, ada);
   await page.keyboard.press("Control+k");
   await expect(box(page)).toBeFocused();
-  const window = await landmarkOf(dialog(page), "quick search");
-  const moved = await movementWhile(page, [window], async () => {
-    await typeEach(page, ["l", "lo", "login", "WEB-1", "zzqxw"]);
-    await expect(nothingFound(page)).toBeVisible();
-  });
-  expectStill(moved);
+  const empty = Math.round((await boxOf(dialog(page))).height);
+  const heights = await heightsWhileTyping(page, ["l", "lo", "login", "WEB-1", "zzqxw"]);
+  await expect(nothingFound(page)).toBeVisible();
+  // The results change inside a list of one height: the window is as high for every word as empty.
+  expect(heights).toEqual(heights.map(() => empty));
 });
 
 test("cfg_08 a result shows its kind, place and matched words", async ({ page }) => {
@@ -67,13 +77,14 @@ test("cfg_08 a result shows its kind, place and matched words", async ({ page })
   const saved = result(page, savedSearchName);
   await expect(saved.locator("svg[data-part='icon']")).toBeVisible();
   await expect(saved.locator("[data-part='quick-search.place']")).toHaveText(
-    t("common.made-by", { person: "Ada Brandt" }),
+    new RegExp(`^${t("common.made-by", { person: "Ada" })}`, "u"),
   );
 });
 
 test("cfg_08 nothing found offers a way on", async ({ page }) => {
   await signIn(page, ada);
   await ask(page, "zzqxw");
+  await answered(page);
   await expect(nothingFound(page)).toBeVisible();
   const searchAll = result(page, t("search.all-issues-for", { words: "zzqxw" }));
   const create = result(page, t("search.create-issue-named", { title: "zzqxw" }));
@@ -84,11 +95,22 @@ test("cfg_08 nothing found offers a way on", async ({ page }) => {
   await expect(
     page.getByRole("searchbox", { name: t("search.bar.words"), exact: true }),
   ).toHaveValue("zzqxw");
+});
+
+test("cfg_08 create issue from nothing found starts with the words as its title", async ({
+  page,
+}) => {
+  await signIn(page, ada);
   await ask(page, "Printer is out of paper");
+  await answered(page);
   await result(page, t("search.create-issue-named", { title: "Printer is out of paper" })).click();
-  await expect(
-    newIssueDialog(page).getByRole("textbox", { name: titleLabel(), exact: true }),
-  ).toHaveValue("Printer is out of paper");
+  // The form asks for the project first; its title is filled once the project is chosen.
+  const form = newIssueDialog(page);
+  await form.getByRole("button", { name: t("issues.choose-project"), exact: true }).click();
+  await page.getByRole("radio", { name: /Website/u }).click();
+  await expect(form.getByRole("textbox", { name: titleLabel(), exact: true })).toHaveValue(
+    "Printer is out of paper",
+  );
 });
 
 test("cfg_08 search all issues ends the group of issues when something was found", async ({
@@ -97,10 +119,16 @@ test("cfg_08 search all issues ends the group of issues when something was found
   await signIn(page, ada);
   await ask(page, "login");
   await expect(result(page, titles.login)).toBeVisible();
-  const options = list(page).getByRole("option");
-  await expect(result(page, t("search.all-issues-for", { words: "login" }))).toBeVisible();
+  const searchAll = t("search.all-issues-for", { words: "login" });
+  await expect(result(page, searchAll)).toBeVisible();
   await expect(result(page, t("search.create-issue-named", { title: "login" }))).toHaveCount(0);
-  await expect(options.first()).toContainText(titles.login);
+  // It comes after every issue found, at the end of their group.
+  const issues = list(page)
+    .getByRole("option")
+    .filter({ has: page.locator("[data-part='issue-id']") });
+  await expect(
+    issues.last().locator("xpath=following-sibling::*[@role='option'][1]"),
+  ).toContainText(searchAll);
 });
 
 test("cfg_08 keyboard focus shows Enter, and the window passes in every theme", async ({

@@ -179,7 +179,7 @@ export async function pointsAtFirst(page: Page): Promise<boolean> {
   return pointed !== null && pointed === (await first.getAttribute("id"));
 }
 
-/** The title of the result that has the focus of the list. */
+/** The name of the result that has the focus of the list (without its place and its key). */
 export function focusedTitle(page: Page) {
-  return list(page).locator("[data-focused='true'] [data-part='quick-search.title']");
+  return list(page).locator("[data-focused='true'] [data-part='quick-search.name']");
 }

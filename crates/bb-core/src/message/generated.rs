@@ -24086,6 +24086,15 @@ pub fn search_bar_remove_filter(filter: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `search.bar.search-without`.
+#[must_use]
+pub fn search_bar_search_without(filter: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("search.bar.search-without"),
+        vec![("filter", Value::Text(filter.to_string()))],
+    )
+}
+
 /// The values of the message `search.bar.with-mistakes`, by name.
 #[derive(Clone, Copy)]
 pub struct SearchBarWithMistakes<'a> {
@@ -24104,6 +24113,15 @@ pub fn search_bar_with_mistakes(values: SearchBarWithMistakes<'_>) -> Message {
             ("count", Value::Number(values.count)),
             ("filters", Value::Text(values.filters.to_string())),
         ],
+    )
+}
+
+/// The message `search.close-key`.
+#[must_use]
+pub fn search_close_key(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("search.close-key"),
+        vec![("key", Value::Text(key.to_string()))],
     )
 }
 

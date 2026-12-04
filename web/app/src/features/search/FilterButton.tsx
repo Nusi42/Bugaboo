@@ -10,6 +10,8 @@ export interface FilterButtonProps {
   readonly onChange?: () => void;
   /** Takes the filter out of the search. */
   readonly onRemove: () => void;
+  /** The name of ✕ where the filter stands outside the bar (a list that found nothing): *Search without …*. */
+  readonly removeLabel?: (filter: string) => string;
 }
 
 /** The words of a filter for screen readers: `Status: not Done`, or the text alone. */
@@ -42,7 +44,7 @@ function Value({ label }: { readonly label: FilterLabel }) {
  * One filter of Simple search as a button (UX design section 4.3): press it to change the filter,
  * or its ✕ to take it away. A filter with no picker is shown with a dashed outline and its text.
  */
-export function FilterButton({ label, onChange, onRemove }: FilterButtonProps) {
+export function FilterButton({ label, onChange, onRemove, removeLabel }: FilterButtonProps) {
   const words = (
     <>
       {label.name === undefined ? null : (
@@ -70,7 +72,11 @@ export function FilterButton({ label, onChange, onRemove }: FilterButtonProps) {
       )}
       <IconButton
         icon={iconName.close}
-        label={t("search.bar.remove-filter", { filter: spoken(label) })}
+        label={
+          removeLabel === undefined
+            ? t("search.bar.remove-filter", { filter: spoken(label) })
+            : removeLabel(spoken(label))
+        }
         onPress={onRemove}
       />
     </li>

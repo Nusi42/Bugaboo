@@ -129,12 +129,15 @@ test("qry_03 the wrong word is marked whole and told first, and the end is only 
   await openBar(page);
   await page.getByRole("button", { name: t("search.bar.to-advanced") }).click();
   await box(page).fill("prio is High and ");
-  const said = textByKey("search.mistake.unknown-field-did-you-mean", {
-    field: "prio",
-    suggestion: "priority",
-  });
+  // The mistake is told first, and what it asks (*Did you mean*) is the button that puts it right.
+  const said = textByKey("search.mistake.unknown-field", { field: "prio" });
   const mistakes = page.locator("[data-part='search-mistake']");
-  await expect(mistakes.first()).toHaveText(said);
+  await expect(mistakes.first()).toContainText(said);
+  await expect(
+    mistakes.first().getByRole("button", {
+      name: t("search.mistake.use", { suggestion: "priority" }),
+    }),
+  ).toBeVisible();
   // The whole word `prio` is underlined, not a letter after `and`.
   await expect(
     page.locator("[data-part='search-mark'][data-variant='mistake']").first(),

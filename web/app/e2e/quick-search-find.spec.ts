@@ -29,6 +29,11 @@ import { inFourThemes } from "./support/quick-search-shots.ts";
 
 test.use({ preparation: { run: prepareScene } });
 
+/** The heading of a group of results: its kind and how many it found (`Issues · 2`). */
+function headingWithCount(kind: string): RegExp {
+  return new RegExp(`^${kind} · [0-9]+$`, "u");
+}
+
 test("cfg_08_an_id_opens_the_issue", async ({ page }) => {
   await signIn(page, bob);
   await ask(page, "web-1");
@@ -168,8 +173,9 @@ test("cfg_08 the administrator finds all of it, with its kind above each group",
   await expect(result(page, titles.login)).toBeVisible();
   await expect(result(page, titles.secret)).toBeVisible();
   await expect(result(page, savedSearchName)).toBeVisible();
-  await expect(dialog(page).getByText(t("search.issues"), { exact: true })).toBeVisible();
-  await expect(dialog(page).getByText(t("search.saved-heading"), { exact: true })).toBeVisible();
+  // Each group is named by its kind and counts what it found.
+  await expect(dialog(page).getByText(headingWithCount(t("search.issues")))).toBeVisible();
+  await expect(dialog(page).getByText(headingWithCount(t("search.saved-heading")))).toBeVisible();
   await box(page).fill("secret");
   await expect(result(page, "Secret plans")).toBeVisible();
 });

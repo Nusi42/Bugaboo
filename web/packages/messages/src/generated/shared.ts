@@ -652,6 +652,7 @@ export const messages = {
   "issues.totals-over": "{total} over {valued, number} of {issues, number} issues",
   "issues.totals-over-part": "over {valued, number} of {issues, number} issues",
   "issues.description.edit": "Edit the description",
+  "issues.more": "More",
   "editing.is-editing": "{name} is editing {thing} · since {since}",
   "editing.elsewhere":
     "You are editing {thing} in another window. Save or close it there. If that window is gone, wait a minute and try again.",

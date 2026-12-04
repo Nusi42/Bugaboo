@@ -14,7 +14,6 @@ import {
   openBar,
   openSearch,
   rowsCutOff,
-  wordsStartOf,
 } from "./support/search-bar.ts";
 
 // The windows of the search bar (UX design section 4.3): the button of a phone with its count and its
@@ -239,14 +238,16 @@ test("qry_01 the titles are the dialog title and the rows start on the edge of t
   await expect(title).toHaveAttribute("data-part", "confirm.title");
   // The head of a sheet has no line under its title, as the question has.
   await expect(title).toHaveCSS("border-bottom-width", "0px");
-  const field = page.locator('[data-part="search-field.box"]').first();
+  // The box of the window, not the words box of the bar behind it.
+  const field = page.getByRole("dialog").locator('[data-part="search-field.box"]').first();
   const row = page
     .getByRole("list", { name: t("search.bar.fields-list") })
     .getByRole("button")
     .first();
   const edge = await leftEdgeOf(field);
   expect(Math.abs((await leftEdgeOf(row)) - edge)).toBeLessThanOrEqual(1);
-  expect(Math.abs((await wordsStartOf(row.locator("span").first())) - edge)).toBeLessThanOrEqual(1);
+  // The icon of the kind of the field starts on that edge too, and the name follows it.
+  expect(Math.abs((await leftEdgeOf(row.locator("svg").first())) - edge)).toBeLessThanOrEqual(1);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: t("search.help") }).click();
   const help = page.getByRole("heading", { name: t("search.help-title") });

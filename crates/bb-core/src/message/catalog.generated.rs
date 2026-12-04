@@ -7890,6 +7890,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("search.bar.pick-search", "Type the start of a name"),
     ("search.bar.pick-take", "Choose {name}"),
     ("search.bar.remove-filter", "Remove the filter {filter}"),
+    ("search.bar.search-without", "Search without {filter}"),
     ("search.bar.sheet-done", "Done"),
     ("search.bar.text-filter", "Filter written as text"),
     (
@@ -7919,6 +7920,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("search.changed-not-saved", "Changed, not saved"),
     ("search.choose-saved", "Choose a saved search"),
     ("search.clear", "Clear the search"),
+    ("search.close-key", "Close ({key})"),
     ("search.copy-name", "Copy of {name}"),
     (
         "search.count",

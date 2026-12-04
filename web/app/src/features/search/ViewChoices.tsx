@@ -10,7 +10,7 @@ import {
   selectLook,
   type SelectLook,
 } from "@bugaboo/ui";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 import { notGroupable } from "../../shared/list-columns.ts";
 import {
@@ -56,6 +56,9 @@ function groupChoicesOf(
     .map((word) => ({ value: word, label: fields.names[word] ?? word }));
 }
 
+/** A choice of *Show as* had the focus when it changed the view, whose new tools take it over. */
+let keepFocus = false;
+
 /** The ways to show the results, with their names. */
 const shownAsNamed = shownAsChoices.map((choice) => ({
   value: choice.value,
@@ -67,24 +70,35 @@ const shownAsNamed = shownAsChoices.map((choice) => ({
  * that the arrow keys move through; a list to pick from in the *Filters* sheet of a phone.
  */
 function ShownAsChoice({ view, onView, look }: ListViewControl & { readonly look: SelectLook }) {
+  const holder = useRef<HTMLDivElement>(null);
+  // Another view draws its own *Show as*: the choice that has the focus keeps it there, so the arrow keys go on.
+  useEffect(() => {
+    if (keepFocus) {
+      keepFocus = false;
+      holder.current?.querySelector<HTMLInputElement>("input:checked")?.focus();
+    }
+  }, []);
   const change = (kind: ShownAs): void => {
+    keepFocus = holder.current?.contains(document.activeElement) ?? false;
     const starts = kind === "timeline" && view.kind !== "timeline";
     onView({ ...view, kind, groupBy: starts ? timelineStartGroup : view.groupBy });
   };
   return look === selectLook.inline ? (
-    <ChoiceGroup
-      legend={t("timeline.show-as")}
-      look={choiceGroupLook.segmented}
-      choices={shownAsNamed}
-      value={view.kind}
-      onChange={change}
-      renderLabel={(choice) => (
-        <span {...partOf(part.choiceGroupLabel)}>
-          <Icon name={shownAsIcon(choice.value)} size={iconSize.small} />
-          {choice.label}
-        </span>
-      )}
-    />
+    <div ref={holder} {...partOf(part.showAs)}>
+      <ChoiceGroup
+        legend={t("timeline.show-as")}
+        look={choiceGroupLook.segmented}
+        choices={shownAsNamed}
+        value={view.kind}
+        onChange={change}
+        renderLabel={(choice) => (
+          <span {...partOf(part.choiceGroupLabel)}>
+            <Icon name={shownAsIcon(choice.value)} size={iconSize.small} />
+            {choice.label}
+          </span>
+        )}
+      />
+    </div>
   ) : (
     <SelectField
       label={t("timeline.show-as")}

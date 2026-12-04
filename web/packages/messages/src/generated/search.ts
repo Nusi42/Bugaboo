@@ -56,6 +56,7 @@ export const messages = {
   "search.bar.name-colon": "{name}:",
   "search.bar.change-filter": "Change the filter {filter}",
   "search.bar.remove-filter": "Remove the filter {filter}",
+  "search.bar.search-without": "Search without {filter}",
   "search.bar.any-of": "Any of",
   "search.bar.any-of-text": "A result needs to fit at least one of these filters.",
   "search.bar.any-of-filters": "Filters of this Any of",
