@@ -3,7 +3,7 @@ import type { MessageKey } from "@bugaboo/messages";
 import { keepPreviousData, useMutation, useQuery } from "@tanstack/react-query";
 
 import { api } from "../../shared/api.ts";
-import { pageSize, usePaged } from "../../shared/paged.ts";
+import { fieldList, pageSize, usePaged } from "../../shared/paged.ts";
 import { queryClient } from "../../shared/query-client.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 import { queryKeys } from "../../shared/query-keys.ts";
@@ -59,13 +59,27 @@ export function useSavedSearch(id: string) {
   });
 }
 
+/**
+ * What a list of saved searches needs of each: the fields the server sends by default, and how it
+ * shows its results, whose icon stands before its name (UX §4.3).
+ */
+const LISTED_FIELDS = fieldList<SavedSearch>([
+  "id",
+  "name",
+  "maker",
+  "mine",
+  "updated_at",
+  "version",
+  "presentation",
+]);
+
 /** The saved searches of one list, a page at a time, oldest first. */
 export function useSavedList(which: SavedSet, size: number = pageSize.largest) {
   return usePaged({
     queryKey: queryKeys.search.saved(which, size),
     read: (after) =>
       api.client.GET("/api/v1/saved-searches", {
-        params: { query: { scope: which, limit: size, ...after } },
+        params: { query: { scope: which, limit: size, fields: LISTED_FIELDS, ...after } },
       }),
   });
 }
