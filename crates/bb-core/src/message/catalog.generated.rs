@@ -3770,6 +3770,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "issues.changed-people",
         "{count, plural, =0 {{field} cleared.} other {{field} changed to {names}.}}",
     ),
+    ("issues.choose-project", "Choose a project"),
     ("issues.clear-selection", "Clear the ticks"),
     ("issues.cleared", "{field} cleared."),
     ("issues.column-down", "Move {column} down"),

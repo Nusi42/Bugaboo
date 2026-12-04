@@ -91,6 +91,7 @@ export const messages = {
   "issues.assign-someone": "Assign someone",
   "issues.summary-unassigned": "Not assigned",
   "issues.change": "Change",
+  "issues.choose-project": "Choose a project",
   "issues.change-field": "Change {field}",
   "issues.title-of": "{key} {title}",
   "issues.more": "More",

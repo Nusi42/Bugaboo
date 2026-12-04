@@ -4293,6 +4293,9 @@ pub const ISSUES_CHANGE_STATUS: MessageKey = MessageKey::new("issues.change-stat
 /// The message `issues.changed-after-you`.
 pub const ISSUES_CHANGED_AFTER_YOU: MessageKey = MessageKey::new("issues.changed-after-you");
 
+/// The message `issues.choose-project`.
+pub const ISSUES_CHOOSE_PROJECT: MessageKey = MessageKey::new("issues.choose-project");
+
 /// The message `issues.clear-selection`.
 pub const ISSUES_CLEAR_SELECTION: MessageKey = MessageKey::new("issues.clear-selection");
 

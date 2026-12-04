@@ -5,6 +5,7 @@ import { FormNotice, FormSections, onlyFields, type FormView } from "../layouts/
 import type { NewIssueValues } from "./new-issue-form.ts";
 import { NewIssueField } from "./NewIssueField.tsx";
 import { ProjectChoice } from "./ProjectChoice.tsx";
+import { projectChoiceOpens } from "./project-choice-opens.ts";
 import type { NewIssue } from "./use-new-issue.ts";
 
 /** The field that stands with the title in the text column: the long one. */
@@ -57,7 +58,12 @@ export function NewIssueFields({ form, refusal }: NewIssueFieldsProps) {
   const { project, values, layout } = form;
   return (
     <>
-      <ProjectChoice name={project?.name} shortName={form.address} onPick={form.pick} />
+      <ProjectChoice
+        name={project?.name}
+        shortName={form.address}
+        onPick={form.pick}
+        opens={projectChoiceOpens.over}
+      />
       {project === undefined ? null : (
         <>
           {form.noType ? <Alert tone={alertTone.danger}>{t("issues.no-issue-type")}</Alert> : null}

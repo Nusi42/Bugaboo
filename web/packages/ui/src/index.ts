@@ -138,7 +138,7 @@ export {
   type NameValueRowProps,
 } from "./NameValueRow.tsx";
 export { OrDivider, type OrDividerProps } from "./OrDivider.tsx";
-export { Overlay, type OverlayProps } from "./Overlay.tsx";
+export { Overlay, PickOverlay, type OverlayProps, type PickOverlayProps } from "./Overlay.tsx";
 export { Priority, type PriorityProps } from "./Priority.tsx";
 export {
   groupTint,

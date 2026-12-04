@@ -1,11 +1,9 @@
-import { useContext, useState, type ReactNode } from "react";
-import { Dialog, DialogTrigger, OverlayTriggerStateContext, Popover } from "react-aria-components";
+import { type ReactNode } from "react";
 
 import { Button, type ButtonProps } from "./Button.tsx";
-import { useLayout } from "./layout.ts";
-import { Overlay } from "./Overlay.tsx";
+import { PickOverlay } from "./Overlay.tsx";
 import { partOf } from "./parts.ts";
-import { buttonLook, overlayEdge } from "./props.ts";
+import { buttonLook } from "./props.ts";
 import type { StatusGroup } from "./status.ts";
 import { StatusIcon } from "./StatusIcon.tsx";
 import { part } from "./tokens.ts";
@@ -40,9 +38,6 @@ export interface ActionOverlayProps {
   readonly renderTrigger: (onOpen?: () => void) => ReactNode;
 }
 
-/** Where the list opens on a computer: under its button, from the start edge (a word of React Aria). */
-const below = "bottom start";
-
 /** The actions as a list of buttons that start at the start edge; each closes the list when it is pressed. */
 function ActionList({
   actions,
@@ -72,19 +67,6 @@ function ActionList({
   );
 }
 
-/** The list inside the popover of a computer: it closes the popover, which the trigger above it keeps the state of. */
-function ListInPopover({ actions }: { readonly actions: readonly MenuAction[] }) {
-  const state = useContext(OverlayTriggerStateContext);
-  return (
-    <ActionList
-      actions={actions}
-      close={() => {
-        state?.close();
-      }}
-    />
-  );
-}
-
 /**
  * The button of a menu and the list of its actions: on a computer the list opens under the button; on
  * a phone it is a sheet from the bottom with its title and *Cancel* (UX §3.3). The list takes the
@@ -98,40 +80,15 @@ export function ActionOverlay({
   cancelLabel,
   renderTrigger,
 }: ActionOverlayProps) {
-  const phone = useLayout() === "phone";
-  const [open, setOpen] = useState(false);
-  if (!phone) {
-    return (
-      <DialogTrigger>
-        {renderTrigger()}
-        <Popover placement={below} {...partOf(part.popover)}>
-          <Dialog aria-label={label} {...partOf(part.overlayDialog)}>
-            <ListInPopover actions={actions} />
-          </Dialog>
-        </Popover>
-      </DialogTrigger>
-    );
-  }
-  const close = (): void => {
-    setOpen(false);
-  };
   return (
-    <>
-      {renderTrigger(() => {
-        setOpen(true);
-      })}
-      <Overlay isOpen={open} onOpenChange={setOpen} label={label} from={overlayEdge.bottom}>
-        <div {...partOf(part.actionSheet)}>
-          <p {...partOf(part.actionMenuTitle)}>{heading ?? label}</p>
-          <ActionList actions={actions} close={close} />
-          {cancelLabel === undefined ? null : (
-            <Button wide onPress={close}>
-              {cancelLabel}
-            </Button>
-          )}
-        </div>
-      </Overlay>
-    </>
+    <PickOverlay
+      label={label}
+      {...(heading === undefined ? {} : { heading })}
+      {...(cancelLabel === undefined ? {} : { cancelLabel })}
+      renderTrigger={renderTrigger}
+    >
+      {(close) => <ActionList actions={actions} close={close} />}
+    </PickOverlay>
   );
 }
 

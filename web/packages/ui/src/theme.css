@@ -9619,6 +9619,14 @@ textarea,
   color: var(--fg);
 }
 
+[data-part="popover"] [data-part="pick-overlay"] {
+  min-width: calc(var(--size-menu) * 3 / 2);
+}
+
+[data-part="action-sheet"] [data-part="pick-overlay"] {
+  min-height: calc(var(--size-row) * 7);
+}
+
 [data-part="action-menu.title"] {
   margin: 0;
   padding: var(--space-2) calc(var(--pad-control) + var(--border-width));

@@ -9416,6 +9416,17 @@ part "popover" {
     color "$fg"
 }
 
+// What opens from a button over the page to choose from (the projects of *New issue*): the box of the popover is wide
+// enough for a name and its short name, and the sheet of a phone keeps the room of a few choices while the words typed
+// narrow them, so what stands under the finger does not move. (The popover opens downwards: nothing stands under it.)
+part "popover pick-overlay" {
+    min-width "calc($size-menu * 3 / 2)"
+}
+
+part "action-sheet pick-overlay" {
+    min-height "calc($size-row * 7)"
+}
+
 // Starts where the icon of an entry starts: the entry has a border of its own besides its padding.
 part "action-menu.title" {
     margin 0
