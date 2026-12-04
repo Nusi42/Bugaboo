@@ -1,6 +1,8 @@
 import { type RefObject } from "react";
 import { useDrag, useDrop } from "react-aria-components";
 
+import { useDragEdgeScroll } from "./edge-scroll.ts";
+
 /**
  * The drop of the screen's drag and drop (`drag-and-drop.tsx`): what is dragged is named by a `kind`
  * (a word of the screen), so only a thing of that kind can be dropped on a place made for it.
@@ -89,12 +91,19 @@ export interface DragOptions {
  * `useDropOf`. A screen that drags offers the same by keys (TEST-A11Y).
  */
 export function useDragOf(kind: string, id: string, options: DragOptions = {}) {
+  const edge = useDragEdgeScroll();
   return useDrag({
     getItems: () => [{ [typeOf(kind)]: id }],
     getAllowedDropOperations: () => ["move"],
     isDisabled: options.enabled === false,
     ...(options.hasDragButton === true ? { hasDragButton: true } : {}),
-    ...(options.onStart === undefined ? {} : { onDragStart: options.onStart }),
-    ...(options.onEnd === undefined ? {} : { onDragEnd: options.onEnd }),
+    onDragStart: () => {
+      edge.begin();
+      options.onStart?.();
+    },
+    onDragEnd: () => {
+      edge.end();
+      options.onEnd?.();
+    },
   });
 }

@@ -1,11 +1,11 @@
-import { pixelsOf } from "@bugaboo/ui";
+import { pixelsOf, scrollBoxOf } from "@bugaboo/ui";
 import { useEffect, useRef } from "react";
 
 /** How often a part held at the edge of its box scrolls the box a step, in milliseconds. */
 const EDGE_STEP_EVERY_MS = 100;
 
 /** The step `box` scrolls with the pointer at `pointerY`: down near its bottom edge, up near its top edge, else none. */
-function edgeStep(
+export function edgeStep(
   { top, bottom }: { readonly top: number; readonly bottom: number },
   pointerY: number,
 ): number {
@@ -74,5 +74,68 @@ export function useEdgeScroll(on: boolean): {
       }
     },
     stop,
+  };
+}
+
+/** What a drag of the browser's own (`useDragOf`) does about the edge of the box under the pointer. */
+export interface DragEdge {
+  /** The drag begins: the pointer is watched until it ends. */
+  readonly begin: () => void;
+  /** The drag ends, dropped or not. */
+  readonly end: () => void;
+}
+
+/** Nothing follows the content of a drag of the browser's own: the drop lands where the pointer is. */
+function nothingFollows(): void {
+  // The part that is dragged is the browser's own picture; it needs no update after a step.
+}
+
+/** What the page hears while a drag of the browser's own goes over it. */
+interface Heard {
+  readonly target: unknown;
+  readonly clientY: number;
+}
+
+/** The listener of the page for a drag of the browser's own. */
+type Over = (event: Heard) => void;
+
+/**
+ * The same edge scroll for a drag of the browser's own, whose pointer events stop while it lasts: the `dragover` of the
+ * page tells where the pointer is. Browsers differ in what they scroll for a drag that rests at an edge, so every screen
+ * that drags with the pointer scrolls the same way, by this helper (the board, the calendar, the layouts).
+ */
+export function useDragEdgeScroll(): DragEdge {
+  const edge = useEdgeScroll(true);
+  const listening = useRef<Over | null>(null);
+  const over: Over = (event) => {
+    const { target } = event;
+    edge.follow(
+      target instanceof HTMLElement ? scrollBoxOf(target) : null,
+      event.clientY,
+      nothingFollows,
+    );
+  };
+  const end = (): void => {
+    if (listening.current !== null) {
+      document.removeEventListener("dragover", listening.current);
+      listening.current = null;
+    }
+    edge.stop();
+  };
+  useEffect(
+    () => () => {
+      if (listening.current !== null) {
+        document.removeEventListener("dragover", listening.current);
+      }
+    },
+    [],
+  );
+  return {
+    begin: () => {
+      end();
+      listening.current = over;
+      document.addEventListener("dragover", over);
+    },
+    end,
   };
 }

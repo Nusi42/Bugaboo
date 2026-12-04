@@ -122,8 +122,8 @@ test("plan_09_dragging_to_the_foot_of_the_box_scrolls_it_to_a_day_out_of_view", 
   const frame = await boxOf(box);
   const top = (await boxOf(dayOf(page, last))).y;
   expect(top, "the last day starts below the box").toBeGreaterThan(frame.y + frame.height);
-  // The pointer takes the issue and rests near the foot of the box, as a hand does; no scrollIntoView first. The browser
-  // scrolls a box a drag rests at the edge of (checked here: no code of ours does it), so the day comes into view.
+  // The pointer takes the issue and rests near the foot of the box, as a hand does; no scrollIntoView first. The one edge scroll of the screens
+  // scrolls a box a drag rests at the edge of (`shared/edge-scroll.ts`, from the `dragover` of the page), so the day comes into view.
   await takeUp(page, pressOf(page, scene.dragged));
   const foot = { x: frame.x + frame.width / 2, y: frame.y + frame.height - 6 };
   await page.mouse.move(foot.x, foot.y, { steps: 8 });
