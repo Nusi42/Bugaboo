@@ -406,14 +406,8 @@ pub async fn create<L: Later>(
         } else {
             None
         };
-        // What the person chose for themselves, and the keys of the few who have one.
+        // What the person chose for themselves. The keys of the few who have one come at the end.
         choose_region(&services, &started.session_token, &person).await?;
-        let access_key = match person.access_key.and_then(|at| ACCESS_KEYS.get(at)) {
-            Some((name, choice)) => Some(
-                add_access_key(&services, &started.session_token, &password, name, *choice).await?,
-            ),
-            None => None,
-        };
         if at == 0 {
             // The administrator stays signed in to make everybody else.
             administrator_session.clone_from(&started.session_token);
@@ -425,22 +419,27 @@ pub async fn create<L: Later>(
             id: started.person.id,
             password,
             code_app_secret,
-            access_key,
+            access_key: None,
         });
     }
 
     clock.set(moment(first_moment, count * STEP_SECONDS)?);
-    later
-        .after_people(&World {
-            services: &services,
-            storage: &storage,
-            administrator_session: &administrator_session,
-            people: &made,
-            clock: &clock,
-            start: options.start,
-            seed: options.seed,
-        })
-        .await?;
+    let world = World {
+        services: &services,
+        storage: &storage,
+        administrator_session: &administrator_session,
+        people: &made,
+        clock: &clock,
+        start: options.start,
+        seed: options.seed,
+    };
+    later.after_people(&world).await?;
+    let keys = keys_at_the_end(&world).await?;
+    for (at, key) in keys {
+        if let Some(person) = made.get_mut(at) {
+            person.access_key = Some(key);
+        }
+    }
     sign_out(api, administrator_session).await?;
 
     Ok(Sample {
@@ -571,6 +570,25 @@ async fn choose_region(
         .map_err(|error| SampleError::step(Step::Region, &error))?;
     }
     Ok(())
+}
+
+/// The access keys of the few people who have one, made at the end of the sample, so the keys that
+/// `sign-in.txt` lists work from its end for as long as a new key does. A key made with the people,
+/// at the start of the sample's history, had run out long before the sample ended.
+async fn keys_at_the_end(world: &World<'_>) -> Result<Vec<(usize, String)>, SampleError> {
+    let mut keys = Vec::new();
+    for (at, made) in world.people.iter().enumerate() {
+        let Some((name, choice)) = made.person.access_key.and_then(|key| ACCESS_KEYS.get(key))
+        else {
+            continue;
+        };
+        let session = world.session_of(at).await?;
+        world.tick();
+        let key = add_access_key(world.services, &session, &made.password, name, *choice).await?;
+        sign_out(world.services, session).await?;
+        keys.push((at, key));
+    }
+    Ok(keys)
 }
 
 /// Creates an access key as the person does (the password is asked again) and returns the key.

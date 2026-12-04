@@ -9,7 +9,7 @@ use bb_testing::{Failure, TestResult, each_database};
 use jiff::Timestamp;
 use serde_json::Value;
 
-use crate::{DEFAULT_SEED, Everything, Options, Sample, Target, create};
+use crate::{ACCESS_KEYS, DEFAULT_SEED, Everything, Options, Sample, Target, create};
 
 const START: i64 = bb_dev_words::accounts::CLOCK_START;
 /// Few enough to be quick, enough for every kind of work to be there.
@@ -87,5 +87,43 @@ async fn ai_32_the_standing_rule_of_the_sample_proposes_only_and_matches_issues(
     assert_eq!(rules.len(), 1);
     assert_eq!(rules[0]["fields"], serde_json::json!([]));
     assert!(rules[0]["matches"].as_u64().unwrap_or(0) > 0);
+    Ok(())
+}
+
+#[tokio::test]
+async fn ai_23_the_access_keys_of_sign_in_txt_still_work_when_the_sample_ends() -> TestResult {
+    use bb_app::auth::AccessKeyStore as _;
+    let folder = tempfile::tempdir()?;
+    let options = Options {
+        seed: DEFAULT_SEED,
+        start: Timestamp::from_second(START)?,
+    };
+    let mut everything = Everything::new(ISSUES)?;
+    let sample: Sample = Box::pin(create(
+        &options,
+        folder.path(),
+        &Target::BuiltIn,
+        &mut everything,
+    ))
+    .await?;
+    let mut holders = 0;
+    for made in sample.people() {
+        if made.access_key.is_none() {
+            continue;
+        }
+        holders += 1;
+        let keys = sample.storage.access_keys_of(made.id, None, 10).await?;
+        let key = keys.first().ok_or("the person has no key")?;
+        // The sample spans many months: a key a person tries from `sign-in.txt` runs out after the
+        // sample ends, never before (a key made with the people had run out long before).
+        assert!(
+            key.key.expires_at > options.start,
+            "the key of {} ran out at {}",
+            made.person.name,
+            key.key.expires_at
+        );
+    }
+    assert_eq!(holders, ACCESS_KEYS.len());
+    sample.close().await;
     Ok(())
 }
