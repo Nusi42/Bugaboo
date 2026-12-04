@@ -10,7 +10,7 @@ use super::warning::{
     AwayCount, Delay, Warning, away, away_in, delays, sub_issue_delays, too_much_at_once,
 };
 use super::{Days, TimeFactor};
-use crate::id::{IssueId, SequentialIds};
+use crate::id::{IssueId, ReleaseId, SequentialIds};
 use crate::relation::DependencyGraph;
 use crate::time::Minutes;
 use crate::work_times::{DayMinutes, Halves, Share, UsualDays, minutes_on};
@@ -492,6 +492,49 @@ fn plan_13_each_warning_offers_the_ways_out_that_fit_it() {
     let neutral = Warning::DaysWithoutWork { days };
     assert_eq!(neutral.ways_out(), vec![WayOut::KeepAndAccept]);
     assert_eq!(neutral.sentence(), WarningKind::DaysWithoutWork.sentence());
+}
+
+#[test]
+fn plan_13_a_delay_has_a_cause_for_each_thing_it_comes_after() {
+    use super::warning::WarningCause;
+    let [first] = ids(1).try_into().unwrap();
+    let release = ReleaseId::generate(&mut SequentialIds::default()).unwrap();
+    let cases = [
+        (
+            Warning::Delay(Delay::Dependency {
+                first,
+                days: 0,
+                after: MONDAY,
+            }),
+            WarningCause::Dependency,
+        ),
+        (
+            Warning::Delay(Delay::SubIssue {
+                sub_issue: first,
+                days: 1,
+                due_needed: MONDAY,
+            }),
+            WarningCause::SubIssue,
+        ),
+        (
+            Warning::Delay(Delay::Release {
+                release,
+                days: 1,
+                due_needed: MONDAY,
+            }),
+            WarningCause::Release,
+        ),
+        (
+            Warning::DaysWithoutWork {
+                days: Days::one(MONDAY),
+            },
+            WarningCause::Only,
+        ),
+        (Warning::Loop { waits_for: first }, WarningCause::Only),
+    ];
+    for (warning, cause) in cases {
+        assert_eq!(warning.cause(), cause, "{warning:?}");
+    }
 }
 
 #[test]

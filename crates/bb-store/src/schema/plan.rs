@@ -15,13 +15,14 @@ pub(crate) enum TimeFactorRow {
     SetBy,
 }
 
-/// The plan warnings people accepted: one row for each issue and kind.
+/// The plan warnings people accepted: one row for each issue, kind and cause (migration 74).
 #[derive(Clone, Copy, Iden)]
 pub(crate) enum AcceptedWarningRow {
     #[iden = "accepted_warning"]
     Table,
     Issue,
     Kind,
+    Cause,
     StartDate,
     DueDate,
     AcceptedBy,
@@ -38,6 +39,7 @@ stored_tables! {
     AcceptedWarningRow => bb_core::plan::record::AcceptedWarning {
         Issue => issue,
         Kind => kind,
+        Cause => cause,
         StartDate => start_date,
         DueDate => due_date,
         AcceptedBy => accepted_by,

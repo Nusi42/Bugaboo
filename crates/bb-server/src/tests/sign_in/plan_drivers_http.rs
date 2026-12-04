@@ -12,8 +12,8 @@ use serde_json::{Value, json};
 use super::http::{Browser, rig_and_app};
 use super::issues_site::{PROJECTS, Site, key_of, ok, text_in};
 use super::plan_site::{
-    MONDAY, TIMELINE, ask, blocks, by_effort, change, id_of_key, issue, page, planned, under,
-    warnings_on, work_times,
+    MONDAY, TIMELINE, ask, blocks, by_effort, change, id_of_key, issue, page, planned, release,
+    under, warnings_on, work_times,
 };
 use super::views_site::{acme_board, board};
 
@@ -64,23 +64,6 @@ async fn sorted_ids(browser: &mut Browser, keys: &[&str]) -> Result<Vec<String>,
     }
     ids.sort();
     Ok(ids)
-}
-
-/// Makes a release in ACME with this name and *Release date*; its ID.
-async fn release(
-    site: &Site<'_>,
-    browser: &mut Browser,
-    name: &str,
-    date: &str,
-) -> Result<String, Failure> {
-    let made = browser
-        .send(
-            "POST",
-            &format!("{PROJECTS}/{}/releases", site.acme),
-            Some(json!({"name": name, "release_date": date})),
-        )
-        .await?;
-    text_in(ok(&made)?, "id")
 }
 
 #[tokio::test]

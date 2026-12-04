@@ -30,9 +30,10 @@ pub trait TimelineStore: crate::issues::IssueStore + 'static {
         fn put_time_factor(factor: &IssueTimeFactor) -> ();
         /// Takes the time factor of an issue away (back to ×1); `false` when it had none.
         fn delete_time_factor(issue: IssueId) -> bool;
-        /// Writes an accepted plan warning, in place of the one of the same issue and kind.
+        /// Writes an accepted plan warning, in place of the one of the same issue, kind and cause.
         fn put_accepted_warning(warning: &AcceptedWarning) -> ();
-        /// Takes the accepted warning of this issue and kind away; `false` when there was none.
+        /// Takes the accepted warnings of this issue and kind away, of every cause; `false` when there
+        /// was none.
         fn delete_accepted_warning(issue: IssueId, kind: WarningKind) -> bool;
     }
 }

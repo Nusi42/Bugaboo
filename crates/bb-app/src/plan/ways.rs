@@ -18,7 +18,7 @@ use bb_core::many_changes::MANY_CHANGES_JOB_ABOVE;
 use bb_core::plan::Days;
 use bb_core::plan::order::move_after;
 use bb_core::plan::record::AcceptedWarning;
-use bb_core::plan::warning::WarningKind;
+use bb_core::plan::warning::{WarningCause, WarningKind};
 use bb_core::relation::DependencyGraph;
 use bb_core::saved_search::TimelineOptions;
 use bb_policy::{Authorized, Evaluation, Place};
@@ -235,11 +235,12 @@ fn ensure_may_accept(
     Ok(())
 }
 
-/// *Keep and accept*: keeps the warning of this kind on the issue, for the dates the issue has
-/// now, so everybody who sees the issue sees it faded until its dates change. The person on the bar
-/// and whoever may change the issue may accept it, and only a warning the issue has now in the view
-/// it was shown in. *Too much at once* depends on the person's other work on the screen, so it is
-/// taken as it is said.
+/// *Keep and accept*: keeps the warning of this kind and cause on the issue, for the dates the
+/// issue has now, so everybody who sees the issue sees it faded until its dates change. Without a
+/// cause, every cause of the kind the issue has now is kept. The person on the bar and whoever may
+/// change the issue may accept it, and only a warning the issue has now in the view it was shown
+/// in. *Too much at once* depends on the person's other work on the screen, so it is taken as it is
+/// said.
 ///
 /// # Errors
 /// `resource.not-found` for an issue the person may not see; `access.forbidden` for somebody else;
@@ -270,10 +271,12 @@ pub async fn accept_warning<S: AuthStore + SearchStore>(
     // *Too much at once* is taken as it is said, without the plan, when it is told at all; the work
     // times do not decide whether it is told.
     if input.kind == WarningKind::TooMuchAtOnce
-        && !tells_kind(input.kind, named, reads_assigned, false)
+        && (!tells_kind(input.kind, named, reads_assigned, false)
+            || input.cause.is_some_and(|cause| cause != WarningCause::Only))
     {
         return Err(ErrorCode::InvalidRequest.into());
     }
+    let mut causes = vec![WarningCause::Only];
     if input.kind != WarningKind::TooMuchAtOnce {
         // The work times are read around a date the reader may read, else around today: a date
         // they may not read never decides what they are answered.
@@ -289,37 +292,53 @@ pub async fn accept_warning<S: AuthStore + SearchStore>(
             .await?;
         // Boxed: the plan is a large future, and accepting is only one of its callers.
         let plan = Box::pin(ctx.plan_with_surroundings(ask)).await?;
-        let has_it = plan.warnings.iter().any(|(id, warning)| {
-            *id == issue.id && warning.kind() == input.kind && plan.tells(&issue, warning, named)
-        });
-        if !has_it {
+        causes.clear();
+        // An issue can wait for several issues: each cause is kept once.
+        for (_, warning) in plan.warnings.iter().filter(|(id, warning)| {
+            *id == issue.id
+                && warning.kind() == input.kind
+                && input.cause.is_none_or(|cause| warning.cause() == cause)
+                && plan.tells(&issue, warning, named)
+        }) {
+            if !causes.contains(&warning.cause()) {
+                causes.push(warning.cause());
+            }
+        }
+        if causes.is_empty() {
             return Err(ErrorCode::InvalidRequest.into());
         }
     }
-    let accepted = AcceptedWarning {
-        issue: issue.id,
-        kind: input.kind,
-        start_date: issue.start_date,
-        due_date: issue.due_date,
-        accepted_by: actor.person.id,
-        accepted_at: ctx.now(),
-    };
+    let accepted: Vec<AcceptedWarning> = causes
+        .iter()
+        .map(|cause| AcceptedWarning {
+            issue: issue.id,
+            kind: input.kind,
+            cause: *cause,
+            start_date: issue.start_date,
+            due_date: issue.due_date,
+            accepted_by: actor.person.id,
+            accepted_at: ctx.now(),
+        })
+        .collect();
     let event = ctx.event(
         by(actor.person.id),
         record.clone(),
         vec![set_to(member::ACCEPTED_WARNING, json!(input.kind.code()))],
     )?;
-    let (why, version, kept) = (Why::default(), issue.version, accepted.clone());
+    let (why, version, issue_id, kept) = (Why::default(), issue.version, issue.id, accepted);
     let stopped = why.clone();
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 // Accepted for the dates the issue has: one changed in between is caught.
-                match S::issue_in(transaction, kept.issue).await? {
+                match S::issue_in(transaction, issue_id).await? {
                     Some(stored) if stored.version == version => {}
                     _ => return Err(stopped.stop::<S>(ErrorCode::VersionChanged)),
                 }
-                S::put_accepted_warning(transaction, &kept).await
+                for each in &kept {
+                    S::put_accepted_warning(transaction, each).await?;
+                }
+                Ok(())
             })
         })
         .await
@@ -331,7 +350,8 @@ pub async fn accept_warning<S: AuthStore + SearchStore>(
             )
         })?;
     Ok(held.authorize(AcceptedWarningView {
-        issue: accepted.issue,
-        kind: accepted.kind,
+        issue: issue.id,
+        kind: input.kind,
+        causes,
     }))
 }

@@ -5613,6 +5613,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.accepted-warning.accepted-at", "Accepted on"),
     ("personal-field.accepted-warning.accepted-by", "Accepted by"),
     (
+        "personal-field.accepted-warning.cause",
+        "What the warning comes from",
+    ),
+    (
         "personal-field.accepted-warning.due-date",
         "Due date when accepted",
     ),

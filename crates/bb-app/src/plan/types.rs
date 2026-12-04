@@ -5,7 +5,7 @@ use bb_core::id::{IssueId, ProjectId, ReleaseId};
 use bb_core::plan::Days;
 use bb_core::plan::bar::WorkedOut;
 use bb_core::plan::drivers::EndOf;
-use bb_core::plan::warning::{Warning, WarningKind, WayOut};
+use bb_core::plan::warning::{Warning, WarningCause, WarningKind, WayOut};
 use bb_core::saved_search::TimelineOptions;
 use bb_core::time::Minutes;
 use bb_core::work_times::{Halves, Share, UsualDays};
@@ -381,6 +381,8 @@ pub struct AcceptWarning {
     pub version: i64,
     /// The kind of the warning.
     pub kind: WarningKind,
+    /// Its cause inside the kind; none accepts every cause of the kind the issue has now.
+    pub cause: Option<WarningCause>,
     /// The options of the view the warning was shown in: only a view of *Start date* and *Due
     /// date* keeps an accepted warning.
     pub options: TimelineOptions,
@@ -393,6 +395,8 @@ pub struct AcceptedWarningView {
     pub issue: IssueId,
     /// The kind: it shows faded until the dates of its issue change.
     pub kind: WarningKind,
+    /// The causes it was accepted for.
+    pub causes: Vec<WarningCause>,
 }
 
 impl Masked for AcceptedWarningView {}

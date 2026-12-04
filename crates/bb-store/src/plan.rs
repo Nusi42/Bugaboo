@@ -5,7 +5,7 @@ use bb_app::plan::TimelineStore;
 use bb_core::id::{IssueId, UserId};
 use bb_core::plan::TimeFactor;
 use bb_core::plan::record::{AcceptedWarning, IssueTimeFactor};
-use bb_core::plan::warning::WarningKind;
+use bb_core::plan::warning::{WarningCause, WarningKind};
 use sea_query::{Expr, ExprTrait as _, OnConflict, Query, SelectStatement};
 
 use crate::auth::AuthStorage;
@@ -46,6 +46,8 @@ fn read_accepted(row: &Row) -> Result<AcceptedWarning, StoreError> {
         issue: row.id::<IssueId>(AcceptedWarningRow::Issue)?,
         kind: WarningKind::from_code(&row.get::<String>(AcceptedWarningRow::Kind)?)
             .ok_or(StoreError::Corrupt("a kind of plan warning"))?,
+        cause: WarningCause::from_code(&row.get::<String>(AcceptedWarningRow::Cause)?)
+            .ok_or(StoreError::Corrupt("a cause of a plan warning"))?,
         start_date: read_day(row, AcceptedWarningRow::StartDate)?,
         due_date: read_day(row, AcceptedWarningRow::DueDate)?,
         accepted_by: row.id::<UserId>(AcceptedWarningRow::AcceptedBy)?,
@@ -70,6 +72,7 @@ async fn accepted_of(
         .columns([
             AcceptedWarningRow::Issue,
             AcceptedWarningRow::Kind,
+            AcceptedWarningRow::Cause,
             AcceptedWarningRow::StartDate,
             AcceptedWarningRow::DueDate,
             AcceptedWarningRow::AcceptedBy,
@@ -192,6 +195,7 @@ impl TimelineStore for AuthStorage {
             .columns([
                 AcceptedWarningRow::Issue,
                 AcceptedWarningRow::Kind,
+                AcceptedWarningRow::Cause,
                 AcceptedWarningRow::StartDate,
                 AcceptedWarningRow::DueDate,
                 AcceptedWarningRow::AcceptedBy,
@@ -200,6 +204,7 @@ impl TimelineStore for AuthStorage {
             .values([
                 Expr::val(warning.issue.stored()),
                 Expr::val(warning.kind.code()),
+                Expr::val(warning.cause.code()),
                 Expr::val(stored_day(warning.start_date)),
                 Expr::val(stored_day(warning.due_date)),
                 Expr::val(warning.accepted_by.stored()),
@@ -207,14 +212,18 @@ impl TimelineStore for AuthStorage {
             ])
             .map_err(|_| StoreError::Corrupt("an accepted plan warning"))?
             .on_conflict(
-                OnConflict::columns([AcceptedWarningRow::Issue, AcceptedWarningRow::Kind])
-                    .update_columns([
-                        AcceptedWarningRow::StartDate,
-                        AcceptedWarningRow::DueDate,
-                        AcceptedWarningRow::AcceptedBy,
-                        AcceptedWarningRow::AcceptedAt,
-                    ])
-                    .to_owned(),
+                OnConflict::columns([
+                    AcceptedWarningRow::Issue,
+                    AcceptedWarningRow::Kind,
+                    AcceptedWarningRow::Cause,
+                ])
+                .update_columns([
+                    AcceptedWarningRow::StartDate,
+                    AcceptedWarningRow::DueDate,
+                    AcceptedWarningRow::AcceptedBy,
+                    AcceptedWarningRow::AcceptedAt,
+                ])
+                .to_owned(),
             );
         transaction.execute(&insert).await?;
         Ok(())

@@ -6,7 +6,7 @@ use bb_testing::Failure;
 use serde_json::{Value, json};
 
 use super::http::{Browser, Reply};
-use super::issues_site::{ISSUES, PROJECTS, Site, key_of, ok};
+use super::issues_site::{ISSUES, PROJECTS, Site, key_of, ok, text_in};
 
 /// The route of the timeline.
 pub(super) const TIMELINE: &str = "/api/v1/timeline";
@@ -33,6 +33,23 @@ pub(super) async fn planned(
         )
         .await?;
     key_of(&reply)
+}
+
+/// Makes a release in ACME with this name and *Release date*; its ID.
+pub(super) async fn release(
+    site: &Site<'_>,
+    browser: &mut Browser,
+    name: &str,
+    date: &str,
+) -> Result<String, Failure> {
+    let made = browser
+        .send(
+            "POST",
+            &format!("{PROJECTS}/{}/releases", site.acme),
+            Some(json!({"name": name, "release_date": date})),
+        )
+        .await?;
+    text_in(ok(&made)?, "id")
 }
 
 /// Two issues in ACME made by `browser` whose days overlap: *API* from Monday to Thursday and

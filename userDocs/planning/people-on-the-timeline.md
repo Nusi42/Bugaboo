@@ -58,7 +58,7 @@ Each warning offers the ways out that fit it:
 - **Make it longer** shows the due date the issue needs; it changes only when you confirm it, with **Undo**. For a release that an issue ends after, it shows the *Release date* the release needs, and only to people who may manage releases.
 - **Open the relation** opens the issue at its relations, where you can take away the one that closes a loop.
 - **Give it to someone else…** opens the usual person picker. Bugaboo never suggests whom: the people of the project are listed by name, and **Give it** next to a name makes that person the person on the bar. The others assigned after the first stay.
-- **Keep and accept** keeps the plan as it is. The warning stays at the end of the list, faded, with who accepted it, until the dates of its issue change.
+- **Keep and accept** keeps the plan as it is. The warning stays at the end of the list, faded, with who accepted it, until the dates of its issue change. It is kept for what the warning comes from: when an issue ends both after an issue it waits for and after the date of its release, accepting one *Delay* leaves the other in the list.
 
 When you do not see who the person on the bar is, a warning *Away* says only "The assigned person is away while WEB-280 is planned.", without the days, and offers only **Keep and accept**: moving or lengthening the issue would tell the days. Who accepted a warning is shown as you may see people.
 

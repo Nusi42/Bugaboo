@@ -70,6 +70,7 @@ pub(crate) async fn accept_warning_scenario(world: &World) -> Added {
                 version: 1,
                 // Taken as it is said: it depends on the other work on the screen.
                 kind: WarningKind::TooMuchAtOnce,
+                cause: None,
                 options: bb_core::saved_search::TimelineOptions::default(),
             },
         ),

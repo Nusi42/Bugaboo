@@ -16,7 +16,7 @@ use bb_app::plan::{
 use bb_core::issue::CalendarDay;
 use bb_core::plan::Days;
 use bb_core::plan::drivers::EndOf;
-use bb_core::plan::warning::{Delay, Warning, WarningKind, WayOut};
+use bb_core::plan::warning::{Delay, Warning, WarningCause, WarningKind, WayOut};
 use bb_core::saved_search::TimelineOptions;
 use bb_policy::{Masked, PersonRef};
 use serde::{Deserialize, Serialize};
@@ -189,6 +189,9 @@ pub(crate) struct PlanWarningBody {
     issue: String,
     /// The kind.
     kind: WarningKind,
+    /// What it comes from inside its kind: *Keep and accept* is kept for each cause, so it is sent
+    /// back with it.
+    cause: WarningCause,
     /// The key of its sentence in the messages; the screen fills it in with the members below.
     sentence: String,
     /// The days it is about; for *Days without work*, the days of the bar.
@@ -289,6 +292,7 @@ impl From<&WarningView> for PlanWarningBody {
         Self {
             issue: view.issue.to_string(),
             kind: view.kind,
+            cause: view.what.cause(),
             sentence: view.sentence.as_str().to_owned(),
             days: view.days.into(),
             person: view.person.clone(),
@@ -709,6 +713,10 @@ pub(crate) struct AcceptWarningBody {
     version: i64,
     /// The kind of the warning.
     kind: WarningKind,
+    /// Its cause inside the kind, as the warning names it; without one, every cause of the kind
+    /// the issue has now is accepted.
+    #[serde(default)]
+    cause: Option<WarningCause>,
     /// The options of the view the warning was shown in. Only a view of *Start date* and *Due
     /// date* keeps an accepted warning, and only one the issue has in it now.
     timeline: TimelineOptionsBody,
@@ -721,6 +729,8 @@ pub(crate) struct AcceptedWarningBody {
     issue: String,
     /// The kind.
     kind: WarningKind,
+    /// The causes it was accepted for.
+    causes: Vec<WarningCause>,
 }
 
 impl Masked for AcceptedWarningBody {}
@@ -730,6 +740,7 @@ impl From<AcceptedWarningView> for AcceptedWarningBody {
         Self {
             issue: view.issue.to_string(),
             kind: view.kind,
+            causes: view.causes,
         }
     }
 }
@@ -767,6 +778,7 @@ async fn accept_warning(
                 issue: body.issue,
                 version: body.version,
                 kind: body.kind,
+                cause: body.cause,
                 options: TimelineOptions::try_from(body.timeline)?,
             },
         )

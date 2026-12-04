@@ -512,6 +512,7 @@ impl<S: AuthStore + SearchStore> Ctx<'_, S> {
             let accepted_by = match accepted.iter().find(|kept| {
                 kept.issue == *id
                     && kept.kind == warning.kind()
+                    && kept.cause == warning.cause()
                     && kept.holds_for(issue.start_date, issue.due_date)
             }) {
                 // The person on the bar who accepted a warning that does not name them is shown no

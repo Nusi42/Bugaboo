@@ -4584,6 +4584,7 @@
   "personal-kind.work-period": "Times worked on work days",
   "personal-field.accepted-warning.accepted-at": "Accepted on",
   "personal-field.accepted-warning.accepted-by": "Accepted by",
+  "personal-field.accepted-warning.cause": "What the warning comes from",
   "personal-field.accepted-warning.due-date": "Due date when accepted",
   "personal-field.accepted-warning.issue": "Issue",
   "personal-field.accepted-warning.kind": "Kind of warning",

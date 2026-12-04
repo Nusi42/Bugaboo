@@ -108,6 +108,7 @@ mod m0071_proposal_by_rule;
 mod m0072_create_agents_due;
 mod m0073_text_index_keeps_its_pages;
 mod m0074_board_only_this_project;
+mod m0075_view_options_and_accepted_causes;
 mod release_layouts;
 
 pub(crate) use m0057_person_standing::VERSION as REPLAY_WAITING_FROM;

@@ -15,6 +15,7 @@ function warning(more: Partial<PlanWarning>): PlanWarning {
   return {
     issue: "i",
     kind: "delay",
+    cause: "sub-issue",
     sentence: "plan-warning.delay-goal",
     days: { first: "2027-03-01", last: "2027-03-05" },
     person: null,

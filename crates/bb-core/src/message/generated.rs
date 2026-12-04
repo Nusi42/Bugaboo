@@ -6182,6 +6182,10 @@ pub const PERSONAL_FIELD_ACCEPTED_WARNING_ACCEPTED_AT: MessageKey =
 pub const PERSONAL_FIELD_ACCEPTED_WARNING_ACCEPTED_BY: MessageKey =
     MessageKey::new("personal-field.accepted-warning.accepted-by");
 
+/// The message `personal-field.accepted-warning.cause`.
+pub const PERSONAL_FIELD_ACCEPTED_WARNING_CAUSE: MessageKey =
+    MessageKey::new("personal-field.accepted-warning.cause");
+
 /// The message `personal-field.accepted-warning.due-date`.
 pub const PERSONAL_FIELD_ACCEPTED_WARNING_DUE_DATE: MessageKey =
     MessageKey::new("personal-field.accepted-warning.due-date");

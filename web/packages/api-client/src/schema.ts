@@ -6286,6 +6286,7 @@ export interface components {
     };
     /** @description *Keep and accept* a plan warning. */
     AcceptWarningBody: {
+      cause?: components["schemas"]["WarningCause"] | null;
       /** @description The issue the warning is on, by its readable ID or internal ID. */
       issue: string;
       /** @description The kind of the warning. */
@@ -6303,6 +6304,8 @@ export interface components {
     };
     /** @description A warning that was accepted: it shows faded until the dates of its issue change. */
     AcceptedWarningBody: {
+      /** @description The causes it was accepted for. */
+      causes: components["schemas"]["WarningCause"][];
       /** @description The issue. */
       issue: string;
       /** @description The kind. */
@@ -12125,6 +12128,11 @@ export interface components {
        * @description *Too much at once*: the minutes the person can work on that day in the project.
        */
       can_minutes: number | null;
+      /**
+       * @description What it comes from inside its kind: *Keep and accept* is kept for each cause, so it is sent
+       *     back with it.
+       */
+      cause: components["schemas"]["WarningCause"];
       /** @description The days it is about; for *Days without work*, the days of the bar. */
       days: components["schemas"]["DaysBody"];
       /**
@@ -15120,6 +15128,11 @@ export interface components {
       /** @description The sentence, as message keys with their words, which the screen writes from its catalog. */
       words: Record<string, unknown>;
     };
+    /**
+     * @description What a plan warning comes from inside its kind: a delay after an issue it waits for, after a sub-issue or after the release date of its release; every other kind has only one cause.
+     * @enum {string}
+     */
+    WarningCause: "only" | "dependency" | "sub-issue" | "release";
     /**
      * @description The kind of a plan warning: the person on the bar is away, not enough days before the due date, a delay along a dependency or after a sub-issue, too much at once for the person, days without work on the weekdays of the bar, a loop of dependencies, or a due date before what the issue waits for can end.
      * @enum {string}

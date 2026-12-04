@@ -5,7 +5,7 @@ use jiff::Timestamp;
 use jiff::civil::Date;
 
 use super::TimeFactor;
-use super::warning::WarningKind;
+use super::warning::{WarningCause, WarningKind};
 use crate::id::{IssueId, UserId};
 use crate::personal::Entity;
 
@@ -33,7 +33,8 @@ pub struct IssueTimeFactor {
 
 /// A plan warning somebody accepted (*Keep and accept*, ADR-0030, amendment M8): it shows faded to
 /// everybody who sees the issue while the issue keeps the dates it was accepted for, and comes back
-/// when they change.
+/// when they change. It is kept for each cause of its kind (ADR-0043, amendment M11), so accepting
+/// a *Delay* after a release leaves a *Delay* after an issue open.
 #[derive(Clone, Debug, PartialEq, Eq, Entity)]
 pub struct AcceptedWarning {
     /// The issue.
@@ -42,6 +43,9 @@ pub struct AcceptedWarning {
     /// The kind of the warning.
     #[not_personal]
     pub kind: WarningKind,
+    /// What the warning comes from inside its kind.
+    #[not_personal]
+    pub cause: WarningCause,
     /// The *Start date* of the issue when it was accepted.
     #[not_personal]
     pub start_date: Option<Date>,

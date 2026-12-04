@@ -22943,6 +22943,17 @@
         "description": "*Keep and accept* a plan warning.",
         "required": ["issue", "version", "kind", "timeline"],
         "properties": {
+          "cause": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WarningCause",
+                "description": "Its cause inside the kind, as the warning names it; without one, every cause of the kind\nthe issue has now is accepted."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "issue": {
             "type": "string",
             "description": "The issue the warning is on, by its readable ID or internal ID."
@@ -22966,8 +22977,15 @@
       "AcceptedWarningBody": {
         "type": "object",
         "description": "A warning that was accepted: it shows faded until the dates of its issue change.",
-        "required": ["issue", "kind"],
+        "required": ["issue", "kind", "causes"],
         "properties": {
+          "causes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningCause"
+            },
+            "description": "The causes it was accepted for."
+          },
           "issue": {
             "type": "string",
             "description": "The issue."
@@ -34568,6 +34586,7 @@
         "required": [
           "issue",
           "kind",
+          "cause",
           "sentence",
           "days",
           "person",
@@ -34616,6 +34635,10 @@
             "format": "int32",
             "description": "*Too much at once*: the minutes the person can work on that day in the project.",
             "minimum": 0
+          },
+          "cause": {
+            "$ref": "#/components/schemas/WarningCause",
+            "description": "What it comes from inside its kind: *Keep and accept* is kept for each cause, so it is sent\nback with it."
           },
           "days": {
             "$ref": "#/components/schemas/DaysBody",
@@ -40131,6 +40154,11 @@
             "description": "The sentence, as message keys with their words, which the screen writes from its catalog."
           }
         }
+      },
+      "WarningCause": {
+        "type": "string",
+        "description": "What a plan warning comes from inside its kind: a delay after an issue it waits for, after a sub-issue or after the release date of its release; every other kind has only one cause.",
+        "enum": ["only", "dependency", "sub-issue", "release"]
       },
       "WarningKind": {
         "type": "string",

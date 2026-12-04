@@ -375,4 +375,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "board_only_this_project",
         steps: || Ok(super::m0074_board_only_this_project::steps()),
     },
+    Definition {
+        version: 75,
+        name: "view_options_and_accepted_causes",
+        steps: || Ok(super::m0075_view_options_and_accepted_causes::steps()),
+    },
 ];

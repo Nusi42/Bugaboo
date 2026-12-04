@@ -46,6 +46,23 @@ words! {
 }
 
 words! {
+    /// What a plan warning comes from, inside its kind (ADR-0043, amendment M11): a *Delay* comes
+    /// after an issue it waits for, after a sub-issue of a goal or after the *Release date* of its
+    /// release; every other kind has one cause. *Keep and accept* is kept for each cause, so
+    /// accepting one fades only that one.
+    pub enum WarningCause {
+        /// The one cause of a kind that has only one.
+        Only => "only",
+        /// A *Delay* after an issue it waits for.
+        Dependency => "dependency",
+        /// A *Delay* of a goal after one of its sub-issues.
+        SubIssue => "sub-issue",
+        /// A *Delay* after the *Release date* of its release.
+        Release => "release",
+    }
+}
+
+words! {
     /// A way out of a plan warning: each is a person's choice, and nothing moves until it is made
     /// (ADR-0030, decision 5).
     pub enum WayOut {
@@ -68,6 +85,11 @@ words! {
 words_in_api!(
     WayOut,
     "A way out of a plan warning: move the issue after what is in the way, make it longer, give it to someone else, keep the plan and accept the warning, or open the relation of a loop."
+);
+
+words_in_api!(
+    WarningCause,
+    "What a plan warning comes from inside its kind: a delay after an issue it waits for, after a sub-issue or after the release date of its release; every other kind has only one cause."
 );
 
 words_in_api!(
@@ -210,6 +232,22 @@ impl Warning {
             Self::DaysWithoutWork { .. } => WarningKind::DaysWithoutWork,
             Self::Loop { .. } => WarningKind::Loop,
             Self::CannotFit { .. } => WarningKind::CannotFit,
+        }
+    }
+
+    /// What the warning comes from inside its kind: *Keep and accept* is kept for each cause.
+    #[must_use]
+    pub const fn cause(&self) -> WarningCause {
+        match self {
+            Self::Delay(Delay::Dependency { .. }) => WarningCause::Dependency,
+            Self::Delay(Delay::SubIssue { .. }) => WarningCause::SubIssue,
+            Self::Delay(Delay::Release { .. }) => WarningCause::Release,
+            Self::Away { .. }
+            | Self::NotEnoughDays(_)
+            | Self::TooMuchAtOnce { .. }
+            | Self::DaysWithoutWork { .. }
+            | Self::Loop { .. }
+            | Self::CannotFit { .. } => WarningCause::Only,
         }
     }
 

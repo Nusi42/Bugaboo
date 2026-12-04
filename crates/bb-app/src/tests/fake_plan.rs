@@ -112,9 +112,9 @@ impl TimelineStore for FakeStore {
     }
 
     async fn put_accepted_warning(tx: &mut Tx, warning: &AcceptedWarning) -> Result<(), FakeError> {
-        tx.state
-            .accepted_warnings
-            .retain(|kept| (kept.issue, kept.kind) != (warning.issue, warning.kind));
+        tx.state.accepted_warnings.retain(|kept| {
+            (kept.issue, kept.kind, kept.cause) != (warning.issue, warning.kind, warning.cause)
+        });
         tx.state.accepted_warnings.push(warning.clone());
         Ok(())
     }

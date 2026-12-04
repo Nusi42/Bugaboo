@@ -104,7 +104,13 @@ export async function keepAndAccept(
     await afterSaves(row, async (version) =>
       dataOf(
         await api.client.POST("/api/v1/timeline/accepted-warnings", {
-          body: { issue: warning.issue, version, kind: warning.kind, timeline: options },
+          body: {
+            issue: warning.issue,
+            version,
+            kind: warning.kind,
+            cause: warning.cause,
+            timeline: options,
+          },
         }),
       ),
     );
