@@ -5,9 +5,9 @@ import { StartScreen } from "./start-screen.ts";
 export function StartPageRoute() {
   const { groups } = useQuickResults("");
   // Only what opens a page can be a start page: an action has no address.
-  // What the empty window of quick search offers (saved searches, actions) is no page to start on.
+  // Only the pages and the projects are places to start on.
   const pages = groups
-    .filter((group) => group.offeredEmpty !== true)
+    .filter((group) => group.startsOn === true)
     .flatMap((group) =>
       group.results.flatMap((result) =>
         result.path === undefined

@@ -61,11 +61,15 @@ describe("cfg_08 saved searches in quick search", () => {
   it("offers the first few of the person's own for an empty box", async () => {
     get.mockResolvedValueOnce({
       data: {
-        items: ["a", "b", "c", "d"].map((id) => item(id, `Search ${id}`, "list", "Ada Brandt")),
+        items: ["a", "b", "c"].map((id) => item(id, `Search ${id}`, "list", "Ada Brandt")),
       },
     });
     const found = await savedSearchesSource.search("", asker);
     expect(found.map((one) => one.id)).toEqual(["a", "b", "c"]);
+    // Only as many as are shown are asked for.
     expect(get).toHaveBeenCalledTimes(1);
+    expect(get).toHaveBeenCalledWith("/api/v1/saved-searches", {
+      params: { query: { scope: "mine", fields: "id,name,presentation,maker", limit: 3 } },
+    });
   });
 });

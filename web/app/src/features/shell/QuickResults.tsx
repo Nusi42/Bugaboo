@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Announce, Icon, IssueId, iconSize, partOf, part, rowStates } from "@bugaboo/ui";
+import { Announce, Icon, IssueId, iconSize, partOf, part, rowStates, useLayout } from "@bugaboo/ui";
 import { Header, ListBox, ListBoxItem, ListBoxSection } from "react-aria-components";
 
 import { FoundText } from "../../shared/FoundText.tsx";
@@ -49,6 +49,8 @@ function Lead({ result }: { readonly result: QuickResult }) {
  */
 function QuickItem({ id, result, query }: QuickItemProps) {
   const { issue } = result;
+  // A phone has room for the priority as its icon only, and no key to press Enter on.
+  const narrow = useLayout() === "phone";
   return (
     <ListBoxItem
       id={id}
@@ -66,13 +68,14 @@ function QuickItem({ id, result, query }: QuickItemProps) {
         {result.place === undefined ? null : (
           <span {...partOf(part.quickSearchPlace)}>{result.place}</span>
         )}
-        {result.keys === undefined ? null : <Keys sequence={result.keys} />}
         {issue === undefined ? null : (
-          <span {...partOf(part.quickSearchPriority)}>{issue.end}</span>
+          <span {...partOf(part.quickSearchPriority)}>{narrow ? issue.endNarrow : issue.end}</span>
         )}
-        <span {...partOf(part.quickSearchEnter)} aria-hidden>
-          <Keys sequence={keyNames.enter} />
-        </span>
+        {narrow ? null : (
+          <span {...partOf(part.quickSearchEnter)} aria-hidden>
+            <Keys sequence={keyNames.enter} />
+          </span>
+        )}
       </span>
     </ListBoxItem>
   );

@@ -5,6 +5,7 @@ import { idlePreloadMs, startPreload } from "../../shared/preload.ts";
 import { WaitingWindow } from "../../shared/WaitingWindow.tsx";
 import { windowForms } from "../../shared/window-forms.ts";
 import { closeOverlay, useOverlayOpen } from "../shell/index.ts";
+import { forgetStartTitle } from "./new-issue-state.ts";
 
 /** Fetches the code of the dialog; the browser keeps the module, so it is fetched once. */
 function loadDialog(): Promise<typeof import("./NewIssueDialog.tsx")> {
@@ -21,7 +22,15 @@ const NewIssueDialog = lazy(async () => ({ default: (await loadDialog()).NewIssu
  */
 export function NewIssueHost() {
   useEffect(() => startPreload(loadDialog, idlePreloadMs), []);
-  return useOverlayOpen("new-issue") ? (
+  const open = useOverlayOpen("new-issue");
+  // The title Quick search handed over is forgotten when the window closes, so a window opened
+  // another way starts empty.
+  useEffect(() => {
+    if (!open) {
+      forgetStartTitle();
+    }
+  }, [open]);
+  return open ? (
     <Suspense
       fallback={
         <WaitingWindow

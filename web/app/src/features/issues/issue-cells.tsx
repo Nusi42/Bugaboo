@@ -51,6 +51,11 @@ export function priorityCell(priority: Schema<"Priority">): ReactNode {
   );
 }
 
+/** The priority as its icon alone, named for screen readers: for a row as narrow as a phone's. */
+export function priorityMark(priority: Schema<"Priority">): ReactNode {
+  return <Priority priority={priority} label={t(`priority.${priority}`)} showWord={false} />;
+}
+
 /**
  * The cells an issue has in every row that shows it (R9, same things, same places): the status icon,
  * the ID, the type, and the title that opens the issue, with what stands before the title (the

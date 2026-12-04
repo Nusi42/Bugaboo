@@ -84,7 +84,9 @@ export function useQuickResults(query: string): QuickFound {
   );
   const registered = useQuickSearchSources();
   const sources = useMemo(
-    () => [pagesSource, actionsSource, savedSearchesSource, ...registered],
+    // The empty window offers what was used last first (*Recent*, when it comes), then the saved
+    // searches, then the actions (UX §6.2).
+    () => [pagesSource, savedSearchesSource, actionsSource, ...registered],
     [registered],
   );
   const nearby = useMemo(() => sources.filter((source) => source.paused !== true), [sources]);

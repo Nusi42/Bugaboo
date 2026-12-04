@@ -34,5 +34,6 @@ function findPages(query: string, asker: QuickSearchAsker): readonly QuickResult
 export const pagesSource: QuickSearchSource = {
   id: "pages",
   heading: t("search.pages"),
+  startsOn: true,
   search: findPages,
 };

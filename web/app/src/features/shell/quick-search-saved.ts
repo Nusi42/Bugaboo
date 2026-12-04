@@ -32,13 +32,14 @@ function resultOf(item: Item): QuickResult {
 async function namedLike(
   query: string,
   scope: Schema<"SearchSet">,
+  limit: number = pageSize.largest,
 ): Promise<readonly QuickResult[]> {
   const { data } = await api.client.GET("/api/v1/saved-searches", {
     params: {
       query: {
         scope,
         fields: fieldList<Item>(["id", "name", "presentation", "maker"]),
-        limit: pageSize.largest,
+        limit,
       },
     },
   });
@@ -59,7 +60,7 @@ export const savedSearchesSource: QuickSearchSource = {
   offeredEmpty: true,
   search: async (query): Promise<readonly QuickResult[]> => {
     if (query.trim() === "") {
-      return (await namedLike("", "mine")).slice(0, OFFERED);
+      return namedLike("", "mine", OFFERED);
     }
     const [mine, shared] = await Promise.all([
       namedLike(query, "mine"),

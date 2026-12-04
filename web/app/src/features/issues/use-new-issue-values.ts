@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { issueTypeLinesOf, useIssueTypes } from "../issue-types/index.ts";
 import { mayOpenProjectPage, projectPages } from "../../shared/project-pages.ts";
@@ -11,7 +11,7 @@ import {
   withType,
   type NewIssueValues,
 } from "./new-issue-form.ts";
-import { forgetStartTitle, lastProject, titleToStartWith } from "./new-issue-state.ts";
+import { lastProject, titleToStartWith } from "./new-issue-state.ts";
 import { useNewIssueDraft } from "./use-new-issue-draft.ts";
 
 /** What the fields of the form of a new issue are made of. */
@@ -50,14 +50,9 @@ function offeredOnly(
   return lines.filter((type) => !type.retired && type.here?.offered !== false);
 }
 
-/**
- * What the form holds, starting empty or with the title Quick search hands over; that title is
- * forgotten once the form closes, so a form opened another way starts empty.
- */
+/** What the form holds, starting empty or with the title Quick search hands over. */
 function useStartValues() {
-  const values = useState<NewIssueValues>(() => ({ ...emptyForm, title: titleToStartWith() }));
-  useEffect(() => forgetStartTitle, []);
-  return values;
+  return useState<NewIssueValues>(() => ({ ...emptyForm, title: titleToStartWith() }));
 }
 
 /**

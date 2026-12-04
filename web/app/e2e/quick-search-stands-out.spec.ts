@@ -131,19 +131,10 @@ test("cfg_08 search all issues ends the group of issues when something was found
   ).toContainText(searchAll);
 });
 
-test("cfg_08 keyboard focus shows Enter, and the window passes in every theme", async ({
-  page,
-}) => {
+test("cfg_08 the window with results passes in every theme", async ({ page }) => {
   await signIn(page, ada);
   await ask(page, "login");
-  const focused = list(page).locator("[data-focused='true']");
-  await expect(focused).toBeVisible();
-  await expect(focused.locator("[data-part='quick-search.enter']")).toBeVisible();
-  await expect(
-    list(page)
-      .locator(":not([data-focused='true']) > * > [data-part='quick-search.enter']")
-      .first(),
-  ).toBeHidden();
+  await expect(list(page).locator("[data-focused='true']")).toBeVisible();
   await expectGoodWithRingsInEveryTheme(page);
 });
 

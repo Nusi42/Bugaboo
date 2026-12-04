@@ -15,6 +15,8 @@ export interface ResultGroup {
   readonly busy?: boolean;
   /** The empty window offers this group (the source's `offeredEmpty`). */
   readonly offeredEmpty?: boolean;
+  /** What this group holds are places to start on (the source's `startsOn`). */
+  readonly startsOn?: boolean;
 }
 
 /**
@@ -104,6 +106,7 @@ export async function collectResults(
       heading: source.heading,
       results: await withinTime(() => source.search(query, asker)),
       ...(source.offeredEmpty === true ? { offeredEmpty: true } : {}),
+      ...(source.startsOn === true ? { startsOn: true } : {}),
     })),
   );
   const groups: ResultGroup[] = [];

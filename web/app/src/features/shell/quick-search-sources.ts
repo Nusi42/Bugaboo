@@ -17,6 +17,8 @@ export interface QuickIssue extends RowStateInput {
   readonly lead: ReactNode;
   /** The priority, after the title. */
   readonly end: ReactNode;
+  /** The priority as its icon alone, for a row as narrow as a phone's. */
+  readonly endNarrow: ReactNode;
 }
 
 /** What is shown of one thing quick search found. */
@@ -29,8 +31,6 @@ export interface QuickShown {
   readonly icon?: IconName;
   /** Where it lives, quiet at the end of the row: the project of an issue, the section of a page. */
   readonly place?: string;
-  /** The keys of an action, drawn as keys at the end of the row (`c`). */
-  readonly keys?: string;
   /** A way on instead of something found; it is not counted. */
   readonly way?: QuickWay;
   /** The ID of the issue the result is, shown before its title as in every row of issues. */
@@ -73,6 +73,8 @@ export interface QuickSearchSource {
    * searches, actions): the pages and the projects wait for a word (UX §6.2).
    */
   readonly offeredEmpty?: boolean;
+  /** Whether what this source finds are places a person can start on (pages, projects): the choice of the start page lists them. */
+  readonly startsOn?: boolean;
   /** Whether this text asks for this source first: issues, when the text looks like an issue ID (UX §6.2). */
   readonly firstFor?: (query: string) => boolean;
   readonly search: (

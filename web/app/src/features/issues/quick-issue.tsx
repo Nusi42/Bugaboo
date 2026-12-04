@@ -2,7 +2,7 @@ import type { ReadonlyDeep } from "@bugaboo/api-client";
 
 import { issueAddress } from "../../shared/paths.ts";
 import type { QuickResult } from "../shell/index.ts";
-import { issueCells, priorityCell } from "./issue-cells.tsx";
+import { issueCells, priorityCell, priorityMark } from "./issue-cells.tsx";
 import { lineOf, type ListedIssue } from "./issues.ts";
 
 /** A line of the answer of the server, read only. */
@@ -39,6 +39,7 @@ export function quickIssueOf(item: FoundIssue): QuickResult["issue"] {
       </>
     ),
     end: priorityCell(line.priority),
+    endNarrow: priorityMark(line.priority),
   };
 }
 
