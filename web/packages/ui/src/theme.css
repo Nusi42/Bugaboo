@@ -209,7 +209,7 @@
   --size-side-panel: 30rem;
   --size-bar-sheet: 80dvh;
   --size-bar-ticked: 40dvh;
-  --size-matrix-cell: calc(var(--size-control) * 2.25);
+  --size-matrix-cell: calc(var(--size-control) * 2);
   --size-matrix-names: calc(192px * var(--text-scale));
   --size-option-gap: var(--space-2);
   --size-body-gap: var(--space-4);
@@ -7094,6 +7094,8 @@ textarea,
   background: var(--bg-sunken);
   color: var(--fg);
   font-weight: var(--weight-regular);
+  hyphens: auto;
+  overflow-wrap: anywhere;
 }
 
 [data-part="access.matrix-cell"][data-variant~="row"] {

@@ -419,7 +419,7 @@ tokens {
     size "size-bar-ticked" "40dvh"
     // A compact cell of a matrix (UX §5.2): wide enough for the longest short mark ("Change", "Hidden") on its button,
     // so a window of 1536 shows the roles of the sample side by side; more roles than fit scroll.
-    size "size-matrix-cell" "calc($size-control * 2.25)"
+    size "size-matrix-cell" "calc($size-control * 2)"
     // The column of the names of a matrix (a field, a kind of people information): the longest kind ("Authors of comments
     // and history") takes at most two lines, and both tables have the same column of names (M5-F135).
     size "size-matrix-names" "calc(192px * $text-scale)"
@@ -7073,6 +7073,9 @@ part "access.matrix-cell[variant=head]" {
     background "$bg-sunken"
     color "$fg"
     font-weight "$weight-regular"
+    // A long name of a role breaks with a hyphen, so the head is never wider than the compact cells under it.
+    hyphens auto
+    overflow-wrap anywhere
 }
 
 part "access.matrix-cell[variant=row]" {
