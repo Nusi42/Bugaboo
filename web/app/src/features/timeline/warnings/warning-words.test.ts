@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { formatNumber, keepingHyphens } from "../../../shared/format.ts";
+import { formatCalendarDay, formatNumber, keepingHyphens } from "../../../shared/format.ts";
 import type { PlanWarning } from "../timeline-data.ts";
 import { warningSentence } from "./warning-words.ts";
 
@@ -113,6 +113,20 @@ describe("the sentences of impossible dependencies and of a release (PLAN-05, IS
     const said = warningSentence(short, goal);
     expect(said).toContain(`${keepingHyphens("WEB-280")} is due on`);
     expect(said).toContain("but what it waits for ends on");
+  });
+
+  it("plan_13_cannot_fit_on_the_due_day_says_no_day_is_left", () => {
+    const none = warning({
+      kind: "cannot-fit",
+      cause: "only",
+      sentence: "plan-warning.cannot-fit-on-the-due-day",
+      days: { first: "2027-03-01", last: "2027-03-04" },
+      waits_until: "2027-03-04",
+      other: login,
+    });
+    expect(warningSentence(none, goal)).toBe(
+      `${keepingHyphens("WEB-280")} is due on ${formatCalendarDay("2027-03-04")}, the same day what it waits for ends, so no day is left for it.`,
+    );
   });
 
   it("iss_08_a_delay_of_a_release_names_the_release", () => {

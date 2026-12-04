@@ -730,6 +730,7 @@ export interface MessageArguments {
     ends: string | number;
     issue: string | number;
   };
+  "plan-warning.cannot-fit-on-the-due-day": { due: string | number; issue: string | number };
   "plan-warning.days-without-work": { issue: string | number };
   "plan-warning.delay": { days: number; first: string | number; issue: string | number };
   "plan-warning.delay-goal": { days: number; goal: string | number; sub_issue: string | number };

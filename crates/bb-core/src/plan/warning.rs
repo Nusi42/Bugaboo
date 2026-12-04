@@ -109,6 +109,11 @@ pub const DELAY_OF_GOAL_AWAY: MessageKey = crate::derived_key!("plan-warning.", 
 pub const DELAY_OF_GOAL_AWAY_WEEKS: MessageKey =
     crate::derived_key!("plan-warning.", "delay-goal-away-weeks");
 
+/// The sentence of *Cannot fit* of an issue due on the very day what it waits for ends: no day is
+/// left for it (ADR-0043, amendment M11).
+pub const CANNOT_FIT_ON_THE_DUE_DAY: MessageKey =
+    crate::derived_key!("plan-warning.", "cannot-fit-on-the-due-day");
+
 /// The sentence of *Delay* of an issue that ends after the *Release date* of its release (ADR-0043,
 /// amendment of 2026-11-24).
 pub const DELAY_OF_RELEASE: MessageKey = crate::derived_key!("plan-warning.", "delay-release");
@@ -193,6 +198,8 @@ pub enum Warning {
     CannotFit {
         /// The issue it waits for that ends last.
         first: IssueId,
+        /// Its *Due date*.
+        due: Date,
         /// The earliest day the issues it waits for can end.
         ends: Date,
         /// The due date it needs to keep its number of days after them: what *Make it longer*
@@ -251,13 +258,15 @@ impl Warning {
         }
     }
 
-    /// The sentence of the warning: the message of its kind, and the sentence of a goal for a delay
-    /// after a sub-issue.
+    /// The sentence of the warning: the message of its kind, the sentence of a goal for a delay
+    /// after a sub-issue or of a release for a delay after its date, and the sentence of no day
+    /// left for *Cannot fit* on the day what the issue waits for ends.
     #[must_use]
-    pub const fn sentence(&self) -> MessageKey {
+    pub fn sentence(&self) -> MessageKey {
         match self {
             Self::Delay(Delay::SubIssue { .. }) => DELAY_OF_GOAL,
             Self::Delay(Delay::Release { .. }) => DELAY_OF_RELEASE,
+            Self::CannotFit { due, ends, .. } if due == ends => CANNOT_FIT_ON_THE_DUE_DAY,
             _ => self.kind().sentence(),
         }
     }

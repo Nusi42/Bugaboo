@@ -1063,6 +1063,8 @@ export const messages = {
     "{issue} now ends {days, plural, one {# day} other {# days}} after release {release}.",
   "plan-warning.loop": "{issue} and {other} wait for each other; neither can start.",
   "plan-warning.cannot-fit": "{issue} is due on {due}, but what it waits for ends on {ends}.",
+  "plan-warning.cannot-fit-on-the-due-day":
+    "{issue} is due on {due}, the same day what it waits for ends, so no day is left for it.",
   "plan-warning.too-much-at-once":
     "{person} has {planned} planned on {day} in {project}; the share there is {can}.",
   "plan-way-out.move-it-after": "Move it after",

@@ -176,6 +176,7 @@ fn plan_05_a_due_date_before_what_it_waits_for_can_end_cannot_fit() {
                 b,
                 Warning::CannotFit {
                     first: a,
+                    due: day(3),
                     ends: day(4),
                     due_needed: day(6),
                 }
@@ -184,6 +185,7 @@ fn plan_05_a_due_date_before_what_it_waits_for_can_end_cannot_fit() {
                 c,
                 Warning::CannotFit {
                     first: b,
+                    due: day(6),
                     ends: day(6),
                     due_needed: day(7),
                 }
@@ -198,6 +200,41 @@ fn plan_05_a_due_date_before_what_it_waits_for_can_end_cannot_fit() {
     // A due date a day after what it waits for ends fits.
     let later = HashMap::from([(c, day(7))]);
     assert!(chain.cannot_fit(&bars, &later).is_empty());
+}
+
+#[test]
+fn plan_13_cannot_fit_on_the_due_day_says_no_day_is_left() {
+    use crate::message::render_named;
+    use crate::plan::warning::WarningKind;
+    let issues = ids(3);
+    let (a, b, c) = (issues[0], issues[1], issues[2]);
+    // B is due on the day A ends, C two days before A ends.
+    let bars = HashMap::from([(a, set(0, 4)), (b, set(4, 4)), (c, set(1, 2))]);
+    let dues = HashMap::from([(b, day(4)), (c, day(2))]);
+    let chain = Chain::new(&[(a, b), (a, c)], &bars);
+    let found = chain.cannot_fit(&bars, &dues);
+    let sentence = |issue: IssueId| {
+        let (_, warning) = found.iter().find(|(id, _)| *id == issue).unwrap();
+        render_named(
+            warning.sentence().as_str(),
+            &[("issue", "WEB-284"), ("due", "14 Nov"), ("ends", "18 Nov")],
+        )
+        .unwrap()
+    };
+    assert_eq!(
+        sentence(b),
+        "WEB-284 is due on 14 Nov, the same day what it waits for ends, so no day is left for it."
+    );
+    // Before that day the sentence names both days; the warning is the same kind either way.
+    assert_eq!(
+        sentence(c),
+        "WEB-284 is due on 14 Nov, but what it waits for ends on 18 Nov."
+    );
+    assert!(
+        found
+            .iter()
+            .all(|(_, warning)| warning.kind() == WarningKind::CannotFit)
+    );
 }
 
 #[test]

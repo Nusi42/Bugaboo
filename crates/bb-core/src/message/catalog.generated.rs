@@ -6659,6 +6659,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "{issue} is due on {due}, but what it waits for ends on {ends}.",
     ),
     (
+        "plan-warning.cannot-fit-on-the-due-day",
+        "{issue} is due on {due}, the same day what it waits for ends, so no day is left for it.",
+    ),
+    (
         "plan-warning.days-without-work",
         "{issue} has days without work in its time.",
     ),

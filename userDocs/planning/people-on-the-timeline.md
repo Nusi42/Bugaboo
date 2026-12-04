@@ -49,7 +49,7 @@ There are these kinds:
 - **Not enough days**: "WEB-280 needs 6 work days; there are 3 work days before its due date."
 - **Delay**: "WEB-280 now ends 2 days after WEB-284 starts, and WEB-284 waits for it." Nothing moves by itself. A goal is late when a sub-issue ends after its *Due date*, and an issue when it ends after the *Release date* of the release it is planned for: "WEB-280 now ends 2 days after release 2.5."
 - **Loop**: "WEB-160 and WEB-161 wait for each other; neither can start." Bugaboo refuses such a dependency today, but one saved before stays until somebody takes it away.
-- **Cannot fit**: "WEB-284 is due on 14 Nov 2026, but what it waits for ends on 18 Nov 2026."
+- **Cannot fit**: "WEB-284 is due on 14 Nov 2026, but what it waits for ends on 18 Nov 2026." When the issue is due on the very day what it waits for ends, it says so: "WEB-284 is due on 14 Nov 2026, the same day what it waits for ends, so no day is left for it."
 - **Too much at once**: "Lea has 9h planned on 27 Oct 2026 in Mobile app; the share there is 3h 36m."
 
 Each warning offers the ways out that fit it:

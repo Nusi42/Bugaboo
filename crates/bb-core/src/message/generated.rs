@@ -21563,6 +21563,29 @@ pub fn plan_warning_cannot_fit(values: PlanWarningCannotFit<'_>) -> Message {
     )
 }
 
+/// The values of the message `plan-warning.cannot-fit-on-the-due-day`, by name.
+#[derive(Clone, Copy)]
+pub struct PlanWarningCannotFitOnTheDueDay<'a> {
+    /// The value of `{due}`.
+    pub due: &'a dyn std::fmt::Display,
+    /// The value of `{issue}`.
+    pub issue: &'a dyn std::fmt::Display,
+}
+
+/// The message `plan-warning.cannot-fit-on-the-due-day`.
+#[must_use]
+pub fn plan_warning_cannot_fit_on_the_due_day(
+    values: PlanWarningCannotFitOnTheDueDay<'_>,
+) -> Message {
+    Message::with_arguments(
+        MessageKey::new("plan-warning.cannot-fit-on-the-due-day"),
+        vec![
+            ("due", Value::Text(values.due.to_string())),
+            ("issue", Value::Text(values.issue.to_string())),
+        ],
+    )
+}
+
 /// The message `plan-warning.days-without-work`.
 #[must_use]
 pub fn plan_warning_days_without_work(issue: impl std::fmt::Display) -> Message {

@@ -194,6 +194,7 @@ impl Chain {
                     *id,
                     Warning::CannotFit {
                         first,
+                        due: *due,
                         ends,
                         due_needed,
                     },

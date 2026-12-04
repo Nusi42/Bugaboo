@@ -18,7 +18,8 @@ use bb_core::own_fields::{ChoiceColor, FieldFor, FieldType, Look};
 use bb_core::people_kinds::PeopleKind;
 use bb_core::personal::{Basis, Category, Link};
 use bb_core::plan::warning::{
-    DELAY_OF_GOAL, DELAY_OF_GOAL_AWAY, DELAY_OF_GOAL_AWAY_WEEKS, WarningKind, WayOut,
+    CANNOT_FIT_ON_THE_DUE_DAY, DELAY_OF_GOAL, DELAY_OF_GOAL_AWAY, DELAY_OF_GOAL_AWAY_WEEKS,
+    WarningKind, WayOut,
 };
 use bb_core::readable_id::IdMode;
 use bb_core::time::entry::StarterField;
@@ -100,12 +101,17 @@ fn plan_keys() -> Vec<Made> {
         key: kind.sentence(),
         word: format!("the plan warning `{}`", kind.code()),
     });
-    let others = [DELAY_OF_GOAL, DELAY_OF_GOAL_AWAY, DELAY_OF_GOAL_AWAY_WEEKS]
-        .into_iter()
-        .map(|key| Made {
-            key,
-            word: format!("the sentence of a plan warning `{key}`"),
-        });
+    let others = [
+        DELAY_OF_GOAL,
+        DELAY_OF_GOAL_AWAY,
+        DELAY_OF_GOAL_AWAY_WEEKS,
+        CANNOT_FIT_ON_THE_DUE_DAY,
+    ]
+    .into_iter()
+    .map(|key| Made {
+        key,
+        word: format!("the sentence of a plan warning `{key}`"),
+    });
     let ways = WayOut::ALL.iter().map(|way| Made {
         key: way.label(),
         word: format!("the way out of a plan warning `{}`", way.code()),
