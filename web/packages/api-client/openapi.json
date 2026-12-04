@@ -23770,7 +23770,7 @@
       "AiAppConnectionBody": {
         "type": "object",
         "description": "What a person needs to connect an AI app (*My settings › Connect an AI app*).",
-        "required": ["address", "apps_on"],
+        "required": ["address", "apps_on", "own_certificate"],
         "properties": {
           "address": {
             "type": "string",
@@ -23779,6 +23779,10 @@
           "apps_on": {
             "type": "boolean",
             "description": "Whether an administrator switched AI apps on for the organization."
+          },
+          "own_certificate": {
+            "type": "boolean",
+            "description": "Whether the server speaks HTTPS with a certificate it created itself, which apps must be told to\ntrust. Where its file is stays with the administrators (`getOwnCertificate`)."
           }
         }
       },

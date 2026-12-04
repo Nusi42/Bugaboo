@@ -8,12 +8,13 @@ use bb_api::{LimitsConfig, ProbeHandle, router};
 use bb_app::status::RunningDatabase;
 use bb_testing::{TestResult, each_database};
 
-use super::http::{Browser, called, options};
-use super::rig::Rig;
+use super::http::{ADA_EMAIL, Browser, called, options};
+use super::rig::{PASSWORD, Rig};
 use crate::probe::Probe;
 
 const WHERE: &str = "/api/v1/admin/certificate";
 const FILE: &str = "/api/v1/admin/certificate/file";
+const CONNECTION: &str = "/api/v1/oauth/connection";
 /// A certificate as the file holds it: the test needs no real one, only its bytes.
 const PEM: &str = "-----BEGIN CERTIFICATE-----\nMIIB\n-----END CERTIFICATE-----\n";
 
@@ -81,6 +82,35 @@ async fn ai_22_a_server_without_a_certificate_of_its_own_has_none_to_show() -> T
             let none = ada.send("GET", path, None).await?;
             assert_eq!(none.status, StatusCode::NOT_FOUND, "{path}");
         }
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn ai_22_the_page_to_connect_an_app_knows_whether_the_server_created_its_certificate()
+-> TestResult {
+    each_database("ai_22_connection_own_certificate", async |db| {
+        let rig = Rig::start(db).await?;
+        let file = rig.folder.path().join("own-cert.pem");
+        std::fs::write(&file, PEM)?;
+        let used = called();
+        // With a certificate of its own: everybody who is signed in learns that there is one, but
+        // not where it is (that stays with the administrators).
+        let with = app(&rig, Some(file.clone()));
+        let mut ada = Browser::new(&with, &used);
+        ada.set_up(&rig).await?;
+        let mut bob = ada.invite("bob@example.test", "Bob").await?;
+        let seen = bob.send("GET", CONNECTION, None).await?;
+        assert_eq!(seen.status, StatusCode::OK, "{}", seen.body);
+        assert_eq!(seen.body["own_certificate"], serde_json::json!(true));
+        assert!(!seen.body.to_string().contains("own-cert.pem"));
+        // Without one: the page has no certificate to talk about.
+        let without = app(&rig, None);
+        let mut ada = Browser::new(&without, &used);
+        ada.sign_in(ADA_EMAIL, PASSWORD).await?;
+        let none = ada.send("GET", CONNECTION, None).await?;
+        assert_eq!(none.body["own_certificate"], serde_json::json!(false));
         Ok(())
     })
     .await

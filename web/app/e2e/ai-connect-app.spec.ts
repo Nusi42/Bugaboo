@@ -75,3 +75,36 @@ test("ai_22 the switch of AI apps has its own topic, and switched on it offers C
   await page.getByRole("link", { name: t("ai-setup.connect-now") }).click();
   await expect(page).toHaveURL(new RegExp(`${paths.connectAiApp}$`, "u"));
 });
+
+test("ai_22 a server with its own certificate tells everybody, and only an administrator where it is", async ({
+  page,
+}) => {
+  const card = page.getByRole("heading", { name: t("connect-ai-app.certificate") });
+  await signIn(page, ada);
+  await page.goto(paths.connectAiApp);
+  await expect(card).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: t("connect-ai-app.certificate.download") }),
+  ).toBeVisible();
+  await page.context().clearCookies();
+  await signIn(page, bob);
+  await page.goto(paths.connectAiApp);
+  await expect(card).toBeVisible();
+  await expect(page.getByText(t("connect-ai-app.certificate.text"))).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: t("connect-ai-app.certificate.download") }),
+  ).toHaveCount(0);
+});
+
+test("ai_22 a server without a certificate of its own shows no card about it", async ({ page }) => {
+  // A server behind a proxy or with a certificate of its operator answers `own_certificate: false`.
+  await page.route("**/api/v1/oauth/connection", async (route) => {
+    const answer = await route.fetch();
+    const body = (await answer.text()).replace('"own_certificate":true', '"own_certificate":false');
+    await route.fulfill({ response: answer, body });
+  });
+  await signIn(page, ada);
+  await page.goto(paths.connectAiApp);
+  await expect(page.getByRole("heading", { name: t("connect-ai-app.address") })).toBeVisible();
+  await expect(page.getByRole("heading", { name: t("connect-ai-app.certificate") })).toHaveCount(0);
+});

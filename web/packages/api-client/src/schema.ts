@@ -6704,6 +6704,11 @@ export interface components {
       address: string;
       /** @description Whether an administrator switched AI apps on for the organization. */
       apps_on: boolean;
+      /**
+       * @description Whether the server speaks HTTPS with a certificate it created itself, which apps must be told to
+       *     trust. Where its file is stays with the administrators (`getOwnCertificate`).
+       */
+      own_certificate: boolean;
     };
     /** @description The guide to AI. */
     AiGuideBody: {

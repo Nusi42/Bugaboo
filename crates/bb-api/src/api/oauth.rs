@@ -37,6 +37,7 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use super::access_keys::ProjectLabelBody;
+use super::admin::ProbeHandle;
 use super::auth::{
     AuthHandle, ForbiddenAnswer, Info, InvalidAnswer, NotFoundAnswer, NotSignedInAnswer, Session,
     answer_authorized, done,
@@ -484,15 +485,19 @@ pub(crate) struct AiAppConnectionBody {
     address: String,
     /// Whether an administrator switched AI apps on for the organization.
     apps_on: bool,
+    /// Whether the server speaks HTTPS with a certificate it created itself, which apps must be told to
+    /// trust. Where its file is stays with the administrators (`getOwnCertificate`).
+    own_certificate: bool,
 }
 
 impl Masked for AiAppConnectionBody {}
 
-impl From<&AiAppConnection> for AiAppConnectionBody {
-    fn from(connection: &AiAppConnection) -> Self {
+impl AiAppConnectionBody {
+    fn of(connection: &AiAppConnection, own_certificate: bool) -> Self {
         Self {
             address: connection.address.clone(),
             apps_on: connection.apps_on,
+            own_certificate,
         }
     }
 }
@@ -508,6 +513,7 @@ impl From<&AiAppConnection> for AiAppConnectionBody {
 )]
 async fn get_app_connection(
     State(auth): State<AuthHandle>,
+    State(probe): State<ProbeHandle>,
     Info(info): Info,
     Session(session_token): Session,
 ) -> Result<Response, ApiError> {
@@ -515,7 +521,11 @@ async fn get_app_connection(
         .api()?
         .ai_app_connection(info, AiAppConnectionQuery { session_token })
         .await?;
-    answer_authorized(&connection.map(|found| AiAppConnectionBody::from(&found)))
+    let own_certificate = match probe.probe() {
+        Some(probe) => probe.own_certificate().await.is_some(),
+        None => false,
+    };
+    answer_authorized(&connection.map(|found| AiAppConnectionBody::of(&found, own_certificate)))
 }
 
 /// *Take back*: ends what the person allowed an app, at once.
@@ -671,6 +681,7 @@ pub(crate) fn routes<S>() -> OpenApiRouter<S>
 where
     S: Clone + Send + Sync + 'static,
     AuthHandle: axum::extract::FromRef<S>,
+    ProbeHandle: axum::extract::FromRef<S>,
 {
     OpenApiRouter::new()
         .routes(routes!(get_authorization, decide_authorization))
