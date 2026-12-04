@@ -147,7 +147,7 @@ fn evaluate(sources: &[Source]) -> Vec<Finding> {
         !path.starts_with(REGISTRY_FOLDER)
             && !path.starts_with(MIGRATIONS_FOLDER)
             && !path.contains("generated.")
-            && !path.contains("/generated/")
+            && !crate::generate::messages_rust::is_generated_part(path)
     }) {
         let code = strip_comments(&without_tests(text));
         for (index, line) in code.lines().enumerate() {

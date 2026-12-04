@@ -315,15 +315,10 @@ pub(crate) fn is_generated_catalog(path: &str) -> bool {
 /// Whether a file is a test or generated, so that its strings say nothing about what the product
 /// shows.
 pub(crate) fn is_test_or_generated(path: &str) -> bool {
-    const MARKERS: [&str; 6] = [
-        ".test.",
-        ".spec.",
-        "/e2e/",
-        "/tests/",
-        "generated.",
-        "/generated/",
-    ];
-    is_generated_catalog(path) || MARKERS.iter().any(|marker| path.contains(marker))
+    const MARKERS: [&str; 5] = [".test.", ".spec.", "/e2e/", "/tests/", "generated."];
+    is_generated_catalog(path)
+        || messages_rust::is_generated_part(path)
+        || MARKERS.iter().any(|marker| path.contains(marker))
 }
 
 /// The feature a source file of the app belongs to, if it is inside one.

@@ -32,6 +32,13 @@ pub(crate) const PART_COUNT: usize = 64;
 /// The module that joins the parts, relative to the repository root.
 pub(crate) const OUTPUT: &str = "crates/bb-core/src/message/generated/mod.rs";
 
+/// Whether `path` is a file of the generated Rust of the message keys: generated, so no check reads
+/// it as code that names a key or a setting.
+pub(crate) fn is_generated_part(path: &str) -> bool {
+    path.strip_prefix(FOLDER)
+        .is_some_and(|rest| rest.starts_with('/'))
+}
+
 /// The name of the module of a part: `part_07`.
 fn part_name(at: usize) -> String {
     format!("part_{at:02}")
@@ -412,6 +419,20 @@ mod tests {
         let messages = owned(&[("b.x", "1"), ("a.y", "2")]);
         let code = generate_catalog(&Repo::discover().unwrap(), &Sorted::new(&messages)).unwrap();
         assert!(code.find("\"a.y\"").unwrap() < code.find("\"b.x\"").unwrap());
+    }
+
+    #[test]
+    fn only_the_folder_of_the_parts_counts_as_generated_rust() {
+        assert!(is_generated_part(
+            "crates/bb-core/src/message/generated/part_07.rs"
+        ));
+        assert!(is_generated_part(
+            "crates/bb-core/src/message/generated/mod.rs"
+        ));
+        assert!(!is_generated_part("crates/bb-app/src/generated/code.rs"));
+        assert!(!is_generated_part(
+            "crates/bb-core/src/message/generated_words.rs"
+        ));
     }
 
     #[test]
