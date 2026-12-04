@@ -3,9 +3,12 @@
 //! program's use cases, so a test starts from what an old server left.
 
 use bb_app::layouts::LayoutStore as _;
+use bb_app::saved_searches::SavedSearchStore as _;
 use bb_core::fields::FieldKey;
 use bb_core::id::{LayoutId, RoleId, SavedSearchId, UserId};
+use bb_core::saved_search::SavedSearch;
 use bb_testing::{Failure, TestResult};
+use jiff::Timestamp;
 use sea_query::{DynIden, Expr, IntoIden as _, Query};
 
 use super::Database;
@@ -15,6 +18,7 @@ use crate::schema::{
     LayoutFieldRoleRow, LayoutFieldRow, LayoutOffFieldRow, LayoutRow, LayoutSectionRow, RoleRow,
     SavedSearchRow,
 };
+use crate::test_support::at;
 
 /// Inserts one row of `values` into `table`.
 pub(super) async fn insert<const N: usize>(
@@ -61,6 +65,29 @@ pub(super) async fn old_saved_list(
         ],
     )
     .await
+}
+
+/// What the upgrade of a saved list that an old server (before migration 67) left made of it.
+pub(super) struct Upgraded {
+    /// The saved search as the program reads it after every migration.
+    pub(super) kept: SavedSearch,
+    /// The migrations that ran.
+    pub(super) ran: Vec<i64>,
+}
+
+/// A saved list written as an old server left it (migrations up to 66 done), then upgraded by every
+/// migration that is due: the one place the tests of the migrations that add a field to a saved
+/// search start from, each asserting only its own field.
+pub(super) async fn old_saved_list_upgraded(database: &Database) -> Result<Upgraded, Failure> {
+    database.migrate_until(66, at(0)).await?;
+    let search = SavedSearchId::from_parts(Timestamp::UNIX_EPOCH, [7; 10])?;
+    old_saved_list(database, search, UserId::from_random([9; 16])).await?;
+    let ran = database.migrate(at(1)).await?;
+    let mut read = database.begin_read().await?;
+    let kept = AuthStorage::saved_search_in(&mut read, search)
+        .await?
+        .ok_or("the saved search is gone")?;
+    Ok(Upgraded { kept, ran })
 }
 
 /// A role at this place among the roles.
