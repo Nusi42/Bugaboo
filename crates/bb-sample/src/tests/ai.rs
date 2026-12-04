@@ -106,19 +106,26 @@ async fn ai_23_the_access_keys_of_sign_in_txt_still_work_when_the_sample_ends() 
         &mut everything,
     ))
     .await?;
+    // The moment the sample ends: what a person meets who tries the sample.
+    let the_end = options.start;
     let mut holders = 0;
     for made in sample.people() {
-        if made.access_key.is_none() {
+        let Some(listed) = &made.access_key else {
             continue;
-        }
+        };
         holders += 1;
-        let keys = sample.storage.access_keys_of(made.id, None, 10).await?;
-        let key = keys.first().ok_or("the person has no key")?;
-        // The sample spans many months: a key a person tries from `sign-in.txt` runs out after the
-        // sample ends, never before (a key made with the people had run out long before).
+        // The very key that `sign-in.txt` lists, looked up as the server looks it up.
+        let secret = bb_auth::AccessKeySecret::parse(listed).ok_or("the listed key is no key")?;
+        let key = sample
+            .storage
+            .access_key_by_hash(&secret.hash())
+            .await?
+            .ok_or("the listed key is not stored")?;
+        // The sample spans many months: the listed key runs out after the sample ends, never
+        // before (a key made with the people had run out long before).
         assert!(
-            key.key.expires_at > options.start,
-            "the key of {} ran out at {}",
+            key.key.expires_at > the_end,
+            "the key of {} ran out at {}, before the sample ends at {the_end}",
             made.person.name,
             key.key.expires_at
         );
