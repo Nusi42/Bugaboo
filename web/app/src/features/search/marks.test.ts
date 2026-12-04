@@ -6,6 +6,11 @@ import { piecesOf } from "./marks.ts";
 
 const language = testSearchLanguage;
 
+/** A mistake of the module at these places, with nothing to put it right. */
+function mistakeAt(start: number, end: number, key: string): Mistake {
+  return { span: { start, end }, key, args: {}, suggestions: [], fix: null };
+}
+
 describe("qry_03 the words of Advanced search are marked", () => {
   it("marks the field and the value, and leaves the rest of the text plain", () => {
     const text = "status is Open";
@@ -27,24 +32,14 @@ describe("qry_03 the words of Advanced search are marked", () => {
 
   it("gives a piece both marks when a value has a mistake, and covers the whole text", () => {
     const text = "status is Open";
-    const mistake: Mistake = {
-      span: { start: 10, end: 14 },
-      key: "search.mistake.unknown-choice",
-      args: {},
-      suggestions: [],
-    };
+    const mistake = mistakeAt(10, 14, "search.mistake.unknown-choice");
     const pieces = piecesOf(text, language.parse(text).search, [mistake]);
     expect(pieces.at(-1)?.marks).toEqual(["value", "mistake"]);
     expect(pieces.map((piece) => piece.text).join("")).toBe(text);
   });
 
   it("marks the letter before a mistake that has no length", () => {
-    const mistake: Mistake = {
-      span: { start: 3, end: 3 },
-      key: "search.mistake.expected-value",
-      args: {},
-      suggestions: [],
-    };
+    const mistake = mistakeAt(3, 3, "search.mistake.expected-value");
     const pieces = piecesOf("a is", null, [mistake]);
     expect(pieces.filter((piece) => piece.marks.includes("mistake")).map((p) => p.text)).toEqual([
       "i",
