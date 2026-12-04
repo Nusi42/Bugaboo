@@ -5,13 +5,8 @@ import { ada } from "./support/accounts.ts";
 import { addVirtualAuthenticator } from "./support/authenticator.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import { expect, test } from "./support/fixtures.ts";
-import {
-  addPasskey,
-  addressEndingAt,
-  enterSetupCode,
-  sendSetupAccount,
-  skipMailStep,
-} from "./support/flows.ts";
+import { addPasskey, addressEndingAt, enterSetupCode, skipMailStep } from "./support/flows.ts";
+import { sendSetupAccount } from "./support/setup-account.ts";
 import { paths } from "../src/shared/paths.ts";
 
 test.describe.configure({ mode: "serial" });

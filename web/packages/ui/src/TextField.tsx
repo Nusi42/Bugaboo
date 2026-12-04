@@ -43,6 +43,14 @@ export interface TextFieldProps {
   /** A problem the server found with the value: shown under the field. */
   readonly errorMessage?: string | undefined;
   /**
+   * A rule of the form beyond the field itself (the second box of a new password must say what the
+   * first says): the problem in words, or `null` when the value is fine. It holds the form back
+   * like an empty field does, and is said when the form is sent.
+   */
+  readonly check?: (text: string) => string | null;
+  /** Called when the box loses the focus. */
+  readonly onBlur?: () => void;
+  /**
    * The name is there for screen readers and voice control only, for a field that stands in a row
    * that already names it (a row of the Details). Never the way to save room when the name matters
    * to everybody.
@@ -86,6 +94,7 @@ function problemOf(
   kind: FieldKind,
   requiredMessage: string | undefined,
   emailMessage: string | undefined,
+  check: ((text: string) => string | null) | undefined,
 ): string | null {
   if (requiredMessage !== undefined && text.trim() === "") {
     return requiredMessage;
@@ -98,7 +107,7 @@ function problemOf(
   ) {
     return emailMessage;
   }
-  return null;
+  return check === undefined ? null : check(text);
 }
 
 /** What the box takes besides its text: what an empty box says. */
@@ -129,7 +138,10 @@ function InputWithUnit({
   );
 }
 
-/** A label, a text box, help and a problem, tied together for screen readers. */
+/**
+ * A label, a text box, help and a problem, tied together for screen readers. The help stands under
+ * the box, so the boxes of a row start on one line however long the help is.
+ */
 export function TextField({
   label,
   description,
@@ -137,6 +149,8 @@ export function TextField({
   requiredMessage,
   emailMessage,
   errorMessage,
+  check,
+  onBlur,
   hideLabel = false,
   kind = fieldKind.text,
   placeholder,
@@ -161,7 +175,8 @@ export function TextField({
       // Only a problem is passed on: `isInvalid={false}` would switch off the checks of the field.
       {...(errorMessage === undefined ? {} : { isInvalid: true })}
       {...(unit === undefined ? {} : { "aria-describedby": unitId })}
-      validate={(text) => problemOf(text, kind, requiredMessage, emailMessage)}
+      {...(onBlur === undefined ? {} : { onBlur })}
+      validate={(text) => problemOf(text, kind, requiredMessage, emailMessage, check)}
     >
       <Label {...partOf(hideLabel ? part.visuallyHidden : part.fieldLabel)}>{label}</Label>
       {hintAbove ? <Hint text={description} /> : null}
@@ -172,7 +187,6 @@ export function TextField({
           <Input {...partOf(part.fieldInput)} {...inputAttributes(placeholder)} />
         </InputWithUnit>
       )}
-      {/* The help stands under the box, so the boxes of a row start on one line however long the help is. */}
       {hintAbove ? null : <Hint text={description} />}
       <FieldError {...partOf(part.fieldError)}>{errorMessage}</FieldError>
     </AriaTextField>

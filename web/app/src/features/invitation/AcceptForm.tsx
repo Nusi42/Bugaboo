@@ -19,6 +19,7 @@ export function AcceptForm({ secret, email }: AcceptFormProps) {
   const afterSignIn = useAfterSignIn();
   const [name, setName] = useState("");
   const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");
   const accept = api.query.useMutation("post", "/api/v1/auth/invitations/accept", {
     onSuccess: (answer) => {
       // The secret is used up: it leaves the address and the history of the browser.
@@ -42,6 +43,8 @@ export function AcceptForm({ secret, email }: AcceptFormProps) {
           setPassword(value);
         }}
         problem={tooWeak ? messageOf(accept.error) : undefined}
+        again={again}
+        onAgainChange={setAgain}
       />
       {accept.isError && !tooWeak ? (
         <Alert tone={alertTone.danger}>{messageOf(accept.error)}</Alert>

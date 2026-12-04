@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { type Browser, type Page } from "@playwright/test";
 
-import { ada, setSignUpPolicy } from "./support/accounts.ts";
+import { ada, type Instance, setSignUpPolicy } from "./support/accounts.ts";
 import { addVirtualAuthenticator } from "./support/authenticator.ts";
 import { expect, test } from "./support/fixtures.ts";
 import {
@@ -15,12 +15,11 @@ import {
   openFromMenu,
   sendPassword,
   sendSecondStepCode,
-  sendSetupAccount,
   setUpCodeApp,
   signOut,
   skipMailStep,
 } from "./support/flows.ts";
-import { type Instance } from "./support/server.ts";
+import { sendSetupAccount } from "./support/setup-account.ts";
 import { screenshotFolder, shoot } from "./support/screenshots.ts";
 import { paths } from "../src/shared/paths.ts";
 import { viewports } from "../../tooling/viewports.ts";

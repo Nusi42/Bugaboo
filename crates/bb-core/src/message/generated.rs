@@ -2820,6 +2820,9 @@ pub const ERROR_MAIL_UNAVAILABLE: MessageKey = MessageKey::new("error.mail.unava
 /// The message `error.name.taken`.
 pub const ERROR_NAME_TAKEN: MessageKey = MessageKey::new("error.name.taken");
 
+/// The message `error.password.not-the-same`.
+pub const ERROR_PASSWORD_NOT_THE_SAME: MessageKey = MessageKey::new("error.password.not-the-same");
+
 /// The message `error.person.e-mail-taken`.
 pub const ERROR_PERSON_E_MAIL_TAKEN: MessageKey = MessageKey::new("error.person.e-mail-taken");
 
@@ -3271,6 +3274,9 @@ pub const FIELD_NAME_HELP: MessageKey = MessageKey::new("field.name-help");
 
 /// The message `field.password`.
 pub const FIELD_PASSWORD: MessageKey = MessageKey::new("field.password");
+
+/// The message `field.password-again`.
+pub const FIELD_PASSWORD_AGAIN: MessageKey = MessageKey::new("field.password-again");
 
 /// The message `field.password-help`.
 pub const FIELD_PASSWORD_HELP: MessageKey = MessageKey::new("field.password-help");

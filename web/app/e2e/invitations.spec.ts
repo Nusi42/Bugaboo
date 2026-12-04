@@ -12,6 +12,7 @@ import {
   openMenu,
   signIn,
 } from "./support/flows.ts";
+import { fillNewPassword } from "./support/setup-account.ts";
 import { inOrder } from "./support/sequence.ts";
 import { paths } from "../src/shared/paths.ts";
 
@@ -48,7 +49,7 @@ async function createInvitation(page: Page, email: string): Promise<string> {
 /** Fills in the name and password of an invitation and sends them. */
 async function acceptInvitation(page: Page, name: string, password: string): Promise<void> {
   await page.getByLabel(t("field.name")).fill(name);
-  await page.getByLabel(t("field.password")).fill(password);
+  await fillNewPassword(page, password);
   await page.getByRole("button", { name: t("invitation.submit") }).click();
 }
 

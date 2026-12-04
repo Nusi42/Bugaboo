@@ -2,11 +2,11 @@ import { signUpLinkHours, signUpResendMinutes } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { type Locator, type Page } from "@playwright/test";
 
-import { type ApiSession } from "./support/api.ts";
-import { ada, bob, cleo, createAdmin } from "./support/accounts.ts";
+import { type ApiSession, ada, bob, cleo, createAdmin } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { expectHome, openFromMenu, signIn, signOut } from "./support/flows.ts";
+import { fillNewPassword } from "./support/setup-account.ts";
 import { invitationPath, type Mailbox, startMailbox, turnMailOn } from "./support/mailbox.ts";
 import { paths } from "../src/shared/paths.ts";
 
@@ -121,7 +121,7 @@ test("auth_06 people of the listed domain get a link by e-mail and make their ow
   await page.goto(invitationPath(mail));
   await expect(page.getByRole("heading", { level: 1, name: t("invitation.title") })).toBeVisible();
   await page.getByLabel(t("field.name")).fill(bob.name);
-  await page.getByLabel(t("field.password")).fill(bob.password);
+  await fillNewPassword(page, bob.password);
   await page.getByRole("button", { name: t("invitation.submit") }).click();
   await expectHome(page, bob);
   await signOut(page);

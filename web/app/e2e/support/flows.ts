@@ -38,18 +38,6 @@ export async function enterSetupCode(page: Page, code: string): Promise<void> {
   await expect(page.getByRole("heading", { name: t("first-run.account.title") })).toBeVisible();
 }
 
-/** Fills in the account of the second step of the setup and sends it. */
-export async function sendSetupAccount(
-  page: Page,
-  person: Person,
-  password = person.password,
-): Promise<void> {
-  await page.getByLabel(t("field.name")).fill(person.name);
-  await page.getByLabel(t("field.email")).fill(person.email);
-  await page.getByLabel(t("field.password"), { exact: true }).fill(password);
-  await page.getByRole("button", { name: t("first-run.account.submit") }).click();
-}
-
 /** The fourth step of the first start, the mail server, which can be left for later: goes on. */
 export async function skipMailStep(page: Page): Promise<void> {
   await expect(

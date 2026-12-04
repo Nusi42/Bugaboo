@@ -13,6 +13,7 @@ import { useState } from "react";
 
 import { api } from "../../shared/api.ts";
 import { isPasswordProblem, messageOf } from "../../shared/errors.ts";
+import { NewPasswordField } from "../../shared/fields.tsx";
 
 /** What came of the last try: a problem that is not a weak password, or the good news. */
 function Outcome({ problem, done }: { readonly problem: string | null; readonly done: boolean }) {
@@ -26,10 +27,12 @@ function Outcome({ problem, done }: { readonly problem: string | null; readonly 
 export function PasswordSection() {
   const [current, setCurrent] = useState("");
   const [next, setNext] = useState("");
+  const [again, setAgain] = useState("");
   const change = api.query.useMutation("post", "/api/v1/auth/password", {
     onSuccess: () => {
       setCurrent("");
       setNext("");
+      setAgain("");
     },
   });
   const tooWeak = isPasswordProblem(change.error);
@@ -48,18 +51,16 @@ export function PasswordSection() {
           value={current}
           onChange={setCurrent}
         />
-        <TextField
+        <NewPasswordField
           label={t("security.password.new")}
-          description={t("field.password-help")}
-          kind={fieldKind.password}
-          autoComplete={autoComplete.newPassword}
-          requiredMessage={t("error.field.required")}
-          errorMessage={tooWeak ? messageOf(change.error) : undefined}
           value={next}
           onChange={(value) => {
             change.reset();
             setNext(value);
           }}
+          problem={tooWeak ? messageOf(change.error) : undefined}
+          again={again}
+          onAgainChange={setAgain}
         />
         <Outcome
           problem={change.isError && !tooWeak ? messageOf(change.error) : null}

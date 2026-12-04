@@ -2630,6 +2630,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "That name is already used. Choose another one.",
     ),
     (
+        "error.password.not-the-same",
+        "The two passwords are not the same.",
+    ),
+    (
         "error.person.e-mail-taken",
         "Another account uses this e-mail address.",
     ),
@@ -3050,6 +3054,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("field.name", "Your name"),
     ("field.name-help", "The name other people see."),
     ("field.password", "Password"),
+    ("field.password-again", "Password again"),
     (
         "field.password-help",
         "At least 12 characters. A few words in a row give a good password.",

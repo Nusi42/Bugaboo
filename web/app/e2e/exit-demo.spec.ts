@@ -12,11 +12,11 @@ import {
   fillSignIn,
   openFromMenu,
   sendSecondStepCode,
-  sendSetupAccount,
   setUpCodeApp,
   signOut,
   skipMailStep,
 } from "./support/flows.ts";
+import { sendSetupAccount } from "./support/setup-account.ts";
 import { paths } from "../src/shared/paths.ts";
 
 // The exit demo of M1 (docs/04-milestones.md): set up with the setup code, make the administrator

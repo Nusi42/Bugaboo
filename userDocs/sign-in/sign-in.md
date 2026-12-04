@@ -6,6 +6,10 @@ Open Bugaboo, type your e-mail address and your password and press "Sign in". If
 
 If something is wrong, Bugaboo says so in plain words. After many wrong tries in a short time you have to wait a little before you try again. The wait grows with every failed try.
 
+## Change your password
+
+Open *My settings* and then "Sign-in and security". Under "Password", type the password you use now, then the new one, and type the new one again in "Password again". While the two are not the same, Bugaboo says so under the second box and does not send the form. When the password is changed, you are signed out everywhere else.
+
 ## With a passkey
 
 A passkey lets you sign in with the fingerprint, face or screen lock of your device, instead of typing a password. Press "Sign in with a passkey" on the sign-in page.
@@ -34,7 +38,7 @@ Your administrator can ask everybody, or everybody with a certain role, to use a
 
 ## Invitations and creating your own account
 
-An administrator invites people on the page "People" (in "Organization settings"), under "Invitations". Bugaboo does not send invitations by e-mail, so the administrator copies the link and sends it to the person. The link works once and runs out after 7 days. The person opens it, chooses a name and a password, and the account is created. An administrator can take back an invitation that is still open.
+An administrator invites people on the page "People" (in "Organization settings"), under "Invitations". Bugaboo does not send invitations by e-mail, so the administrator copies the link and sends it to the person. The link works once and runs out after 7 days. The person opens it, chooses a name and a password (typed twice, the second time in "Password again"), and the account is created. An administrator can take back an invitation that is still open.
 
 An administrator can also let people create their own account, from chosen e-mail domains. The page "People" shows this setting. If you remove all domains, anybody who can reach Bugaboo can create an account. Bugaboo warns you and asks you to confirm. This works only while e-mail is on.
 

@@ -359,6 +359,8 @@
   "validation.email": "Type an e-mail address like name@example.com.",
   "field.email": "E-mail address",
   "field.password": "Password",
+  "field.password-again": "Password again",
+  "error.password.not-the-same": "The two passwords are not the same.",
   "field.password-help": "At least 12 characters. A few words in a row give a good password.",
   "field.name": "Your name",
   "field.name-help": "The name other people see.",

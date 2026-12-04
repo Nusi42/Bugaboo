@@ -2,12 +2,9 @@ import { t } from "@bugaboo/messages";
 import { Alert, alertTone, Card, Form, SubmitButton, partOf, part } from "@bugaboo/ui";
 import { useState } from "react";
 
-import { type SignedIn } from "../../shared/after-sign-in.ts";
-import { api } from "../../shared/api.ts";
-import { codeOf, isPasswordProblem, messageOf } from "../../shared/errors.ts";
+import { isPasswordProblem, messageOf } from "../../shared/errors.ts";
 import { EmailField, NameField, NewPasswordField } from "../../shared/fields.tsx";
-import { queryClient } from "../../shared/query-client.ts";
-import { forgetPerson, statusOptions } from "../../shared/session.ts";
+import { useSetupAccount } from "./use-setup-account.ts";
 
 export interface AccountStepProps {
   /** The setup code from the first step. */
@@ -23,20 +20,8 @@ export function AccountStep({ code, onCreated, onWrongCode }: AccountStepProps) 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const setup = api.query.useMutation("post", "/api/v1/auth/setup", {
-    onSuccess: (answer: SignedIn) => {
-      if (answer.person !== null && answer.person !== undefined) {
-        forgetPerson();
-      }
-      void queryClient.invalidateQueries({ queryKey: statusOptions().queryKey });
-      onCreated();
-    },
-    onError: (error: unknown) => {
-      if (codeOf(error) === "auth.wrong-setup-code") {
-        onWrongCode(messageOf(error));
-      }
-    },
-  });
+  const [again, setAgain] = useState("");
+  const setup = useSetupAccount(onCreated, onWrongCode);
   const tooWeak = isPasswordProblem(setup.error);
   return (
     <Card heading={t("first-run.account.title")} level={1}>
@@ -57,6 +42,8 @@ export function AccountStep({ code, onCreated, onWrongCode }: AccountStepProps) 
             setPassword(value);
           }}
           problem={tooWeak ? messageOf(setup.error) : undefined}
+          again={again}
+          onAgainChange={setAgain}
         />
         {setup.isError && !tooWeak ? (
           <Alert tone={alertTone.danger}>{messageOf(setup.error)}</Alert>

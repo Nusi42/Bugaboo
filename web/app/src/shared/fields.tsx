@@ -1,7 +1,9 @@
 import { t } from "@bugaboo/messages";
 import { Alert, alertTone, autoComplete, fieldKind, TextField } from "@bugaboo/ui";
+import { useState } from "react";
 
 import { messageOf } from "./errors.ts";
+import { passwordsDiffer } from "./passwords-differ.ts";
 
 export interface FieldProps {
   readonly value: string;
@@ -40,21 +42,57 @@ export function EmailField({ value, onChange }: FieldProps) {
 export interface NewPasswordFieldProps extends FieldProps {
   /** What the server found wrong with the password: too short, or too common. */
   readonly problem?: string | undefined;
+  /** The name of the first box; *Password* when not given. */
+  readonly label?: string;
+  /** What the second box holds. */
+  readonly again: string;
+  readonly onAgainChange: (value: string) => void;
 }
 
-/** A password to choose, with the rule in words. */
-export function NewPasswordField({ value, onChange, problem }: NewPasswordFieldProps) {
+/**
+ * A password to choose, typed twice, with the rule in words. The second box holds the form back
+ * while it differs from the first, and says so once it has lost the focus or the form is sent,
+ * never on each key (AUTH-01).
+ */
+export function NewPasswordField({
+  value,
+  onChange,
+  problem,
+  label = t("field.password"),
+  again,
+  onAgainChange,
+}: NewPasswordFieldProps) {
+  const [left, setLeft] = useState(false);
+  const notSame = t("error.password.not-the-same");
   return (
-    <TextField
-      label={t("field.password")}
-      description={t("field.password-help")}
-      kind={fieldKind.password}
-      autoComplete={autoComplete.newPassword}
-      requiredMessage={t("error.field.required")}
-      errorMessage={problem}
-      value={value}
-      onChange={onChange}
-    />
+    <>
+      <TextField
+        label={label}
+        description={t("field.password-help")}
+        kind={fieldKind.password}
+        autoComplete={autoComplete.newPassword}
+        requiredMessage={t("error.field.required")}
+        errorMessage={problem}
+        value={value}
+        onChange={onChange}
+      />
+      <TextField
+        label={t("field.password-again")}
+        kind={fieldKind.password}
+        autoComplete={autoComplete.newPassword}
+        requiredMessage={t("error.field.required")}
+        check={(text) => (passwordsDiffer(value, text) ? notSame : null)}
+        errorMessage={left && again !== "" && passwordsDiffer(value, again) ? notSame : undefined}
+        value={again}
+        onChange={(next) => {
+          setLeft(false);
+          onAgainChange(next);
+        }}
+        onBlur={() => {
+          setLeft(true);
+        }}
+      />
+    </>
   );
 }
 
