@@ -16,11 +16,17 @@ export function lastProject(): string | undefined {
 /** The title the next new-issue form starts with: the words of Quick search when it found nothing. */
 let startTitle = "";
 
-/** The title the form that opens now starts with; it is used once. */
-export function takeStartTitle(): string {
-  const title = startTitle;
+/**
+ * The title the form that opens now starts with. It is read, not taken: a form that waits for its
+ * code or its reads is drawn afresh and reads it again, and every opening sets it anew.
+ */
+export function titleToStartWith(): string {
+  return startTitle;
+}
+
+/** The form that started with the title closed: a form opened another way starts empty. */
+export function forgetStartTitle(): void {
   startTitle = "";
-  return title;
 }
 
 /** Opens the new-issue dialog, starting with this project when one is named, and with this title when one is given. */

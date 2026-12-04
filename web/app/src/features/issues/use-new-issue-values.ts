@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import { issueTypeLinesOf, useIssueTypes } from "../issue-types/index.ts";
 import { mayOpenProjectPage, projectPages } from "../../shared/project-pages.ts";
@@ -11,7 +11,7 @@ import {
   withType,
   type NewIssueValues,
 } from "./new-issue-form.ts";
-import { lastProject, takeStartTitle } from "./new-issue-state.ts";
+import { forgetStartTitle, lastProject, titleToStartWith } from "./new-issue-state.ts";
 import { useNewIssueDraft } from "./use-new-issue-draft.ts";
 
 /** What the fields of the form of a new issue are made of. */
@@ -51,16 +51,23 @@ function offeredOnly(
 }
 
 /**
+ * What the form holds, starting empty or with the title Quick search hands over; that title is
+ * forgotten once the form closes, so a form opened another way starts empty.
+ */
+function useStartValues() {
+  const values = useState<NewIssueValues>(() => ({ ...emptyForm, title: titleToStartWith() }));
+  useEffect(() => forgetStartTitle, []);
+  return values;
+}
+
+/**
  * The values of the form of a new issue (ISS-11): the project it starts with, the type that is the
  * first until another is picked, and the draft that is kept while the person writes and offered
  * when the form opens.
  */
 export function useNewIssueValues(): NewIssueValuesState {
   const [address, setAddress] = useState<string | undefined>(lastProject());
-  const [typed, setTyped] = useState<NewIssueValues>(() => ({
-    ...emptyForm,
-    title: takeStartTitle(),
-  }));
+  const [typed, setTyped] = useStartValues();
   const [dropped, setDropped] = useState(false);
   const projectRead = useProject(address);
   const found = projectRead.data;
