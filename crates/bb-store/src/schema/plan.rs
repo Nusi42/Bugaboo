@@ -15,7 +15,7 @@ pub(crate) enum TimeFactorRow {
     SetBy,
 }
 
-/// The plan warnings people accepted: one row for each issue, kind and cause (migration 74).
+/// The plan warnings people accepted: one row for each issue, kind and cause (migration 75).
 #[derive(Clone, Copy, Iden)]
 pub(crate) enum AcceptedWarningRow {
     #[iden = "accepted_warning"]
