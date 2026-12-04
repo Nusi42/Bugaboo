@@ -27,13 +27,18 @@ export interface ProjectChoiceProps {
 }
 
 /** The projects the person finds by searching, one to pick. */
-function Picker({ shortName, onPick }: Pick<ProjectChoiceProps, "shortName" | "onPick">) {
+function Picker({
+  shortName,
+  onPick,
+  focusSearch = false,
+}: Pick<ProjectChoiceProps, "shortName" | "onPick"> & { readonly focusSearch?: boolean }) {
   const { words, group, frame } = usePickerFrame();
   const found = useProjectList({ search: words }, pageSize.short);
   const projects = linesOf(found.data?.pages);
   return (
     <SearchPicker
       legend={t("issues.project")}
+      focusSearch={focusSearch}
       searchLabel={t("projects.picker-search")}
       listLabel={t("projects.picker-list")}
       {...frame}
@@ -99,6 +104,7 @@ function ChosenOver({ name, shortName, onPick }: ProjectChoiceProps) {
           {(close) => (
             <div {...partOf(part.pickOverlay)}>
               <Picker
+                focusSearch
                 shortName={shortName}
                 onPick={(picked) => {
                   onPick(picked);

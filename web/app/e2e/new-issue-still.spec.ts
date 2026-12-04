@@ -12,11 +12,20 @@ import { paths } from "../src/shared/paths.ts";
 // The window New issue holds its height while the project is typed (UX §6.4, ISS-11): the suggestions
 // open over the window and push nothing, and the fields that depend on the project wait for it.
 
+/** More projects than the sheet of a phone has room for, so its list has to scroll. */
 const projects = [
   ["ATL", "Atlas"],
   ["BEA", "Beacon"],
   ["COM", "Comet"],
   ["DEL", "Delta"],
+  ["ECH", "Echo"],
+  ["FOX", "Foxtrot"],
+  ["GMM", "Gamma"],
+  ["HOT", "Hotel"],
+  ["IND", "India"],
+  ["JUL", "Juliet"],
+  ["KIL", "Kilo"],
+  ["LIM", "Lima"],
 ] as const;
 
 async function prepareProjects(server: Instance): Promise<void> {
@@ -44,12 +53,23 @@ test("ux_01 the window New issue keeps its height while the project is typed", a
   const search = page.getByRole("searchbox", { name: t("projects.picker-search") });
   const before = await boxOf(dialog);
   await dialog.getByRole("button", { name: t("issues.choose-project"), exact: true }).click();
-  await expect(search).toBeVisible();
+  await expect(search).toBeFocused();
   expect((await boxOf(dialog)).height, "opening the suggestions leaves the window as it was").toBe(
     before.height,
   );
   // The suggestions narrow letter by letter, to one project and then to none.
-  const movement = await movementWhile(page, [window], async () => {
+  // The sheet of a phone has slid in before the typing starts: its search box stands where it stays.
+  let seenAt: number | undefined;
+  await expect
+    .poll(async () => {
+      const at = (await boxOf(search)).y;
+      const still = at === seenAt;
+      seenAt = at;
+      return still;
+    })
+    .toBe(true);
+  const searchBox = await landmarkOf(search, "the search box");
+  const movement = await movementWhile(page, [window, searchBox], async () => {
     await search.pressSequentially("Bez");
     await expect(page.getByText(t("projects.picker-nothing"))).toBeVisible();
   });

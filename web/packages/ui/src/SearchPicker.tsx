@@ -27,6 +27,8 @@ export interface SearchPickerProps {
   readonly clearLabel: string;
   /** The name of the list of choices for screen readers. */
   readonly listLabel: string;
+  /** The search box takes the focus when the picker appears. */
+  readonly focusSearch?: boolean;
   readonly query: string;
   readonly onQuery: (query: string) => void;
   /** The plain message when the choices could not be read; nothing when they could. */
@@ -46,6 +48,7 @@ export interface SearchPickerProps {
  */
 export function SearchPicker({
   look = pickerLook.list,
+  focusSearch = false,
   legend,
   searchLabel,
   clearLabel,
@@ -64,6 +67,7 @@ export function SearchPicker({
       <SearchField
         label={searchLabel}
         hideLabel
+        focusOnAppear={focusSearch}
         placeholder={searchLabel}
         clearLabel={clearLabel}
         value={query}

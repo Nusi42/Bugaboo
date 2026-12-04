@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { Input, Label, SearchField as AriaSearchField } from "react-aria-components";
 
 import { Icon } from "./Icon.tsx";
@@ -18,6 +19,8 @@ export interface SearchFieldProps {
   readonly placeholder?: string;
   /** Another label stands over the box already (the legend of a picker): this one is for screen readers only. */
   readonly hideLabel?: boolean;
+  /** The box takes the focus when it appears (a search that opens over the page). */
+  readonly focusOnAppear?: boolean;
 }
 
 /** A box to type a search in, with a button that empties it. */
@@ -28,13 +31,21 @@ export function SearchField({
   clearLabel,
   placeholder,
   hideLabel = false,
+  focusOnAppear = false,
 }: SearchFieldProps) {
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (focusOnAppear) {
+      input.current?.focus();
+    }
+  }, [focusOnAppear]);
   return (
     <AriaSearchField {...partOf(part.field)} value={value} onChange={onChange}>
       <Label {...partOf(hideLabel ? part.visuallyHidden : part.fieldLabel)}>{label}</Label>
       <div {...partOf(part.searchFieldBox)}>
         <Icon name={iconName.search} size={iconSize.small} />
         <Input
+          ref={input}
           {...partOf(part.searchFieldInput)}
           {...(placeholder === undefined ? {} : { placeholder })}
         />
