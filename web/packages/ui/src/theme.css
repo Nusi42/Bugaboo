@@ -12071,6 +12071,17 @@ textarea,
   min-width: 0;
 }
 
+[data-part="search-words"]
+  [data-part="search-field.box"]:has([data-part="search-field.input"]:disabled) {
+  border-color: var(--disabled-fill);
+  background: var(--disabled-fill);
+  color: var(--on-disabled);
+}
+
+[data-part="search-words"] [data-part="search-field.input"]:disabled {
+  color: var(--on-disabled);
+}
+
 @media (max-width: calc(768px - 1px)) {
   [data-part="search-bar.head"] > [data-part="search-words"] {
     flex: 1 1 100%;

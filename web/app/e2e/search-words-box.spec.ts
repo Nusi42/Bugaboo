@@ -69,6 +69,10 @@ test("qry_02 the words box narrows the Search page after a pause and comes back 
   await openBar(page);
   await page.getByRole("button", { name: t("search.bar.to-advanced"), exact: true }).click();
   await expect(box(page)).toHaveValue(conditionOf("login"));
+  // While the text has a mistake the box keeps its words, greyed, and takes none.
+  await box(page).fill(`${conditionOf("login")} and prio`);
+  await expect(wordsBox(page)).toHaveValue("login");
+  await expect(wordsBox(page)).toBeDisabled();
   await box(page).fill(conditionOf("export"));
   await box(page).blur();
   await closeBar(page);

@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import { testSearchLanguage } from "./search-language-testing.ts";
 import { nowhere } from "./search-tree.ts";
-import { withWords, wordsIn } from "./title-search.ts";
+import { withWords, wordsIn, wordsOfSearch } from "./title-search.ts";
 
 const language = testSearchLanguage;
 
@@ -66,5 +66,14 @@ describe("qry_02 the words box writes one condition on the title and the descrip
   it("keeps a quote in the words as words", () => {
     const search = withWords(empty, 'say "hi"');
     expect(wordsIn(treeOf(textOf(search)))?.words).toBe('say "hi"');
+  });
+});
+
+describe("qry_02 the words box keeps its words while the search has a mistake", () => {
+  it("reads the words of the search, and nothing while there is no search to read", () => {
+    expect(wordsOfSearch(withWords(empty, "login"))).toBe("login");
+    expect(wordsOfSearch(empty)).toBe("");
+    // A mistake in Advanced search, or in the address: no tree, so the box keeps what it showed.
+    expect(wordsOfSearch(null)).toBeNull();
   });
 });

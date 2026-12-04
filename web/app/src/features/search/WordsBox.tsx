@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { part, partOf, SearchField } from "@bugaboo/ui";
 import { useEffect, useRef, useState } from "react";
 
-import { withWords, wordsIn } from "../../shared/title-search.ts";
+import { withWords, wordsOfSearch } from "../../shared/title-search.ts";
 import { typingPauseMs, useLater } from "../../shared/use-later.ts";
 import type { SearchBarState } from "./use-search-bar.ts";
 
@@ -19,8 +19,9 @@ export interface WordsBoxProps {
  */
 export function WordsBox({ bar }: WordsBoxProps) {
   const { search } = bar;
-  const written = search === null ? "" : (wordsIn(search)?.words ?? "");
-  const [words, setWords] = useState(written);
+  // The words of the search: none to read while the text has a mistake, and then the box keeps what it showed.
+  const read = wordsOfSearch(search);
+  const [words, setWords] = useState(read ?? "");
   const later = useLater();
   // The search the words are written into when the pause ends: the newest, not the one of the key.
   const latest = useRef(search);
@@ -28,14 +29,14 @@ export function WordsBox({ bar }: WordsBoxProps) {
     latest.current = search;
   });
   // The words of the search as the box last saw them: a change from elsewhere is shown in the box.
-  const seen = useRef(written);
+  const seen = useRef(read ?? "");
   useEffect(() => {
-    if (written !== seen.current) {
-      seen.current = written;
+    if (read !== null && read !== seen.current) {
+      seen.current = read;
       later.cancel();
-      setWords(written);
+      setWords(read);
     }
-  }, [written, later]);
+  }, [read, later]);
   return (
     <div {...partOf(part.searchWords)}>
       <SearchField

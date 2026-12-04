@@ -18183,6 +18183,18 @@ part "search-words" {
     min-width 0
 }
 
+// While the search has a mistake the words box cannot be typed in: it is the grey of a control that cannot be used, so it
+// is not taken for one that waits for words.
+part "search-words search-field.box:has(search-field.input:disabled)" {
+    border-color "$disabled-fill"
+    background "$disabled-fill"
+    color "$on-disabled"
+}
+
+part "search-words search-field.input:disabled" {
+    color "$on-disabled"
+}
+
 // On a phone it has a line of its own above *Filters* (and *New issue* before it).
 part "search-bar.head > search-words" {
     media "(max-width: calc($bp-tablet - 1px))" {

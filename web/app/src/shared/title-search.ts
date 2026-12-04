@@ -113,3 +113,12 @@ export function withWords(search: Search, words: string): Search {
     ? removeFilter(search, { index: place.index })
     : changeFilter(search, { index: place.index }, filter);
 }
+
+/**
+ * The words of the words box in a search: its words, none when the search has none, and nothing to
+ * read (`null`) while there is no search (a mistake in Advanced search or in the address), so the
+ * box keeps what it showed instead of emptying on every key typed there.
+ */
+export function wordsOfSearch(search: Search | null): string | null {
+  return search === null ? null : (wordsIn(search)?.words ?? "");
+}
