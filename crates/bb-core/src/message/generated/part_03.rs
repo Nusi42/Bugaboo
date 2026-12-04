@@ -225,8 +225,6 @@ pub struct AccessCompactCell<'a> {
     pub cell: &'a dyn std::fmt::Display,
     /// The value of `{level}`.
     pub level: &'a dyn std::fmt::Display,
-    /// The value of `{origin}`.
-    pub origin: &'a dyn std::fmt::Display,
 }
 
 /// The message `access.compact-cell`.
@@ -237,7 +235,6 @@ pub fn access_compact_cell(values: AccessCompactCell<'_>) -> Message {
         vec![
             ("cell", Value::Text(values.cell.to_string())),
             ("level", Value::Text(values.level.to_string())),
-            ("origin", Value::Text(values.origin.to_string())),
         ],
     )
 }

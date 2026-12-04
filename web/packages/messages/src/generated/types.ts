@@ -109,7 +109,12 @@ export interface MessageArguments {
   "access-keys.row.prefix": { prefix: string | number };
   "access-keys.row.projects-some": { names: string | number };
   "access.cell-label": { role: string | number; subject: string | number };
-  "access.compact-cell": { cell: string | number; level: string | number; origin: string | number };
+  "access.compact-cell": { cell: string | number; level: string | number };
+  "access.compact-cell-from": {
+    cell: string | number;
+    level: string | number;
+    origin: string | number;
+  };
   "access.origin-from": { project: string | number };
   "access.preview-heading": { role: string | number };
   "access.reset-label": { role: string | number; subject: string | number };

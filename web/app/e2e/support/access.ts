@@ -7,7 +7,6 @@ import { type ApiSession } from "./api.ts";
 import { type Instance } from "./server.ts";
 import { layoutOf } from "./layout.ts";
 import { inOrder } from "./sequence.ts";
-import { escaped } from "./showcase-masks.ts";
 import { peopleSentence } from "../../src/shared/people-sentence.ts";
 
 export const ana: Person = {
@@ -128,7 +127,8 @@ export async function levelList(page: Page, subject: string, role: string): Prom
     const cell = t("access.cell-label", { subject, role });
     return page
       .locator('[data-part~="access.matrix-cell"]')
-      .getByLabel(new RegExp(`^${escaped(cell)}: `, "u"));
+      .locator('button, [data-part~="access.mark"]')
+      .filter({ hasText: `${cell}: ` });
   }
   await page.getByLabel(t("common.choose-role"), { exact: true }).selectOption({ label: role });
   return page.getByLabel(subject, { exact: true });
@@ -137,14 +137,14 @@ export async function levelList(page: Page, subject: string, role: string): Prom
 /** Expects the level, by its words in full (*Can see*), in a cell of the matrix or a list of a phone. */
 export async function expectLevel(list: Locator, page: Page, level: string): Promise<void> {
   await (layoutOf(page) === "computer"
-    ? expect(list).toHaveAccessibleName(new RegExp(`: ${escaped(level)}[.]`, "u"))
+    ? expect(list).toContainText(`: ${level}.`)
     : expect(list.locator("option:checked")).toHaveText(level));
 }
 
-/** Expects where a level comes from, also to a screen reader: in the name of a compact cell, or by a phone's list. */
+/** Expects where a level comes from, also to a screen reader: in the words of a compact cell, or by a phone's list. */
 export async function expectOrigin(list: Locator, page: Page, origin: string): Promise<void> {
   if (layoutOf(page) === "computer") {
-    await expect(list).toHaveAccessibleName(new RegExp(escaped(origin), "u"));
+    await expect(list).toContainText(origin);
     return;
   }
   await expect(around(list)).toContainText(origin);

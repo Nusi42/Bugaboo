@@ -33,11 +33,18 @@ export function CompactCell<Level extends string>({
   onChange,
 }: CompactCellProps<Level>) {
   const origin = originText(cell.origin);
-  const name = t("access.compact-cell", {
-    cell: label,
-    level: levelName(cell.level),
-    origin: origin ?? "",
-  });
+  const inFull = levelName(cell.level);
+  const name =
+    origin === undefined
+      ? t("access.compact-cell", { cell: label, level: inFull })
+      : t("access.compact-cell-from", { cell: label, level: inFull, origin });
+  // The mark is for the eye; the words in full are for a screen reader, so it hears the field, the role and the level.
+  const words = (
+    <>
+      <span aria-hidden>{markName(cell.level)}</span>
+      <span {...partOf(part.visuallyHidden)}>{name}</span>
+    </>
+  );
   const choices = levels
     .filter((level) => level !== cell.level && mayPick(levels, yours, level))
     .map((level) => ({
@@ -48,21 +55,15 @@ export function CompactCell<Level extends string>({
       },
     }));
   return choices.length === 0 ? (
-    <span {...partOf(part.accessMark)} aria-label={name}>
-      {markName(cell.level)}
-    </span>
+    <span {...partOf(part.accessMark)}>{words}</span>
   ) : (
     <ActionOverlay
       label={name}
       actions={choices}
       cancelLabel={t("common.cancel")}
       renderTrigger={(onOpen) => (
-        <Button
-          look={buttonLook.quiet}
-          aria-label={name}
-          {...(onOpen === undefined ? {} : { onPress: onOpen })}
-        >
-          {markName(cell.level)}
+        <Button look={buttonLook.quiet} {...(onOpen === undefined ? {} : { onPress: onOpen })}>
+          {words}
         </Button>
       )}
     />

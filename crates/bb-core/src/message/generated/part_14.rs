@@ -230,6 +230,30 @@ pub const WORKFLOWS_MUST_FILL_HELP: MessageKey = MessageKey::new("workflows.must
 /// The message `written-by.app-unnamed`.
 pub const WRITTEN_BY_APP_UNNAMED: MessageKey = MessageKey::new("written-by.app-unnamed");
 
+/// The values of the message `access.compact-cell-from`, by name.
+#[derive(Clone, Copy)]
+pub struct AccessCompactCellFrom<'a> {
+    /// The value of `{cell}`.
+    pub cell: &'a dyn std::fmt::Display,
+    /// The value of `{level}`.
+    pub level: &'a dyn std::fmt::Display,
+    /// The value of `{origin}`.
+    pub origin: &'a dyn std::fmt::Display,
+}
+
+/// The message `access.compact-cell-from`.
+#[must_use]
+pub fn access_compact_cell_from(values: AccessCompactCellFrom<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("access.compact-cell-from"),
+        vec![
+            ("cell", Value::Text(values.cell.to_string())),
+            ("level", Value::Text(values.level.to_string())),
+            ("origin", Value::Text(values.origin.to_string())),
+        ],
+    )
+}
+
 /// The message `agents.waiting-plan`.
 #[must_use]
 pub fn agents_waiting_plan(agent: impl std::fmt::Display) -> Message {

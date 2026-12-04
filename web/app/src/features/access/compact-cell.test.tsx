@@ -36,4 +36,13 @@ describe("ux_wide a compact cell of a matrix (UX §5.2)", () => {
     expect(markup).not.toContain("<button");
     expect(markup).toContain(t("field-level.hidden"));
   });
+
+  it("says the words in full in visually hidden text, with no aria-label and no trailing space", () => {
+    const markup = cellOf("can-see", "can-change");
+    expect(markup).not.toContain("aria-label");
+    expect(markup).toContain('data-part="visually-hidden"');
+    expect(markup).toContain(
+      `>${t("access.compact-cell", { cell: label, level: t("field-level.can-see") })}<`,
+    );
+  });
 });
