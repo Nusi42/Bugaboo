@@ -32,7 +32,7 @@ use crate::dataset::{self, Arguments, in_folder, load_layout, program_command};
 use crate::dataset_large::{MIGRATIONS, newest_migration, newest_of};
 use crate::db;
 use crate::output;
-use crate::release::folder::{LINUX, Platform};
+use crate::release::folder::LINUX;
 use crate::repo::Repo;
 use crate::steps::{self, Profile, SAMPLE_BINARY, SERVER_BINARY};
 use crate::wsl;
@@ -129,14 +129,9 @@ impl OldProgram {
             Self::Server => {
                 PathBuf::from(format!("{SERVER_BINARY}{}", std::env::consts::EXE_SUFFIX))
             }
-            Self::LinuxServer => Path::new(LINUX.word).join(linux_name(LINUX)),
+            Self::LinuxServer => Path::new(LINUX.word).join(LINUX.program_file()),
         }
     }
-}
-
-/// The name of the server program for `platform`.
-fn linux_name(platform: Platform) -> String {
-    format!("{SERVER_BINARY}{}", platform.end)
 }
 
 /// The file name of the sample program on this system.
@@ -242,7 +237,7 @@ fn build_command(
             .join("wsl")
             .join(triple)
             .join("release")
-            .join(linux_name(LINUX));
+            .join(LINUX.program_file());
         return (command, built);
     }
     let mut command = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".to_owned()));

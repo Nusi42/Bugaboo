@@ -134,10 +134,11 @@ flowchart LR
   src["Tagged commit"] --> ci["Local run: cargo xtask check all"]
   ci --> build["Build matrix<br/>windows-x64 · windows-arm64<br/>linux-x64-musl · linux-arm64-musl"]
   build --> sbom["SBOM (CycloneDX + SPDX)<br/>third-party notices"]
-  sbom --> sign["Sign binaries, SBOM, checksums"]
+  sbom --> zip["A zip per system:<br/>program, notices, how to start"]
+  zip --> sign["Sign the checksums<br/>of the zips and the SBOM"]
   sign --> pub["Publish: release page,<br/>update feed, technical file"]
 ```
 
-- Every release has: binaries, checksums, signatures, SBOM, third-party notices, release notes, known issues, and its **support period** (COMP).
+- Every release has five files (ADR-0047, as amended on 2026-12-04): a zip for each system (`bugaboo-<version>-windows-x64.zip`, `bugaboo-<version>-linux-x64.zip`), each with the program, the third-party notices and a short text on how to start Bugaboo and where its setup code is; the SBOM (`bugaboo-<version>.cdx.json`, with the VEX statements); `SHA256SUMS`; and its signature, the only one. The release notes are the text of the release and name the known issues and the **support period** (COMP).
 - Security fixes can ship as patch releases on supported versions.
 - The served model receives the same signed release; the control plane verifies the signature before rollout.

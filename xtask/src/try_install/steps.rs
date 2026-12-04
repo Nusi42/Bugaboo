@@ -28,8 +28,8 @@ pub(crate) enum TryStep {
     /// signature of a known publisher; while the release is not signed for Windows, the run notes
     /// that it is on and switches it off inside the sandbox. Skipped on Linux.
     AppControl,
-    /// The program of the release is checked with `bugaboo update verify`, when the release
-    /// folder is signed.
+    /// The zip of the release is checked with `bugaboo update verify` by the program unpacked
+    /// from it, when the release folder is signed.
     Verify,
     /// The program of the previous release writes the settings (`setup --non-interactive`).
     PreviousSetup,
@@ -127,7 +127,7 @@ impl TryStep {
                 r"$key = 'HKLM:\SYSTEM\CurrentControlSet\Control\CI\Policy'; if ((Get-ItemProperty $key -ErrorAction SilentlyContinue).VerifiedAndReputablePolicyState -eq 1) { Note 'note app-control: Smart App Control is on and blocks the unsigned programs; switched off in this sandbox'; Set-ItemProperty $key -Name VerifiedAndReputablePolicyState -Value 0; Run CiTool.exe --refresh --json } else { $script:Skipped = 'Smart App Control is off' }"
             }
             Self::Verify => {
-                "if (Test-Path (Join-Path $Release $Checksums)) { Run $Next update verify $Next } else { $script:Skipped = 'the release folder is not signed' }"
+                "if (Test-Path (Join-Path $Release $Checksums)) { Run $Next update verify (Join-Path $Release $NextZip) } else { $script:Skipped = 'the release folder is not signed' }"
             }
             Self::PreviousSetup => {
                 "New-Item -ItemType Directory -Force $Install | Out-Null; Copy-Item $PreviousProgram $Program; Run $Program setup --non-interactive --config $Settings --data-dir $Data --port $Port; Must (Test-Path $Settings) 'setup wrote no settings file'"
@@ -171,7 +171,7 @@ impl TryStep {
         match self {
             Self::AppControl => "skip 'Linux has no Smart App Control'",
             Self::Verify => {
-                "if [ -f \"$release/$checksums\" ]; then \"$next\" update verify \"$next\"; else skip 'the release folder is not signed'; fi"
+                "if [ -f \"$release/$checksums\" ]; then \"$next\" update verify \"$release/$next_zip\"; else skip 'the release folder is not signed'; fi"
             }
             Self::PreviousSetup => {
                 "mkdir -p \"$install\"; chmod 755 \"$install\"; cp \"$previous_program\" \"$program\"; chmod 755 \"$program\"; \"$program\" setup --non-interactive --config \"$settings\" --data-dir \"$data\" --port \"$port\"; [ -f \"$settings\" ]"
@@ -209,9 +209,11 @@ impl TryStep {
 pub(crate) struct Facts<'a> {
     /// The port the server listens on (`tryInstallServer` of `tools/dev/ports.json`).
     pub(crate) port: u16,
-    /// The folder of the release and the program in it, as the guest sees them.
+    /// The folder of the release, the program unpacked in it and the zip it came from, as the
+    /// guest sees them.
     pub(crate) release: &'a str,
     pub(crate) next_program: &'a str,
+    pub(crate) next_zip: &'a str,
     /// The folder of the previous release's program and its file name, as the guest sees them.
     pub(crate) previous: &'a str,
     pub(crate) previous_program: &'a str,
@@ -230,6 +232,7 @@ fn values(guest: Guest, facts: &Facts<'_>) -> Vec<(&'static str, String)> {
         ("port", facts.port.to_string()),
         ("release", facts.release.to_owned()),
         ("next_program", facts.next_program.to_owned()),
+        ("next_zip", facts.next_zip.to_owned()),
         ("previous", facts.previous.to_owned()),
         ("previous_program", facts.previous_program.to_owned()),
         ("installed_name", facts.installed_name.to_owned()),
@@ -317,7 +320,8 @@ mod tests {
         Facts {
             port: 47_432,
             release: "rel'ease",
-            next_program: "bugaboo-0.6.0-test-linux-x64",
+            next_program: "bugaboo",
+            next_zip: "bugaboo-0.6.0-test-linux-x64.zip",
             previous: "previous",
             previous_program: "bugaboo",
             installed_name: "bugaboo",

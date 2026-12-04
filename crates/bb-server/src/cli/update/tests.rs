@@ -6,7 +6,9 @@ use bb_testing::release::TestKey;
 
 use super::*;
 
-const PROGRAM: &str = "bugaboo-0.6.0-linux-x64";
+/// A file of a release: a zip with the program, as releases offer it now. The check finds a file by
+/// its checksum in the signed list, whatever its name or kind (ADR-0047, as amended).
+const PROGRAM: &str = "bugaboo-0.6.0-linux-x64.zip";
 
 /// A folder like a downloaded release: the program, `SHA256SUMS` and its signature, the only one,
 /// signed by a key made for the test, for the release `version`.

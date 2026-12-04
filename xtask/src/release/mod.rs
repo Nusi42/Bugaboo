@@ -5,11 +5,11 @@
 //! All of it is written from the lockfiles, the register and the accepted advisories, never by
 //! hand, and in a fixed order, so two runs of one commit write the same bytes.
 //!
-//! `cargo xtask release` puts them into the release folder with the programs and writes the notes
-//! beside it (`assemble.rs`, `folder.rs`); `release sign` signs it and `release keygen` makes the
-//! keys (`sign.rs`); `release check` is the `release` part of DEP-SBOM (SEC-18, ADR-0047
-//! decisions 1 and 2); `release repack` makes the folder from a release of the earlier layout
-//! (`repack.rs`).
+//! `cargo xtask release` puts them into the release folder, the notices in the zip of each program
+//! (`archive.rs`), and writes the notes beside it (`assemble.rs`, `folder.rs`); `release sign`
+//! signs it and `release keygen` makes the keys (`sign.rs`); `release check` is the `release` part
+//! of DEP-SBOM (SEC-18, ADR-0047 decisions 1 and 2); `release repack` makes the folder from a
+//! release of an earlier layout (`repack.rs`).
 
 use std::fs;
 use std::path::Path;
@@ -19,6 +19,7 @@ use bb_api_words::about;
 
 use crate::checks::sec_build_paths;
 
+pub(crate) mod archive;
 pub(crate) mod assemble;
 pub(crate) mod folder;
 pub(crate) mod formats;
@@ -52,16 +53,28 @@ enum Action {
         /// The secret key of the release.
         #[arg(long)]
         key: Option<std::path::PathBuf>,
+        /// The folder of the published files that `release repack --from` made the folder from.
+        /// The folder is then signed without the tag on this commit when its programs and notices
+        /// are, byte for byte, the ones the signed `SHA256SUMS` of that release lists.
+        #[arg(long)]
+        from: Option<std::path::PathBuf>,
     },
-    /// Check the release folder of this version: its six files and nothing else, every checksum,
-    /// the signature of `SHA256SUMS` against the keys the program carries, and the parts list with
-    /// its VEX statements against its schema (the `release` part of DEP-SBOM), and that no file
-    /// names a folder of a computer (SEC-BUILD-PATHS).
-    Check,
-    /// Make the release folder of this version from the files of a release published with the
-    /// earlier layout (a signature per file, a separate VEX file): the programs and the notices
-    /// as they are, the VEX statements put into the `CycloneDX` parts list, nothing else. Sign it
-    /// with `release sign` after.
+    /// Check the release folder of this version: its five files and nothing else, every
+    /// checksum, the signature of `SHA256SUMS` against the keys the program carries, the parts
+    /// list with its VEX statements against its schema (the `release` part of DEP-SBOM), that each
+    /// zip holds exactly its entries, and that no file or zip entry names a folder of a computer
+    /// (SEC-BUILD-PATHS).
+    Check {
+        /// The folder of the published files that `release repack --from` made the folder from:
+        /// check the folder of that release.
+        #[arg(long)]
+        from: Option<std::path::PathBuf>,
+    },
+    /// Make the release folder of the release published in `--from` with an earlier layout (the
+    /// programs as files of their own, with a signature per file and a separate VEX file, or with
+    /// one signature): the zips with the programs and the notices as they are, and the VEX
+    /// statements in the `CycloneDX` parts list, nothing else. Sign it with `release sign --from`
+    /// after.
     Repack {
         /// The folder with the published files of the release.
         #[arg(long)]
@@ -81,6 +94,21 @@ enum Action {
 fn this_folder(repo: &crate::repo::Repo) -> anyhow::Result<(std::path::PathBuf, String)> {
     let name = assemble::this_build(repo)?.release_name(bb_core::release::VERSION);
     Ok((folder::release_root(repo.root())?.join(&name), name))
+}
+
+/// The folder of the release and its name: the one `release repack` made from the published
+/// files in `from`, else the one of this version ([`this_folder`]).
+fn folder_of(
+    repo: &crate::repo::Repo,
+    from: Option<&Path>,
+) -> anyhow::Result<(std::path::PathBuf, String)> {
+    match from {
+        Some(from) => {
+            let name = repack::release_of(from, bb_core::release::VERSION)?;
+            Ok((folder::release_root(repo.root())?.join(&name), name))
+        }
+        None => this_folder(repo),
+    }
 }
 
 /// Refuses the files at `paths` when one of them names a folder of a computer (SEC-BUILD-PATHS),
@@ -145,12 +173,23 @@ pub(crate) fn run_release(repo: &crate::repo::Repo, arguments: Arguments) -> any
             ));
             Ok(true)
         }
-        (Some(Action::Sign { key }), _, _) => {
+        (Some(Action::Sign { key, from }), _, _) => {
             let build = assemble::this_build(repo)?;
-            if let Some(refusal) = sign::tag_refusal(build, bb_core::release::VERSION) {
-                anyhow::bail!(refusal);
+            let (folder, name) = folder_of(repo, from.as_deref())?;
+            match &from {
+                // A repacked folder holds what its release published, which was built from its tag.
+                Some(from) => repack::refuse_other_programs(
+                    from,
+                    &folder,
+                    &name,
+                    bb_core::release::RELEASE_PUBLIC_KEYS,
+                )?,
+                None => {
+                    if let Some(refusal) = sign::tag_refusal(build, bb_core::release::VERSION) {
+                        anyhow::bail!(refusal);
+                    }
+                }
             }
-            let (folder, name) = this_folder(repo)?;
             let key = sign::open_key(&sign::key_path(key)?, repo.root())?;
             let public = sign::public_of(&key)?;
             if let Some(refusal) = sign::key_refusal(build, &public) {
@@ -179,8 +218,8 @@ pub(crate) fn run_release(repo: &crate::repo::Repo, arguments: Arguments) -> any
             }
             Ok(passed)
         }
-        (Some(Action::Check), _, _) => {
-            let (folder, name) = this_folder(repo)?;
+        (Some(Action::Check { from }), _, _) => {
+            let (folder, name) = folder_of(repo, from.as_deref())?;
             let clean = match refuse_build_paths(repo.root(), &files_in(&folder)?) {
                 Ok(()) => true,
                 Err(refusal) => {
@@ -199,11 +238,14 @@ pub(crate) fn run_release(repo: &crate::repo::Repo, arguments: Arguments) -> any
             Ok(passed)
         }
         (Some(Action::Repack { from }), _, _) => {
-            let (folder, name) = this_folder(repo)?;
-            repack::repack(&from, &folder, &name)?;
+            let (folder, name) = folder_of(repo, Some(&from))?;
+            repack::repack(&from, &folder, &name, bb_core::release::RELEASE_PUBLIC_KEYS)?;
+            refuse_build_paths(repo.root(), &files_in(&folder)?)?;
             crate::output::info(&format!(
-                "wrote the release folder {} from {}; sign it with `cargo xtask release sign`",
+                "wrote the release folder {} from {}; sign it with `cargo xtask release sign \
+                 --from {}`",
                 folder.display(),
+                from.display(),
                 from.display()
             ));
             Ok(true)
@@ -279,18 +321,28 @@ pub(crate) fn write(files: &Files, folder: &Path, release: &str) -> anyhow::Resu
     write_about_files(files, folder, |end| about::release_name(release, end))
 }
 
-/// Writes the files of the release named `release` that are made from the repository into its
-/// folder: the `CycloneDX` parts list and the notices ([`folder::payload`]).
-pub(crate) fn write_release(files: &Files, folder: &Path, release: &str) -> anyhow::Result<()> {
+/// Writes the files of the release named `release` into its folder ([`folder::payload`]): the
+/// `CycloneDX` parts list made from the repository, and the zips with the programs in `programs`
+/// ([`folder::program_name`]) and the notices.
+pub(crate) fn write_release(
+    files: &Files,
+    folder: &Path,
+    release: &str,
+    programs: &Path,
+) -> anyhow::Result<()> {
     write_file(
         folder,
         &formats::cyclonedx_name(release),
         &to_text(&files.cyclonedx),
     )?;
-    write_file(
+    folder::write_zips(
         folder,
-        &about::release_name(release, about::NOTICES_END),
-        &files.notices.text,
+        release,
+        |platform| {
+            let path = programs.join(folder::program_name(release, platform));
+            fs::read(&path).with_context(|| format!("could not read {}", path.display()))
+        },
+        files.notices.text.as_bytes(),
     )
 }
 

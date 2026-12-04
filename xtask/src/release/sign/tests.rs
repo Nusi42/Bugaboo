@@ -1,7 +1,7 @@
 use bb_core::release::{CHECKSUMS_FILE, RELEASE_PUBLIC_KEYS, ReleaseKey, signature_name};
 
 use super::*;
-use crate::release::folder::{payload, problems};
+use crate::release::folder::{self, payload, problems};
 use crate::release::formats::cyclonedx_name;
 
 /// A Git working tree in a temporary folder, standing for a work folder.
@@ -196,13 +196,17 @@ fn sec_18_an_older_key_with_a_passphrase_still_opens_with_it() {
     assert!(key_of(&text, Some("wrong".to_owned())).is_err());
 }
 
-/// A release folder of `version` with a small stand-in for every program and the notices, and
-/// the parts list of this repository with its VEX statements.
+/// A release folder of `version` with the zips of small stand-ins for every program and the
+/// notices, and the parts list of this repository with its VEX statements.
 fn release_folder(version: &str) -> tempfile::TempDir {
     let folder = tempfile::tempdir().unwrap();
-    for name in payload(version) {
-        fs::write(folder.path().join(&name), format!("the file {name}")).unwrap();
-    }
+    folder::write_zips(
+        folder.path(),
+        version,
+        |platform| Ok(format!("the program for {}", platform.word).into_bytes()),
+        b"the notices",
+    )
+    .unwrap();
     let parts = crate::release::to_text(&crate::release::this_repository().cyclonedx);
     fs::write(folder.path().join(cyclonedx_name(version)), parts).unwrap();
     folder
@@ -242,7 +246,7 @@ fn sec_18_keygen_writes_a_key_that_signs() {
 }
 
 #[test]
-fn sec_18_the_release_folder_holds_six_files_and_one_signature() {
+fn sec_18_the_release_folder_holds_five_files_and_one_signature() {
     let (key, keys) = test_key();
     let folder = release_folder("0.6.0");
     // Before signing, the list of checksums and its signature are missing.
@@ -264,13 +268,12 @@ fn sec_18_the_release_folder_holds_six_files_and_one_signature() {
         [
             "SHA256SUMS",
             "SHA256SUMS.minisig",
-            "bugaboo-0.6.0-linux-x64",
-            "bugaboo-0.6.0-notices.txt",
-            "bugaboo-0.6.0-windows-x64.exe",
+            "bugaboo-0.6.0-linux-x64.zip",
+            "bugaboo-0.6.0-windows-x64.zip",
             "bugaboo-0.6.0.cdx.json",
         ]
     );
-    // `SHA256SUMS` lists the four other files, in the order of the payload.
+    // `SHA256SUMS` lists the three other files, in the order of the payload.
     let sums = fs::read_to_string(folder.path().join(CHECKSUMS_FILE)).unwrap();
     let listed: Vec<String> = bb_core::release::checksum_entries(&sums)
         .into_iter()
@@ -285,7 +288,14 @@ fn sec_18_the_release_folder_holds_six_files_and_one_signature() {
     );
     // A file changed after signing is found; so is a signature that is gone.
     let program = &payload("0.6.0")[0];
-    fs::write(folder.path().join(program), "another program").unwrap();
+    crate::release::archive::write(
+        &folder.path().join(program),
+        "0.6.0",
+        folder::PLATFORMS[0],
+        b"another program",
+        b"the notices",
+    )
+    .unwrap();
     fs::remove_file(folder.path().join(signature_name(CHECKSUMS_FILE))).unwrap();
     assert_eq!(
         problems(folder.path(), "0.6.0", &keys),

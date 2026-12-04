@@ -2,8 +2,9 @@
 //! M1-F57): the service is installed, started, upgraded and removed for real, on a clean Windows
 //! in Windows Sandbox and in a fresh WSL distribution with systemd.
 //!
-//! Both run the one list of steps (`steps.rs`) with the program of the release folder of this
-//! version (`cargo xtask release`) and the server program of the previous milestone, which the
+//! Both run the one list of steps (`steps.rs`) with the program in the zip of the release folder of
+//! this version (`cargo xtask release`), which the host unpacks into a folder of the run beside the
+//! zip and its signed list, and the server program of the previous milestone, which the
 //! upgrade test keeps (`upgrade::kept_program`): the previous release makes its data, the release
 //! takes its place and is installed as the service, whose first start stops at the upgrade while
 //! the backup cannot be written, is not started again, and upgrades once the folder is back. The
@@ -24,6 +25,7 @@ use bb_core::release::VERSION;
 
 use crate::dataset::in_folder;
 use crate::output;
+use crate::release::archive::{self, Part};
 use crate::release::assemble::this_build;
 use crate::release::folder::{self, LINUX, PLATFORMS, Platform};
 use crate::repo::Repo;
@@ -82,7 +84,8 @@ impl System {
 
 /// The folders and programs of one run, on the host.
 pub(crate) struct Run {
-    /// The release folder of this version.
+    /// The folder the guest reads the release from: the zip of the release folder of this version,
+    /// its signed list when it is signed, and the program unpacked from the zip.
     pub(crate) release: PathBuf,
     /// The folder with the program of the previous release.
     pub(crate) previous: PathBuf,
@@ -98,14 +101,16 @@ pub(crate) struct Run {
 pub(crate) fn run(repo: &Repo, system: System) -> anyhow::Result<bool> {
     let root = repo.root();
     let name = this_build(repo)?.release_name(VERSION);
-    let release = folder::release_root(root)?.join(&name);
-    let next_program = folder::program_name(&name, system.platform());
-    if !release.join(&next_program).is_file() {
+    let platform = system.platform();
+    let release_folder = folder::release_root(root)?.join(&name);
+    let next_zip = folder::zip_name(&name, platform);
+    if !release_folder.join(&next_zip).is_file() {
         bail!(
-            "{} has no {next_program}: run `cargo xtask release` first",
-            release.display()
+            "{} has no {next_zip}: run `cargo xtask release` first",
+            release_folder.display()
         );
     }
+    let next_program = platform.program_file();
     let tag = upgrade::previous_tag(root)?;
     let previous_built = upgrade::kept_program(root, &tag, system.old_program())?;
     let previous_program = previous_built
@@ -117,7 +122,8 @@ pub(crate) fn run(repo: &Repo, system: System) -> anyhow::Result<bool> {
     let work = in_folder(root, WORK).join(system.word());
     let results = work.join(RESULTS);
     let previous = work.join(PREVIOUS);
-    for folder in [&results, &previous] {
+    let release = work.join(&name);
+    for folder in [&results, &previous, &release] {
         if folder.exists() {
             fs::remove_dir_all(folder)
                 .with_context(|| format!("could not clear {}", folder.display()))?;
@@ -127,7 +133,8 @@ pub(crate) fn run(repo: &Repo, system: System) -> anyhow::Result<bool> {
     }
     fs::copy(&previous_built, previous.join(&previous_program))
         .with_context(|| format!("could not copy {}", previous_built.display()))?;
-    let installed_name = format!("{}{}", crate::steps::SERVER_BINARY, system.platform().end);
+    unpack_release(&release_folder, &release, &name, platform)?;
+    let installed_name = platform.program_file();
     let port = crate::ports::Ports::load_port(root, PORT)?;
     let script = results.join(match system {
         System::WindowsSandbox => "run.ps1",
@@ -152,6 +159,7 @@ pub(crate) fn run(repo: &Repo, system: System) -> anyhow::Result<bool> {
                 port,
                 release,
                 next_program: &next_program,
+                next_zip: &next_zip,
                 previous,
                 previous_program: &previous_program,
                 installed_name: &installed_name,
@@ -168,6 +176,28 @@ pub(crate) fn run(repo: &Repo, system: System) -> anyhow::Result<bool> {
         System::Wsl => distribution::run(&run, script)?,
     }
     judge(&run.results)
+}
+
+/// Fills the folder `to`, which the guest reads the release named `release` from, out of the
+/// release folder `from`: the zip for `platform`, `SHA256SUMS` and its signature when they are
+/// there, and the program unpacked from the zip.
+fn unpack_release(from: &Path, to: &Path, release: &str, platform: Platform) -> anyhow::Result<()> {
+    let zip = folder::zip_name(release, platform);
+    let list = bb_core::release::CHECKSUMS_FILE;
+    for name in [
+        zip.clone(),
+        list.to_owned(),
+        bb_core::release::signature_name(list),
+    ] {
+        let source = from.join(&name);
+        if source.is_file() {
+            fs::copy(&source, to.join(&name))
+                .with_context(|| format!("could not copy {}", source.display()))?;
+        }
+    }
+    let program = archive::part_of(&from.join(&zip), release, platform, Part::Program)?;
+    let path = to.join(platform.program_file());
+    fs::write(&path, program).with_context(|| format!("could not write {}", path.display()))
 }
 
 /// The last part of a folder's path.

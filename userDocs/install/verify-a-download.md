@@ -1,31 +1,38 @@
 # Check a download
 
-Every Bugaboo release has a list of its files with a checksum for each,
-`SHA256SUMS`, and one signature for that list, `SHA256SUMS.minisig`. Check a
-file before you install it: the signature proves that the list comes from the
-makers of Bugaboo, and the checksum in the list proves that nobody changed
-the file on the way.
+Every Bugaboo release has a zip for Windows and one for Linux, a list of its
+files with a checksum for each, `SHA256SUMS`, and one signature for that
+list, `SHA256SUMS.minisig`. Check a zip before you unpack and install it:
+the signature proves that the list comes from the makers of Bugaboo, and the
+checksum in the list proves that nobody changed the zip on the way. The
+program, its notices and the short text on how to start it are inside the
+zip, so the check of the zip covers them too.
 
 ## What you need
 
 Download these files of the release into one folder:
 
-- the program, for example `bugaboo-0.6.0-windows-x64.exe` or
-  `bugaboo-0.6.0-linux-x64`;
+- the zip for your system, for example `bugaboo-0.6.1-windows-x64.zip` or
+  `bugaboo-0.6.1-linux-x64.zip`;
 - `SHA256SUMS` and `SHA256SUMS.minisig`.
+
+Release 0.6.0 offered the programs as files of their own
+(`bugaboo-0.6.0-windows-x64.exe`, `bugaboo-0.6.0-linux-x64`); they are
+checked the same way.
 
 ## With the Bugaboo you have installed
 
-When Bugaboo already runs on the computer, let it check the new program:
+When Bugaboo already runs on the computer, let it check the new zip:
 
 ```text
-bugaboo update verify bugaboo-0.6.0-linux-x64
+bugaboo update verify bugaboo-0.6.1-linux-x64.zip
 ```
 
 The installed program trusts only the keys it carries itself, so a download
 cannot bring a key of its own. It answers one of these:
 
-- **Signed by Bugaboo, version 0.6.0:** the file is genuine. Install it.
+- **Signed by Bugaboo, version 0.6.1:** the file is genuine. Unpack it and
+  install the program.
 - **… version … is older than version …, which is installed here:** the file
   is genuine but older than what you run, and the command ends with an error,
   so a script does not take it for an update. Installing it would go back to
@@ -64,8 +71,8 @@ It names each file of the list that is in the folder with `OK`. On Windows,
 in PowerShell:
 
 ```powershell
-$sum = (Get-FileHash bugaboo-0.6.0-windows-x64.exe -Algorithm SHA256).Hash.ToLower()
-Select-String -Path SHA256SUMS -SimpleMatch "$sum  bugaboo-0.6.0-windows-x64.exe"
+$sum = (Get-FileHash bugaboo-0.6.1-windows-x64.zip -Algorithm SHA256).Hash.ToLower()
+Select-String -Path SHA256SUMS -SimpleMatch "$sum  bugaboo-0.6.1-windows-x64.zip"
 ```
 
 It shows the line of the file in the list. If a file is not `OK`, or

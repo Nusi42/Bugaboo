@@ -1,20 +1,21 @@
 # Upgrade Bugaboo
 
-To upgrade, stop Bugaboo, replace the program with the new version, and start it again. The new version changes the database to its own form by itself. Before it changes anything, it creates a backup, so there is always a way back.
+To upgrade, stop Bugaboo, replace the program with the one from the zip of the new version, and start it again. The new version changes the database to its own form by itself. Before it changes anything, it creates a backup, so there is always a way back.
 
 ## Step by step
 
-1. Download the new program, `SHA256SUMS` and `SHA256SUMS.minisig` from the release page into one folder.
-2. Check it with the Bugaboo you have installed:
+1. Download the zip for your system, `SHA256SUMS` and `SHA256SUMS.minisig` from the release page into one folder.
+2. Check the zip with the Bugaboo you have installed:
 
    ```text
-   bugaboo update verify bugaboo-0.6.0-linux-x64
+   bugaboo update verify bugaboo-0.6.1-linux-x64.zip
    ```
 
    Go on only when it says **Signed by Bugaboo**. When it warns that the version is older than yours, you are about to go back to an older version: stop, unless you mean to. More in [Check a download](verify-a-download.md).
-3. Stop Bugaboo: stop the service (`Bugaboo` on Windows, `bugaboo.service` on Linux), or press Ctrl+C where it runs in a window.
-4. Put the new program in place of the old one, with the same name.
-5. Start Bugaboo again.
+3. Unpack the zip. Its folder holds the program, `bugaboo.exe` on Windows and `bugaboo` on Linux.
+4. Stop Bugaboo: stop the service (`Bugaboo` on Windows, `bugaboo.service` on Linux), or press Ctrl+C where it runs in a window.
+5. Put the new program in place of the old one, with the same name.
+6. Start Bugaboo again.
 
 ## What happens at the start
 

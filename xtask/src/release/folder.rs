@@ -1,11 +1,13 @@
 //! The release folder (SEC-18, ADR-0047 decisions 1 and 7, as amended): `target/release-folder/
-//! <version>/` with exactly six files: the programs for Windows x64 and Linux x64, the notices, the
-//! `CycloneDX` parts list with the VEX statements in it, `SHA256SUMS` naming these four, and
-//! `SHA256SUMS.minisig`, the one signature. The release notes are written beside the folder: they
-//! are the text of the release, not a file of it.
+//! <version>/` with exactly five files: a zip for Windows x64 and one for Linux x64, each with the
+//! program, the notices and a short text on how to start it (`archive.rs`), the `CycloneDX` parts
+//! list with the VEX statements in it, `SHA256SUMS` naming these three, and `SHA256SUMS.minisig`,
+//! the one signature. The release notes are written beside the folder: they are the text of the
+//! release, not a file of it.
 //!
-//! What a folder must hold is written once here ([`payload`], [`files`]); the writer, the signer
-//! and the check of a finished folder (the `release` part of DEP-SBOM) read it. A test build carries
+//! What a folder must hold is written once here ([`payload`], [`files`], and the content of a zip
+//! in `archive.rs`); the writer, the repacker, the signer and the check of a finished folder (the
+//! `release` part of DEP-SBOM) read it. A test build carries
 //! `-test` in its one release name ([`Build::release_name`]): in the name of the folder, of every
 //! file and in the version of every trusted comment, so its signed files never pass for a release.
 
@@ -20,7 +22,8 @@ use bb_core::release::{
 };
 use sha2::{Digest as _, Sha256};
 
-use super::{formats, vex};
+use super::{archive, formats, vex};
+use crate::steps::SERVER_BINARY;
 
 /// What a release folder is built from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -65,6 +68,17 @@ pub(crate) struct Platform {
     pub(crate) target: Option<&'static str>,
     /// The ending of the program's file.
     pub(crate) end: &'static str,
+    /// The system as the text in the zip names it: `Windows x64`.
+    pub(crate) system: &'static str,
+    /// What a terminal in the folder of the program writes before its name: `.\` on Windows.
+    pub(crate) here: &'static str,
+}
+
+impl Platform {
+    /// The name of the program on this system, in a zip and where it is installed: `bugaboo.exe`.
+    pub(crate) fn program_file(self) -> String {
+        format!("{SERVER_BINARY}{}", self.end)
+    }
 }
 
 /// The programs of a release (ADR-0047, decision 7): Windows x64 and Linux x64, static. ARM64
@@ -74,20 +88,47 @@ pub(crate) const PLATFORMS: [Platform; 2] = [
         word: "windows-x64",
         target: None,
         end: ".exe",
+        system: "Windows x64",
+        here: r".\",
     },
     Platform {
         word: "linux-x64",
         target: Some("x86_64-unknown-linux-musl"),
         end: "",
+        system: "Linux x64",
+        here: "./",
     },
 ];
 
 /// The Linux program, built in WSL.
 pub(crate) const LINUX: Platform = PLATFORMS[1];
 
-/// The name of the program for `platform` in the release named `release`.
+/// The name of the program for `platform` as a file of its own: how the releases up to 0.6.1
+/// published it (`release repack` reads it), and how `cargo xtask release` keeps it between the
+/// build and the zip ([`programs_folder`]).
 pub(crate) fn program_name(release: &str, platform: Platform) -> String {
-    format!("bugaboo-{release}-{}{}", platform.word, platform.end)
+    file_for(release, platform, platform.end)
+}
+
+/// The name of the zip for `platform` in the release named `release`.
+pub(crate) fn zip_name(release: &str, platform: Platform) -> String {
+    file_for(release, platform, archive::ZIP_END)
+}
+
+/// The name of a file for `platform` in the release named `release`, with the ending `end`.
+fn file_for(release: &str, platform: Platform, end: &str) -> String {
+    format!("{SERVER_BINARY}-{release}-{}{end}", platform.word)
+}
+
+/// The two names a folder of a release of `version` may have: the release's and the test build's.
+pub(crate) fn release_names(version: &str) -> [String; 2] {
+    [true, false].map(|tagged| {
+        Build {
+            tagged,
+            test_keys: false,
+        }
+        .release_name(version)
+    })
 }
 
 /// The name of the release notes, written beside the folder ([`notes_path`]).
@@ -100,18 +141,20 @@ pub(crate) fn notes_path(folder: &Path, release: &str) -> PathBuf {
     folder.with_file_name(notes_name(release))
 }
 
-/// Every file of the release named `release` that `SHA256SUMS` lists: the programs, the notices
-/// and the `CycloneDX` parts list with the VEX statements.
+/// Every file of the release named `release` that `SHA256SUMS` lists: the zips and the
+/// `CycloneDX` parts list with the VEX statements.
 pub(crate) fn payload(release: &str) -> Vec<String> {
     let mut names: Vec<String> = PLATFORMS
         .iter()
-        .map(|platform| program_name(release, *platform))
+        .map(|platform| zip_name(release, *platform))
         .collect();
-    names.extend([
-        about::release_name(release, about::NOTICES_END),
-        formats::cyclonedx_name(release),
-    ]);
+    names.push(formats::cyclonedx_name(release));
     names
+}
+
+/// The name of the notices as the releases up to 0.6.1 published them, a file of its own.
+pub(crate) fn notices_name(release: &str) -> String {
+    about::release_name(release, about::NOTICES_END)
 }
 
 /// Every file of a finished folder of the release named `release`, and nothing else: the payload,
@@ -125,6 +168,29 @@ pub(crate) fn files(release: &str) -> Vec<String> {
 /// Where the folders of releases go: `release-folder/` of the build folder.
 pub(crate) fn release_root(root: &Path) -> anyhow::Result<PathBuf> {
     Ok(crate::metadata::target_directory(root)?.join("release-folder"))
+}
+
+/// Where `cargo xtask release` keeps the programs of the release named `release` between their
+/// build and their zips: `programs/<release>/` beside the folders of releases, so the folder's
+/// name is still the release's ([`program_name`]).
+pub(crate) fn programs_folder(root: &Path, release: &str) -> anyhow::Result<PathBuf> {
+    Ok(release_root(root)?.join("programs").join(release))
+}
+
+/// Writes the zip of every platform of the release named `release` into `folder`: the program
+/// that `program` gives for the platform, and the notices `notices`.
+pub(crate) fn write_zips(
+    folder: &Path,
+    release: &str,
+    program: impl Fn(Platform) -> anyhow::Result<Vec<u8>>,
+    notices: &[u8],
+) -> anyhow::Result<()> {
+    fs::create_dir_all(folder).with_context(|| format!("could not create {}", folder.display()))?;
+    for platform in PLATFORMS {
+        let path = folder.join(zip_name(release, platform));
+        archive::write(&path, release, platform, &program(platform)?, notices)?;
+    }
+    Ok(())
 }
 
 /// The SHA-256 checksum of a file, in lower-case hexadecimal.
@@ -156,8 +222,8 @@ pub(crate) fn trusted_comment(name: &str, release: &str) -> String {
 /// a file that is missing, a checksum that differs from `SHA256SUMS` or an entry of it that names
 /// no file of the payload, a signature of `SHA256SUMS` that does not hold or names another file or
 /// version, a parts list that does not fit its schema or carries no VEX statements, and anything
-/// in the folder that does not belong in it. Empty when the folder holds the six files, signed,
-/// and nothing else.
+/// in the folder that does not belong in it, and a zip that does not hold exactly its entries.
+/// Empty when the folder holds the five files, signed, and nothing else.
 pub(crate) fn problems(folder: &Path, release: &str, keys: &[ReleaseKey]) -> Vec<String> {
     let mut found = Vec::new();
     let sums = fs::read_to_string(folder.join(CHECKSUMS_FILE)).ok();
@@ -191,6 +257,12 @@ pub(crate) fn problems(folder: &Path, release: &str, keys: &[ReleaseKey]) -> Vec
             found.push(format!(
                 "{CHECKSUMS_FILE} lists {name}, which is not a file of the release."
             ));
+        }
+    }
+    for platform in PLATFORMS {
+        let path = folder.join(zip_name(release, platform));
+        if path.is_file() {
+            found.extend(archive::problems(&path, release, platform));
         }
     }
     found.extend(signature_problems(folder, release, keys, sums.as_deref()));

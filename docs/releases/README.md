@@ -61,7 +61,8 @@ and the notes say *test*.
 
    It builds the Windows program with `cargo xtask build`, the static Linux
    program in WSL (`cargo xtask release --linux` there, in a build folder of
-   its own, `target/wsl`), and writes the notices and the CycloneDX parts
+   its own, `target/wsl`), and writes a zip for each program, with the
+   notices and a short text on how to start Bugaboo, and the CycloneDX parts
    list with the VEX statements into `target/release-folder/<version>/`, and
    the notes beside it (`target/release-folder/bugaboo-<version>-notes.md`). Without
    the tag on the commit, or while the program trusts only test keys, it is a
@@ -86,8 +87,8 @@ and the notes say *test*.
    cargo xtask release sign --key <your key folder>/bugaboo-release.key
    ```
 
-   It writes `SHA256SUMS` for the programs, the notices and the parts list,
-   and `SHA256SUMS.minisig`, the only signature, and checks the folder.
+   It writes `SHA256SUMS` for the two zips and the parts list, and
+   `SHA256SUMS.minisig`, the only signature, and checks the folder.
    The key may also be named in `BUGABOO_RELEASE_KEY`. Once the program
    carries the real keys, it refuses a folder built without the tag and a
    key that is not one of `RELEASE_PUBLIC_KEYS`.
@@ -97,18 +98,32 @@ and the notes say *test*.
    cargo xtask release check
    ```
 
-   The folder must hold exactly six files: the two programs,
-   `bugaboo-<version>-notices.txt`, `bugaboo-<version>.cdx.json` (with the
-   VEX statements), `SHA256SUMS` naming these four, and
-   `SHA256SUMS.minisig`.
-8. *Maintainer:* publish the folder as a GitHub release of the tag: the six
+   The folder must hold exactly five files:
+   `bugaboo-<version>-windows-x64.zip`, `bugaboo-<version>-linux-x64.zip`,
+   `bugaboo-<version>.cdx.json` (with the VEX statements), `SHA256SUMS`
+   naming these three, and `SHA256SUMS.minisig`. Each zip must hold exactly
+   the folder `bugaboo-<version>/` with the program (`bugaboo.exe` or
+   `bugaboo`, which may be run), `README.txt` and `notices.txt`, dated the
+   day of the release, and nothing may name a folder of the computer.
+8. *Maintainer:* publish the folder as a GitHub release of the tag: the five
    files of the folder, with the notes beside it as the text of the release.
 
-A release published with the earlier layout (a signature for each file, an
-SPDX file, a separate VEX file and the notes as a file, as 0.6.0 was) is
-made into a folder of six files from a checkout of its tag, with the code of
-today, by `cargo xtask release repack --from <folder of its published files>`,
-then signed and checked as in steps 6 and 7.
+A release published with an earlier layout (a signature for each file, an
+SPDX file, a separate VEX file and the notes as a file, as 0.6.0 was, or six
+files with the programs as files of their own, as 0.6.1 was) is made into a
+folder of five files with the code of today:
+
+```text
+cargo xtask release repack --from <folder of its published files>
+cargo xtask release sign --from <folder of its published files> --key <your key folder>/bugaboo-release.key
+cargo xtask release check --from <folder of its published files>
+```
+
+`repack` takes the release from the parts list in that folder, checks the
+signature of its `SHA256SUMS` with the keys the program carries and the
+checksum of every file it takes, and puts the programs and the notices into
+the zips byte for byte, without building them again. `sign --from` needs no
+tag on the commit: it checks again that the zips hold those very files.
 
 ## A security fix (patch release)
 

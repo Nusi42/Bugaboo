@@ -1,6 +1,6 @@
 # Install on Linux
 
-1. Put the `bugaboo` program in a folder, for example `/opt/bugaboo`, and mark it as runnable with `chmod +x /opt/bugaboo/bugaboo`.
+1. Download `bugaboo-<version>-linux-x64.zip` from the release page and [check it](verify-a-download.md). Unpack it, for example with `unzip`, and put the `bugaboo` program from its folder in a folder, for example `/opt/bugaboo`. `unzip` keeps it runnable; if your tool does not, mark it as runnable with `chmod +x /opt/bugaboo/bugaboo`.
 2. Run the questions:
 
    ```text

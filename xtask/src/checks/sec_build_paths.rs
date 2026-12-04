@@ -8,7 +8,8 @@
 //! with `Users` is also found in UTF-16 and as WSL names it (`/mnt/c/users/…` in any case). The
 //! release command searches its programs before it copies them into the release folder, the whole
 //! folder when it is written and again before it signs it, so a file that names a folder is never
-//! signed (`release::refuse_build_paths`); `release check` searches the folder too. In the full
+//! signed (`release::refuse_build_paths`); `release check` searches the folder too. A zip of the
+//! release is searched in every entry, unpacked (`release::archive`). In the full
 //! run the check searches what the browser loads: the WebAssembly modules and their glue, and the
 //! built browser app when it is there. The toolchain's own standard library names its sources
 //! `/rustc/<commit>/…`, which says nothing about the computer and is not searched for. A finding
@@ -21,6 +22,7 @@ use anyhow::Context as _;
 
 use super::{Check, Context, Finding};
 use crate::build_paths::{self, Folder};
+use crate::release::archive;
 use crate::steps::{WEB_APP, WEB_DIST};
 use crate::wasm;
 
@@ -258,11 +260,23 @@ fn counts(bytes: &[u8], marks: &[Mark]) -> Vec<usize> {
 }
 
 /// What is wrong with the file at `path`, if it names a folder of `marks`: the kinds and how often,
-/// never the text found.
+/// never the text found. A zip is searched as it is and in every entry, unpacked, since the
+/// compression hides what an entry names.
 pub(crate) fn problem(path: &Path, marks: &[Mark]) -> anyhow::Result<Option<String>> {
     let bytes =
         std::fs::read(path).with_context(|| format!("could not read {}", path.display()))?;
-    Ok(problem_in(&bytes, marks))
+    let mut problems: Vec<String> = problem_in(&bytes, marks).into_iter().collect();
+    let is_zip = path
+        .extension()
+        .is_some_and(|end| format!(".{}", end.to_string_lossy()) == archive::ZIP_END);
+    if is_zip {
+        for entry in archive::read(path)? {
+            if let Some(problem) = problem_in(&entry.bytes, marks) {
+                problems.push(format!("{} {problem}", entry.path));
+            }
+        }
+    }
+    Ok((!problems.is_empty()).then(|| problems.join(" ")))
 }
 
 fn problem_in(bytes: &[u8], marks: &[Mark]) -> Option<String> {
@@ -360,6 +374,28 @@ mod tests {
         // A colon after a letter that looks like UTF-16 but goes on as one byte per character.
         assert_eq!(problem_in(b"A\0:", &marks), None);
         assert_eq!(problem_in(b"A\0:x", &marks), None);
+    }
+
+    #[test]
+    fn bad_example_a_zip_whose_program_names_a_folder_is_refused() {
+        let marks = this_computer();
+        let folder = tempfile::tempdir().unwrap();
+        let path = folder.path().join(format!("program{}", archive::ZIP_END));
+        let platform = crate::release::folder::LINUX;
+        let clean = b"\0/cargo/registry/src/index/a-1.0.0/src/lib.rs\0";
+        archive::write(&path, "0.6.1", platform, clean, b"notices").unwrap();
+        assert_eq!(problem(&path, &marks).unwrap(), None);
+        // Packed, the path does not stand in the bytes of the zip; unpacked, it is found.
+        let planted = b"\0/home/someone/.cargo/registry/src/a/lib.rs\0".repeat(8);
+        archive::write(&path, "0.6.1", platform, &planted, b"notices").unwrap();
+        let problem = problem(&path, &marks).unwrap().unwrap();
+        let program = &archive::entries("0.6.1", platform)[0].path;
+        assert!(
+            problem.contains(&format!("{program} names folders")),
+            "{problem}"
+        );
+        assert!(problem.contains("(8 times)"), "{problem}");
+        assert!(!problem.contains("someone"), "{problem}");
     }
 
     #[test]

@@ -2,9 +2,10 @@
 //!
 //! On Windows it builds the program with `cargo xtask build` (the parts list and the notices are
 //! made fresh and taken into the program first), runs the same command with `--linux` inside WSL
-//! for the static Linux program, writes the parts list with the VEX statements and the notices,
-//! writes the release notes beside the folder, and leaves the folder for `cargo xtask release
-//! sign`. A folder for a version
+//! for the static Linux program, both into the folder of the programs
+//! ([`folder::programs_folder`]), writes the parts list with the VEX statements and a zip for each
+//! program with the notices, writes the release notes beside the folder, and leaves the folder for
+//! `cargo xtask release sign`. A folder for a version
 //! whose tag `v<version>` is not on the commit, or of a program that trusts only test keys, is a
 //! test build: its name, the names of its files and its notes say so. When the tag exists, the
 //! day of the release in `Cargo.toml` must be the day of the tag's commit.
@@ -225,23 +226,27 @@ pub(crate) fn assemble(repo: &Repo) -> anyhow::Result<PathBuf> {
     let build = this_build(repo)?;
     let name = build.release_name(version);
     let folder = folder::release_root(root)?.join(&name);
-    if folder.exists() {
-        fs::remove_dir_all(&folder)
-            .with_context(|| format!("could not clear {}", folder.display()))?;
+    let programs = folder::programs_folder(root, &name)?;
+    for each in [&folder, &programs] {
+        if each.exists() {
+            fs::remove_dir_all(each)
+                .with_context(|| format!("could not clear {}", each.display()))?;
+        }
+        fs::create_dir_all(each).with_context(|| format!("could not create {}", each.display()))?;
     }
-    fs::create_dir_all(&folder)
-        .with_context(|| format!("could not create {}", folder.display()))?;
     // The Linux program first: its build in WSL writes the files the program takes in too, and the
     // Windows build after it leaves them as the Windows program has them.
     let distribution = wsl::build_distribution(root);
     let distribution = distribution.as_deref();
-    let in_wsl = wsl_path(&folder, distribution)?;
+    let in_wsl = wsl_path(&programs, distribution)?;
     if !steps::run(root, &[wsl_step(root, distribution, &in_wsl)])?.passed {
         bail!("the Linux program could not be built in WSL");
     }
-    build_into(root, PLATFORMS[0], &folder, &name)?;
+    build_into(root, PLATFORMS[0], &programs, &name)?;
     let files = super::compose(root)?;
-    super::write_release(&files, &folder, &name)?;
+    super::write_release(&files, &folder, &name, &programs)?;
+    fs::remove_dir_all(&programs)
+        .with_context(|| format!("could not remove {}", programs.display()))?;
     let notes_path = folder::notes_path(&folder, &name);
     fs::write(&notes_path, notes(root, version, build)?)
         .with_context(|| format!("could not write {}", notes_path.display()))?;
@@ -249,7 +254,8 @@ pub(crate) fn assemble(repo: &Repo) -> anyhow::Result<PathBuf> {
 }
 
 /// `cargo xtask release --linux --into <folder>`, inside WSL: the static Linux program into the
-/// folder that the Windows side made, under the name of the release that folder is for.
+/// folder of the programs that the Windows side made, under the name of the release that folder
+/// is for.
 pub(crate) fn assemble_linux(repo: &Repo, into: &Path) -> anyhow::Result<()> {
     if !cfg!(target_os = "linux") {
         bail!("`--linux` builds the Linux program and runs only on Linux (in WSL)");
@@ -266,13 +272,7 @@ fn release_name_of(folder: &Path, version: &str) -> anyhow::Result<String> {
         .file_name()
         .and_then(|name| name.to_str())
         .unwrap_or_default();
-    let names = [true, false].map(|tagged| {
-        Build {
-            tagged,
-            test_keys: false,
-        }
-        .release_name(version)
-    });
+    let names = folder::release_names(version);
     if !names.iter().any(|each| each == name) {
         bail!(
             "{} is not the folder of a release of {version}: its name must be {}",

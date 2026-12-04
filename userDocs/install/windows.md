@@ -2,7 +2,7 @@
 
 Windows 11 with *Smart App Control* switched on (new computers start with it on) does not start `bugaboo.exe` yet: the program is not signed for Windows, and Windows says that a policy blocked it. Use a computer where Smart App Control is off, or wait for a release that is signed for Windows.
 
-1. Put `bugaboo.exe` in a folder of its own, for example `C:\Program Files\Bugaboo`. The program needs nothing else installed. If you want to run it as a service later, do not use a folder inside your own user folder (such as Downloads or Desktop): the service runs as an account of its own, which cannot read there.
+1. Download `bugaboo-<version>-windows-x64.zip` from the release page and [check it](verify-a-download.md). Unpack it and put `bugaboo.exe` from its folder in a folder of its own, for example `C:\Program Files\Bugaboo`. The program needs nothing else installed. If you want to run it as a service later, do not use a folder inside your own user folder (such as Downloads or Desktop): the service runs as an account of its own, which cannot read there.
 2. Open a terminal as an administrator (a folder in Program Files needs it) in that folder and run:
 
    ```text
