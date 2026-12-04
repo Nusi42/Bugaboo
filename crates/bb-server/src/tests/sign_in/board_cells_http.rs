@@ -93,6 +93,21 @@ async fn plan_06_show_more_reads_the_next_cards_of_one_cell_by_its_cursor() -> T
         );
         let refused = ada.send("POST", BOARD, Some(ask)).await?;
         assert_eq!(refused.code(), "request.bad-cursor", "{}", refused.body);
+        // A cursor of a board that leaves out the sub-projects does not open on the board that does not.
+        let narrow = json!({
+            "search_text": "sort by title", "project": site.acme, "limit": 1,
+            "board": {"only_this_project": true},
+        });
+        let first = board(&mut ada, narrow.clone()).await?;
+        let mut wide = narrow;
+        wide["board"] = json!({});
+        wide["more"] = json!(
+            first["cells"][0]["next_cursor"]
+                .as_str()
+                .ok_or("no cursor")?
+        );
+        let refused = ada.send("POST", BOARD, Some(wide)).await?;
+        assert_eq!(refused.code(), "request.bad-cursor", "{}", refused.body);
         // The number of cards is checked once, by the use case.
         let too_many = ada
             .send("POST", BOARD, Some(json!({"search_text": "", "limit": 51})))
@@ -294,6 +309,49 @@ async fn plan_06_a_cursor_of_a_saved_board_whose_options_changed_points_at_no_ce
             )
             .await?;
         assert_eq!(refused.code(), "request.bad-cursor", "{}", refused.body);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn prj_06_a_saved_board_that_keeps_only_this_project_narrows_a_request_that_sends_no_board()
+-> TestResult {
+    each_database("prj_06_saved_only_project", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let made = ada
+            .send(
+                "POST",
+                &format!("/api/v1/projects/{}/sub-projects", site.acme),
+                Some(json!({"short_name": "KID", "name": "Kid"})),
+            )
+            .await?;
+        ok(&made)?;
+        let top = issue_in(&mut ada, (&site.acme, &site.kind), "Top", json!({})).await?;
+        issue_in(&mut ada, ("KID", &site.kind), "Below", json!({})).await?;
+        let saved = ok(&ada
+            .send(
+                "POST",
+                "/api/v1/saved-searches",
+                Some(json!({
+                    "name": "Only here",
+                    "search_text": "",
+                    "presentation": {
+                        "view": "board",
+                        "columns": [],
+                        "group_by": null,
+                        "board": {"only_this_project": true},
+                    },
+                })),
+            )
+            .await?)?
+        .clone();
+        let id = text_in(&saved, "id")?;
+        // The request names the saved search and the project and sends no board: the saved one decides.
+        let read = board(&mut ada, json!({"saved_search": id, "project": site.acme})).await?;
+        assert_eq!(read["search_text"], "project is ACME", "{read}");
+        assert_eq!(keys_in(&read, "Open")?, std::slice::from_ref(&top));
         Ok(())
     })
     .await

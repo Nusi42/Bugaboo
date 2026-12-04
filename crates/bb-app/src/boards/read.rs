@@ -318,17 +318,15 @@ pub async fn board<S: AuthStore + SearchStore>(
     }
     // The columns and the rows are fields the issues are counted in the groups of.
     let view = ctx
-        .prepare_view(
-            &actor,
-            &query.search,
-            (query.project.as_deref(), query.only_this_project),
-            |saved| {
-                let options = options_of(&query, saved);
-                std::iter::once(columns_word(&options))
-                    .chain(options.rows)
-                    .collect()
-            },
-        )
+        .prepare_view(&actor, &query.search, query.project.as_deref(), |saved| {
+            let options = options_of(&query, saved);
+            // *Only this project* is asked by the request or kept in the options the board shows.
+            let only = query.only_this_project || options.only_this_project;
+            let words = std::iter::once(columns_word(&options))
+                .chain(options.rows)
+                .collect();
+            (words, only)
+        })
         .await?;
     let options = options_of(&query, view.saved.as_ref());
     if !options.is_valid() {

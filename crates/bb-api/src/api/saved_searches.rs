@@ -192,11 +192,6 @@ impl BoardOptionsBody {
     pub(crate) fn rows(&self) -> Option<&str> {
         self.rows.as_deref()
     }
-
-    /// Whether the options narrow the board to its project alone.
-    pub(crate) fn only_this_project(&self) -> bool {
-        self.only_this_project
-    }
 }
 
 impl From<&BoardOptions> for BoardOptionsBody {

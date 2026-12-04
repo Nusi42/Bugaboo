@@ -199,15 +199,6 @@ pub(crate) struct BoardPageBody {
 
 impl Masked for BoardPageBody {}
 
-/// Whether the board leaves out the sub-projects: the request says so, or the options of the board do.
-fn only_this_project(body: &BoardBody) -> bool {
-    body.only_this_project
-        || body
-            .board
-            .as_ref()
-            .is_some_and(BoardOptionsBody::only_this_project)
-}
-
 /// The name of the list the cursors of a board are sealed for: the person and the board (its
 /// search, project, columns and rows), so a cursor opens for nobody else and for no other board.
 fn list_of(person: bb_core::id::UserId, body: &BoardBody) -> String {
@@ -219,7 +210,7 @@ fn list_of(person: bb_core::id::UserId, body: &BoardBody) -> String {
             body.saved_search.as_deref(),
             body.search_text.as_deref(),
             body.project.as_deref(),
-            only_this_project(body).then_some("only-this-project"),
+            body.only_this_project.then_some("only-this-project"),
             options.and_then(BoardOptionsBody::columns),
             options.and_then(BoardOptionsBody::rows),
         ],
@@ -336,7 +327,7 @@ async fn get_board(
                 session_token,
                 search,
                 project: body.project.clone(),
-                only_this_project: only_this_project(&body),
+                only_this_project: body.only_this_project,
                 options: body.board.clone().map(Into::into),
                 more,
                 limit: body.limit.unwrap_or(CARDS_MAX),

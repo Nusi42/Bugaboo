@@ -180,12 +180,9 @@ pub async fn calendar<S: AuthStore + SearchStore>(
         return Err(invalid());
     }
     let view = ctx
-        .prepare_view(
-            &actor,
-            &query.search,
-            (query.project.as_deref(), query.only_this_project),
-            |_| Vec::new(),
-        )
+        .prepare_view(&actor, &query.search, query.project.as_deref(), |_| {
+            (Vec::new(), query.only_this_project)
+        })
         .await?;
     let mut prepared = view.prepared;
     let asked = query.options.dates.clone();
