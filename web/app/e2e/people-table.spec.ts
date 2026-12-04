@@ -28,7 +28,9 @@ test("ux_wide the people are a table on a computer and cards on a phone", async 
   await page.goto(paths.people);
   const row = page.getByRole("option", { name: new RegExp(ada.name, "u") });
   await expect(row).toBeVisible();
-  const head = page.getByText(t("people.column-email"), { exact: true });
+  const head = page
+    .locator("[data-part~='people-head']")
+    .getByText(t("people.column-email"), { exact: true });
   const nothing = async (): Promise<void> => {
     await expect(head).toHaveCount(0);
   };

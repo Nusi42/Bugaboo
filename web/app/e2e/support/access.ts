@@ -141,6 +141,16 @@ export async function expectLevel(list: Locator, page: Page, level: string): Pro
     : expect(list.locator("option:checked")).toHaveText(level));
 }
 
+/** Expects where a level comes from, also to a screen reader: in the name of a compact cell, or by a phone's list. */
+export async function expectOrigin(list: Locator, page: Page, origin: string): Promise<void> {
+  if (layoutOf(page) === "computer") {
+    await expect(list).toHaveAccessibleName(new RegExp(escaped(origin), "u"));
+    return;
+  }
+  await expect(around(list)).toContainText(origin);
+  await expect(list).toHaveAccessibleDescription(origin);
+}
+
 /** Picks a level, by its words in full, and waits until the server has it (*Saved*). */
 export async function pickLevel(list: Locator, page: Page, level: string): Promise<void> {
   if (layoutOf(page) === "computer") {

@@ -33,7 +33,10 @@ test("ai_22 quick search finds Connect an AI app by MCP, and it shows the addres
   const command = t("connect-ai-app.claude-code.command", { address });
   await expect(page.getByText(command, { exact: true })).toBeVisible();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
-  await page.getByRole("button", { name: t("connect-ai-app.copy-command") }).click();
+  await page
+    .getByRole("tabpanel", { name: t("connect-ai-app.claude-code") })
+    .getByRole("button", { name: t("connect-ai-app.copy-command") })
+    .click();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(command);
 });
 

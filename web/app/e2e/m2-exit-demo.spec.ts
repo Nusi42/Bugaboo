@@ -3,9 +3,9 @@ import { type Page } from "@playwright/test";
 
 import { paths, projectAddress, addressInProject } from "../src/shared/paths.ts";
 import {
-  around,
   check,
   expectLevel,
+  expectOrigin,
   levelList,
   peoplePreviewLine,
   pickLevel,
@@ -96,7 +96,7 @@ async function hideCostCenter(page: Page): Promise<void> {
   );
   const inApp = await levelList(page, dueDate, roleName.contributor);
   await expectLevel(inApp, page, t("field-level.hidden"));
-  await expect(around(inApp)).toContainText(t("access.origin-here"));
+  await expectOrigin(inApp, page, t("access.origin-here"));
 
   const website = sampleProjectName("WEB");
   await open(
@@ -107,7 +107,7 @@ async function hideCostCenter(page: Page): Promise<void> {
   const inWebsite = await levelList(page, dueDate, roleName.contributor);
   await expectLevel(inWebsite, page, t("field-level.can-see"));
   await pickLevel(inWebsite, page, t("field-level.hidden"));
-  await expect(around(inWebsite)).toContainText(t("access.origin-here"));
+  await expectOrigin(inWebsite, page, t("access.origin-here"));
   await good(page, "02-hide-due-date");
 
   // The sub-projects of the Website have it hidden as well, and say where that comes from.
@@ -118,7 +118,7 @@ async function hideCostCenter(page: Page): Promise<void> {
   );
   const inShop = await levelList(page, dueDate, roleName.contributor);
   await expectLevel(inShop, page, t("field-level.hidden"));
-  await expect(around(inShop)).toContainText(t("access.origin-from", { project: website }));
+  await expectOrigin(inShop, page, t("access.origin-from", { project: website }));
 }
 
 /** Step 3: Guests no longer see who is assigned on the Website: they read "Someone". */

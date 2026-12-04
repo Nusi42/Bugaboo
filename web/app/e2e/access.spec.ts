@@ -10,6 +10,7 @@ import {
   forgetFieldLevel,
   lea,
   expectLevel,
+  expectOrigin,
   levelList,
   createPeopleWithRoles,
   peoplePreviewLine,
@@ -89,7 +90,7 @@ async function hideInAcme(page: Page): Promise<void> {
   const inAcme = await levelList(page, dueDate, roleName.contributor);
   await expectLevel(inAcme, page, t("field-level.can-see"));
   await pickLevel(inAcme, page, t("field-level.hidden"));
-  await expect(around(inAcme)).toContainText(t("access.origin-here"));
+  await expectOrigin(inAcme, page, t("access.origin-here"));
 }
 
 /** WEB, inside ACME, has it hidden too and says where that comes from; it can set its own and take it back. */
@@ -101,26 +102,18 @@ async function changeBelow(page: Page): Promise<void> {
   );
   const inWeb = await levelList(page, dueDate, roleName.contributor);
   await expectLevel(inWeb, page, t("field-level.hidden"));
-  await expect(around(inWeb)).toContainText(
-    t("access.origin-from", { project: "Acme Corporation" }),
-  );
-  // The list says where its level comes from to a screen reader too, whether the words are on the screen or not.
-  await expect(inWeb).toHaveAccessibleDescription(
-    t("access.origin-from", { project: "Acme Corporation" }),
-  );
+  await expectOrigin(inWeb, page, t("access.origin-from", { project: "Acme Corporation" }));
 
   // WEB sets its own level; *Reset* takes it back and the level from ACME counts again.
   await pickLevel(inWeb, page, t("field-level.can-see"));
-  await expect(around(inWeb)).toContainText(t("access.origin-here"));
+  await expectOrigin(inWeb, page, t("access.origin-here"));
   await around(inWeb)
     .getByRole("button", {
       name: t("access.reset-label", { subject: dueDate, role: roleName.contributor }),
     })
     .click();
   await expectLevel(inWeb, page, t("field-level.hidden"));
-  await expect(around(inWeb)).toContainText(
-    t("access.origin-from", { project: "Acme Corporation" }),
-  );
+  await expectOrigin(inWeb, page, t("access.origin-from", { project: "Acme Corporation" }));
 }
 
 test("sec_04 the settings of a project lead to what roles see there", async ({ page }) => {
