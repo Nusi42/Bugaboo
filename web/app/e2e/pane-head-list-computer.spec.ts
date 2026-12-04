@@ -16,6 +16,7 @@ import {
   foldsWith,
   keyThrough,
   LOW_WINDOW,
+  PANE_HEAD,
   wheelOver,
 } from "./support/pane-head.ts";
 import { projectIssuesAddress } from "../src/shared/paths.ts";
@@ -185,10 +186,11 @@ test("ux_06 a control of the folded head of a list reached with the keyboard sho
   await page.locator(ROWS).evaluate((node) => {
     node.scrollTop = node.scrollHeight;
   });
-  // From the first line of the folded head (the toolbar) down through the search bar and the options.
+  // From the first line of the folded head (the search bar: in a window this low the toolbar stands on the line of the
+  // heading) down through the options.
   await page
-    .getByRole("button", { name: t("issues.new"), exact: true })
-    .first()
+    .locator(PANE_HEAD)
+    .getByRole("button", { name: t("search.bar.add-filter"), exact: true })
     .focus();
   const seen: Awaited<ReturnType<typeof focusInHead>>[] = [];
   await inOrder(

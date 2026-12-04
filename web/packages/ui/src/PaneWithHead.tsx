@@ -83,26 +83,74 @@ function useUnfolding(
     if (element === null || !on) {
       return doNothing;
     }
-    // The head folds by the scroll timeline, which the browser moves in the frame after the scroll: it is measured
-    // there, not in the scroll event, where it still has its height from before.
-    const measure = (): void => {
-      const head = top.current?.getBoundingClientRect().height ?? 0;
-      const content = whole.current?.getBoundingClientRect().height ?? 0;
-      setFolded(head + 0.5 < content);
-    };
-    const look = (): void => {
-      setOpened(false);
-      requestAnimationFrame(measure);
-    };
-    element.addEventListener("scroll", look, { capture: true, passive: true });
-    return () => {
-      element.removeEventListener("scroll", look, { capture: true });
-    };
+    return watchFolding(element, () => ({ head: top.current, content: whole.current }), {
+      onFolded: setFolded,
+      onScrolled: () => {
+        setOpened(false);
+      },
+    });
   }, [pane, top, whole, on]);
   const toggle = useCallback(() => {
     setOpened((now) => !now);
   }, []);
   return { folded, opened, toggle };
+}
+
+/**
+ * Tells whether the head of a pane is folded: when the pane is first drawn (a scroll the page restored included), when
+ * it changes its size and after each scroll of its boxes. The head folds by the scroll timeline, which the browser
+ * moves in the frame after the scroll: it is measured there, not in the scroll event, where it still has its height
+ * from before. Gives the way to stop.
+ */
+function watchFolding(
+  pane: HTMLElement,
+  parts: () => { readonly head: HTMLElement | null; readonly content: HTMLElement | null },
+  tell: { readonly onFolded: (folded: boolean) => void; readonly onScrolled: () => void },
+): () => void {
+  // Whether the last scroll brought a box of the pane back to its top, which opens the head.
+  let atTop = false;
+  const measure = (): void => {
+    const { head, content } = parts();
+    const now =
+      (head?.getBoundingClientRect().height ?? 0) + 0.5 <
+      (content?.getBoundingClientRect().height ?? 0);
+    if (!now && atTop && head !== null) {
+      keepFocusInHead(head, content);
+    }
+    tell.onFolded(now);
+  };
+  let frame = requestAnimationFrame(measure);
+  const later = (): void => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(measure);
+  };
+  const look = (event: { readonly target: unknown }): void => {
+    atTop = event.target instanceof HTMLElement && event.target.scrollTop <= 0;
+    tell.onScrolled();
+    later();
+  };
+  const resized = new ResizeObserver(later);
+  resized.observe(pane);
+  pane.addEventListener("scroll", look, { capture: true, passive: true });
+  return () => {
+    cancelAnimationFrame(frame);
+    resized.disconnect();
+    pane.removeEventListener("scroll", look, { capture: true });
+  };
+}
+
+/**
+ * The head opened by scrolling to the top while its button had the focus: the button goes, so the focus goes to the
+ * first control of the head instead of the page.
+ */
+function keepFocusInHead(head: HTMLElement, content: HTMLElement | null): void {
+  const unfold = head.querySelector(`[data-part='${part.paneHeadUnfold}']`);
+  if (unfold === null || !unfold.contains(document.activeElement)) {
+    return;
+  }
+  content
+    ?.querySelector<HTMLElement>("button:not(:disabled), a[href], input, select, textarea")
+    ?.focus();
 }
 
 /** The button on the folded head that opens it again, at the end of its folded line. */
@@ -192,7 +240,6 @@ export function PaneWithHead({ head, look, children, unfold }: PaneWithHeadProps
         })}
       >
         <div ref={top} {...partOf(part.paneHead)}>
-          {folds ? <UnfoldButton unfolding={unfolding} label={unfold} /> : null}
           <div {...partOf(part.paneHeadFold)}>
             <div ref={whole} {...partOf(part.paneHeadContent)}>
               <div ref={setTitle} {...partOf(part.paneHeadSlot)} />
@@ -201,6 +248,8 @@ export function PaneWithHead({ head, look, children, unfold }: PaneWithHeadProps
               <div ref={setView} {...partOf(part.paneHeadSlot)} />
             </div>
           </div>
+          {/* At the end of the head, where it stands: the keys reach it after the controls of the head. */}
+          {folds ? <UnfoldButton unfolding={unfolding} label={unfold} /> : null}
         </div>
         {children}
       </div>

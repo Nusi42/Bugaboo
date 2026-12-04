@@ -144,3 +144,24 @@ for (const [where, address, box, window] of [
     expect(await controlsUnder(tools)).toEqual([]);
   });
 }
+
+test("ux_wide a head that opens by scrolling to the top keeps the focus of its button in the head", async ({
+  page,
+}) => {
+  await page.setViewportSize(LAPTOP);
+  await signIn(page, ada);
+  await page.goto(projectIssuesAddress("WEB"));
+  const rows = page.locator("[data-part~='list-scroll']");
+  await expect(rows.locator("[role=row]").nth(5)).toBeVisible();
+  await rows.evaluate((node) => {
+    node.scrollTop = node.scrollHeight;
+  });
+  const tools = page.getByRole("button", { name: t("common.show-tools") });
+  await tools.focus();
+  await rows.evaluate((node) => {
+    node.scrollTop = 0;
+  });
+  await expect(tools).toHaveCount(0);
+  // Not on the page as a whole: on a control of the head of the list.
+  await expect(page.locator("[data-part~='pane-head'] :focus")).toHaveCount(1);
+});
