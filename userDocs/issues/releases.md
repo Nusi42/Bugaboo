@@ -25,7 +25,7 @@ People who may **Manage releases** (at the start the Administrator and the Proje
 - **Save the release** saves the name and the date. **Mark as released** keeps today as *Released on*. **Retire the release** stops offering it. A release that is released or retired goes back to *Planned* with **Back to Planned**; say why, and the reason is kept in the history.
 - **Delete** puts a release that no issue names into the trash, with **Undo**. A release that issues name is not deleted: the window says "Issues name this release. Retire it instead." and names no issue.
 
-Every change of a release offers **Undo** for ten seconds: saving the name and the date, **Mark as released**, **Retire the release** and **Back to Planned**. **Undo** makes the opposite change. If somebody else changed the release since, Bugaboo asks **Keep their change** or **Use mine** and changes nothing before you answer. Undoing **Mark as released** or **Back to Planned** writes "Taken back with Undo" as the reason in the history; a release that goes back to **Released** after **Back to Planned** is out from that day.
+Every change of a release offers **Undo** for ten seconds: saving the name and the date, **Mark as released**, **Retire the release** and **Back to Planned**. **Undo** makes the opposite change. If somebody else changed the release since, Bugaboo asks **Keep their change** or **Use mine** and changes nothing before you answer. Undoing **Mark as released** writes "Taken back with Undo" as the reason in the history. Undoing **Back to Planned** of a release that was out puts it back as it was, and its **Released on** day is then the day of the undo.
 
 Everybody else sees the page without these buttons.
 
