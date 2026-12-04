@@ -514,6 +514,7 @@ fn bad_example() {
     // One finding in each of the places that are read, also in the names of Rust and TypeScript.
     for wanted in [
         "messages/en.json: ",
+        "messages/en.json: issues.where",
         "userDocs/page.md:",
         "openapi.json: path",
         "openapi.json: schema",
@@ -550,4 +551,90 @@ fn txt_terms_the_repository_passes() {
         .map(|finding| format!("{:?} {}", finding.location, finding.message))
         .collect();
     assert!(findings.is_empty(), "{shown:#?}");
+}
+
+/// A source of one kind at one place, with this text.
+fn at(key: &str, kind: Kind, words: &str) -> Source {
+    Source {
+        place: Place {
+            key: key.to_owned(),
+            shown: key.to_owned(),
+        },
+        kind,
+        text: words.to_owned(),
+    }
+}
+
+#[test]
+fn txt_terms_a_term_for_issues_is_read_only_where_issues_are_named() {
+    let terms = banned_terms(
+        "| Say | Meaning | Don't say |\n|---|---|---|\n| **Status** | Where an issue stands | state (in UI, for issues) |\n",
+    );
+    let found = |source: Source| {
+        evaluate(&terms, &[source], &Exemptions::default())
+            .unwrap()
+            .len()
+    };
+    // Where issues are named, the word fails.
+    assert_eq!(
+        found(at(
+            "messages/en.json#issues.where",
+            Kind::Text,
+            "The state of the issue."
+        )),
+        1
+    );
+    assert_eq!(
+        found(at(
+            "userDocs/issues/statuses.md",
+            Kind::Text,
+            "Its state changes."
+        )),
+        1
+    );
+    assert_eq!(
+        found(at("api:property IssueItem.state", Kind::Name, "state")),
+        1
+    );
+    assert_eq!(
+        found(at(
+            "api:path /api/v1/issues/{issue}/state",
+            Kind::Name,
+            "/api/v1/issues/{issue}/state"
+        )),
+        1
+    );
+    // Anywhere else it is right: the state of a release, of agent work, the state of OAuth.
+    assert_eq!(
+        found(at(
+            "messages/en.json#releases.state-line",
+            Kind::Text,
+            "The state of the release."
+        )),
+        0
+    );
+    assert_eq!(
+        found(at(
+            "userDocs/agents/README.md",
+            Kind::Text,
+            "The states of agent work."
+        )),
+        0
+    );
+    assert_eq!(
+        found(at("api:property ReleaseItem.state", Kind::Name, "state")),
+        0
+    );
+    assert_eq!(found(at("api:parameter state", Kind::Name, "state")), 0);
+}
+
+#[test]
+fn txt_terms_a_place_the_check_does_not_know_fails_in_the_glossary() {
+    let glossary = "| Say | Meaning | Don't say |\n|---|---|---|\n| **Status** | Where an issue stands | state (in UI, for teapots) |\n";
+    let messages: Vec<String> = unknown_places(&banned_terms(glossary))
+        .into_iter()
+        .map(|finding| finding.message)
+        .collect();
+    assert_eq!(messages.len(), 1, "{messages:?}");
+    assert!(messages[0].contains("teapots"), "{messages:?}");
 }

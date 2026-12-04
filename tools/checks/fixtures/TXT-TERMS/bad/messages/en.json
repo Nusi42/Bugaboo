@@ -1,4 +1,5 @@
 {
   "page.title": "Log in to the example",
-  "page.hint": "Open a ticket when something is wrong."
+  "page.hint": "Open a ticket when something is wrong.",
+  "issues.where": "Every issue shows its state."
 }

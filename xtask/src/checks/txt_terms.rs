@@ -26,9 +26,12 @@
 //!   is only wrong in one sense, which no program can tell: those entries are left to review.
 //!   Entries that hold a quote mark (`any "xQL" name`) describe a family of words and are left to
 //!   review as well.
+//! - A bracket may also name, after `for`, the kind of thing the word is wrong for
+//!   (`state (in UI, for issues)`): the entry is then read only in the places of that kind, which the
+//!   one table of `places.rs` names. A kind the table does not know fails in the glossary.
 //!
-//! A word that is right in another sense (a *link* to send, the *network* a session came from)
-//! gets an entry in `tools/checks/terms-exemptions.toml`, with the places it is allowed in (for a
+//! A word that is right in another sense in a place the check reads (a *link* to send, the *network*
+//! a session came from) gets an entry in `tools/checks/terms-exemptions.toml`, with the places it is allowed in (for a
 //! page of the user docs, the phrases it is allowed in) and a reason. An entry that no longer
 //! matches anything fails, so the file cannot go stale.
 
@@ -46,6 +49,7 @@ use crate::repo::Repo;
 use crate::source::read_text;
 
 mod code_names;
+mod places;
 mod readable;
 
 const GLOSSARY: &str = "docs/glossary.md";
@@ -113,6 +117,9 @@ struct Term {
     people: bool,
     /// Read in the names the code declares (the bracket of the entry says `code`).
     code: bool,
+    /// The kind of place the entry is wrong in (`for issues` in its bracket), or none for every
+    /// place; the word the bracket names, and the kind when the check knows it.
+    only: Option<(String, Option<&'static places::PlaceKind>)>,
 }
 
 /// Where a word was found: `key` is what an exemption names, `shown` is what a finding names.
@@ -202,9 +209,33 @@ fn scan_with(
     } else {
         Exemptions::default()
     };
+    findings.extend(unknown_places(&terms));
     let sources = sources(repo, files, code_files)?;
     findings.extend(evaluate_with(&terms, &sources, &exemptions, coverage)?);
     Ok(findings)
+}
+
+/// A finding for every entry whose bracket names a kind of place the check does not know.
+fn unknown_places(terms: &[Term]) -> Vec<Finding> {
+    let mut words: Vec<&str> = terms
+        .iter()
+        .filter_map(|term| match &term.only {
+            Some((word, None)) => Some(word.as_str()),
+            _ => None,
+        })
+        .collect();
+    words.dedup();
+    words
+        .into_iter()
+        .map(|word| {
+            Finding::at(
+                GLOSSARY,
+                format!(
+                    "A bracket names \"for {word}\", a kind of place TXT-TERMS does not know. Name one of the table of `xtask/src/checks/txt_terms/places.rs`, or add the kind there."
+                ),
+            )
+        })
+        .collect()
 }
 
 /// The files among `files` in `folder` with this ending.
@@ -361,6 +392,7 @@ fn cell_terms(cell: &str, say: &str) -> Vec<Term> {
                 .split(|c: char| !c.is_alphanumeric())
                 .any(|word| word == READ_IN_CODE)
         });
+        let only = bracket.and_then(places::named_in);
         let written = written.trim();
         if !(people || code) || written.is_empty() || written == "—" || written.contains('"') {
             continue;
@@ -393,6 +425,7 @@ fn cell_terms(cell: &str, say: &str) -> Vec<Term> {
                     exact,
                     people,
                     code,
+                    only: only.clone(),
                 });
             }
         }
@@ -585,7 +618,11 @@ fn evaluate_with(
             } else {
                 term.people
             };
-            if !reads {
+            let in_place = match &term.only {
+                Some((_, Some(kind))) => kind.holds(&source.place.key),
+                _ => true,
+            };
+            if !reads || !in_place {
                 continue;
             }
             let Some(at) = find_in(&cut, term, source.kind) else {

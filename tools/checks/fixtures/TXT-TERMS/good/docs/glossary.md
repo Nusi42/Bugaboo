@@ -9,3 +9,4 @@
 | **Assigned to** | Who works on it               | assignee (in UI and code) |
 | **Create**   | Bring something new           | make, add new (in UI and code) |
 | **Change many issues** | Change several together | bulk, mass update (in UI and code) |
+| **Status**   | Where an issue stands         | state (in UI, for issues) |
