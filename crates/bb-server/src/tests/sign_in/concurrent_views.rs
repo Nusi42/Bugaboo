@@ -275,9 +275,15 @@ async fn plan_06_ten_people_drag_cards_and_no_status_is_lost() -> TestResult {
             assert!(matches!(answer, Answer::Kept(_)), "both drops land");
         }
         assert_eq!(book(&run.book)?.told.len(), 1, "one of the two was told");
-        // Then all ten drop cards at the same moments, two people to a card.
+        // Then all ten drop cards at the same moments, two people to a card. Everybody reads the
+        // board first, so the two of a card both drop from the version they saw before either
+        // drop landed, however the drops are scheduled: one of each two is told of the other.
+        let mut seen_by = Vec::with_capacity(people.len());
+        for person in &mut people {
+            seen_by.push(board(&mut person.browser, acme_board(&site, &json!({}))).await?);
+        }
         let mut dropping = JoinSet::new();
-        for (number, mut person) in people.into_iter().enumerate() {
+        for (number, (mut person, seen)) in people.into_iter().zip(seen_by).enumerate() {
             let key = keys[1 + number % CARDS].clone();
             let column = if number < CARDS {
                 "Done"
@@ -285,9 +291,7 @@ async fn plan_06_ten_people_drag_cards_and_no_status_is_lost() -> TestResult {
                 "In progress"
             };
             let run = run.clone();
-            let body = acme_board(&site, &json!({}));
             dropping.spawn(async move {
-                let seen = board(&mut person.browser, body).await?;
                 match drop_card(&mut person, &run, &seen, (&key, column)).await? {
                     Answer::Kept(_) => Ok::<(), Failure>(()),
                     Answer::Refused(code) => Err(format!("{key}: refused with {code}").into()),
