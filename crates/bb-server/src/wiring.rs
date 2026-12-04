@@ -88,6 +88,12 @@ pub(crate) fn host_paths(settings: &Settings) -> HostPaths {
     }
 }
 
+/// The file of the certificate the server created itself, when it speaks HTTPS with one: the one
+/// the administrators may download for the computers of AI apps.
+fn own_certificate(settings: &Settings, data: &DataFolder) -> Option<PathBuf> {
+    (settings.tls == TlsMode::SelfSigned).then(|| bb_api::tls::certificate_path(&data.tls()))
+}
+
 /// Whether the database of these settings is a PostgreSQL server reached over the network
 /// without a checked certificate.
 pub(crate) fn certificate_unchecked(settings: &Settings) -> bool {
@@ -273,9 +279,7 @@ pub(crate) async fn wire(
     .with_host(host_paths(settings))
     .with_preview_shut_in(preview_shut_in)
     .with_database_certificate_unchecked(certificate_unchecked(settings))
-    .with_own_certificate(
-        (settings.tls == TlsMode::SelfSigned).then(|| bb_api::tls::certificate_path(&data.tls())),
-    );
+    .with_own_certificate(own_certificate(settings, data));
     // The first start: the starting roles (and the Administrator role of the people who were
     // administrators in M1), the issue types and kinds of relation, then the setup code.
     let setup_code = first_start(&services)
