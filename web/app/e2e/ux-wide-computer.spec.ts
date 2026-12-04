@@ -156,3 +156,36 @@ for (const address of [
     expectStill(read);
   });
 }
+
+test("ux_wide a form of a settings page is no wider than its column, and a table takes the whole topic", async ({
+  page,
+}) => {
+  await page.setViewportSize(windows.wide);
+  await signIn(page, ada);
+  const most = await tokenPixels(page, "size-form-column");
+  await page.goto(paths.appearance);
+  const form = page.locator("[data-part~='settings-topic'] [data-part~='card']").first();
+  await expect(form).toBeVisible();
+  expect(await form.evaluate((node) => node.getBoundingClientRect().width)).toBeLessThanOrEqual(
+    most + 0.5,
+  );
+  // A table opts out: the card of the matrix of field permissions is as wide as the topic.
+  await page.goto(paths.fieldPermissions);
+  const table = page
+    .locator("[data-part~='settings-topic'] [data-part~='card']:has(table)")
+    .first();
+  await expect(table).toBeVisible();
+  const [card, topic] = await Promise.all([
+    table.evaluate((node) => node.getBoundingClientRect().width),
+    page.locator("[data-part~='settings-topic']").evaluate((node) => {
+      const style = getComputedStyle(node);
+      return (
+        node.clientWidth -
+        Number(style.paddingLeft.replace("px", "")) -
+        Number(style.paddingRight.replace("px", ""))
+      );
+    }),
+  ]);
+  expect(card).toBeGreaterThan(most);
+  expect(topic - card).toBeLessThanOrEqual(1);
+});

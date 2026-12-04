@@ -1919,7 +1919,6 @@ part "field.description" "settings.help" {
     }
 }
 
-
 part "settings.help" {
     margin 0
 }
@@ -3359,7 +3358,6 @@ part "list-group.count" {
     font-weight "$weight-regular"
 }
 
-
 // ───────────── The issue list with columns a person chose (UX §4.2) ─────────────
 //
 // The head and every row are a grid with the same columns: the code writes their widths into the
@@ -3447,7 +3445,6 @@ part "list-row[state=totals]" {
     font-variant-numeric tabular-nums
 }
 
-
 // The cells of a column keep their alignment; a text column starts at the start edge.
 part "list-row[variant=grid] list-row.cell[variant=status]" "list-row[variant=grid] list-row.cell[variant=select]" {
     justify-content center
@@ -3478,7 +3475,6 @@ part "list-frame[variant=compact] checkbox.box" {
     width "$size-icon-small"
     height "$size-icon-small"
 }
-
 
 // The shadow at the end of the rows stands on the edge of the box, over its padding at the end.
 part "list-scroll::after" {
@@ -4427,7 +4423,6 @@ part "timeline-bar[state=dragging]" {
 part "timeline-bar[state=dragging] timeline-bar.press" {
     cursor grabbing
 }
-
 
 // The part that is done, darker, from the start of the bar.
 part "timeline-bar.done" {
@@ -6547,6 +6542,14 @@ part "card" {
     padding "$space-5"
     border-radius "$r-card"
     color "$fg"
+    // At most as wide as what holds it allows: a settings page holds its forms to `size-form-column` (below).
+    max-width "var(--card-most, none)"
+}
+
+// A card that holds a table, a matrix, the people or an editor takes the whole width it stands in, also on a settings
+// page: it opts out by what it holds (UX §3.1).
+part "card:has(data-table)" "card:has(access.matrix)" "card:has(people)" "card:has(workflow-editor)" "card:has(layout-editor)" "card:has(theme-editor)" {
+    --card-most "none"
 }
 
 // On a phone a list goes with one gutter: a card of this look has no frame and no padding there.
@@ -10536,7 +10539,6 @@ part "shortcuts-page.keys" {
     white-space nowrap
 }
 
-
 // ───────────── Markdown (packages/ui: MarkdownView, MarkdownEditor) ─────────────
 //
 // The text of a person is HTML that `bb-markdown` wrote (ADR-0011): plain elements, a `span` for
@@ -11036,7 +11038,6 @@ part "field-choice" {
     border-radius "$r-ctl"
     background "$bg-surface"
 }
-
 
 part "field-badge[variant=cat1]" "field-pill[variant=cat1]" "field-swatch[variant=cat1]" {
     background "$cat1-bg"
@@ -17669,7 +17670,6 @@ part "draggable" {
     min-height "$size-control"
 }
 
-
 // The name of a field in the layout editor is as wide as a word of it needs, or it takes the line above the buttons
 // (a phone has no room for the handle, the name and three buttons in one line: the name was cut inside its words, M6-F164).
 part "layout-field.name" {
@@ -19497,6 +19497,9 @@ part "settings-frame:has(pane[variant=folds] > settings-topic) settings-frame.me
 
 // What a topic holds under its heading and introduction: its cards, one under the other.
 part "settings-topic" {
+    // A form of a settings page is at most `size-form-column` wide, so its lines stay at a reading length on a wide
+    // screen (UX §3.1); a card of a table opts out (above).
+    --card-most "$size-form-column"
     display flex
     flex-direction column
     gap "$space-4"
@@ -20657,7 +20660,6 @@ part "setting-head > save-status" {
 // The tools over the days, then the days: a month or a week as a grid of seven columns, each day as high as the others of
 // its calendar, so a drop moves nothing but the issue dropped (UX §6.4). On a phone the days are a list.
 
-
 // The month or the days of the week between the two steps: as wide as the longest, so the steps never move.
 part "calendar-title" {
     display flex
@@ -20926,7 +20928,6 @@ part "calendar-day-list.title" {
     font-weight "$weight-bold"
     margin 0
 }
-
 
 // The calendar on a phone: a list of the days to come, each day a heading and its issues, every line as high as a finger needs.
 part "calendar-phone" {

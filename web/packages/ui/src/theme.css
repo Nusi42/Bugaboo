@@ -6522,6 +6522,16 @@ textarea,
   padding: var(--space-5);
   border-radius: var(--r-card);
   color: var(--fg);
+  max-width: var(--card-most, none);
+}
+
+[data-part="card"]:has([data-part="data-table"]),
+[data-part="card"]:has([data-part="access.matrix"]),
+[data-part="card"]:has([data-part="people"]),
+[data-part="card"]:has([data-part="workflow-editor"]),
+[data-part="card"]:has([data-part="layout-editor"]),
+[data-part="card"]:has([data-part="theme-editor"]) {
+  --card-most: none;
 }
 
 [data-part="app-layout"][data-variant~="phone"] [data-part="card"][data-variant~="open-on-phone"] {
@@ -13839,6 +13849,7 @@ textarea,
 }
 
 [data-part="settings-topic"] {
+  --card-most: var(--size-form-column);
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
