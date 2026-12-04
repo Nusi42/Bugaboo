@@ -42,6 +42,15 @@ A dashboard is a page that several people read. It can show the work and the tim
 - ***Home* kept as fixed blocks beside dashboards:** two kinds of box for one job. Not taken (M10-Q14).
 - **Boxes written as code each:** every box would grow its own reads. Rejected; the ready-made boxes are data.
 
+## Amendment (2026-12-04, documents)
+
+M11 brings documents ([ADR-0051](0051-documents.md)); two decisions grow:
+
+- **Decision 12, pins of documents.** A page, a file or a folder may be pinned, like a project, a saved search or a dashboard, and counts against the same 30. A pin of a document is read through the one condition of sight of documents (ADR-0051, decision 7): a pin to a document the person no longer sees, a restricted one included, is left out without a word and comes back when they may see it again; it goes with its document when that is deleted for good. In the sidebar a pin moves by drag with *Move up* and *Move down* as its typed way, and the section *Pinned* shows as many pins as the room left holds, worked out from the height of the sidebar, never a fixed number.
+- **Decision 6, the fixed blocks of *Home*.** *Mentions* lists where somebody mentioned the person, in comments and in pages, unread first, from the notifications that exist. *Recently opened* lists the last ten issues and documents the person opened, kept for each person on the server (at most `RECENTLY_OPENED_MOST`), read through the sight of each target, so one the person no longer sees is left out; it is the person's own data, deleted at *Remove a person*, with routes that take a session only and no tool.
+
+Enforced by: SEC-MATRIX (the routes of pins and of *Recently opened*), ARCH-AI-TOOLS, ARCH-NO-COUNTERS, DATA-MARKS; the tests `cfg_05_a_pin_of_a_document_the_person_no_longer_sees_is_left_out` and `priv_04_removal_deletes_the_persons_recently_opened` (both databases).
+
 ## Enforced by
 
 SEC-MATRIX, ARCH-PERMS, ARCH-NO-COUNTERS, ARCH-PERSON-REF, ARCH-EVENTS, ARCH-VERSIONED, ARCH-DB-PARITY, ARCH-AI-TOOLS, DATA-MARKS; review (no box ranks people; the ready-made boxes are data).

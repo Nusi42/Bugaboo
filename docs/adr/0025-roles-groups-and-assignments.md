@@ -183,6 +183,25 @@ The maintainer took the recommendations of M10-Q7 and M10-Q12 of [the M10 plan](
 - **AI apps and agents.** *Manage releases* is of kind *Manage*, so no agent holds it (ADR-0029, decision 3), and like *Manage labels and tags* it joins the list of what no key holds (decision 8, `NOT_FOR_KEYS`), which grows from seventeen entries to eighteen: the releases of a project are managed only in the app. No tool of the registry manages a release or touches a dashboard (ADR-0049, decision 8; ADR-0050, decision 10), so neither permission lets an AI app or an agent do anything; the routes of dashboards take a session only. Enforced by: ARCH-AI-TOOLS.
 - **The security log** (decision 9) records the gift and the removal of both permissions like any change of permissions. Releases and dashboards themselves are not in the security log: their changes are events (ADR-0007).
 
+## Amendment (2026-12-04, the permissions of documents)
+
+The maintainer took the recommendations of M11-Q1 and M11-Q2 of [the M11 plan](../milestones/M11/README.md); [ADR-0051](0051-documents.md) (decisions 5 and 6) says why. What changes here:
+
+- **Four permissions** join the catalogue under a new topic, *Documents*, each with its sentence, kind and starting values in the same change as its routes:
+
+  | Permission | Counts | Kind | Starting roles that have it |
+  |------------|--------|------|-----------------------------|
+  | *See documents*: see the project's folders, pages and files, except restricted ones whose groups they are not in | project | *See* | *Administrator, Project lead, Team member, Contributor, Viewer* |
+  | *Change documents*: create and change folders, pages and files, upload new versions, lock files and link documents to issues | project | *Change* | *Administrator, Project lead, Team member* |
+  | *Delete documents*: delete documents into the trash and restore them, and unlock a file somebody else locked | project | *Change* | *Administrator, Project lead, Team member* |
+  | *Manage versions*: delete an older version of a document for good | project | *Manage* | *Administrator, Project lead* |
+
+  *Guest* and *HR* start without any of them; an organization may give *Guest* *See documents*. The starting roles get them on the upgrade of an existing server like any new permission of a starting role (decision 4). *Edit anyway* on a page is *Take over text someone else is editing*, which exists.
+- ***Restricted* is not a permission.** It narrows the four for a folder or a document, never widens them, and is set by a person who may *Decide who has which role* in the project (ADR-0051, decision 6); its change is in the security log like a change of permissions (decision 9).
+- **AI apps and agents.** *Manage versions* is of kind *Manage*, so no agent holds it (ADR-0029, decision 3), and it joins the list of what no key holds (decision 8, `NOT_FOR_KEYS`), which grows from eighteen entries to nineteen: a version is deleted for good only in the app. An agent with *Change documents* may make a new page through the one tool that writes (ADR-0051, decision 13); no tool deletes a document.
+
+Enforced by: ARCH-PERMS, SEC-MATRIX (every document route for every starting role, an access key, and a member and an outsider of a restricted folder); the test `doc_03_every_document_route_needs_its_permission` (both databases).
+
 ## Consequences
 
 - WP-05 builds the engine from this record and architecture §7; WP-08, WP-09, WP-11 and WP-12 put screens and routes on it; SEC-MATRIX (WP-10) runs every route for every starting role, a role on a parent and on a sibling project, *No access* and two access keys.

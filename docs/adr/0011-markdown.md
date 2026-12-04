@@ -34,3 +34,14 @@ A comment is shown to many readers, and what a token may become depends on the r
 ## Enforced by
 
 ARCH-PURE, ARCH-WASM, SEC-PATTERNS, SEC-RICHTEXT, PERF-BUNDLE (the budget of the module) (see `tools/checks/catalog.toml`).
+
+## Amendment (2026-12-04, the page editor)
+
+The maintainer took the recommendations of M11 ([the M11 plan](../milestones/M11/README.md)); a page of the documents ([ADR-0051](0051-documents.md), decision 3) is Markdown edited in Tiptap. Decided:
+
+1. **The editor's schema is what `bb-markdown` renders**, and nothing more: paragraph, heading (levels 1 to 4), bold, italic, strike, inline code, code block, quote, list, numbered list, checklist, table, link (the allow list of the writer), image (from the organization's image hosts and the project's own files), horizontal line, and the issue chip. The one list of nodes is in Rust and is generated into the editor's schema, so the two cannot drift. Pasting HTML keeps only its text and these nodes.
+2. **The conversion is Rust, both ways.** Markdown becomes the editor's document through `bb-markdown`'s parser (through `bb-wasm` in the browser), and the editor's document becomes Markdown through one writer in `bb-markdown`. No Markdown or HTML library is in the browser: a second parser could disagree with the renderer, which is what this record forbids. The editor is never set from an HTML string.
+3. **A round trip changes nothing.** Markdown, then the editor's document, then Markdown again gives the same text in the one normal form the writer writes, for every text of the sanitizer corpus and for generated texts. A text the schema cannot hold whole (raw HTML, a footnote, a heading of level 5) opens as its Markdown in a plain text box, with a sentence that says why, and is saved as it is, never silently changed.
+4. **Chips while typing.** An issue ID typed in the editor becomes a chip node at once, and shows its status and title when the server answers for the reader by the read of tokens of "Change (M3 WP-07)"; an ID the reader may not see stays plain text.
+
+Enforced by (additional): SEC-RICHTEXT (no `@tiptap/markdown`, `prosemirror-markdown`, `markdown-it` or `marked` in the browser's lockfile, no `setContent` with HTML, and the round trip of the sanitizer corpus through the editor's document gives the same Markdown), DOC-GENERATED (the generated schema), ARCH-WASM, PERF-BUNDLE (the editor's own chunk).

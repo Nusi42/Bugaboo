@@ -81,6 +81,16 @@ What the build decided where this record left a choice:
 - **PDF previews can be switched off.** The organization setting *Previews of PDF files* (`files.pdf-previews`, on at the start) keeps to previews of pictures: a PDF gets none and can still be downloaded. The job reads it when it runs.
 - Enforced by: TEST-UPLOADS and review (`att_04_a_slow_preview_does_not_hold_the_files_of_others`, `att_04_a_person_who_adds_files_without_end_gets_no_preview_beyond_the_limit`, `att_04_the_child_of_a_preview_writes_no_file_and_starts_no_program`, `att_04_an_organization_may_keep_to_previews_of_pictures`).
 
+## Amendment (2026-12-04, files of documents, the virus check, a second store)
+
+The maintainer took the recommendations of M11-Q11 and M11-Q12 of [the M11 plan](../milestones/M11/README.md). [ADR-0052](0052-virus-checks-and-s3-compatible-storage.md) decides both; what changes here:
+
+- **Files of documents are files.** A version of a file of the documents ([ADR-0051](0051-documents.md), decision 3) points to a stored file by its hash, as an attachment does (§1), with the same uploads, limits, type check, previews and clean-up; its signed download checks the document again every time, through the sight of documents. The clean-up keeps a file while any version of a document, in the trash or not, points to it.
+- **The scan step** that §1 left room for is built (ADR-0052, decisions 1 to 7): while the virus check is on, a new file is given only after the check finds it clean, and every path that gives a file (download, signed link, preview, the text read for search) asks the one place that decides. The consequence "Virus scanning (ATT-05) stays V1" is met.
+- **The second adapter** of `FileStore` is *S3-compatible storage* (ADR-0052, decisions 8 to 11); `bb-app` still never imports `bb-files`, and every file read back from either store is checked against its hash.
+
+Enforced by (additional): TEST-UPLOADS (one suite of the port for both stores; a file given to nobody before its check), ARCH-DEPS, SEC-MATRIX (downloads of document files).
+
 ## Enforced by
 
 TEST-UPLOADS (new), SEC-MATRIX (attachment routes and downloads), SEC-HEADERS (download headers), ARCH-DEPS (the port), DATA-MARKS, DEP-LICENSES and DEP-REGISTER (`infer`, `image`, `hayro`), and review (no route serves `files/` directly).

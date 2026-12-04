@@ -54,6 +54,8 @@ Each file records one decision: context, decision, consequences, alternatives. N
 | [0048](0048-support-access-with-the-customers-approval.md) | Support access with the customer's approval: nothing by default, a time-limited account, every request in the security log (accepted in part: decision 1 now, the rest in M14) |
 | [0049](0049-releases.md) | Releases of a project: offered in its sub-projects, *Planned*, *Released* and *Retired*, *Found in release* and *Planned for release*, *Manage releases* (accepted) |
 | [0050](0050-dashboards-and-totals.md) | Dashboards and totals: boxes that read a search as the viewer, shared like saved searches, *Home* as the person's own dashboard, no box ranks people (accepted) |
+| [0051](0051-documents.md) | Documents: folders, pages and files of one project, a random address, four permissions, *Restricted* that only narrows, links both ways, ready-made pages, file locks, a keep period per project (accepted) |
+| [0052](0052-virus-checks-and-s3-compatible-storage.md) | Virus checks and S3-compatible storage: no file given before its check, fail closed, ClamAV by its own protocol; a second store on `object_store`, every file read back checked, backups with every file (accepted) |
 
 ## Template
 

@@ -41,3 +41,9 @@ Enforced by (additional): DEP-UNUSED and DEP-REGISTER (no layout library is adde
 ## Enforced by
 
 ARCH-WEB-FEATURES, PERF-BUNDLE, TEST-A11Y, LINT-TS (see `tools/checks/catalog.toml`).
+
+## Amendment (2026-12-04, the page editor)
+
+Tiptap stays the editor of pages ([ADR-0051](0051-documents.md), decision 3), with the ProseMirror packages it needs and no more: its Markdown extension is not added, because the conversion to and from Markdown is `bb-markdown`'s, in Rust ([ADR-0011](0011-markdown.md), amendment 2026-12-04). The editor is a chunk of its own, loaded the first time a page is edited, so the first load and every other screen stay as they are; its size is written down and held. Each package it brings gets its register entry in the change that adds it. Its toolbar is a toolbar of React Aria, every button with its key and its name.
+
+Enforced by (additional): DEP-REGISTER, DEP-LICENSES, PERF-BUNDLE (the chunk of the editor), SEC-RICHTEXT (no Markdown library in the browser), TEST-A11Y (the toolbar and the keys of the editor).

@@ -36,6 +36,8 @@ flowchart LR
 | AI apps (MCP) | in | Authenticated, scoped; output untrusted | Act as the person who connected them; scopes can only narrow permissions. |
 | AI provider | out | Untrusted output | Receives only fields the person may read and that are not excluded from AI. Off by default. |
 | Mail server | out | Trusted transport | Notification content is filtered by the **recipient's** permissions. |
+| Virus scanner (ClamAV) | out | Untrusted answer, fail closed | Optional, off by default. Gets the bytes of each new file by its own short protocol; a file is given to nobody until it answers clean, and an answer it cannot read keeps the file waiting (ADR-0052). |
+| File store (S3-compatible) | out | Untrusted storage | Optional; the data folder is the default. Every file read back is checked against its SHA-256 before anybody gets it; browsers never get an address of the store (ADR-0052). |
 | Company sign-in (OIDC) | out/in | Trusted identity source | Group claims can map to Bugaboo groups. |
 | Webhook receivers | out | Untrusted | Payloads signed (HMAC); each webhook runs as an agent of the organization with its own role (ADR-0029). |
 | Control plane | in | Trusted operator, **no customer data** | Served model only. Emergency data access needs the customer's approval (DIST-03). |

@@ -41,3 +41,15 @@ Enforced by: ARCH-DB-PARITY (the same issues in the same order on both databases
 ## Enforced by
 
 SEC-MATRIX (search entry point), ARCH-DB-PARITY (see `tools/checks/catalog.toml`).
+
+## Amendment (2026-12-04, documents)
+
+The maintainer took the recommendation of M11-Q9 of [the M11 plan](../milestones/M11/README.md). *Search documents* ([ADR-0051](0051-documents.md), decision 13) uses the same index, the same rules of words and the same port. Decided:
+
+1. **What is indexed:** the names of folders and documents, the newest version of each page (its Markdown as words, without its marks), and the text of the newest version of a file whose real type is PDF or plain text. Each is a row of its own with its source (*name*, *page*, *file*), so a hit says where it was found. Older versions are not searched. The text of a file is at most its first 1 MiB (`FILE_TEXT_MAX_BYTES`); the text of a scanned PDF (pictures of text) and of Office files is not read (DOC-05, M11-Q15).
+2. **The text of a file is read in the child process.** Reading a PDF is parsing a hostile file, so the server never does it: the job `documents.read-text` (long lane) gives the bytes to the child of the previews (`bugaboo preview`, its limits on memory and time, ADR-0032 §4), which gives back the text of a PDF or decodes a text file as UTF-8 (other encodings are not guessed); a file that is too big, too slow or broken has no text, and the server goes on. Only a file that may be given is read ([ADR-0052](0052-virus-checks-and-s3-compatible-storage.md), decision 3). On Windows the child holds the rights of the server's account; the accepted risk of M9-F161 (architecture §12, *Accepted risks*) covers reading the text too.
+3. **Sight in the same statement.** The search adds the one condition of sight of documents (ADR-0051, decision 7) to the statement of the words, as it adds the sight of issues: a hit never comes from a hidden or restricted document, from a document in the trash, or from a project the reader may not see. No total; pages with `next_cursor`.
+4. **Order and words:** names that hold the words first, then the newest change, then the ID. The words follow decision 1 of the amendment M5 (no stemming, a word with `*`). The search language of issues does not find documents; that is DOC-10. Quick search finds documents by the words of their names, with the same sight.
+5. **The rebuild** is the one rebuild of decision 6 of the amendment M5, which makes the rows of documents again with those of issues.
+
+Enforced by (additional): SEC-MATRIX (the entry point of *Search documents* with a restricted and a hidden document), ARCH-DB-PARITY (the same documents in the same order on both databases), ARCH-NO-COUNTERS, TEST-UPLOADS (a PDF bomb costs the child its limits and the text only).

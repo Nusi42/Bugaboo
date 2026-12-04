@@ -99,3 +99,7 @@ SEC-MATRIX (the `mcp` rows), ARCH-API-OUT, ARCH-AI-TOOLS, ARCH-DEPS, ARCH-EVENTS
 
 - **AI apps start off** (`ai-apps.enabled`, ADR-0047 decision 6 and its amendment): every kind of AI is off in a new installation until an administrator switches it on. This replaces the *on at the start* of this record.
 - **An upgrade keeps them as they were.** A stored value is only a change of the default, so migration 59 writes *on* as the organization's own value where a person already exists and the organization set no value of its own; a value the organization set stays. Enforced by: the tests of migration 59 on both databases, `comp_04_every_setting_that_matters_for_security_starts_safe`.
+
+## Amendment (2026-12-04, documents)
+
+The tools `search_documents`, `get_document` and `create_page` of the registry ([ADR-0013](0013-ai.md), amendment 2026-12-04) are offered at `/mcp` like every tool of the registry, with no second rule set: an app signed in by OAuth or by an access key reads and writes documents with its person's rights, narrowed by the key's choice and projects (decision 2), and never a document of a project or of a restricted folder kept from AI. An app may make a new page only with its person's *Change documents*, after the preview; no app changes, moves, locks or deletes an existing document. Enforced by: ARCH-AI-TOOLS, SEC-MATRIX (the `mcp` lines of the three tools for every starting role and a key).
