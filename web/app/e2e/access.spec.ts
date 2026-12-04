@@ -9,6 +9,7 @@ import {
   check,
   forgetFieldLevel,
   lea,
+  expectLevel,
   levelList,
   createPeopleWithRoles,
   peoplePreviewLine,
@@ -78,7 +79,7 @@ test("sec_04 hiding Due date from Contributors in a project reaches its sub-proj
     t("field-permissions.project-title", { project: "Documents" }),
   );
   const inDocs = await levelList(page, dueDate, roleName.contributor);
-  await expect(inDocs).toHaveValue("hidden");
+  await expectLevel(inDocs, page, t("field-level.hidden"));
 });
 
 /** A Contributor starts with *Can see* on Due date; hide it in ACME. */
@@ -86,7 +87,7 @@ async function hideInAcme(page: Page): Promise<void> {
   const acme = t("field-permissions.project-title", { project: "Acme Corporation" });
   await open(page, addressInProject(paths.projectFields, "ACME"), acme);
   const inAcme = await levelList(page, dueDate, roleName.contributor);
-  await expect(inAcme).toHaveValue("can-see");
+  await expectLevel(inAcme, page, t("field-level.can-see"));
   await pickLevel(inAcme, page, t("field-level.hidden"));
   await expect(around(inAcme)).toContainText(t("access.origin-here"));
 }
@@ -99,7 +100,7 @@ async function changeBelow(page: Page): Promise<void> {
     t("field-permissions.project-title", { project: "Website" }),
   );
   const inWeb = await levelList(page, dueDate, roleName.contributor);
-  await expect(inWeb).toHaveValue("hidden");
+  await expectLevel(inWeb, page, t("field-level.hidden"));
   await expect(around(inWeb)).toContainText(
     t("access.origin-from", { project: "Acme Corporation" }),
   );
@@ -116,7 +117,7 @@ async function changeBelow(page: Page): Promise<void> {
       name: t("access.reset-label", { subject: dueDate, role: roleName.contributor }),
     })
     .click();
-  await expect(inWeb).toHaveValue("hidden");
+  await expectLevel(inWeb, page, t("field-level.hidden"));
   await expect(around(inWeb)).toContainText(
     t("access.origin-from", { project: "Acme Corporation" }),
   );

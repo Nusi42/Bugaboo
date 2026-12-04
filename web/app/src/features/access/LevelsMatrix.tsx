@@ -18,6 +18,8 @@ export interface LevelsViewProps<Subject extends string, Level extends string> {
   readonly subjectName: (subject: Subject, name: string | null | undefined) => string;
   /** What a level is called. */
   readonly levelName: (level: Level) => string;
+  /** The short mark of a level, which makes the cells of the matrix compact (UX §5.2). */
+  readonly markName?: ((level: Level) => string) | undefined;
   /** The heading of the first column: *Field* or *Kind of people information*. */
   readonly subjectHeading: string;
   /** What the table is, for the region that scrolls. */
@@ -29,7 +31,7 @@ export interface LevelsViewProps<Subject extends string, Level extends string> {
 
 interface MatrixRowProps<Subject extends string, Level extends string> extends Pick<
   LevelsViewProps<Subject, Level>,
-  "table" | "subjectName" | "levelName" | "onChange" | "chosen"
+  "table" | "subjectName" | "levelName" | "markName" | "onChange" | "chosen"
 > {
   readonly row: Row<Subject, Level>;
 }
@@ -40,6 +42,7 @@ function MatrixRow<Subject extends string, Level extends string>({
   row,
   subjectName,
   levelName,
+  markName,
   onChange,
   chosen,
 }: MatrixRowProps<Subject, Level>) {
@@ -65,6 +68,7 @@ function MatrixRow<Subject extends string, Level extends string>({
               hideLabel
               levels={table.levels}
               levelName={levelName}
+              markName={markName}
               cell={cell}
               yours={row.yours}
               inProject={inProject}

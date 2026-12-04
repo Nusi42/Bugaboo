@@ -5775,7 +5775,7 @@ textarea,
 [data-part="access.matrix-cell"] {
   box-sizing: border-box;
   min-width: var(--size-matrix-cell);
-  padding: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-1);
   scroll-snap-align: start;
   border-bottom: var(--border-width) solid var(--divider);
   text-align: start;
@@ -5853,6 +5853,14 @@ textarea,
   flex-direction: row;
   align-items: center;
   gap: var(--space-1);
+}
+
+[data-part="access.mark"] {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--size-control);
+  padding-inline: var(--space-2);
+  color: var(--fg-muted);
 }
 
 [data-part="access.cell"] > [data-part="field"] {

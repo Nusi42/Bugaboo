@@ -7,6 +7,7 @@ import { type ApiSession } from "./api.ts";
 import { type Instance } from "./server.ts";
 import { layoutOf } from "./layout.ts";
 import { inOrder } from "./sequence.ts";
+import { escaped } from "./showcase-masks.ts";
 import { peopleSentence } from "../../src/shared/people-sentence.ts";
 
 export const ana: Person = {
@@ -118,20 +119,36 @@ export function forgetFieldLevel(
 }
 
 /**
- * The list of levels of one role for one field or kind, wherever the screen keeps it: in the cell
- * of the matrix on a computer, and in the list of the chosen role on a phone and on a tablet.
+ * The level of one role for one field or kind, wherever the screen keeps it: the compact cell of the matrix on a
+ * computer (a mark whose name says the field, the role and the level, UX §5.2), and the list of the chosen role on a
+ * phone and on a tablet.
  */
 export async function levelList(page: Page, subject: string, role: string): Promise<Locator> {
   if (layoutOf(page) === "computer") {
-    return page.getByLabel(t("access.cell-label", { subject, role }), { exact: true });
+    const cell = t("access.cell-label", { subject, role });
+    return page
+      .locator('[data-part~="access.matrix-cell"]')
+      .getByLabel(new RegExp(`^${escaped(cell)}: `, "u"));
   }
   await page.getByLabel(t("common.choose-role"), { exact: true }).selectOption({ label: role });
   return page.getByLabel(subject, { exact: true });
 }
 
-/** Picks a level in the list and waits until the server has it (*Saved*). */
+/** Expects the level, by its words in full (*Can see*), in a cell of the matrix or a list of a phone. */
+export async function expectLevel(list: Locator, page: Page, level: string): Promise<void> {
+  await (layoutOf(page) === "computer"
+    ? expect(list).toHaveAccessibleName(new RegExp(`: ${escaped(level)}[.]`, "u"))
+    : expect(list.locator("option:checked")).toHaveText(level));
+}
+
+/** Picks a level, by its words in full, and waits until the server has it (*Saved*). */
 export async function pickLevel(list: Locator, page: Page, level: string): Promise<void> {
-  await list.selectOption({ label: level });
+  if (layoutOf(page) === "computer") {
+    await list.click();
+    await page.getByRole("dialog").getByRole("button", { name: level, exact: true }).click();
+  } else {
+    await list.selectOption({ label: level });
+  }
   await expect(page.getByText(t("save.saved"), { exact: true })).toBeVisible();
 }
 

@@ -85,42 +85,37 @@ test("ux_04 the note follows the matrix when the region or the table changes siz
   });
 });
 
-const levelLists = '[data-part="access.matrix-cell"] select';
+/** The marks of the compact cells of the matrix (UX §5.2): a button with the choice behind it, or a mark alone. */
+const marks = '[data-part="access.matrix-cell"] button, [data-part="access.mark"]';
 
 /**
- * For each level list in the matrix: the width the list needs to show its chosen level whole, and
- * the width it has. The need is read from a copy of the list that holds only that level and takes
- * the width it wants, so the room of the list's own padding and of the arrow of a native list is
- * counted without being known. It runs in the page, so it takes what it needs as an argument.
+ * For each mark in the matrix: the width its words need and the width it has, and whether it stays inside its cell. It
+ * runs in the page, so it takes what it needs as an argument.
  */
-function roomForLevels(selector: string): Readonly<{ needed: number; available: number }>[] {
-  const rooms: { needed: number; available: number }[] = [];
-  for (const list of document.querySelectorAll<HTMLSelectElement>(selector)) {
-    const copy = document.createElement("select");
-    // The look comes from the theme, by the attributes; the style the test put on the list is not copied.
-    for (const name of list.getAttributeNames().filter((one) => one !== "style")) {
-      copy.setAttribute(name, list.getAttribute(name) ?? "");
-    }
-    copy.add(new Option(list.selectedOptions[0]?.text ?? ""));
-    copy.style.position = "absolute";
-    copy.style.visibility = "hidden";
-    copy.style.width = "auto";
-    list.after(copy);
-    const needed = copy.getBoundingClientRect().width;
-    copy.remove();
-    rooms.push({ needed, available: list.getBoundingClientRect().width });
+function roomForMarks(
+  selector: string,
+): Readonly<{ needed: number; available: number; inside: boolean }>[] {
+  const rooms: { needed: number; available: number; inside: boolean }[] = [];
+  for (const mark of document.querySelectorAll<HTMLElement>(selector)) {
+    const cell = mark.closest("td")?.getBoundingClientRect();
+    const box = mark.getBoundingClientRect();
+    rooms.push({
+      needed: mark.scrollWidth,
+      available: mark.clientWidth,
+      inside: cell === undefined || box.right <= cell.right + 0.5,
+    });
   }
   return rooms;
 }
 
-/** Makes each level list of the matrix as wide as it needs, less a little: cut under its arrow, where the text itself would still fit. */
-function cutLevels({
+/** Makes each mark narrower than its words need, so the measure can be seen to fail. */
+function cutMarks({
   selector,
   widths,
 }: Readonly<{ selector: string; widths: readonly number[] }>): void {
-  const underTheArrow = 4;
-  for (const [at, list] of document.querySelectorAll<HTMLSelectElement>(selector).entries()) {
-    list.style.width = `${(widths[at] ?? 0) - underTheArrow}px`;
+  for (const [at, mark] of document.querySelectorAll<HTMLElement>(selector).entries()) {
+    mark.style.overflow = "hidden";
+    mark.style.width = `${(widths[at] ?? 0) / 2}px`;
   }
 }
 
@@ -138,17 +133,15 @@ test("ux_04 no level in the matrix is cut with Larger text on, and the measure c
       await expect(
         await levelList(page, t("issue-field.due-date"), roleName.contributor),
       ).toBeVisible();
-      const rooms = await page.evaluate(roomForLevels, levelLists);
+      const rooms = await page.evaluate(roomForMarks, marks);
       expect(rooms.length).toBeGreaterThan(0);
       for (const room of rooms) {
         expect(room.needed).toBeLessThanOrEqual(room.available);
+        expect(room.inside).toBe(true);
       }
-      // The same measure finds a list that is cut a little, under its arrow: the check can fail.
-      await page.evaluate(cutLevels, {
-        selector: levelLists,
-        widths: rooms.map((room) => room.needed),
-      });
-      const cut = await page.evaluate(roomForLevels, levelLists);
+      // The same measure finds a mark that is cut: the check can fail.
+      await page.evaluate(cutMarks, { selector: marks, widths: rooms.map((room) => room.needed) });
+      const cut = await page.evaluate(roomForMarks, marks);
       expect(cut.length).toBe(rooms.length);
       for (const room of cut) {
         expect(room.needed).toBeGreaterThan(room.available);

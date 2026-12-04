@@ -1,6 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { Button, buttonLook, iconName, IconButton, SelectField, partOf, part } from "@bugaboo/ui";
 
+import { CompactCell } from "./CompactCell.tsx";
 import { mayPick, type Cell } from "./levels.ts";
 import { originText } from "./origin-text.ts";
 
@@ -14,6 +15,8 @@ export interface CellControlProps<Level extends string> {
   readonly hideLabel: boolean;
   readonly levels: readonly Level[];
   readonly levelName: (level: Level) => string;
+  /** The short mark of a level: given, the cell is compact, a mark with the choice behind it (UX §5.2). */
+  readonly markName?: ((level: Level) => string) | undefined;
   readonly cell: Cell<Level>;
   /** The highest level the person may set. */
   readonly yours: Level;
@@ -44,6 +47,47 @@ function ResetButton({
   );
 }
 
+/** The choice of the level: a list of the levels, or in a compact cell a short mark with the choice behind it. */
+function LevelChoice<Level extends string>({
+  label,
+  hideLabel,
+  levels,
+  levelName,
+  markName,
+  cell,
+  yours,
+  onChange,
+}: Pick<
+  CellControlProps<Level>,
+  "label" | "hideLabel" | "levels" | "levelName" | "markName" | "cell" | "yours" | "onChange"
+>) {
+  const origin = originText(cell.origin);
+  return markName === undefined ? (
+    <SelectField
+      label={label}
+      hideLabel={hideLabel}
+      {...(origin === undefined ? {} : { description: origin })}
+      choices={levels.map((level) => ({
+        value: level,
+        label: levelName(level),
+        disabled: level !== cell.level && !mayPick(levels, yours, level),
+      }))}
+      value={cell.level}
+      onChange={onChange}
+    />
+  ) : (
+    <CompactCell
+      label={label}
+      levels={levels}
+      levelName={levelName}
+      markName={markName}
+      cell={cell}
+      yours={yours}
+      onChange={onChange}
+    />
+  );
+}
+
 /** The level of one role for one field or kind: a list of the levels, where it was set, and *Reset*. */
 export function CellControl<Level extends string>({
   label,
@@ -52,6 +96,7 @@ export function CellControl<Level extends string>({
   hideLabel,
   levels,
   levelName,
+  markName,
   cell,
   yours,
   inProject,
@@ -68,16 +113,14 @@ export function CellControl<Level extends string>({
   const resetLabel = t("access.reset-label", { subject: subjectName, role: roleName });
   return (
     <div {...partOf(part.accessCell, { variants: [hideLabel && "inline"] })} title={origin}>
-      <SelectField
+      <LevelChoice
         label={label}
         hideLabel={hideLabel}
-        {...(origin === undefined ? {} : { description: origin })}
-        choices={levels.map((level) => ({
-          value: level,
-          label: levelName(level),
-          disabled: level !== cell.level && !mayPick(levels, yours, level),
-        }))}
-        value={cell.level}
+        levels={levels}
+        levelName={levelName}
+        markName={markName}
+        cell={cell}
+        yours={yours}
         onChange={onChange}
       />
       {resettable ? (

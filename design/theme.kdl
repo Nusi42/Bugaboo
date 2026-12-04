@@ -417,8 +417,9 @@ tokens {
     size "size-bar-sheet" "80dvh"
     // The bar of the issues ticked, in the column of a phone, is never taller than this, and scrolls inside.
     size "size-bar-ticked" "40dvh"
-    // Wide enough for the longest level ("Can change") in its box, so no word is cut; more roles than fit scroll.
-    size "size-matrix-cell" "calc($size-control * 4)"
+    // A compact cell of a matrix (UX §5.2): wide enough for the longest short mark ("Change", "Hidden") on its button,
+    // so a window of 1536 shows the roles of the sample side by side; more roles than fit scroll.
+    size "size-matrix-cell" "calc($size-control * 2.25)"
     // The column of the names of a matrix (a field, a kind of people information): the longest kind ("Authors of comments
     // and history") takes at most two lines, and both tables have the same column of names (M5-F135).
     size "size-matrix-names" "calc(192px * $text-scale)"
@@ -7058,7 +7059,7 @@ part "access.matrix-cell" {
     supports "(width: calc(1px * round(down, 5px / 2px, 1)))" {
         min-width "max($size-matrix-cell, calc((100cqw - $size-matrix-names) / max(1, round(down, (100cqw - $size-matrix-names) / $size-matrix-cell, 1))))"
     }
-    padding "$space-2 $space-3"
+    padding "$space-2 $space-1"
     scroll-snap-align start
     border-bottom "$border-width solid $divider"
     text-align start
@@ -7117,6 +7118,15 @@ part "access.cell[variant=inline]" {
     flex-direction row
     align-items center
     gap "$space-1"
+}
+
+// The mark of a level that cannot be changed here: the words of the button, without the button.
+part "access.mark" {
+    display inline-flex
+    align-items center
+    min-height "$size-control"
+    padding-inline "$space-2"
+    color "$fg-muted"
 }
 
 part "access.cell > field" {

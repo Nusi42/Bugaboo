@@ -134,10 +134,7 @@ test("the matrix of field permissions on a computer", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectFields, "ACME"));
   await expect(
-    page.getByLabel(
-      t("access.cell-label", { subject: t("issue-field.due-date"), role: roleName.contributor }),
-      { exact: true },
-    ),
+    await levelList(page, t("issue-field.due-date"), roleName.contributor),
   ).toBeVisible();
   await shotWhole(page, "68-field-permissions-computer", MILESTONE);
 });

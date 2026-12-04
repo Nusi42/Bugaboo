@@ -176,6 +176,21 @@ pub const ACCESS_HIDDEN_PROJECT: MessageKey = MessageKey::new("access.hidden-pro
 /// The message `access.kind`.
 pub const ACCESS_KIND: MessageKey = MessageKey::new("access.kind");
 
+/// The message `access.mark-change`.
+pub const ACCESS_MARK_CHANGE: MessageKey = MessageKey::new("access.mark-change");
+
+/// The message `access.mark-hidden`.
+pub const ACCESS_MARK_HIDDEN: MessageKey = MessageKey::new("access.mark-hidden");
+
+/// The message `access.mark-names`.
+pub const ACCESS_MARK_NAMES: MessageKey = MessageKey::new("access.mark-names");
+
+/// The message `access.mark-role`.
+pub const ACCESS_MARK_ROLE: MessageKey = MessageKey::new("access.mark-role");
+
+/// The message `access.mark-see`.
+pub const ACCESS_MARK_SEE: MessageKey = MessageKey::new("access.mark-see");
+
 /// The message `access.no-roles`.
 pub const ACCESS_NO_ROLES: MessageKey = MessageKey::new("access.no-roles");
 
@@ -13590,6 +13605,30 @@ pub fn access_cell_label(values: AccessCellLabel<'_>) -> Message {
         vec![
             ("role", Value::Text(values.role.to_string())),
             ("subject", Value::Text(values.subject.to_string())),
+        ],
+    )
+}
+
+/// The values of the message `access.compact-cell`, by name.
+#[derive(Clone, Copy)]
+pub struct AccessCompactCell<'a> {
+    /// The value of `{cell}`.
+    pub cell: &'a dyn std::fmt::Display,
+    /// The value of `{level}`.
+    pub level: &'a dyn std::fmt::Display,
+    /// The value of `{origin}`.
+    pub origin: &'a dyn std::fmt::Display,
+}
+
+/// The message `access.compact-cell`.
+#[must_use]
+pub fn access_compact_cell(values: AccessCompactCell<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("access.compact-cell"),
+        vec![
+            ("cell", Value::Text(values.cell.to_string())),
+            ("level", Value::Text(values.level.to_string())),
+            ("origin", Value::Text(values.origin.to_string())),
         ],
     )
 }

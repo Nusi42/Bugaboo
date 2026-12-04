@@ -5,6 +5,7 @@ import { paths, projectAddress, addressInProject } from "../src/shared/paths.ts"
 import {
   around,
   check,
+  expectLevel,
   levelList,
   peoplePreviewLine,
   pickLevel,
@@ -94,7 +95,7 @@ async function hideCostCenter(page: Page): Promise<void> {
     t("field-permissions.project-title", { project: mobileApp }),
   );
   const inApp = await levelList(page, dueDate, roleName.contributor);
-  await expect(inApp).toHaveValue("hidden");
+  await expectLevel(inApp, page, t("field-level.hidden"));
   await expect(around(inApp)).toContainText(t("access.origin-here"));
 
   const website = sampleProjectName("WEB");
@@ -104,7 +105,7 @@ async function hideCostCenter(page: Page): Promise<void> {
     t("field-permissions.project-title", { project: website }),
   );
   const inWebsite = await levelList(page, dueDate, roleName.contributor);
-  await expect(inWebsite).toHaveValue("can-see");
+  await expectLevel(inWebsite, page, t("field-level.can-see"));
   await pickLevel(inWebsite, page, t("field-level.hidden"));
   await expect(around(inWebsite)).toContainText(t("access.origin-here"));
   await good(page, "02-hide-due-date");
@@ -116,7 +117,7 @@ async function hideCostCenter(page: Page): Promise<void> {
     t("field-permissions.project-title", { project: sampleProjectName("SHOP") }),
   );
   const inShop = await levelList(page, dueDate, roleName.contributor);
-  await expect(inShop).toHaveValue("hidden");
+  await expectLevel(inShop, page, t("field-level.hidden"));
   await expect(around(inShop)).toContainText(t("access.origin-from", { project: website }));
 }
 
@@ -129,7 +130,7 @@ async function hideNames(page: Page): Promise<void> {
   );
   const assigned = await levelList(page, t("people-kind.assigned-to"), roleName.guest);
   // A Guest sees who is assigned by role only, as the starting rules say.
-  await expect(assigned).toHaveValue("role-only");
+  await expectLevel(assigned, page, t("people-level.role-only"));
   await pickLevel(assigned, page, t("people-level.hidden"));
   await expect(peoplePreviewLine(page, "hidden")).toContainText(t("people-kind.assigned-to"));
   await good(page, "03-hide-names");

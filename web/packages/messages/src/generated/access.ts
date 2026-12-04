@@ -3,6 +3,12 @@
 import { register } from "../registry.ts";
 
 export const messages = {
+  "access.compact-cell": "{cell}: {level}. {origin}",
+  "access.mark-hidden": "Hidden",
+  "access.mark-see": "See",
+  "access.mark-change": "Change",
+  "access.mark-names": "Names",
+  "access.mark-role": "Role",
   "access.field": "Field",
   "access.kind": "Kind of people information",
   "access.cell-label": "{subject} for {role}",
