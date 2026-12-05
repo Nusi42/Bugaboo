@@ -2,6 +2,7 @@ import { t } from "@bugaboo/messages";
 import { Button, buttonLook, part, partOf, selectLook } from "@bugaboo/ui";
 
 import type { ListView } from "../../shared/list-view.ts";
+import { LegendWhereRoom } from "../issues/index.ts";
 import { ViewChoices, type SearchFieldsAnswer } from "../search/index.ts";
 import { refreshBoards } from "./board-data.ts";
 import { CustomizeButton, type CustomizeButtonProps } from "./CustomizeButton.tsx";
@@ -35,6 +36,7 @@ export function BoardTools({ view, onView, fields, phone, projects, ...rest }: B
       >
         {t("board.refresh")}
       </Button>
+      {phone ? null : <LegendWhereRoom room />}
     </div>
   );
 }

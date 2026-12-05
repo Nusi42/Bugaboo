@@ -3,7 +3,8 @@ import "@bugaboo/messages/parts/issues";
 
 export { IssueFocusPage, type IssueFocusPageProps } from "./IssueFocusPage.tsx";
 export { ProjectIssuesPage, type ProjectIssuesPageProps } from "./ProjectIssuesPage.tsx";
-export { LegendButton, LegendWhereRoom } from "./LegendButton.tsx";
+export { LegendButton, LegendInTools, LegendWhereRoom } from "./LegendButton.tsx";
+export { useLegendInTools } from "./use-legend-in-tools.ts";
 export { IssueLegend } from "./IssueLegend.tsx";
 export { SearchResults } from "./SearchResults.tsx";
 export { IssueLongText, type IssueLongTextProps } from "./IssueLongText.tsx";

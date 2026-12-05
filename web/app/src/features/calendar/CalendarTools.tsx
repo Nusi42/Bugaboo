@@ -14,6 +14,7 @@ import {
 
 import { formatCalendarDay, monthTitle } from "../../shared/format.ts";
 import { spanOf, spanWords, type ListView, type SpanWord } from "../../shared/list-view.ts";
+import { LegendInTools } from "../issues/index.ts";
 import { ViewChoices, type SearchFieldsAnswer } from "../search/index.ts";
 import { DatesFromChoice } from "./DatesFromChoice.tsx";
 import type { CalendarModel } from "./calendar-model.ts";
@@ -104,6 +105,7 @@ export function CalendarTools(props: CalendarToolsProps) {
       )}
       <DatesFromChoice view={view} onView={onView} names={fields.names} own={model.own} />
       <Period view={view} onView={onView} model={model} phone={phone} />
+      {phone ? null : <LegendInTools />}
     </div>
   );
 }

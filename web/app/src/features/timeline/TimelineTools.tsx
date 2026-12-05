@@ -12,6 +12,7 @@ import {
   selectLook,
   Switch,
 } from "@bugaboo/ui";
+import type { ReactNode } from "react";
 
 import { zoomWords, type ListView, type ZoomWord } from "../../shared/list-view.ts";
 import type { OwnColumns } from "../issues/index.ts";
@@ -28,6 +29,8 @@ export interface TimelineToolsProps {
   readonly onToday: () => void;
   /** A phone shows the seven weeks of its list: it has no zoom and no steps through time. */
   readonly phone: boolean;
+  /** The Legend at the end of the tools: none on a phone. */
+  readonly legend: ReactNode;
   /** *Warnings (3)*: how many are open, and whether their list is shown. */
   readonly warnings: {
     readonly count: number;
@@ -73,12 +76,12 @@ function TimeSteps({ onStep, onToday }: Pick<TimelineToolsProps, "onStep" | "onT
 
 /**
  * The tools over the timeline (UX §4.7): *Show as* and *Group by*, which date fields the bars use
- * (*Dates from*), *Plan by effort*, on a phone *Deadline drivers*, the zoom, and the steps through time with *Today*. Every choice
+ * (*Dates from*), *Plan by effort*, on a phone *Deadline drivers*, the zoom, the steps through time with *Today*, and the Legend at the end. Every choice
  * is part of the view, kept in the address and saved with the search. A phone has no zoom and no
  * steps, and its *Show as* and *Group by* are in the sheet of the filters, so the list has the room.
  */
 export function TimelineTools(props: TimelineToolsProps) {
-  const { view, onView, fields, own, onStep, onToday, phone, warnings } = props;
+  const { view, onView, fields, own, onStep, onToday, phone, legend, warnings } = props;
   const { timeline } = view;
   return (
     <div {...partOf(part.timelineTools)}>
@@ -114,6 +117,7 @@ export function TimelineTools(props: TimelineToolsProps) {
         <Icon name={iconName.warning} size={iconSize.small} />
         {t("timeline.warnings", { count: warnings.count })}
       </Button>
+      {legend}
     </div>
   );
 }

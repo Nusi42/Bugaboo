@@ -3,7 +3,8 @@ import { Button, buttonLook, part, partOf, useLayout } from "@bugaboo/ui";
 import { useEffect } from "react";
 
 import { drawsOwnLegend } from "../../shared/list-view.ts";
-import { LegendButton, LegendWhereRoom } from "./LegendButton.tsx";
+import { LegendButton } from "./LegendButton.tsx";
+import { useLegendInTools } from "./use-legend-in-tools.ts";
 import { openNewIssue, rememberProject } from "./new-issue-state.ts";
 
 export interface ProjectToolbarProps {
@@ -42,12 +43,13 @@ export function PhoneActions({ shortName }: { readonly shortName: string }) {
 }
 
 /**
- * The row above a project's list on a computer or a tablet: *New issue* with the legend of the colors
- * of the rows at the end (a *Legend* button where it has no room). A phone has it in the row of its
+ * The row above a project's list on a computer or a tablet: *New issue* with a *Legend* button at the end where the
+ * legend of the colors has no room in the row of the view options. A phone has it in the row of its
  * search bar. The project is remembered for the next new issue.
  */
 export function ProjectToolbar({ shortName, beside, shownAs }: ProjectToolbarProps) {
   const layout = useLayout();
+  const legendInTools = useLegendInTools(beside);
   useEffect(() => {
     rememberProject(shortName);
   }, [shortName]);
@@ -57,26 +59,26 @@ export function ProjectToolbar({ shortName, beside, shownAs }: ProjectToolbarPro
   return (
     <div {...partOf(part.listToolbar)}>
       <NewIssue shortName={shortName} />
-      {/* The timeline, the map and the board show the Legend below their own tools: one Legend on the page. */}
-      {drawsOwnLegend(shownAs) ? null : <LegendWhereRoom room={layout === "computer" && !beside} />}
+      {/* The timeline, the map and the board draw their own Legend; the list and the calendar have it in the row of their view options, and here only as a button where it has no room there. */}
+      {drawsOwnLegend(shownAs) || legendInTools ? null : <LegendButton />}
     </div>
   );
 }
 
 /**
- * The row above the list of the *Search* page and of a saved search on a computer or a tablet: the
- * legend of the colors of the rows (a *Legend* button where it has no room). A phone has the button in
- * the row of its search bar.
+ * The row above the list of the *Search* page and of a saved search on a tablet or in a low window: the *Legend*
+ * button. Where the legend has room it stands in the row of the view options, and this row is not drawn. A phone has
+ * the button in the row of its search bar.
  */
 export function SearchToolbar() {
   const layout = useLayout();
-  if (layout === "phone") {
+  const legendInTools = useLegendInTools(false);
+  if (layout === "phone" || legendInTools) {
     return null;
   }
-  const computer = layout === "computer";
   return (
     <div {...partOf(part.listToolbar)}>
-      <LegendWhereRoom room={computer} />
+      <LegendButton />
     </div>
   );
 }

@@ -4082,6 +4082,7 @@ textarea,
 
 [data-part="board-tools"] {
   display: flex;
+  flex-shrink: 0;
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-4);
@@ -5841,7 +5842,10 @@ textarea,
   gap: var(--space-3) var(--space-5);
 }
 
-[data-part="list-toolbar"] [data-part="legend"] {
+[data-part="list-options"] [data-part="legend"],
+[data-part="timeline-tools"] [data-part="legend"],
+[data-part="calendar-tools"] [data-part="legend"],
+[data-part="board-tools"] [data-part="legend"] {
   margin-inline-start: var(--legend-start);
 }
 

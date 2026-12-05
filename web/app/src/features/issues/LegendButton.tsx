@@ -4,6 +4,7 @@ import { useLowWindow } from "@bugaboo/ui/layout";
 import { useState } from "react";
 
 import { IssueLegend } from "./IssueLegend.tsx";
+import { useLegendInTools } from "./use-legend-in-tools.ts";
 
 /**
  * The legend of the colors of the rows where it has room beside the tools, else the *Legend* button: a phone, a list
@@ -12,6 +13,11 @@ import { IssueLegend } from "./IssueLegend.tsx";
 export function LegendWhereRoom({ room }: { readonly room: boolean }) {
   const low = useLowWindow();
   return room && !low ? <IssueLegend /> : <LegendButton />;
+}
+
+/** The legend at the end of the row of the view options, where it has room there; it wraps under them as a whole. */
+export function LegendInTools({ beside = false }: { readonly beside?: boolean }) {
+  return useLegendInTools(beside) ? <IssueLegend /> : null;
 }
 
 /**

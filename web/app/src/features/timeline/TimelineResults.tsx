@@ -98,7 +98,7 @@ export function TimelineResults(props: TimelineResultsProps) {
           not stand alone first and then move aside for the chart (UX §6.4). */}
       <ReadingHold>
         <div {...partOf(part.timeline)}>
-          {/* In the list of a project the tools and the Legend stand in the head of its pane, which the chart and Not
+          {/* In the list of a project the tools, with the Legend at their end, stand in the head of its pane, which the chart and Not
             scheduled yet fold as they scroll (UX §6.5); on the page of a search they stand above the chart. */}
           <InPaneHead slot={paneHeadSlot.view}>
             <TimelineTools
@@ -109,6 +109,11 @@ export function TimelineResults(props: TimelineResultsProps) {
               onStep={model.chart.onStep}
               onToday={model.chart.onToday}
               phone={phone}
+              legend={
+                phone ? null : (
+                  <TimelineLegend rows={model.read.rows} view={props.view} onView={props.onView} />
+                )
+              }
               warnings={{
                 count: model.openWarnings,
                 open: warningsOpen,
@@ -117,9 +122,6 @@ export function TimelineResults(props: TimelineResultsProps) {
                 },
               }}
             />
-            {phone ? null : (
-              <TimelineLegend rows={model.read.rows} view={props.view} onView={props.onView} />
-            )}
           </InPaneHead>
           <TimelineBody
             props={props}

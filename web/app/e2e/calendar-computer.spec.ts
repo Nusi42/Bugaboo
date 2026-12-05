@@ -56,6 +56,9 @@ test("plan_09_dragging_an_issue_to_another_day_changes_its_due_date_and_undo_tak
   server,
 }) => {
   const { today, other } = weekDays();
+  // The head now holds the legend on its own line at this width, so the month needs a window of 900 to stand whole;
+  // in a lower one its box scrolls, and a drop that brings a day into view would scroll it.
+  await page.setViewportSize({ width: 1280, height: 900 });
   await signIn(page, ada);
   await openProjectCalendar(page);
   const grid = await landmarkOf(calendarOf(page), "grid");
