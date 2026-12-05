@@ -26,7 +26,7 @@ use crate::ai::{AiProvider, NoAiProvider};
 use crate::backups::{BackupFiles, NoBackupFiles};
 use crate::context::Clock;
 use crate::editing::{EditableRecords, NoRecords};
-use crate::files::{FileStore, NoFileStore};
+use crate::files::{FileStore, NoFileStore, NoVirusScanner, VirusScanner};
 use crate::mailer::{Mailer, NoMailer};
 use crate::ports::SetupCodeFile;
 use crate::server_log::ServerLogFile;
@@ -64,6 +64,8 @@ pub struct AuthServices<S> {
     pub(crate) records: Arc<dyn EditableRecords>,
     /// The bytes of files (ADR-0032).
     pub(crate) files: Arc<dyn FileStore>,
+    /// The virus scanner (ATT-05, ADR-0052).
+    pub(crate) scanner: Arc<dyn VirusScanner>,
     /// The backup files (OPS-07, ADR-0046).
     pub(crate) backups: Arc<dyn BackupFiles>,
     /// Whether a backup of this server is being made: one is made at a time.
@@ -128,6 +130,7 @@ impl<S> AuthServices<S> {
             setup_code_file: None,
             records: Arc::new(NoRecords),
             files: Arc::new(NoFileStore),
+            scanner: Arc::new(NoVirusScanner),
             backups: Arc::new(NoBackupFiles),
             backup_running: Arc::default(),
             exports: Arc::new(crate::privacy::export::NoExportFiles),
@@ -173,6 +176,14 @@ impl<S> AuthServices<S> {
     #[must_use]
     pub fn with_files(mut self, files: Arc<dyn FileStore>) -> Self {
         self.files = files;
+        self
+    }
+
+    /// The virus scanner (ATT-05, ADR-0052). Without one, a file that waits for its check goes on
+    /// waiting.
+    #[must_use]
+    pub fn with_scanner(mut self, scanner: Arc<dyn VirusScanner>) -> Self {
+        self.scanner = scanner;
         self
     }
 

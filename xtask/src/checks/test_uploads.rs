@@ -25,7 +25,7 @@ const APP: &str = "crates/bb-app/src/tests/files.rs";
 
 /// What the work packages and the security chapter name as proof, and where each test lives. The
 /// server part runs on both databases.
-pub(super) const REQUIRED: [Required; 26] = [
+pub(super) const REQUIRED: [Required; 27] = [
     Required::both(
         "att_02_a_file_is_stored_once_by_its_content_and_deleted_when_nothing_points_to_it",
     )
@@ -74,6 +74,10 @@ pub(super) const REQUIRED: [Required; 26] = [
         .within(APP),
     Required::anywhere("att_04_finishing_a_file_that_is_stored_already_answers_like_a_new_one")
         .within(APP),
+    // The client of the virus scanner, against a fake daemon that hangs and one that talks too
+    // much (ADR-0052, decision 7).
+    Required::anywhere("att_05_the_client_reads_a_bounded_answer_and_stops_at_its_time_limit")
+        .within("crates/bb-files/src/scan/tests.rs"),
     // Adding a file tells the followers of the issue.
     Required::anywhere("ntf_01_adding_a_file_tells_the_followers_and_not_the_one_who_added_it")
         .within("crates/bb-app/src/tests/notifications_files.rs"),

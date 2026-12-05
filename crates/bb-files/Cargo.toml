@@ -26,7 +26,7 @@ hayro = "0.8.0"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 infer = { version = "0.22.0", default-features = false, features = ["std"] }
 sha2 = { workspace = true }
-tokio = { workspace = true, features = ["fs", "io-util", "process", "rt", "sync", "time"] }
+tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "rt", "sync", "time"] }
 tracing = { workspace = true }
 
 # The child process of a preview limits its own memory (ADR-0032 section 4): the allocator `cap` on
@@ -38,6 +38,7 @@ rlimit = "0.11.0"
 
 [dev-dependencies]
 bb-core = { path = "../bb-core", features = ["fake-ids"] }
+bb-testing = { path = "../bb-testing" }
 tempfile = { workspace = true }
 tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
 

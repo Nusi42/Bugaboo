@@ -20,6 +20,7 @@ mod jobs;
 pub(crate) mod member;
 mod rights;
 mod rules;
+mod scanner;
 mod store;
 mod types;
 mod upload;
@@ -31,6 +32,7 @@ pub use file_store::{
     ChunkReader, FileBody, FileHold, FileStore, Inspected, NoFileStore, PartError, Sniffed,
 };
 pub(crate) use jobs::preview_payload;
+pub use scanner::{NoVirusScanner, ScanAnswer, VirusScanner};
 pub use store::AttachmentStore;
 pub use types::*;
 pub use upload::{cancel_upload, finish_upload, send_part, start_upload, upload_state};

@@ -30,6 +30,7 @@ pub mod entities;
 pub mod error_code;
 pub mod event;
 pub mod fields;
+pub mod file_check;
 pub mod files;
 pub mod follow;
 pub mod given;

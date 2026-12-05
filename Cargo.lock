@@ -534,6 +534,7 @@ version = "0.6.1"
 dependencies = [
  "bb-app",
  "bb-core",
+ "bb-testing",
  "cap",
  "fs4",
  "hayro",
