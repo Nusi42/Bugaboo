@@ -10,6 +10,8 @@ import { BLOCKS } from "./relate.ts";
 import { inOrder } from "./sequence.ts";
 import { changeIssue } from "./timeline.ts";
 
+export { openSearchAsMap } from "./relate.ts";
+
 // The scene of the relation map (ISS-16, UX §4.15): the project WEB of the tests of issues, with
 // the map of UX §4.15 around WEB-1 (*Login fails after password reset*), two steps away, and an
 // issue of a project the Viewer Ana does not see between two of hers.

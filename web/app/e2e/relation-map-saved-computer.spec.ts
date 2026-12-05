@@ -3,7 +3,12 @@ import { t } from "@bugaboo/messages";
 import { ada } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
-import { kindWords, prepareRelationMap, webRelations } from "./support/relation-map.ts";
+import {
+  kindWords,
+  openSearchAsMap,
+  prepareRelationMap,
+  webRelations,
+} from "./support/relation-map.ts";
 
 // A search saved while it is shown as a map (QRY-06, ISS-16, ADR-0034 amendment M11): it keeps its
 // *Kinds shown*, and an address that names other kinds wins for that visit only.
@@ -12,11 +17,7 @@ test.use({ preparation: { run: prepareRelationMap } });
 
 test("qry_06_the_kinds_shown_are_kept_with_a_saved_map", async ({ page }) => {
   await signIn(page, ada);
-  await page.goto("/search?s=project%20is%20WEB");
-  await page
-    .getByLabel(t("timeline.show-as"), { exact: true })
-    .first()
-    .selectOption({ label: t("timeline.show-as-map") });
+  await openSearchAsMap(page);
   const lines = page.locator('[data-part="map-lines"] [data-part="map-line"]');
   await expect(lines).toHaveCount(webRelations);
   await page.getByRole("button", { name: kindWords.causes, exact: true }).click();

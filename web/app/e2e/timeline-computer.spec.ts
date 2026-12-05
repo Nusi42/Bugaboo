@@ -5,6 +5,7 @@ import { ada } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { dragAcross } from "./support/hand-drag.ts";
 import { signIn } from "./support/flows.ts";
+import { showAsChoice } from "./support/search-bar.ts";
 import { inOrder } from "./support/sequence.ts";
 import {
   arrowOf,
@@ -52,7 +53,7 @@ test("plan_01_a_saved_search_shows_as_a_timeline_with_its_dates", async ({ page 
   await expect(bar).toBeVisible();
   await expect(bar).toHaveAccessibleName(new RegExp(`^${planned.first} `, "u"));
   // The view keeps its kind: *Show as* says Timeline.
-  await expect(page.getByLabel(t("timeline.show-as"))).toHaveValue("timeline");
+  await expect(showAsChoice(page, t("timeline.show-as-timeline"))).toBeChecked();
 });
 
 test("plan_01_a_view_with_own_date_fields_draws_and_drags_those_fields", async ({

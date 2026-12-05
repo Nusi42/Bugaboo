@@ -3,6 +3,7 @@ import { t } from "@bugaboo/messages";
 import { ada } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { chooseShowAs } from "./support/search-bar.ts";
 import {
   chart,
   dayFromToday,
@@ -42,7 +43,7 @@ test("plan_03_a_run_of_keys_is_saved_when_the_timeline_is_left_in_the_app", asyn
   await signIn(page, ada);
   // The list first, then the timeline in the app, so going back leaves it inside the app.
   await page.goto(`/search?s=${encodeURIComponent("project is WEB")}`);
-  await page.getByLabel(t("timeline.show-as")).selectOption("timeline");
+  await chooseShowAs(page, t("timeline.show-as-timeline"));
   await expect(chart(page)).toBeVisible();
   await pressOf(page, planned.keyThenDrag).focus();
   await page.keyboard.press("ArrowRight");

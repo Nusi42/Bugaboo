@@ -5,7 +5,7 @@ import { openAppearance } from "./support/appearance.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { layoutOf } from "./support/layout.ts";
 import { openList, prepareLook } from "./support/list-look.ts";
-import { openBar, openSearch } from "./support/search-bar.ts";
+import { openBar, openSearch, showAsChoice, showAsGroup } from "./support/search-bar.ts";
 import { partIn } from "./support/parts.ts";
 import { inOrder } from "./support/sequence.ts";
 import { focusByKeyboard, inEveryLook, resolved } from "./support/styles.ts";
@@ -41,11 +41,26 @@ function measure(control: Locator): Promise<Measured> {
   });
 }
 
-/** The selects of the options row above a list, by their names: *Show as* and *Group by*. */
+/** The select *Group by* of the options row above a list, by its name. */
 function selectsOf(options: Locator): readonly (readonly [string, Locator])[] {
-  return ([t("timeline.show-as"), t("issues.group-by")] as const).map(
-    (name) => [name, options.getByLabel(name, { exact: true })] as const,
-  );
+  return [[t("issues.group-by"), options.getByLabel(t("issues.group-by"), { exact: true })]];
+}
+
+/** The group of buttons *Show as* above a list on a computer (UX §4.3). */
+function showAsOf(page: Page): Locator {
+  return showAsGroup(page);
+}
+
+/** The name of *Show as*: a label of its select in the sheet of a phone, and the name of its group on a computer. */
+function showAsNameOf(page: Page, options: Locator): Locator {
+  return layoutOf(page) === "phone"
+    ? partIn(options, "field.label").filter({ hasText: t("timeline.show-as") })
+    : partIn(showAsOf(page), "choice-group.legend");
+}
+
+/** The five choices of *Show as*, as the buttons a person sees, each with its icon. */
+function showAsChoices(page: Page): Locator {
+  return partIn(showAsOf(page), "choice-group.label");
 }
 
 /** The controls of the options row and of the search bar that a person presses or picks from, by name. */
@@ -53,6 +68,9 @@ function controlsOf(page: Page): readonly (readonly [string, Locator])[] {
   const options = partIn(page, "list-options");
   return [
     ...selectsOf(options),
+    ...[0, 1, 2, 3, 4].map(
+      (at) => [`Show as, choice ${String(at + 1)}`, showAsChoices(page).nth(at)] as const,
+    ),
     ["Customize", options.getByRole("button")],
     ["filter", partIn(page, "search-filter").first()],
     ["Add filter", partIn(page, "search-filters.action").getByRole("button").first()],
@@ -82,10 +100,13 @@ test("ux_7_3 the select and Customize stand level, bottoms on one line", async (
   const options = partIn(page, "list-options");
   const customize = await measure(options.getByRole("button"));
   await inOrder(
-    selectsOf(options).map(([name, control]) => async () => {
-      const select = await measure(control);
-      expect(customize.bottom, name).toBeCloseTo(select.bottom, 0);
-    }),
+    [...selectsOf(options), [t("timeline.show-as"), showAsOf(page)] as const].map(
+      ([name, control]) =>
+        async () => {
+          const select = await measure(control);
+          expect(customize.bottom, name).toBeCloseTo(select.bottom, 0);
+        },
+    ),
   );
 });
 
@@ -109,6 +130,18 @@ test("ux_4_2 Group by and Customize are quiet words with no box, the name beside
       expect(Math.abs(name.middle - choice.middle), word).toBeLessThanOrEqual(2);
     }),
   );
+  // *Show as* is a row of buttons with an icon each, its name before the first of them on the same line.
+  const showAs = showAsOf(page);
+  const [showAsName, firstChoice] = await Promise.all([
+    measure(partIn(showAs, "choice-group.legend")),
+    measure(showAsChoices(page).first()),
+  ]);
+  expect(showAsName.left, t("timeline.show-as")).toBeLessThan(firstChoice.left);
+  expect(
+    Math.abs(showAsName.middle - firstChoice.middle),
+    t("timeline.show-as"),
+  ).toBeLessThanOrEqual(2);
+  await expect(showAsChoices(page).locator("svg")).toHaveCount(5);
   // Customize has its icon before its word.
   await expect(partIn(customize, "icon")).toHaveCount(1);
   await inEveryLook(page, async (look) => {
@@ -128,6 +161,13 @@ test("ux_4_2 the keyboard focus on Group by and Customize shows the ring", async
   test.skip(layoutOf(page) === "phone", "a phone has no keyboard");
   await openList(page);
   const options = partIn(page, "list-options");
+  // The ring of *Show as* stands on the button of the chosen choice, which holds the focus of the group.
+  const chosen = showAsOf(page).getByRole("radio", { checked: true });
+  await focusByKeyboard(page, chosen);
+  await expect(chosen).toBeFocused();
+  await expect(
+    showAsChoice(page, t("timeline.show-as-list")).locator("xpath=following-sibling::*[1]"),
+  ).not.toHaveCSS("outline-style", "none");
   await inOrder(
     [...selectsOf(options).map(([, select]) => select), options.getByRole("button")].map(
       (control) => async () => {
@@ -146,9 +186,10 @@ test("ux_7_3 every label above a control is the one muted color and size, in eve
   // On a phone Group by is in the sheet of the filters (M5 exit D2).
   await openBar(page);
   const options = partIn(page, "list-options");
-  const labels = selectsOf(options).map(([word]) =>
-    partIn(options, "field.label").filter({ hasText: word }),
-  );
+  const labels = [
+    ...selectsOf(options).map(([word]) => partIn(options, "field.label").filter({ hasText: word })),
+    showAsNameOf(page, options),
+  ];
   await inEveryLook(page, async (look) => {
     const muted = await resolved(page, "color", "var(--fg-muted)");
     // UX §7.3: field names and control labels are 13.

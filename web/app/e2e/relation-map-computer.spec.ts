@@ -18,6 +18,7 @@ import {
   mapList,
   mapped,
   openMap,
+  openSearchAsMap,
   prepareRelationMap,
   webRelations,
 } from "./support/relation-map.ts";
@@ -193,11 +194,7 @@ test("iss_16_show_as_map_draws_a_search_and_the_relations_between_its_results", 
   page,
 }) => {
   await signIn(page, ada);
-  await page.goto("/search?s=project%20is%20WEB");
-  await page
-    .getByLabel(t("timeline.show-as"), { exact: true })
-    .first()
-    .selectOption({ label: t("timeline.show-as-map") });
+  await openSearchAsMap(page);
   const picture = page.getByRole("figure", { name: /./u });
   await expect(picture).toBeVisible();
   await expect(cardOf(page, mapped.start)).toBeVisible();

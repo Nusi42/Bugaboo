@@ -67,6 +67,21 @@ export async function expectBarKeyWorked(page: Page): Promise<void> {
   });
 }
 
+/** The group of buttons *Show as* on a computer (UX §4.3): its choices are radio buttons beside the name. */
+export function showAsGroup(page: Page): Locator {
+  return page.getByRole("group", { name: t("timeline.show-as"), exact: true });
+}
+
+/** The choice of *Show as* named by `words` (for example `t("timeline.show-as-map")`), as a person finds it. */
+export function showAsChoice(page: Page, words: string): Locator {
+  return showAsGroup(page).getByRole("radio", { name: words, exact: true });
+}
+
+/** Presses the choice of *Show as* named by `words`. */
+export async function chooseShowAs(page: Page, words: string): Promise<void> {
+  await showAsChoice(page, words).check();
+}
+
 /** One mistake of a search as the route tells it. */
 export interface RouteMistake {
   readonly key: string;

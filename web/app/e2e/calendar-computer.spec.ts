@@ -14,6 +14,7 @@ import {
 import { openCalendar, openProjectCalendar, prepareCalendar, scene } from "./support/calendar.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { showAsChoice } from "./support/search-bar.ts";
 import { expectStill, landmarkOf, movementWhile, partLandmark } from "./support/movement.ts";
 import { datesAs } from "./support/timeline-api.ts";
 
@@ -30,7 +31,7 @@ test("plan_09_a_saved_search_shows_as_a_month_and_a_week_calendar_by_due_date", 
   await openCalendar(page);
   // A month: its name, the weekdays above, today marked, and the crowded day with *+3 more*.
   await expect(page.getByRole("heading", { name: monthTitle(today) })).toBeVisible();
-  await expect(page.getByLabel(t("timeline.show-as"))).toHaveValue("calendar");
+  await expect(showAsChoice(page, t("calendar.show-as-calendar"))).toBeChecked();
   await expect(calendarOf(page).locator('[data-part="calendar-weekday"]')).toHaveCount(7);
   await expect(dayOf(page, today)).toHaveAttribute("aria-current", "date");
   const more = dayOf(page, crowded).getByRole("button", { name: /^\+\d+ more on /u });
