@@ -86,7 +86,8 @@ async fn connect(address: &ScannerAddress) -> Result<Box<dyn Connection>, CheckP
             }
             #[cfg(target_os = "linux")]
             ScannerAddress::Unix(path) => {
-                Ok(Box::new(tokio::net::UnixStream::connect(path).await?))
+                let stream = tokio::net::UnixStream::connect(path).await?;
+                Ok::<Box<dyn Connection>, std::io::Error>(Box::new(stream))
             }
             #[cfg(not(target_os = "linux"))]
             ScannerAddress::Unix(_) => Err(std::io::Error::from(std::io::ErrorKind::Unsupported)),
