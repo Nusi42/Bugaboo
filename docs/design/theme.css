@@ -52,7 +52,7 @@
   --pad-nothing: var(--pad-box);
   --size-list-scroll-least: 120px;
   --size-low-window: 680px;
-  --size-unfold-room: calc(136px * var(--text-scale));
+  --size-unfold-room: calc(var(--size-control) + var(--space-2));
   --bp-window-low: 800px;
   --size-edge: 4px;
   --size-name: 112px;

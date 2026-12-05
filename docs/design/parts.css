@@ -11936,13 +11936,19 @@ textarea,
   flex-direction: column;
   gap: var(--space-4);
   padding: var(--ring-room) var(--ring-room) var(--space-4);
-  padding-inline-end: calc(var(--ring-room) + var(--size-unfold-room));
 }
 
 @media print {
   [data-part="pane"][data-variant~="folds"] [data-part="pane-head.content"] {
     padding-inline: 0;
   }
+}
+
+[data-part="pane"][data-variant~="folds"] [data-part="list-toolbar"],
+[data-part="pane"][data-variant~="folds"] [data-part="issue-head"],
+[data-part="pane"][data-variant~="folds"] [data-part="pane-head"] [data-part="card.header"] {
+  box-sizing: border-box;
+  padding-inline-end: var(--size-unfold-room);
 }
 
 [data-part="pane-head.slot"] {
@@ -11957,12 +11963,11 @@ textarea,
 }
 
 @media screen and (max-height: calc(800px - 1px)) {
-  [data-part="list-editor.list"]
+  [data-part="list-editor.list"]:has([data-part="list-main"])
     [data-part="pane"][data-variant~="folds"]
     [data-part="pane-head.content"] {
     row-gap: var(--space-2);
     padding-block-end: var(--space-2);
-    padding-inline-end: var(--ring-room);
   }
 }
 

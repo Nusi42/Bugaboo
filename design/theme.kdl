@@ -136,8 +136,9 @@ tokens {
     // issues over its foot may not fit, so the main column scrolls them into reach. A plain number, as a media query
     // needs; head-room-computer.spec.ts measures the head of each pane against it.
     size "size-low-window" "680px"
-    // The room at the end of the head of a pane that the button *Show the tools* of a folded head stands in.
-    size "size-unfold-room" "calc(136px * $text-scale)"
+    // The room at the end of the first line of the head of a pane that the button *Show the tools* of a folded head (an
+    // icon) stands in, with the room for its ring.
+    size "size-unfold-room" "calc($size-control + $space-2)"
     // A window lower than this on a computer (a laptop at 150 %, 1280 by 720) gives the room over a list to its rows: the
     // legend stands behind a button and the count and the time of a list share one line (UX §6.5).
     size "bp-window-low" "800px"
@@ -19088,8 +19089,8 @@ part "list-editor.list pane[variant=folds] pane-head.slot > search-bar" "list-ed
     }
 }
 
-// In a low window the search bar is the first line of the head, the one the button of a folded head stands on: it
-// keeps that room at its end, and the lines under it take the whole width.
+// In a low window the search bar is the first line of the head (the tools stand on the line of the heading), so it is
+// the line that keeps the room of the button of a folded head (below).
 part "list-editor.list pane[variant=folds] pane-head.slot > search-bar" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
         box-sizing border-box
@@ -19245,13 +19246,19 @@ part "pane[variant=folds] pane-head.content" {
     flex-direction column
     gap "$space-4"
     padding "$ring-room $ring-room $space-4"
-    // The end of the head keeps the room of the button that opens a folded head, always, so the button never stands
-    // over a control of the head and nothing moves when it comes (UX §6.5).
-    padding-inline-end "calc($ring-room + $size-unfold-room)"
     // On paper the head stands in the page, not reaching out over its edges: its text starts at the edge of the page.
     media "print" {
         padding-inline 0
     }
+}
+
+// The first line of a head that folds keeps the room of the button that opens it at its end, always, so the button
+// never stands over a control and nothing moves when it comes (UX §6.5); the lines under it, which the folded head
+// hides, take the whole width. The first line is the toolbar of a list, the top line of an issue or the heading of a
+// settings topic.
+part "pane[variant=folds] list-toolbar" "pane[variant=folds] issue-head" "pane[variant=folds] pane-head card.header" {
+    box-sizing border-box
+    padding-inline-end "$size-unfold-room"
 }
 
 // What deeper parts of the pane put into its head stands in the line of what the head holds, in the order of the slots.
@@ -19263,12 +19270,13 @@ part "pane-head.slot" {
 part "list-editor.list pane[variant=folds] pane-head.content" {
     gap "$space-3"
     padding-block-end "$space-3"
-    // A low window of a computer gives that room to the rows (UX §6.5); there the search bar keeps the room of the
-    // button of a folded head (above).
+}
+
+// A low window of a computer gives that room to the rows of a list (UX §6.5).
+part "list-editor.list:has(list-main) pane[variant=folds] pane-head.content" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
         row-gap "$space-2"
         padding-block-end "$space-2"
-        padding-inline-end "$ring-room"
     }
 }
 

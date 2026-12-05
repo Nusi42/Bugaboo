@@ -8,13 +8,13 @@ import {
   type RefObject,
 } from "react";
 
-import { Button } from "./Button.tsx";
 import { doNothing } from "./do-nothing.ts";
 import { useScrollUnderHead } from "./drag-under-head.ts";
 import { useSizesOn, type RunTimeSize } from "./height-variable.ts";
+import { IconButton } from "./IconButton.tsx";
+import { iconName } from "./icons.ts";
 import { PaneHeadContext, paneLook, useOnPaper, type PaneLook } from "./pane-head.ts";
 import { partOf } from "./parts.ts";
-import { buttonLook } from "./props.ts";
 import { part } from "./tokens.ts";
 
 export interface PaneWithHeadProps {
@@ -153,7 +153,10 @@ function keepFocusInHead(head: HTMLElement, content: HTMLElement | null): void {
     ?.focus();
 }
 
-/** The button on the folded head that opens it again, at the end of its folded line. */
+/**
+ * The button on the folded head that opens it again, at the end of its first line: an icon, so the line keeps nearly all
+ * its room, with its words as its name and its hint.
+ */
 function UnfoldButton({
   unfolding,
   label,
@@ -163,9 +166,12 @@ function UnfoldButton({
 }) {
   return unfolding.folded || unfolding.opened ? (
     <div {...partOf(part.paneHeadUnfold)}>
-      <Button look={buttonLook.quiet} aria-expanded={unfolding.opened} onPress={unfolding.toggle}>
-        {label}
-      </Button>
+      <IconButton
+        icon={unfolding.opened ? iconName.up : iconName.down}
+        label={label}
+        isExpanded={unfolding.opened}
+        onPress={unfolding.toggle}
+      />
     </div>
   ) : null;
 }
