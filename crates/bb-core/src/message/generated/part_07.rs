@@ -244,6 +244,24 @@ pub fn export_page_former(code: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `files.move-nothing`.
+#[must_use]
+pub fn files_move_nothing(to: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-nothing"),
+        vec![("to", Value::Text(to.to_string()))],
+    )
+}
+
+/// The message `files.secret-missing`.
+#[must_use]
+pub fn files_secret_missing(command: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.secret-missing"),
+        vec![("command", Value::Text(command.to_string()))],
+    )
+}
+
 /// The message `groups.remove-name`.
 #[must_use]
 pub fn groups_remove_name(name: impl std::fmt::Display) -> Message {

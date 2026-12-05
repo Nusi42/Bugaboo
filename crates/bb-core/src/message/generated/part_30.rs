@@ -27,6 +27,9 @@ pub const AI_TOOL_HAND_OVER_WORK: MessageKey = MessageKey::new("ai-tool.hand-ove
 /// The message `ai.country.local-model`.
 pub const AI_COUNTRY_LOCAL_MODEL: MessageKey = MessageKey::new("ai.country.local-model");
 
+/// The message `cli.about.files-secret`.
+pub const CLI_ABOUT_FILES_SECRET: MessageKey = MessageKey::new("cli.about.files-secret");
+
 /// The message `editing.text-kept-on-close`.
 pub const EDITING_TEXT_KEPT_ON_CLOSE: MessageKey = MessageKey::new("editing.text-kept-on-close");
 
@@ -39,6 +42,9 @@ pub const FIELDS_LOOK_LABEL: MessageKey = MessageKey::new("fields.look-label");
 
 /// The message `fields.pick-search`.
 pub const FIELDS_PICK_SEARCH: MessageKey = MessageKey::new("fields.pick-search");
+
+/// The message `files.secret-stored`.
+pub const FILES_SECRET_STORED: MessageKey = MessageKey::new("files.secret-stored");
 
 /// The message `first-run.safer.title`.
 pub const FIRST_RUN_SAFER_TITLE: MessageKey = MessageKey::new("first-run.safer.title");

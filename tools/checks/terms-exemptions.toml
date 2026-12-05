@@ -280,3 +280,8 @@ reason = "Ready-made is the glossary's own term (Ready-made box): a box Bugaboo 
 term = "manage versions"
 at = ["api:enum Permission manage-versions"]
 reason = "Manage versions is the permission of documents that deletes an older version of a document for good (ADR-0025, amendment 2026-12-04; the glossary row of the four permissions of documents). The Don't-say entry of Manage releases means the versions of a product, which are releases."
+
+[[allow]]
+term = "bucket"
+at = ["userDocs/install/file-storage.md"]
+reason = "The bucket of S3-compatible storage (ADR-0052, decision 10): the name the storage itself gives the place it keeps the files in, and part of the setting files_s3_bucket; not the groups of a search."

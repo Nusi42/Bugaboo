@@ -25,6 +25,12 @@ Bugaboo reads these settings when it starts, the strongest first: the command li
 | `access_key_requests_per_minute` | `BUGABOO_ACCESS_KEY_REQUESTS_PER_MINUTE` |
 | `searches_per_minute` | `BUGABOO_SEARCHES_PER_MINUTE` |
 | `mail_batch_seconds` | `BUGABOO_MAIL_BATCH_SECONDS` |
+| `files_store` | `BUGABOO_FILES_STORE` |
+| `files_s3_address` | `BUGABOO_FILES_S3_ADDRESS` |
+| `files_s3_bucket` | `BUGABOO_FILES_S3_BUCKET` |
+| `files_s3_region` | `BUGABOO_FILES_S3_REGION` |
+| `files_s3_prefix` | `BUGABOO_FILES_S3_PREFIX` |
+| `files_s3_key_id` | `BUGABOO_FILES_S3_KEY_ID` |
 
 A PostgreSQL server on another computer is reached safely only when Bugaboo checks its certificate: add `sslmode=verify-full` to `database_url`, as in `postgres://bugaboo@db.example.com/bugaboo?sslmode=verify-full`. `bugaboo setup` adds it for a server on another computer when the address says nothing about `sslmode`. Without it, somebody in between could read or change what passes, the password included, and Bugaboo warns at every start and on the status page. A server on this computer (`localhost`, `127.0.0.1` or a Unix socket) needs nothing.
 

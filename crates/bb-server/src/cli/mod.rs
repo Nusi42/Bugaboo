@@ -6,6 +6,7 @@
 //! - `security-log verify`, `rotate-key`, `keys export` and `keys import` look after the secrets
 //!   (`secrets.rs`, M1-F19, M1-F20, M1-F22);
 //! - `backup`, `backup list` and `restore` create, list and restore backups (`backup.rs`, OPS-07);
+//! - `files secret` and `files move` look after the file storage (`files.rs`, ATT-06);
 //! - `search-index rebuild` builds the index of the text search again from the stored texts
 //!   (`search_index.rs`, M5 WP-05);
 //! - `update verify` checks a downloaded file of a release with the keys of the installed program
@@ -15,6 +16,7 @@
 //! Every text a person reads, the help of each option included, comes from the message catalog.
 
 pub(crate) mod backup;
+mod files;
 mod preview;
 mod renewal;
 mod search_index;
@@ -79,6 +81,11 @@ enum Command {
     Keys {
         #[command(subcommand)]
         command: KeysCommand,
+    },
+    #[command(about = text(message::CLI_ABOUT_FILES))]
+    Files {
+        #[command(subcommand)]
+        command: files::FilesCommand,
     },
     #[command(about = text(message::CLI_ABOUT_UPDATE))]
     Update {
@@ -275,6 +282,7 @@ async fn run(cli: Cli) -> ExitCode {
         } => secrets::import_keys(&store, &folder).await,
         Command::Backup(args) => backup::backup(&args).await,
         Command::Restore(args) => backup::restore(&args).await,
+        Command::Files { command } => files::files(command).await,
         Command::Update {
             command: update::UpdateCommand::Verify(args),
         } => update::verify(&args),

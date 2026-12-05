@@ -161,6 +161,10 @@ pub const SEARCH_BAR_OP_FROM: MessageKey = MessageKey::new("search.bar.op-from")
 /// The message `search.help-relations`.
 pub const SEARCH_HELP_RELATIONS: MessageKey = MessageKey::new("search.help-relations");
 
+/// The message `server-status.files.this-computer`.
+pub const SERVER_STATUS_FILES_THIS_COMPUTER: MessageKey =
+    MessageKey::new("server-status.files.this-computer");
+
 /// The message `setting.assistant.look-ups-20`.
 pub const SETTING_ASSISTANT_LOOK_UPS_20: MessageKey =
     MessageKey::new("setting.assistant.look-ups-20");

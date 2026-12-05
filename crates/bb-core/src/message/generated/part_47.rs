@@ -30,6 +30,9 @@ pub const BACKUP_PAGE_NONE: MessageKey = MessageKey::new("backup-page.none");
 /// The message `calendar.dates-from`.
 pub const CALENDAR_DATES_FROM: MessageKey = MessageKey::new("calendar.dates-from");
 
+/// The message `cli.about.files`.
+pub const CLI_ABOUT_FILES: MessageKey = MessageKey::new("cli.about.files");
+
 /// The message `dashboards.ask-release`.
 pub const DASHBOARDS_ASK_RELEASE: MessageKey = MessageKey::new("dashboards.ask-release");
 

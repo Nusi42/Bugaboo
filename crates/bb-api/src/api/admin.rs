@@ -11,7 +11,7 @@ use bb_app::status::{
     Snapshot,
 };
 use bb_core::ErrorCode;
-use bb_core::files::ShutIn;
+use bb_core::files::{FileStoreKind, ShutIn};
 use bb_policy::Masked;
 use serde::Serialize;
 use utoipa::ToSchema;
@@ -309,6 +309,17 @@ struct ServerStatusBody {
     /// The files that wait for their virus check, and why the scanner gives no answer that
     /// counts, if it does not.
     files_waiting: super::virus_check::WaitingFilesBody,
+    /// The file storage.
+    file_storage: FileStorageBody,
+}
+
+/// The file storage (ATT-06): which store holds the files, and how many files were read back with
+/// other bytes than they are named by since the server started (none of them was given). Never
+/// an address of the store.
+#[derive(Serialize, ToSchema)]
+struct FileStorageBody {
+    store: FileStoreKind,
+    read_failures: u64,
 }
 
 impl From<Snapshot> for ServerStatusBody {
@@ -333,6 +344,10 @@ impl From<Snapshot> for ServerStatusBody {
             host_open: snapshot.host.into(),
             removals_stopped: snapshot.removals_stopped,
             files_waiting: snapshot.files_waiting.into(),
+            file_storage: FileStorageBody {
+                store: snapshot.file_storage.store,
+                read_failures: snapshot.file_storage.read_failures,
+            },
         }
     }
 }

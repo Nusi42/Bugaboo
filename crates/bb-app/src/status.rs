@@ -7,6 +7,7 @@
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
 
+use bb_core::files::FileStoreKind;
 use jiff::Timestamp;
 
 use crate::ports::BoxFuture;
@@ -218,6 +219,16 @@ pub struct CertificateState {
     pub expires_at: Timestamp,
 }
 
+/// The *File storage* of the server (ATT-06, ADR-0052 decision 9).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct FileStorageState {
+    /// Which store holds the files.
+    pub store: FileStoreKind,
+    /// How many files were read back with other bytes than they are named by since the server
+    /// started: an error of the store, and none of them was given to anybody.
+    pub read_failures: u64,
+}
+
 /// Everything the status page shows, measured at one moment.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Snapshot {
@@ -252,6 +263,8 @@ pub struct Snapshot {
     /// How many files wait for their virus check, and why the scanner gives no answer that
     /// counts, if it does not (ATT-05, ADR-0052, decision 4).
     pub files_waiting: bb_core::file_check::WaitingFiles,
+    /// The file storage.
+    pub file_storage: FileStorageState,
 }
 
 /// Measures the server for the status page and for `/health/ready`.

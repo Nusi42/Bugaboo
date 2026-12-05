@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 
 use bb_app::files::FileBody;
 use bb_app::ports::BoxFuture;
+use bb_core::files::FileStoreKind;
 use bb_core::hex;
 use bb_core::security_log::Digest;
 
@@ -56,13 +57,6 @@ pub(crate) fn is_known_key(key: &str) -> bool {
     }
 }
 
-/// The keys that a stored file and its preview have, with `/` between the parts: what a backup
-/// copies and a move copies for each file the database points to (ADR-0046).
-#[must_use]
-pub fn stored_paths(hash: &Digest) -> Vec<String> {
-    vec![content_key(hash), preview_key(hash)]
-}
-
 /// Where the files of an installation lie, as the status page and the mark of a move name it. It
 /// holds no secret.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,12 +79,12 @@ impl StorePlace {
     #[must_use]
     pub fn mark(&self) -> String {
         match self {
-            Self::ThisComputer => "this-computer".to_owned(),
+            Self::ThisComputer => FileStoreKind::ThisComputer.code().to_owned(),
             Self::S3 {
                 address,
                 bucket,
                 prefix,
-            } => format!("s3 {address} {bucket} {prefix}"),
+            } => format!("{} {address} {bucket} {prefix}", FileStoreKind::S3.code()),
         }
     }
 }

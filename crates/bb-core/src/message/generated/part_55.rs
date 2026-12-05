@@ -35,6 +35,9 @@ pub const BACKUP_PAGE_RESTORE_DOCS: MessageKey = MessageKey::new("backup-page.re
 pub const CHECK_ACCESS_ISSUE_TYPE_QUESTION: MessageKey =
     MessageKey::new("check-access.issue-type-question");
 
+/// The message `cli.help.files-to`.
+pub const CLI_HELP_FILES_TO: MessageKey = MessageKey::new("cli.help.files-to");
+
 /// The message `cli.help.restore-file`.
 pub const CLI_HELP_RESTORE_FILE: MessageKey = MessageKey::new("cli.help.restore-file");
 

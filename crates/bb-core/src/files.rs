@@ -140,6 +140,26 @@ words_in_api!(
 );
 
 words! {
+    /// The *File storage* of an installation (ATT-06, ADR-0052 decision 10), as the start-up
+    /// setting `files_store` and the mark of `bugaboo files move` name it.
+    pub enum FileStoreKind {
+        /// *This computer*: the `files/` folder of the data folder (the default).
+        ThisComputer => "this-computer",
+        /// *S3-compatible storage*.
+        S3 => "s3",
+    }
+}
+
+words_in_api!(
+    FileStoreKind,
+    "Where Bugaboo keeps its files: this computer (the data folder) or S3-compatible storage."
+);
+
+/// The name of the stored secret (SEC-16) of the access key of S3-compatible storage: kept
+/// encrypted with the master key, never shown again.
+pub const S3_SECRET: &str = "files.s3-secret";
+
+words! {
     /// The kinds of file that have a preview.
     pub enum PreviewKind {
         /// A picture the `image` library reads.

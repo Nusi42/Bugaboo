@@ -19,7 +19,7 @@ use bb_files::fixtures::{Format, PDF, picture, pretending_png};
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
-use super::files_http_check::{download, files};
+use super::file_links::{download, files, named};
 use super::http::{Browser, Reply, rig_and_app};
 use super::issues_site::{ISSUES, Site, id_in, key_of, ok};
 use super::keep_trash_http::trash_kept;
@@ -114,14 +114,6 @@ pub(super) async fn upload(
 ) -> Result<Value, Failure> {
     let finished = upload_in_parts(browser, issue, name, bytes, PART_BYTES, None).await?;
     Ok(ok(&finished)?.clone())
-}
-
-/// The file of this name in a list.
-fn named<'a>(items: &'a [Value], name: &str) -> Result<&'a Value, Failure> {
-    items
-        .iter()
-        .find(|item| item["name"] == name)
-        .ok_or_else(|| format!("no file {name}").into())
 }
 
 /// Runs the jobs that are due: the previews, and the daily clean-up.

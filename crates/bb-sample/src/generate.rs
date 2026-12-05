@@ -31,9 +31,7 @@ use bb_core::message::{self, Message};
 use bb_core::settings::{
     REGION_DATE_FORMAT, REGION_FIRST_DAY, REGION_NUMBER_FORMAT, REGION_TIME_ZONE, SettingValue,
 };
-use bb_files::{
-    DiskExports, EXPORTS_FOLDER, FILES_FOLDER, PreviewCommand, StoredFiles, stored_paths,
-};
+use bb_files::{DiskExports, EXPORTS_FOLDER, FILES_FOLDER, PreviewCommand, StoredFiles};
 use bb_store::backup::{BackupPlaces, FolderBackups, FolderOf};
 use bb_store::{
     AuthStorage, DATABASE_FILE, Database, KEYS_FOLDER, KeyRing, LOGS_FOLDER, LogSeal,
@@ -673,11 +671,16 @@ struct Opened {
 }
 
 /// The backups of the sample, in the backups folder of its data folder, as a server makes them.
-fn backups(data_folder: &Path, database: &Database, keys: Arc<KeyRing>) -> FolderBackups {
+fn backups(
+    data_folder: &Path,
+    database: &Database,
+    keys: Arc<KeyRing>,
+    files: Arc<StoredFiles>,
+) -> FolderBackups {
     let folder = data_folder.join(BACKUPS_FOLDER);
     let places = BackupPlaces {
         folder: folder.clone(),
-        files: data_folder.join(FILES_FOLDER),
+        files,
         replay_list: data_folder.join(PRIVACY_FOLDER).join(REPLAY_LIST_FILE),
         // Only a restore writes the replay list; the sample makes backups and restores none.
         write_replay_list: Arc::new(|path: &Path, bytes: &[u8]| {
@@ -686,7 +689,6 @@ fn backups(data_folder: &Path, database: &Database, keys: Arc<KeyRing>) -> Folde
             }
             std::fs::write(path, bytes)
         }),
-        file_paths: Arc::new(stored_paths),
         keys,
     };
     let folder_of: FolderOf = Arc::new(move |_| Ok(folder.clone()));
@@ -700,16 +702,17 @@ fn with_folders(
     database: &Database,
     keys: Arc<KeyRing>,
 ) -> AuthServices<AuthStorage> {
+    // The files of the sample and their previews are made in this process: nobody attacks it, and
+    // the program that would be the child is not this one.
+    let files = Arc::new(StoredFiles::on_disk(
+        data_folder.join(FILES_FOLDER),
+        PreviewCommand::in_process(),
+    ));
     services
-        // The files of the sample and their previews are made in this process: nobody attacks it,
-        // and the program that would be the child is not this one.
-        .with_files(Arc::new(StoredFiles::on_disk(
-            data_folder.join(FILES_FOLDER),
-            PreviewCommand::in_process(),
-        )))
+        .with_files(Arc::clone(&files) as Arc<dyn bb_app::files::FileStore>)
         // The files of *Download my data* and the backups of part 8, where a server keeps them.
         .with_exports(Arc::new(DiskExports::new(data_folder.join(EXPORTS_FOLDER))))
-        .with_backups(Arc::new(backups(data_folder, database, keys)))
+        .with_backups(Arc::new(backups(data_folder, database, keys, files)))
 }
 
 /// Opens (and migrates) the database and the keys in `data_folder`.

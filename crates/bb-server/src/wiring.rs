@@ -23,7 +23,9 @@ use bb_app::first_start::first_start;
 use bb_app::ports::SetupCodeFile;
 use bb_auth::{CsrfKey, Passkeys, PasswordHasher, RelyingParty};
 use bb_core::message::{self, Message};
-use bb_files::{PreviewCommand, StoredFiles};
+use bb_files::StoredFiles;
+
+use crate::file_storage::server_store;
 use bb_notify::SmtpMailer;
 use bb_store::{AuthStorage, Database, LogSeal};
 
@@ -114,8 +116,9 @@ pub(crate) fn server_backups(
     database: Database,
     data: DataFolder,
     keys: Arc<bb_store::KeyRing>,
+    files: Arc<StoredFiles>,
 ) -> FolderBackups {
-    let places = places(&data, data.backups(), keys);
+    let places = places(&data, data.backups(), keys, files);
     // A named folder is refused when it lies on another computer: the server would sign in there
     // and copy the whole database there (ADR-0046).
     let folder_of: FolderOf = Arc::new(move |named| {
@@ -202,7 +205,7 @@ pub(crate) async fn wire(
 ) -> anyhow::Result<Wired> {
     let (database, server_hold) = connect_as_server(settings, data).await?;
     let now = jiff::Timestamp::now();
-    let UpToDate { keys, backup } = bring_up_to_date(&database, data, now).await?;
+    let UpToDate { keys, backup } = bring_up_to_date(&database, data, settings, now).await?;
     // The master key gets an access list of its own on Windows (M1-F22), also a key file made
     // just now.
     protect_key_files(&data.keys()).map_err(|reason| {
@@ -217,9 +220,7 @@ pub(crate) async fn wire(
     let seal = LogSeal::new(&keys, data.security_log_anchor());
     let csrf = CsrfKey::from_bytes(keys.csrf_key().to_bytes());
     let storage = AuthStorage::new(database.clone(), Arc::clone(&keys), seal.clone());
-    let previews = PreviewCommand::of_this_program(PREVIEW_COMMAND)
-        .map_err(|error| anyhow!(error.to_string()))?;
-    let preview_shut_in = previews.shut_in_seen();
+    let (files, preview_shut_in) = server_store(settings, data, &database, &keys).await?;
     if let Some(backup) = backup {
         // Like every backup, the one before the upgrade has its record and its line in the
         // security log, written now that the database has the table for it.
@@ -250,13 +251,14 @@ pub(crate) async fn wire(
     .with_setup_code_file(Arc::new(SetupCodeOnDisk(data.setup_code_file())))
     .with_exports(Arc::new(bb_files::DiskExports::new(data.exports())))
     .with_replay_list(Arc::new(ReplayListOnDisk::new(data.replay_list())))
-    .with_files(Arc::new(StoredFiles::on_disk(data.files(), previews)))
+    .with_files(Arc::clone(&files) as Arc<dyn bb_app::files::FileStore>)
     .with_scanner(Arc::new(bb_files::ClamdScanner::default()))
     .with_backups(Arc::new(server_backups(
         database.clone(),
         DataFolder::existing(data.root())
             .ok_or_else(|| anyhow!(message::cli_no_data(data.root().display()).render()))?,
         Arc::clone(&keys),
+        Arc::clone(&files),
     )))
     .with_mailer(Arc::new(SmtpMailer))
     .with_ai_provider(Arc::new(HttpAiProvider))
@@ -278,6 +280,7 @@ pub(crate) async fn wire(
     )
     .with_host(host_paths(settings))
     .with_preview_shut_in(preview_shut_in)
+    .with_files(Arc::clone(&files))
     .with_database_certificate_unchecked(certificate_unchecked(settings))
     .with_own_certificate(own_certificate(settings, data));
     // The first start: the starting roles (and the Administrator role of the people who were

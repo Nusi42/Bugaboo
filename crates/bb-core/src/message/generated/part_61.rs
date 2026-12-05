@@ -304,6 +304,15 @@ pub fn calendar_change_own_date(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `files.store-unusable`.
+#[must_use]
+pub fn files_store_unusable(reason: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.store-unusable"),
+        vec![("reason", Value::Text(reason.to_string()))],
+    )
+}
+
 /// The values of the message `history.cleared`, by name.
 #[derive(Clone, Copy)]
 pub struct HistoryCleared<'a> {

@@ -557,6 +557,13 @@ pub(super) async fn rig_and_app(db: &TestDatabase) -> Result<(Rig, Router), Fail
     rig_and_app_with(db, Tries::Default).await
 }
 
+/// A rig that keeps its files in S3-compatible storage (a fake server), and its router.
+pub(super) async fn rig_in_s3_and_app(db: &TestDatabase) -> Result<(Rig, Router), Failure> {
+    let rig = Rig::start_in_s3(db).await?;
+    let app = router(options(&rig, LimitsConfig::default()));
+    Ok((rig, app))
+}
+
 /// A rig that allows `tries` failed tries, and its router.
 pub(super) async fn rig_and_app_with(
     db: &TestDatabase,

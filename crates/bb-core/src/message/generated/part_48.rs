@@ -258,6 +258,15 @@ pub fn board_limit_invalid(most: i64) -> Message {
     )
 }
 
+/// The message `config.files-s3-address-invalid`.
+#[must_use]
+pub fn config_files_s3_address_invalid(value: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("config.files-s3-address-invalid"),
+        vec![("value", Value::Text(value.to_string()))],
+    )
+}
+
 /// The values of the message `config.number-invalid`, by name.
 #[derive(Clone, Copy)]
 pub struct ConfigNumberInvalid<'a> {

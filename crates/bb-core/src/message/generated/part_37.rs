@@ -239,6 +239,27 @@ pub fn common_time_pm(values: CommonTimePm<'_>) -> Message {
     )
 }
 
+/// The values of the message `files.store-not-moved`, by name.
+#[derive(Clone, Copy)]
+pub struct FilesStoreNotMoved<'a> {
+    /// The value of `{command}`.
+    pub command: &'a dyn std::fmt::Display,
+    /// The value of `{marked}`.
+    pub marked: &'a dyn std::fmt::Display,
+}
+
+/// The message `files.store-not-moved`.
+#[must_use]
+pub fn files_store_not_moved(values: FilesStoreNotMoved<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.store-not-moved"),
+        vec![
+            ("command", Value::Text(values.command.to_string())),
+            ("marked", Value::Text(values.marked.to_string())),
+        ],
+    )
+}
+
 /// The message `followers.count`.
 #[must_use]
 pub fn followers_count(count: i64) -> Message {

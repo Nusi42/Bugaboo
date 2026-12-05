@@ -304,6 +304,15 @@ pub fn check_access_level_no_role(person: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `config.files-store-invalid`.
+#[must_use]
+pub fn config_files_store_invalid(value: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("config.files-store-invalid"),
+        vec![("value", Value::Text(value.to_string()))],
+    )
+}
+
 /// The message `groups.add-name`.
 #[must_use]
 pub fn groups_add_name(name: impl std::fmt::Display) -> Message {

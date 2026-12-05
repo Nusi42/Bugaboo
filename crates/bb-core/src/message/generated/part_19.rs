@@ -315,6 +315,30 @@ pub fn config_proxy_invalid(value: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `files.move-stopped`, by name.
+#[derive(Clone, Copy)]
+pub struct FilesMoveStopped<'a> {
+    /// The value of `{done}`.
+    pub done: &'a dyn std::fmt::Display,
+    /// The value of `{reason}`.
+    pub reason: &'a dyn std::fmt::Display,
+    /// The value of `{total}`.
+    pub total: &'a dyn std::fmt::Display,
+}
+
+/// The message `files.move-stopped`.
+#[must_use]
+pub fn files_move_stopped(values: FilesMoveStopped<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-stopped"),
+        vec![
+            ("done", Value::Text(values.done.to_string())),
+            ("reason", Value::Text(values.reason.to_string())),
+            ("total", Value::Text(values.total.to_string())),
+        ],
+    )
+}
+
 /// The message `issues.cleared`.
 #[must_use]
 pub fn issues_cleared(field: impl std::fmt::Display) -> Message {

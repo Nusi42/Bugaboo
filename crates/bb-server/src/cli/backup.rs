@@ -14,6 +14,7 @@ use bb_core::backup::run::{BackupEvent, BackupMaker, BackupRun, CreatedFile};
 use bb_core::event::{Actor, Channel};
 use bb_core::id::{BackupId, EventId};
 use bb_core::message::{self, Message};
+use bb_files::StoredFiles;
 use bb_store::backup::{
     BackupPlaces, RestoreFailure, RestoreInput, RestoreReport, RestoreTarget, backups_in,
 };
@@ -24,6 +25,7 @@ use jiff::Timestamp;
 use super::secrets::{command_line, open, require_own_installation, summarize};
 use super::{StoreArgs, load_settings, text};
 use crate::data_folder::{DataFolder, create_private, open_to_others};
+use crate::file_storage::{open_files, write_mark};
 use crate::output;
 use crate::probe::log_state;
 use crate::wiring::connect;
@@ -56,15 +58,19 @@ pub(crate) struct RestoreArgs {
     replay_list: Option<PathBuf>,
 }
 
-/// Where the backups of an installation go, what they copy besides the database, and the keys
-/// that seal them.
-pub(crate) fn places(data: &DataFolder, folder: PathBuf, keys: Arc<KeyRing>) -> BackupPlaces {
+/// Where the backups of an installation go, what they copy besides the database (the stored
+/// files, from the store the settings name), and the keys that seal them.
+pub(crate) fn places(
+    data: &DataFolder,
+    folder: PathBuf,
+    keys: Arc<KeyRing>,
+    files: Arc<StoredFiles>,
+) -> BackupPlaces {
     BackupPlaces {
         folder,
-        files: data.files(),
+        files,
         replay_list: data.replay_list(),
         write_replay_list: Arc::new(crate::replay_list::write_list),
-        file_paths: Arc::new(bb_files::stored_paths),
         keys,
     }
 }
@@ -107,10 +113,11 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
         return Ok(());
     }
     let now = Timestamp::now();
+    let files = open_files(&settings, &data, &store.database, &store.keys).await?;
     let created = store
         .database
         .create_backup(
-            &places(&data, folder, Arc::clone(&store.keys)),
+            &places(&data, folder, Arc::clone(&store.keys), files),
             Purpose::Regular,
             now,
         )
@@ -185,12 +192,15 @@ pub(super) async fn restore(args: &RestoreArgs) -> anyhow::Result<()> {
             Message::from(message::RESTORE_DATABASE_IN_USE).render()
         ));
     };
+    // A restore writes the files into the store the settings name (ADR-0052, decision 12).
+    let files = open_files(&settings, &data, &database, &keys).await?;
+    let place = files.place();
     let target = RestoreTarget::of(database).await;
     let result = bb_store::backup::restore(
         RestoreInput {
             archive: &args.file,
             target: &target,
-            places: &places(&data, data.backups(), Arc::clone(&keys)),
+            places: &places(&data, data.backups(), Arc::clone(&keys), files),
             seal: &seal,
             more_replay_lists: &more,
             now: Timestamp::now(),
@@ -200,6 +210,7 @@ pub(super) async fn restore(args: &RestoreArgs) -> anyhow::Result<()> {
     .await;
     match result {
         Ok(report) => {
+            write_mark(&data, &place)?;
             say(&report);
             Ok(())
         }

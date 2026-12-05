@@ -30,6 +30,9 @@ pub const APPEARANCE_TITLE: MessageKey = MessageKey::new("appearance.title");
 /// The message `choice-color.cat3`.
 pub const CHOICE_COLOR_CAT3: MessageKey = MessageKey::new("choice-color.cat3");
 
+/// The message `cli.about.files-move`.
+pub const CLI_ABOUT_FILES_MOVE: MessageKey = MessageKey::new("cli.about.files-move");
+
 /// The message `dashboards.add-the-box`.
 pub const DASHBOARDS_ADD_THE_BOX: MessageKey = MessageKey::new("dashboards.add-the-box");
 

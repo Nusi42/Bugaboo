@@ -310,6 +310,27 @@ pub fn fields_choice_number_hint(max: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `files.move-set-first`, by name.
+#[derive(Clone, Copy)]
+pub struct FilesMoveSetFirst<'a> {
+    /// The value of `{named}`.
+    pub named: &'a dyn std::fmt::Display,
+    /// The value of `{to}`.
+    pub to: &'a dyn std::fmt::Display,
+}
+
+/// The message `files.move-set-first`.
+#[must_use]
+pub fn files_move_set_first(values: FilesMoveSetFirst<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-set-first"),
+        vec![
+            ("named", Value::Text(values.named.to_string())),
+            ("to", Value::Text(values.to.to_string())),
+        ],
+    )
+}
+
 /// The message `invitations.created-at`.
 #[must_use]
 pub fn invitations_created_at(when: impl std::fmt::Display) -> Message {

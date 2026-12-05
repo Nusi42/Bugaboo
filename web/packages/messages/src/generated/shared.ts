@@ -82,6 +82,28 @@ export const messages = {
   "data-folder.protect-failed":
     "The data folder {path} could not be restricted to its owner: {reason}",
   "data-folder.account-unknown": "the account that runs Bugaboo could not be identified",
+  "files.secret-empty":
+    "No secret came on the standard input. Type it, or send it in, and end with Enter.",
+  "files.secret-stored":
+    "The secret is stored, encrypted with the master key. It is never shown again.",
+  "files.move-server-running":
+    "A Bugaboo server uses the data folder {path}. Stop it, then move the files: they are moved with the server stopped.",
+  "files.move-set-first":
+    "The settings name the file storage {named}, not {to}. Set files_store to {to} in bugaboo.toml first, so Bugaboo starts with it after the move.",
+  "files.move-source-unknown":
+    "The files are in {marked}, which the settings no longer name. Set the settings of that file storage back, then move the files.",
+  "files.move-nothing": "The files are in {to} already.",
+  "files.move-stopped":
+    "The move stopped after {done} of {total} files: {reason} Run the same command again: it goes on where it stopped.",
+  "files.move-done":
+    "{copied, plural, one {# file was} other {# files were}} copied and checked, {there, plural, one {# was} other {# were}} there already. Bugaboo now uses {to}. Nothing was deleted from the old file storage: delete it by hand when you are sure.",
+  "files.move-missing":
+    "{count, plural, one {# file} other {# files}} that the database names {count, plural, one {was} other {were}} missing from the old file storage and could not be copied.",
+  "files.secret-missing":
+    "The secret of the key of the S3-compatible storage is not stored. Store it with {command}, which reads it from the standard input and keeps it encrypted.",
+  "files.store-unusable": "The settings of the S3-compatible storage cannot be used: {reason}",
+  "files.store-not-moved":
+    "The settings name a file storage that does not hold the files yet; they are in: {marked}. Stop Bugaboo and move them with {command}, or set files_store back.",
   "setup.welcome":
     "Welcome to Bugaboo. A few questions, then your answers are saved in a settings file. Press Enter to accept the answer in brackets.",
   "setup.ask.data-dir": "Where should Bugaboo keep its data? Give the path of a folder.",

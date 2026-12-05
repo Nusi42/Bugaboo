@@ -14,7 +14,9 @@ use bb_store::{Database, Due, KeyRing, StoreError, Upgrade, UpgradeError};
 use jiff::Timestamp;
 
 use crate::cli::backup::places;
+use crate::config::Settings;
 use crate::data_folder::{DataFolder, Existing, write_private};
+use crate::file_storage::open_files;
 use crate::output;
 use crate::wiring::database_failed;
 
@@ -116,6 +118,7 @@ impl Written {
 pub(crate) async fn bring_up_to_date(
     database: &Database,
     data: &DataFolder,
+    settings: &Settings,
     now: Timestamp,
 ) -> anyhow::Result<UpToDate> {
     let written = Written::read(data);
@@ -125,9 +128,11 @@ pub(crate) async fn bring_up_to_date(
         .map_err(|error| refused(error, &written))?;
     let up_to_date = if due == Due::Some {
         let keys = open_keys(database, data).await?;
+        // The backup before the upgrade holds the files too, from the store the settings name.
+        let files = open_files(settings, data, database, &keys).await?;
         let upgraded = database
             .upgrade(
-                &places(data, data.backups(), Arc::clone(&keys)),
+                &places(data, data.backups(), Arc::clone(&keys), files),
                 now,
                 |backup| begin_upgrade(&written, backup, data),
             )

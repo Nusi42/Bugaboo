@@ -42,7 +42,7 @@ use jiff::Timestamp;
 use sea_query::{Expr, ExprTrait as _, Query};
 
 use super::work::new_folder;
-use super::{BackupPlaces, CreatedBackup, archive, fill, io, seal};
+use super::{BackupPlaces, CreatedBackup, archive, files_below, fill, io, seal};
 use crate::anchor::{Anchored, LogSeal};
 use crate::auth::AuthStorage;
 use crate::auth::replay_waiting::waiting_lines_of_any_version;
@@ -54,6 +54,7 @@ use crate::migrations::known_migrations;
 use crate::schema::{AccessKeyRow, PasskeyRow, SignInSession};
 use crate::secrets::keys_open;
 use crate::security_log::head_in;
+use bb_app::backups::StoredFileCopies;
 
 /// The database a backup is restored into.
 #[derive(Clone, Debug)]
@@ -208,7 +209,7 @@ async fn run(
     };
     put_back(
         input.target,
-        &input.places.files,
+        input.places.files.as_ref(),
         input.now,
         &manifest,
         work,
@@ -283,7 +284,7 @@ async fn newest_known(database: &Database, seal: &LogSeal) -> Result<i64, StoreE
 /// Puts the database and the files of the backup in place of the present ones.
 async fn put_back(
     target: &RestoreTarget,
-    files: &Path,
+    files: &dyn StoredFileCopies,
     now: Timestamp,
     manifest: &Manifest,
     work: &Path,
@@ -295,7 +296,7 @@ async fn put_back(
             fill::fill(database, manifest, &copy, now).await?;
         }
     }
-    put_back_files(&work.join(member::FILES), files)
+    put_back_files(&work.join(member::FILES), files).await
 }
 
 /// Puts the backup `archive`, made just before, back in place of `database` after an upgrade
@@ -324,7 +325,7 @@ async fn put_back_checked(
     work: &Path,
 ) -> Result<(), StoreError> {
     let manifest = check(archive, target, &places.keys, work).await?;
-    put_back(target, &places.files, now, &manifest, work).await?;
+    put_back(target, places.files.as_ref(), now, &manifest, work).await?;
     let restored = target.connect().await?;
     let applied = restored.applied_migrations().await;
     target.release(&restored).await;
@@ -364,25 +365,11 @@ fn replace_file(copy: &Path, file: &Path) -> Result<(), StoreError> {
     std::fs::rename(&staged, file).map_err(io)
 }
 
-/// Moves the files of the backup into the files folder; a file that is there already is the same
-/// file (it is named by its content) and stays.
-fn put_back_files(from: &Path, files: &Path) -> Result<(), StoreError> {
-    let Ok(entries) = std::fs::read_dir(from) else {
-        return Ok(());
-    };
-    for entry in entries {
-        let entry = entry.map_err(io)?;
-        let target = files.join(entry.file_name());
-        if entry.file_type().map_err(io)?.is_dir() {
-            put_back_files(&entry.path(), &target)?;
-        } else if !target.exists() {
-            if let Some(parent) = target.parent() {
-                std::fs::create_dir_all(parent).map_err(io)?;
-            }
-            if std::fs::rename(entry.path(), &target).is_err() {
-                std::fs::copy(entry.path(), &target).map_err(io)?;
-            }
-        }
+/// Puts the files of the backup into the store the settings name; a file that is there already is
+/// the same file (it is named by its content) and stays.
+async fn put_back_files(from: &Path, files: &dyn StoredFileCopies) -> Result<(), StoreError> {
+    for (path, local) in files_below(from)? {
+        files.put_back(&path, &local).await.map_err(io)?;
     }
     Ok(())
 }

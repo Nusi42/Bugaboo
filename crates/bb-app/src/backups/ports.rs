@@ -3,6 +3,8 @@
 
 use bb_core::backup::name::{BackupName, Purpose};
 use bb_core::backup::run::{BackupRun, CreatedFile};
+use bb_core::security_log::Digest;
+use std::path::{Path, PathBuf};
 use std::task::Poll;
 
 use jiff::Timestamp;
@@ -10,6 +12,25 @@ use jiff::Timestamp;
 use crate::agent_work::Pause;
 use crate::ports::{BoxFuture, ChangeStore};
 use crate::store_macros::{reads, writes};
+
+/// The stored files of the installation as a backup reads them and a restore writes them
+/// (ADR-0046 decision 1, ADR-0052 decision 12), wherever they lie: the file adapter knows where;
+/// the store of the database does not.
+pub trait StoredFileCopies: Send + Sync {
+    /// The stored file with this hash and its preview as files on this computer, each with its
+    /// path inside the `files` member of the backup (`/` between the parts): the files themselves,
+    /// or checked copies made in `work`. What is not there is left out.
+    fn fetch<'a>(
+        &'a self,
+        hash: Digest,
+        work: &'a Path,
+    ) -> BoxFuture<'a, std::io::Result<Vec<(String, PathBuf)>>>;
+
+    /// Puts the file at `local` back under its path inside the `files` member, into the store the
+    /// settings name; one that is there already stays. `local` may be gone afterwards.
+    fn put_back<'a>(&'a self, path: &'a str, local: &'a Path)
+    -> BoxFuture<'a, std::io::Result<()>>;
+}
 
 /// A backup file in the folder of the backups.
 #[derive(Clone, Debug, PartialEq, Eq)]

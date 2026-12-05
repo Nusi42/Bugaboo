@@ -3,9 +3,16 @@
 
 use bb_testing::TestResult;
 
+use super::super::files::open_kind;
+use super::super::files::tests::{add_file, installation_in_s3, objects_in, opened, read};
 use super::super::secrets::tests::installation;
 use super::super::secrets::{export_keys, import_keys};
+use bb_app::files::FileStore as _;
+use bb_core::files::FileStoreKind;
+use bb_testing::s3::FakeS3;
+
 use super::*;
+use crate::file_storage::check_mark;
 
 fn backup_args(store: &StoreArgs) -> BackupArgs {
     BackupArgs {
@@ -316,7 +323,11 @@ async fn ops_07_the_server_makes_no_backup_into_a_share_of_another_computer() ->
     let settings = load_settings(store.config.as_deref(), &store.settings(), false)?;
     let database = connect(&settings, &data).await?;
     let keys = Arc::new(KeyRing::open(&data.keys(), OpenMode::ExistingOnly)?);
-    let backups = crate::wiring::server_backups(database, data, keys);
+    let files = Arc::new(StoredFiles::on_disk(
+        data.files(),
+        bb_files::PreviewCommand::in_process(),
+    ));
+    let backups = crate::wiring::server_backups(database, data, keys, files);
     for share in ["\\\\fileserver\\backups", "//fileserver/backups"] {
         let refused = backups
             .create(
@@ -338,5 +349,39 @@ async fn ops_07_the_server_makes_no_backup_into_a_share_of_another_computer() ->
     assert!(!crate::system::on_another_computer(
         &folder.path().join("not-there-yet")
     ));
+    Ok(())
+}
+
+#[tokio::test]
+async fn att_06_a_backup_holds_the_files_of_the_s3_compatible_store_and_a_restore_puts_them_back()
+-> TestResult {
+    let folder = tempfile::tempdir()?;
+    let fake = FakeS3::start().await?;
+    let (args, data) = installation_in_s3(folder.path(), &fake).await?;
+    let (settings, store) = opened(&args).await?;
+    let s3 = open_kind(FileStoreKind::S3, &settings, &data, &store).await?;
+    check_mark(&s3, &data, &store.database).await?;
+    let bytes = b"a contract, kept in the storage".to_vec();
+    let hash = add_file(&s3, &store, &bytes).await?;
+    drop(store);
+
+    backup(&backup_args(&args)).await?;
+    let found = backups_in(&data.backups())?;
+    let (_, archive, _) = found.last().ok_or("a backup")?;
+    // The storage loses the file; the restore puts it back there from the backup.
+    s3.delete(hash).await?;
+    assert!(read(&s3, hash).await?.is_none());
+    restore(&RestoreArgs {
+        store: args.clone(),
+        file: archive.clone(),
+        replay_list: None,
+    })
+    .await?;
+    assert_eq!(read(&s3, hash).await?, Some(bytes));
+    assert_eq!(objects_in(&fake).len(), 1);
+    assert!(
+        !data.files().join("content").exists(),
+        "nothing went to this computer"
+    );
     Ok(())
 }

@@ -165,7 +165,48 @@ async fn live_attachments(
         .collect()
 }
 
+/// The query of the hashes of every stored file: what a backup copies and a move of the files
+/// copies (ADR-0046, ADR-0052 decision 11).
+pub(crate) fn stored_hashes() -> SelectStatement {
+    let mut select = Query::select();
+    select
+        .column(StoredFileRow::Hash)
+        .from(StoredFileRow::Table);
+    select
+}
+
+/// The hash of a row of [`stored_hashes`].
+pub(crate) fn read_hash(row: &Row) -> Result<Digest, StoreError> {
+    let bytes: Vec<u8> = row.get(StoredFileRow::Hash)?;
+    Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("the hash of a file"))
+}
+
 impl Database {
+    /// The hashes of every stored file the database names: what `bugaboo files move` copies and
+    /// what the start looks at before it trusts a store (ADR-0052, decision 11).
+    ///
+    /// # Errors
+    /// Fails when the database fails or a hash is unreadable.
+    pub async fn stored_file_hashes(&self) -> Result<Vec<Digest>, StoreError> {
+        self.fetch_all(&stored_hashes())
+            .await?
+            .iter()
+            .map(read_hash)
+            .collect()
+    }
+
+    /// Records a stored file without an upload: the tests of what names stored files (the move of
+    /// the files, the start's look at the store) need some.
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    #[cfg(any(test, feature = "testing"))]
+    pub async fn put_stored_file(&self, file: &StoredFile) -> Result<(), StoreError> {
+        let mut transaction = self.begin().await?;
+        AuthStorage::insert_stored_file(&mut transaction, file).await?;
+        transaction.commit().await
+    }
+
     /// The files of an issue that are not in the trash: what a check of a run of many people
     /// compares with what they added.
     ///

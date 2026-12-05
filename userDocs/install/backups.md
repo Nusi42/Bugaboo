@@ -5,7 +5,7 @@ A backup is one file that holds the organization's data and its attached files a
 ## What a backup holds
 
 - The database: every issue, comment, setting and person, as they were at the moment of the backup.
-- The attached files that the database points to. A file that somebody adds after that moment is not in the backup.
+- The files that the database points to, whichever [file storage](file-storage.md) holds them. A file that somebody adds after that moment is not in the backup. A restore writes them into the file storage the settings name.
 - A copy of the replay list: the people who were removed or switched off, and the keys, accesses of AI apps and passkeys that were taken back. A restore does these again, so an old backup cannot bring them back.
 
 A backup holds no keys. Back up the keys apart from the backups with `bugaboo keys export <folder>`, and keep them in another safe place. Whoever has a backup and the keys can read everything Bugaboo stores.

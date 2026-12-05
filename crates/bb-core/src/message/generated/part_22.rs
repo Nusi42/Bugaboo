@@ -277,6 +277,15 @@ pub fn calendar_more(count: i64) -> Message {
     )
 }
 
+/// The message `config.files-s3-missing`.
+#[must_use]
+pub fn config_files_s3_missing(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("config.files-s3-missing"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `config.tls-off-public`.
 #[must_use]
 pub fn config_tls_off_public(address: impl std::fmt::Display) -> Message {
@@ -337,6 +346,30 @@ pub fn error_time_entry_too_long(hours: i64) -> Message {
     Message::with_arguments(
         MessageKey::new("error.time.entry-too-long"),
         vec![("hours", Value::Number(hours))],
+    )
+}
+
+/// The values of the message `files.move-done`, by name.
+#[derive(Clone, Copy)]
+pub struct FilesMoveDone<'a> {
+    /// The value of `{copied}`.
+    pub copied: i64,
+    /// The value of `{there}`.
+    pub there: i64,
+    /// The value of `{to}`.
+    pub to: &'a dyn std::fmt::Display,
+}
+
+/// The message `files.move-done`.
+#[must_use]
+pub fn files_move_done(values: FilesMoveDone<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-done"),
+        vec![
+            ("copied", Value::Number(values.copied)),
+            ("there", Value::Number(values.there)),
+            ("to", Value::Text(values.to.to_string())),
+        ],
     )
 }
 

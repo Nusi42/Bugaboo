@@ -20,6 +20,7 @@ mod work;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+use bb_app::backups::StoredFileCopies;
 use bb_core::backup::DatabaseKind;
 use bb_core::backup::manifest::{AppliedMigration, FORMAT, LogHead, Manifest};
 use bb_core::backup::member::{self, MemberName};
@@ -41,10 +42,6 @@ use work::{OwnHold, WorkFolder};
 /// The version of Bugaboo that makes a backup, as its name and manifest say.
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-/// The paths of the stored file with this hash, inside the `files/` folder, with `/` between the
-/// parts: the file and its preview. The file adapter knows them; the store does not.
-pub type FilePaths = Arc<dyn Fn(&Digest) -> Vec<String> + Send + Sync>;
-
 /// Writes the whole replay list at a path for the account alone, made new and moved into place
 /// (with its folder when that is missing). The data folder knows how to make a file private; the
 /// store does not.
@@ -56,15 +53,13 @@ pub struct BackupPlaces {
     /// The folder of the backups (`backups/` of the data folder, or the one an administrator
     /// named). It must be the owner's only.
     pub folder: PathBuf,
-    /// The `files/` folder of the data folder.
-    pub files: PathBuf,
+    /// The stored files, wherever they lie.
+    pub files: Arc<dyn StoredFileCopies>,
     /// The replay list of the data folder (ADR-0044, decision 8). A list that is not there is an
     /// empty one.
     pub replay_list: PathBuf,
     /// How a restore writes the merged replay list.
     pub write_replay_list: ReplayWriter,
-    /// Where each stored file lies inside `files`.
-    pub file_paths: FilePaths,
     /// The keys of the installation: a backup carries a seal and the check values of its master
     /// keys, and a restore checks both before anything changes.
     pub keys: Arc<KeyRing>,
@@ -311,9 +306,67 @@ impl Database {
         let kind = kind_of(self.dialect());
         let copy = work.path().join(kind.member());
         let copied = self.copy_into(&copy, work).await?;
+        let stored = fetch_files(places, &copied.files, &work.path().join(FETCHED)).await;
         let (work, places) = (Arc::clone(work), places.clone());
-        work::blocking(move || archive_and_place(&work, &places, &copied, &name, kind)).await
+        work::blocking(move || archive_and_place(&work, &places, &copied, &stored, &name, kind))
+            .await
     }
+}
+
+/// The folder of the work folder that copies of stored files are fetched into.
+const FETCHED: &str = "fetched";
+
+/// The stored files the database points to, as files on this computer with their paths in the
+/// backup. A file that is missing (taken away while the backup ran, or lost before) or that the
+/// store gives with other bytes is left out, and the log says so: the backup goes on without it.
+async fn fetch_files(
+    places: &BackupPlaces,
+    hashes: &[Digest],
+    work: &Path,
+) -> Vec<(String, PathBuf)> {
+    let mut stored = Vec::new();
+    for hash in hashes {
+        match places.files.fetch(*hash, work).await {
+            Ok(found) if found.is_empty() => tracing::warn!(
+                file = %hex::encode(hash.as_bytes()),
+                "a stored file is missing and is not in the backup"
+            ),
+            Ok(found) => stored.extend(found),
+            Err(error) => tracing::error!(
+                file = %hex::encode(hash.as_bytes()),
+                cause = %error,
+                "a stored file could not be read and is not in the backup"
+            ),
+        }
+    }
+    stored
+}
+
+/// Every file below `folder`, with its path inside it (`/` between the parts); none when the
+/// folder is not there.
+pub(super) fn files_below(folder: &Path) -> Result<Vec<(String, PathBuf)>, StoreError> {
+    let mut found = Vec::new();
+    let mut folders = vec![(String::new(), folder.to_path_buf())];
+    while let Some((prefix, folder)) = folders.pop() {
+        let Ok(entries) = std::fs::read_dir(&folder) else {
+            continue;
+        };
+        for entry in entries {
+            let entry = entry.map_err(io)?;
+            let name = entry.file_name().to_string_lossy().into_owned();
+            let path = if prefix.is_empty() {
+                name
+            } else {
+                format!("{prefix}/{name}")
+            };
+            if entry.file_type().map_err(io)?.is_dir() {
+                folders.push((path, entry.path()));
+            } else {
+                found.push((path, entry.path()));
+            }
+        }
+    }
+    Ok(found)
 }
 
 /// The archive in the work folder `work`, while it is written and until it is placed.
@@ -328,6 +381,7 @@ fn archive_and_place(
     work: &WorkFolder,
     places: &BackupPlaces,
     copied: &copy::Copied,
+    stored: &[(String, PathBuf)],
     name: &BackupName,
     kind: DatabaseKind,
 ) -> Result<CreatedBackup, StoreError> {
@@ -354,28 +408,13 @@ fn archive_and_place(
             measured: None,
         },
     ];
-    for hash in &copied.files {
-        for path in (places.file_paths)(hash) {
-            let source = path
-                .split('/')
-                .fold(places.files.clone(), |folder, part| folder.join(part));
-            let member = MemberName::of_file(&path)
-                .map_err(|_| StoreError::Corrupt("the path of a stored file"))?;
-            if source.is_file() {
-                sources.push(archive::Source {
-                    name: member,
-                    path: source,
-                    measured: None,
-                });
-            } else {
-                // A file the database points to and the disk does not have (taken away while
-                // the backup ran, or lost before): the backup goes on without it, and says so.
-                tracing::warn!(
-                    file = %hex::encode(hash.as_bytes()),
-                    "a stored file is missing and is not in the backup"
-                );
-            }
-        }
+    for (path, source) in stored {
+        sources.push(archive::Source {
+            name: MemberName::of_file(path)
+                .map_err(|_| StoreError::Corrupt("the path of a stored file"))?,
+            path: source.clone(),
+            measured: None,
+        });
     }
     let mut manifest = Manifest {
         format: FORMAT,

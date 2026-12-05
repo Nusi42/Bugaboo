@@ -185,6 +185,9 @@ pub const SEARCH_BAR_ANY_OF_FILTERS: MessageKey = MessageKey::new("search.bar.an
 pub const SEARCH_BAR_WORDS_DESCRIPTION: MessageKey =
     MessageKey::new("search.bar.words-description");
 
+/// The message `server-status.files`.
+pub const SERVER_STATUS_FILES: MessageKey = MessageKey::new("server-status.files");
+
 /// The message `server-status.removals.none-stopped`.
 pub const SERVER_STATUS_REMOVALS_NONE_STOPPED: MessageKey =
     MessageKey::new("server-status.removals.none-stopped");
@@ -269,6 +272,15 @@ pub fn error_release_too_many(most: i64) -> Message {
     Message::with_arguments(
         MessageKey::new("error.release.too-many"),
         vec![("most", Value::Number(most))],
+    )
+}
+
+/// The message `files.move-missing`.
+#[must_use]
+pub fn files_move_missing(count: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-missing"),
+        vec![("count", Value::Number(count))],
     )
 }
 

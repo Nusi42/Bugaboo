@@ -9682,6 +9682,21 @@ export interface components {
       /** @description Whether the reader may add files to the issue itself. */
       may_add: boolean;
     };
+    /**
+     * @description The file storage: which store holds the files, and how many files were read back with
+     *     other bytes than they are named by since the server started (none of them was given). Never
+     *     an address of the store.
+     */
+    FileStorageBody: {
+      /** Format: int64 */
+      read_failures: number;
+      store: components["schemas"]["FileStoreKind"];
+    };
+    /**
+     * @description Where Bugaboo keeps its files: this computer (the data folder) or S3-compatible storage.
+     * @enum {string}
+     */
+    FileStoreKind: "this-computer" | "s3";
     /** @description The end of an upload of the documents. */
     FinishDocumentUploadBody: {
       /** @description The *Change note* of the version, at most 500 characters. */
@@ -14367,6 +14382,8 @@ export interface components {
       data_folder_open: components["schemas"]["DataFolderOpenBody"];
       /** @description The database. */
       database: components["schemas"]["DatabaseBody"];
+      /** @description The file storage. */
+      file_storage: components["schemas"]["FileStorageBody"];
       /**
        * @description The files that wait for their virus check, and why the scanner gives no answer that
        *     counts, if it does not.

@@ -6,7 +6,8 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
 use bb_app::auth::{AccessKeyRecord, AccountStore as _, AuthStore as _, SessionStore as _};
-use bb_app::ports::ChangeStore as _;
+use bb_app::backups::StoredFileCopies;
+use bb_app::ports::{BoxFuture, ChangeStore as _};
 use bb_core::access_key::{AccessKey, KeyChoice};
 use bb_core::backup::manifest::BackupProblem;
 use bb_core::backup::name::{BackupName, Purpose};
@@ -34,6 +35,53 @@ enum Place {
     Postgres(String),
 }
 
+/// The stored files of the test in a folder, by the path of each in the backup: what the file
+/// adapter does for the files on disk, without previews.
+struct FolderFiles(PathBuf);
+
+impl FolderFiles {
+    fn path(&self, path: &str) -> PathBuf {
+        path.split('/')
+            .fold(self.0.clone(), |folder, part| folder.join(part))
+    }
+}
+
+impl StoredFileCopies for FolderFiles {
+    fn fetch<'a>(
+        &'a self,
+        hash: Digest,
+        _work: &'a Path,
+    ) -> BoxFuture<'a, std::io::Result<Vec<(String, PathBuf)>>> {
+        Box::pin(async move {
+            let name = hex::encode(hash.as_bytes());
+            let path = format!("content/{}/{name}", &name[..2]);
+            let local = self.path(&path);
+            Ok(if local.is_file() {
+                vec![(path, local)]
+            } else {
+                Vec::new()
+            })
+        })
+    }
+
+    fn put_back<'a>(
+        &'a self,
+        path: &'a str,
+        local: &'a Path,
+    ) -> BoxFuture<'a, std::io::Result<()>> {
+        Box::pin(async move {
+            let target = self.path(path);
+            if !target.exists() {
+                if let Some(folder) = target.parent() {
+                    std::fs::create_dir_all(folder)?;
+                }
+                std::fs::copy(local, &target)?;
+            }
+            Ok(())
+        })
+    }
+}
+
 /// An installation of the test: its data folder, its database and its keys.
 pub(crate) struct Installation {
     folder: tempfile::TempDir,
@@ -56,7 +104,7 @@ impl Installation {
         };
         let keys = Arc::new(KeyRing::open_or_create(&folder.path().join("keys"))?);
         let seal = LogSeal::new(&keys, folder.path().join("logs").join("security-head.log"));
-        let files = folder.path().join("files");
+        let files = Arc::new(FolderFiles(folder.path().join("files")));
         let places = BackupPlaces {
             folder: folder.path().join("backups"),
             files,
@@ -66,10 +114,6 @@ impl Installation {
                     std::fs::create_dir_all(folder)?;
                 }
                 std::fs::write(path, bytes)
-            }),
-            file_paths: Arc::new(|hash: &Digest| {
-                let name = hex::encode(hash.as_bytes());
-                vec![format!("content/{}/{name}", &name[..2])]
             }),
             keys,
         };

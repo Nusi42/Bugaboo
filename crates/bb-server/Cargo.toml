@@ -39,6 +39,8 @@ tokio = { workspace = true, features = [
 toml = { workspace = true }
 tracing = { workspace = true }
 tracing-subscriber = { workspace = true }
+# The secret of the key of S3-compatible storage is wiped from memory after use (SEC-16).
+zeroize = { workspace = true }
 
 # Runs Bugaboo as a Windows service (OPS-04): installing it and answering the service manager.
 [target.'cfg(windows)'.dependencies]
@@ -81,7 +83,6 @@ tokio = { workspace = true, features = ["io-util"] }
 tokio-rustls = { workspace = true }
 tower = { workspace = true, features = ["util"] }
 webauthn-authenticator-rs = { workspace = true }
-zeroize = { workspace = true }
 zip = { workspace = true }
 
 [lints]

@@ -16,9 +16,10 @@ use bb_testing::clamd::{Behaviour, FakeClamd, TEST_HARMFUL, VERSION};
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
+use super::file_links::{download, files};
 use super::files_http::upload;
-use super::http::{Browser, RawReply, Reply, rig_and_app};
-use super::issues_site::{ISSUES, Site, key_of, ok};
+use super::http::{Browser, Reply, rig_and_app};
+use super::issues_site::{Site, key_of, ok};
 use super::rig::Rig;
 use super::status::app_with_probe;
 
@@ -50,25 +51,6 @@ async fn check_on(ada: &mut Browser, fake: &FakeClamd) -> Result<(), Failure> {
     assert_eq!(set.status, StatusCode::OK, "{}", set.body);
     assert_eq!(set.body["address"], fake.address());
     Ok(())
-}
-
-/// The files of an issue.
-pub(super) async fn files(browser: &mut Browser, issue: &str) -> Result<Vec<Value>, Failure> {
-    let list = browser
-        .send("GET", &format!("{ISSUES}/{issue}/files"), None)
-        .await?;
-    Ok(ok(&list)?["items"].as_array().cloned().unwrap_or_default())
-}
-
-/// A file as the browser fetches it: the answer to the signed link of an attachment.
-pub(super) async fn download(
-    browser: &mut Browser,
-    item: &Value,
-    link: &str,
-) -> Result<RawReply, Failure> {
-    browser
-        .fetch(item[link].as_str().ok_or("no link in the item")?)
-        .await
 }
 
 /// The code of the problem an answer carries.

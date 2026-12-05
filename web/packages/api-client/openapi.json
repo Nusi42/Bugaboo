@@ -30053,6 +30053,26 @@
           }
         }
       },
+      "FileStorageBody": {
+        "type": "object",
+        "description": "The file storage: which store holds the files, and how many files were read back with\nother bytes than they are named by since the server started (none of them was given). Never\nan address of the store.",
+        "required": ["store", "read_failures"],
+        "properties": {
+          "read_failures": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "store": {
+            "$ref": "#/components/schemas/FileStoreKind"
+          }
+        }
+      },
+      "FileStoreKind": {
+        "type": "string",
+        "description": "Where Bugaboo keeps its files: this computer (the data folder) or S3-compatible storage.",
+        "enum": ["this-computer", "s3"]
+      },
       "FinishDocumentUploadBody": {
         "type": "object",
         "description": "The end of an upload of the documents.",
@@ -39344,7 +39364,8 @@
           "data_folder_open",
           "host_open",
           "removals_stopped",
-          "files_waiting"
+          "files_waiting",
+          "file_storage"
         ],
         "properties": {
           "certificate": {
@@ -39365,6 +39386,10 @@
           "database": {
             "$ref": "#/components/schemas/DatabaseBody",
             "description": "The database."
+          },
+          "file_storage": {
+            "$ref": "#/components/schemas/FileStorageBody",
+            "description": "The file storage."
           },
           "files_waiting": {
             "$ref": "#/components/schemas/WaitingFilesBody",

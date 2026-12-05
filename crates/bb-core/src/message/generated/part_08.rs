@@ -293,6 +293,15 @@ pub fn files_lost(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `files.move-source-unknown`.
+#[must_use]
+pub fn files_move_source_unknown(marked: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-source-unknown"),
+        vec![("marked", Value::Text(marked.to_string()))],
+    )
+}
+
 /// The message `issues.time-factor-value`.
 #[must_use]
 pub fn issues_time_factor_value(factor: impl std::fmt::Display) -> Message {

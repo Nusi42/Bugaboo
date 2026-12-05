@@ -376,6 +376,15 @@ pub fn restore_server_running(path: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `server-status.files.read-failures`.
+#[must_use]
+pub fn server_status_files_read_failures(count: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("server-status.files.read-failures"),
+        vec![("count", Value::Number(count))],
+    )
+}
+
 /// The values of the message `time.sheet.warning-of-day`, by name.
 #[derive(Clone, Copy)]
 pub struct TimeSheetWarningOfDay<'a> {

@@ -1645,6 +1645,18 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "cli.about.backup-list",
         "List the backups in the folder of the backups",
     ),
+    (
+        "cli.about.files",
+        "Look after the file storage: store the secret of its key, or move the files to the other file storage",
+    ),
+    (
+        "cli.about.files-move",
+        "Copy every file to the other file storage, check each copy, and then use it. Stop the server first",
+    ),
+    (
+        "cli.about.files-secret",
+        "Store the secret of the key of the S3-compatible storage, read from the standard input and encrypted with the master key",
+    ),
     ("cli.about.keys", "Look after the key files"),
     (
         "cli.about.keys-export",
@@ -1736,6 +1748,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "cli.help.database-url",
         "The database: sqlite:<file> or postgres://<address> (default: the one inside the data folder)",
+    ),
+    (
+        "cli.help.files-to",
+        "The file storage the files go to: this-computer or s3",
     ),
     (
         "cli.help.keys-folder",
@@ -1987,6 +2003,18 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "config.file-wrong-type",
         "The setting {name} in {path} must be a text, a number or a list of texts.",
+    ),
+    (
+        "config.files-s3-address-invalid",
+        "The address of the file storage {value} must start with https:// (or http:// for storage on computers of your own).",
+    ),
+    (
+        "config.files-s3-missing",
+        "The file storage s3 needs the setting {name}. Set it in bugaboo.toml, or as an environment variable.",
+    ),
+    (
+        "config.files-store-invalid",
+        "The file storage {value} is not known. Use this-computer or s3.",
     ),
     (
         "config.log-level-invalid",
@@ -3424,14 +3452,59 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "files.lost",
         "The connection was lost, and {name} was not sent.",
     ),
+    (
+        "files.move-done",
+        "{copied, plural, one {# file was} other {# files were}} copied and checked, {there, plural, one {# was} other {# were}} there already. Bugaboo now uses {to}. Nothing was deleted from the old file storage: delete it by hand when you are sure.",
+    ),
+    (
+        "files.move-missing",
+        "{count, plural, one {# file} other {# files}} that the database names {count, plural, one {was} other {were}} missing from the old file storage and could not be copied.",
+    ),
+    ("files.move-nothing", "The files are in {to} already."),
+    (
+        "files.move-server-running",
+        "A Bugaboo server uses the data folder {path}. Stop it, then move the files: they are moved with the server stopped.",
+    ),
+    (
+        "files.move-set-first",
+        "The settings name the file storage {named}, not {to}. Set files_store to {to} in bugaboo.toml first, so Bugaboo starts with it after the move.",
+    ),
+    (
+        "files.move-source-unknown",
+        "The files are in {marked}, which the settings no longer name. Set the settings of that file storage back, then move the files.",
+    ),
+    (
+        "files.move-stopped",
+        "The move stopped after {done} of {total} files: {reason} Run the same command again: it goes on where it stopped.",
+    ),
     ("files.none", "No files yet."),
     ("files.not-added", "{name} was not added. {reason}"),
     ("files.of-comment", "Files of this comment"),
     ("files.of-issue", "Files of this issue"),
     ("files.preview-of", "Preview of {name}"),
+    (
+        "files.secret-empty",
+        "No secret came on the standard input. Type it, or send it in, and end with Enter.",
+    ),
+    (
+        "files.secret-missing",
+        "The secret of the key of the S3-compatible storage is not stored. Store it with {command}, which reads it from the standard input and keeps it encrypted.",
+    ),
+    (
+        "files.secret-stored",
+        "The secret is stored, encrypted with the master key. It is never shown again.",
+    ),
     ("files.sending", "Sending {name}"),
     ("files.sent-of", "{sent} of {size}"),
     ("files.show-larger", "Show {name} larger"),
+    (
+        "files.store-not-moved",
+        "The settings name a file storage that does not hold the files yet; they are in: {marked}. Stop Bugaboo and move them with {command}, or set files_store back.",
+    ),
+    (
+        "files.store-unusable",
+        "The settings of the S3-compatible storage cannot be used: {reason}",
+    ),
     ("files.take-out", "Take {name} out"),
     ("files.take-out-short", "Take out"),
     ("files.title", "Files"),
@@ -8652,6 +8725,13 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("server-status.database.ok", "Working."),
     ("server-status.database.postgres", "A PostgreSQL server"),
     ("server-status.database.sqlite", "A SQLite file"),
+    ("server-status.files", "File storage"),
+    (
+        "server-status.files.read-failures",
+        "{count, plural, one {# file was} other {# files were}} read back from the file storage with other bytes than were stored, and not given to anybody. Look at the server log, and check the file storage.",
+    ),
+    ("server-status.files.s3", "S3-compatible storage"),
+    ("server-status.files.this-computer", "This computer"),
     ("server-status.host", "Program and settings rights"),
     (
         "server-status.host.closed",

@@ -9,6 +9,7 @@ import { LogStatus } from "./LogStatus.tsx";
 import { WaitingFilesNote } from "./WaitingFiles.tsx";
 import {
   CERTIFICATE_WARNING_DAYS,
+  hasReadFailures,
   hasStoppedRemovals,
   type HostPart,
   openHostParts,
@@ -20,6 +21,11 @@ import {
 } from "./status.ts";
 
 type State = Schema<"ServerStatusBody">;
+
+const fileStores: Readonly<Record<State["file_storage"]["store"], MessageKey>> = {
+  "this-computer": "server-status.files.this-computer",
+  s3: "server-status.files.s3",
+};
 
 const databaseKinds: Readonly<Record<State["database"]["kind"], MessageKey>> = {
   "built-in": "server-status.database.built-in",
@@ -143,6 +149,20 @@ function HostRights({ open }: { readonly open: State["host_open"] }) {
   );
 }
 
+/** Which file storage holds the files, and the files read back with other bytes (ADR-0052). */
+function FileStorage({ state }: { readonly state: State }) {
+  return (
+    <>
+      <span>{t(fileStores[state.file_storage.store])}</span>
+      {hasReadFailures(state) ? (
+        <Alert tone={alertTone.danger}>
+          {t("server-status.files.read-failures", { count: state.file_storage.read_failures })}
+        </Alert>
+      ) : null}
+    </>
+  );
+}
+
 /** Whether removals of people stopped before they were finished (ADR-0044, decision 6). */
 function Removals({ state }: { readonly state: State }) {
   return hasStoppedRemovals(state) ? (
@@ -204,6 +224,9 @@ export function StatusRows({ state }: { readonly state: State }) {
       </Fact>
       <Fact term={t("server-status.host")}>
         <HostRights open={state.host_open} />
+      </Fact>
+      <Fact term={t("server-status.files")}>
+        <FileStorage state={state} />
       </Fact>
       <Fact term={t("server-status.removals")}>
         <Removals state={state} />

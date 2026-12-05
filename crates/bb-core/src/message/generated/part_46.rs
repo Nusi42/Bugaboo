@@ -68,6 +68,9 @@ pub const FIELD_LOOK_PILL: MessageKey = MessageKey::new("field-look.pill");
 /// The message `fields.field-name`.
 pub const FIELDS_FIELD_NAME: MessageKey = MessageKey::new("fields.field-name");
 
+/// The message `files.secret-empty`.
+pub const FILES_SECRET_EMPTY: MessageKey = MessageKey::new("files.secret-empty");
+
 /// The message `first-run.account.submit`.
 pub const FIRST_RUN_ACCOUNT_SUBMIT: MessageKey = MessageKey::new("first-run.account.submit");
 

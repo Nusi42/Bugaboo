@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   certificateDays,
   filesWaitOnTheScanner,
+  hasReadFailures,
   hasStoppedRemovals,
   hasWriteFailures,
   isUnanchored,
@@ -46,6 +47,7 @@ function healthy(): State {
     host_open: { program: "private", settings_file: "private", tls_key: "private" },
     removals_stopped: 0,
     files_waiting: { count: 0 },
+    file_storage: { store: "this-computer", read_failures: 0 },
   };
 }
 
@@ -182,5 +184,17 @@ describe("att_05 files that wait for their virus check", () => {
     };
     expect(filesWaitOnTheScanner(failing)).toBe(true);
     expect(levelOf(failing, NOW)).toBe("warning");
+  });
+});
+
+describe("att_06 the file storage on the status page", () => {
+  it("att_06 is a problem once a file was read back from the file storage with other bytes", () => {
+    const failed: State = {
+      ...healthy(),
+      file_storage: { store: "s3", read_failures: 2 },
+    };
+    expect(hasReadFailures(failed)).toBe(true);
+    expect(levelOf(failed, NOW)).toBe("problem");
+    expect(hasReadFailures(healthy())).toBe(false);
   });
 });

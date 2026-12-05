@@ -17,6 +17,7 @@ use bb_api::{
     DEFAULT_SIGN_IN_FAILURES_PER_MINUTE, LimitsConfig,
 };
 
+use bb_core::files::FileStoreKind;
 use bb_core::message::{self, Message};
 use bb_core::notification::{MAIL_BATCH_SECONDS_MAX, mail_batch};
 use bb_core::settings::list_items;
@@ -45,6 +46,12 @@ words! {
         AccessKeyRequestsPerMinute => "access_key_requests_per_minute",
         SearchesPerMinute => "searches_per_minute",
         MailBatchSeconds => "mail_batch_seconds",
+        FilesStore => "files_store",
+        FilesS3Address => "files_s3_address",
+        FilesS3Bucket => "files_s3_bucket",
+        FilesS3Region => "files_s3_region",
+        FilesS3Prefix => "files_s3_prefix",
+        FilesS3KeyId => "files_s3_key_id",
     }
 }
 
@@ -73,6 +80,25 @@ pub(crate) const DEFAULT_ADDRESS: &str = "127.0.0.1";
 pub(crate) const DEFAULT_DATA_DIR: &str = "bugaboo-data";
 pub(crate) const DEFAULT_TLS_MODE: TlsModeName = TlsModeName::SelfSigned;
 const DEFAULT_LOG_LEVEL: LogLevel = LogLevel::Info;
+
+/// The start-up settings of S3-compatible storage (ATT-06, ADR-0052 decision 10). The secret of
+/// the access key is not one: it is kept encrypted with the master key (`bugaboo files secret`).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct S3Place {
+    pub(crate) address: String,
+    pub(crate) bucket: String,
+    pub(crate) region: String,
+    pub(crate) prefix: String,
+    pub(crate) key_id: String,
+}
+
+/// The settings S3-compatible storage needs; the prefix may be left out.
+const S3_NEEDED: [SettingName; 4] = [
+    SettingName::FilesS3Address,
+    SettingName::FilesS3Bucket,
+    SettingName::FilesS3Region,
+    SettingName::FilesS3KeyId,
+];
 
 /// How the server gets its HTTPS certificate (SEC-10).
 #[derive(Debug, PartialEq, Eq)]
@@ -114,6 +140,11 @@ pub(crate) struct Settings {
     pub(crate) limits: LimitsConfig,
     /// How long changes to one issue are collected into one e-mail (M4-Q6).
     pub(crate) mail_batch: jiff::SignedDuration,
+    /// Which *File storage* holds the files (ATT-06).
+    pub(crate) files_store: FileStoreKind,
+    /// The settings of S3-compatible storage, when they are given: needed when it holds the files,
+    /// and when `bugaboo files move` moves them out of it.
+    pub(crate) s3: Option<S3Place>,
     /// The settings file these settings were read from, when there is one: whose rights the
     /// start and the status page look at (SEC-16).
     pub(crate) config_file: Option<PathBuf>,
@@ -154,6 +185,9 @@ pub(crate) enum ConfigError {
     ProxyInvalid(String),
     LogLevelInvalid(String),
     NumberInvalid { name: SettingName, value: String },
+    FilesStoreInvalid(String),
+    FilesS3Missing(SettingName),
+    FilesS3AddressInvalid(String),
 }
 
 impl ConfigError {
@@ -210,6 +244,11 @@ impl ConfigError {
             Self::TlsOffPublic(address) => message::config_tls_off_public(address).render(),
             Self::ProxyInvalid(value) => message::config_proxy_invalid(value).render(),
             Self::LogLevelInvalid(value) => message::config_log_level_invalid(value).render(),
+            Self::FilesStoreInvalid(value) => message::config_files_store_invalid(value).render(),
+            Self::FilesS3Missing(name) => message::config_files_s3_missing(name.code()).render(),
+            Self::FilesS3AddressInvalid(value) => {
+                message::config_files_s3_address_invalid(value).render()
+            }
             Self::NumberInvalid { name, value } => {
                 message::config_number_invalid(message::ConfigNumberInvalid {
                     name: &name.code(),
@@ -444,6 +483,8 @@ fn settings_from(
         &trusted_proxies,
     )?;
 
+    let (files_store, s3) = files_from(values)?;
+
     let log_level = match get(SettingName::LogLevel) {
         None => DEFAULT_LOG_LEVEL,
         Some(text) => LogLevel::from_code(&text.trim().to_ascii_lowercase())
@@ -464,8 +505,56 @@ fn settings_from(
         header_timeout: Duration::from_secs(header_seconds),
         limits,
         mail_batch,
+        files_store,
+        s3,
         config_file: None,
     })
+}
+
+/// Where the files lie: *This computer* unless `files_store` says `s3`. S3-compatible storage
+/// needs the address, the bucket, the region and the ID of the key, when it holds the files or
+/// when any of its settings is given (ADR-0052, decision 10).
+fn files_from(
+    values: &BTreeMap<SettingName, String>,
+) -> Result<(FileStoreKind, Option<S3Place>), ConfigError> {
+    let get = |key: SettingName| values.get(&key).map(|text| text.trim().to_owned());
+    let kind = match get(SettingName::FilesStore) {
+        None => FileStoreKind::ThisComputer,
+        Some(text) => FileStoreKind::from_code(&text.to_ascii_lowercase())
+            .ok_or(ConfigError::FilesStoreInvalid(text))?,
+    };
+    let given = S3_NEEDED
+        .iter()
+        .chain([&SettingName::FilesS3Prefix])
+        .any(|key| values.contains_key(key));
+    if kind == FileStoreKind::ThisComputer && !given {
+        return Ok((kind, None));
+    }
+    let needed = |key: SettingName| {
+        get(key)
+            .filter(|text| !text.is_empty())
+            .ok_or(ConfigError::FilesS3Missing(key))
+    };
+    for key in S3_NEEDED {
+        needed(key)?;
+    }
+    let address = needed(SettingName::FilesS3Address)?;
+    if !["https://", "http://"]
+        .iter()
+        .any(|scheme| address.starts_with(scheme))
+    {
+        return Err(ConfigError::FilesS3AddressInvalid(address));
+    }
+    Ok((
+        kind,
+        Some(S3Place {
+            address,
+            bucket: needed(SettingName::FilesS3Bucket)?,
+            region: needed(SettingName::FilesS3Region)?,
+            prefix: get(SettingName::FilesS3Prefix).unwrap_or_default(),
+            key_id: needed(SettingName::FilesS3KeyId)?,
+        }),
+    ))
 }
 
 /// The origin people reach the server at. Given as `public_url`, or, when the server only

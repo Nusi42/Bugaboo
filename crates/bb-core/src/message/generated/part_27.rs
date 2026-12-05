@@ -265,6 +265,15 @@ pub fn fields_long_edit(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `files.move-server-running`.
+#[must_use]
+pub fn files_move_server_running(path: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("files.move-server-running"),
+        vec![("path", Value::Text(path.to_string()))],
+    )
+}
+
 /// The message `history.time-booked-unmeasured`.
 #[must_use]
 pub fn history_time_booked_unmeasured(who: impl std::fmt::Display) -> Message {

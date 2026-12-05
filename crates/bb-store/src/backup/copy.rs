@@ -24,8 +24,8 @@ use tokio::task::JoinHandle;
 
 use crate::db::{Database, Transaction};
 use crate::error::StoreError;
+use crate::files::{read_hash, stored_hashes};
 use crate::migrations::read_applied;
-use crate::schema::StoredFileRow;
 use crate::security_log::head_in;
 
 use super::archive::Counting;
@@ -208,18 +208,11 @@ impl Database {
 async fn facts_in(transaction: &mut Transaction) -> Result<Copied, StoreError> {
     let migrations = read_applied(transaction).await?;
     let log_head = head_in(transaction).await?;
-    let mut select = Query::select();
-    select
-        .column(StoredFileRow::Hash)
-        .from(StoredFileRow::Table);
     let files = transaction
-        .fetch_all(&select)
+        .fetch_all(&stored_hashes())
         .await?
         .iter()
-        .map(|row| {
-            let bytes: Vec<u8> = row.get(StoredFileRow::Hash)?;
-            Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("the hash of a file"))
-        })
+        .map(read_hash)
         .collect::<Result<_, _>>()?;
     Ok(Copied {
         migrations,

@@ -31,7 +31,7 @@ use bb_policy::{Authorized, Masked, PeopleContext, Permission, PersonRef, Place}
 use jiff::Timestamp;
 use serde_json::{Value, json};
 
-pub use ports::{BackupFile, BackupFiles, BackupStore, KeepLease, NoBackupFiles};
+pub use ports::{BackupFile, BackupFiles, BackupStore, KeepLease, NoBackupFiles, StoredFileCopies};
 
 use crate::auth::{AppError, AuthStore, Ctx, SecurityEvent, Stops, by, change_failed, internal};
 use crate::jobs::JobKind;

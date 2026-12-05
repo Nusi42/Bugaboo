@@ -97,6 +97,11 @@ export const messages = {
   "server-status.certificate.none":
     "Not shown. Either another program in front of Bugaboo handles HTTPS, or the certificate file cannot be read.",
   "server-status.log": "Security log",
+  "server-status.files": "File storage",
+  "server-status.files.this-computer": "This computer",
+  "server-status.files.s3": "S3-compatible storage",
+  "server-status.files.read-failures":
+    "{count, plural, one {# file was} other {# files were}} read back from the file storage with other bytes than were stored, and not given to anybody. Look at the server log, and check the file storage.",
   "server-status.removals": "Removals of people",
   "server-status.removals.none-stopped": "No removal of a person stopped before it was finished.",
   "server-status.removals.stopped":

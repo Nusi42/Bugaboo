@@ -66,6 +66,17 @@ pub(super) struct Rig {
     pub(super) setup_code: String,
     /// Keeps the key files and the anchor file of the log alive.
     pub(super) folder: tempfile::TempDir,
+    /// The fake S3-compatible server that holds the files, when the rig keeps them there.
+    pub(super) s3: Option<bb_testing::s3::FakeS3>,
+}
+
+/// Where a rig keeps its files.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum FilesIn {
+    /// The files folder of the rig's own data folder.
+    ThisComputer,
+    /// A fake S3-compatible server (ATT-06).
+    S3,
 }
 
 /// How many failed password tries per account and minute a rig allows before it makes the person
@@ -141,6 +152,7 @@ struct Shape {
     passkeys: PasskeySupport,
     first_start: FirstStart,
     writer_wait: WriterWait,
+    files: FilesIn,
 }
 
 impl Shape {
@@ -149,6 +161,7 @@ impl Shape {
         passkeys: PasskeySupport::Available,
         first_start: FirstStart::Made,
         writer_wait: WriterWait::Shipped,
+        files: FilesIn::ThisComputer,
     };
 }
 
@@ -200,6 +213,18 @@ impl Rig {
         let rig = Self::start(db).await?;
         rig.turn_ai_apps_and_agents_on().await?;
         Ok(rig)
+    }
+
+    /// A server that keeps its files in S3-compatible storage (a fake server, ATT-06).
+    pub(super) async fn start_in_s3(db: &TestDatabase) -> Result<Self, Failure> {
+        Self::start_new(
+            db,
+            Shape {
+                files: FilesIn::S3,
+                ..Shape::NEW
+            },
+        )
+        .await
     }
 
     /// A server that allows `tries` failed tries per account and minute.
@@ -340,11 +365,30 @@ impl Rig {
         .with_mailer(Arc::new(mailer.clone()))
         .with_ai_provider(Arc::new(ai.clone()))
         .with_public_url(PUBLIC_URL);
+        let files_folder = folder.path().join(bb_files::FILES_FOLDER);
+        let (files, s3) = match shape.files {
+            FilesIn::ThisComputer => (
+                StoredFiles::on_disk(files_folder, PreviewCommand::in_process()),
+                None,
+            ),
+            FilesIn::S3 => {
+                let fake = bb_testing::s3::FakeS3::start().await?;
+                let settings = bb_files::S3Settings {
+                    address: fake.address().to_owned(),
+                    bucket: bb_testing::s3::BUCKET.to_owned(),
+                    region: "eu-central-1".to_owned(),
+                    prefix: String::new(),
+                    key_id: "made-up-key".to_owned(),
+                    secret: zeroize::Zeroizing::new("made-up-secret".to_owned()),
+                };
+                let files =
+                    StoredFiles::in_s3(files_folder, &settings, PreviewCommand::in_process())?;
+                (files, Some(fake))
+            }
+        };
+        let files = Arc::new(files);
         let services = services
-            .with_files(Arc::new(StoredFiles::on_disk(
-                folder.path().join(bb_files::FILES_FOLDER),
-                PreviewCommand::in_process(),
-            )))
+            .with_files(Arc::clone(&files) as Arc<dyn bb_app::files::FileStore>)
             // Bugaboo's own client of the virus scanner, with a time limit a test can wait for:
             // the tests that switch the check on start a fake daemon (`bb_testing::clamd`).
             .with_scanner(Arc::new(bb_files::ClamdScanner::within(SCANNER_LIMIT)));
@@ -356,6 +400,7 @@ impl Rig {
             database.clone(),
             data,
             keys,
+            files,
         )));
         // The files of *Download my data*, in the folder the program prepares for them.
         let exports = folder.path().join(bb_files::EXPORTS_FOLDER);
@@ -386,6 +431,7 @@ impl Rig {
                 .map(|code| code.as_str().to_owned())
                 .unwrap_or_default(),
             folder,
+            s3,
         })
     }
 

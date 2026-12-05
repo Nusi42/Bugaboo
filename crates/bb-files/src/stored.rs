@@ -16,6 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
+use bb_app::backups::StoredFileCopies;
 use bb_app::context::SystemIds;
 use bb_app::files::{ChunkReader, FileBody, FileHold, FileStore, Inspected, PartError, Sniffed};
 use bb_app::ports::BoxFuture;
@@ -173,10 +174,7 @@ impl StoredFiles {
     /// (ADR-0046, ADR-0052 decision 12): the files themselves when they lie on this computer, else
     /// copies in `work`, the file checked against its hash. What is not there is left out.
     ///
-    /// # Errors
-    ///
-    /// The error of the store, or a file read with other bytes.
-    pub async fn fetch(&self, hash: Digest, work: &Path) -> io::Result<Vec<(String, PathBuf)>> {
+    async fn fetch_copies(&self, hash: Digest, work: &Path) -> io::Result<Vec<(String, PathBuf)>> {
         let mut found = Vec::new();
         for (key, target) in [
             (content_key(&hash), LinkTarget::File),
@@ -204,10 +202,7 @@ impl StoredFiles {
     /// that is there already is the same file (it is named by its content) and stays. The file at
     /// `local` may be gone afterwards. A key that names no stored file or preview is refused.
     ///
-    /// # Errors
-    ///
-    /// The error of the store, or an unknown key.
-    pub async fn put_back(&self, key: &str, local: &Path) -> io::Result<()> {
+    async fn put_back_copy(&self, key: &str, local: &Path) -> io::Result<()> {
         if !is_known_key(key) {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -366,6 +361,22 @@ impl ChunkReader for DiskReader {
             buffer.truncate(read);
             Ok((read > 0).then_some(buffer))
         })
+    }
+}
+
+/// The stored files as a backup reads them and a restore writes them, wherever they lie (ADR-0046,
+/// ADR-0052 decision 12).
+impl StoredFileCopies for StoredFiles {
+    fn fetch<'a>(
+        &'a self,
+        hash: Digest,
+        work: &'a Path,
+    ) -> BoxFuture<'a, io::Result<Vec<(String, PathBuf)>>> {
+        Box::pin(self.fetch_copies(hash, work))
+    }
+
+    fn put_back<'a>(&'a self, path: &'a str, local: &'a Path) -> BoxFuture<'a, io::Result<()>> {
+        Box::pin(self.put_back_copy(path, local))
     }
 }
 

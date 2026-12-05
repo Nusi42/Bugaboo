@@ -102,11 +102,21 @@ export function filesWaitOnTheScanner(state: State): boolean {
   return state.files_waiting.count > 0 && (state.files_waiting.problem ?? null) !== null;
 }
 
+/** Whether files were read back from the file storage with other bytes: a problem (ADR-0052). */
+export function hasReadFailures(state: State): boolean {
+  return state.file_storage.read_failures > 0;
+}
+
 /** How serious the state is at `nowMs`. */
 export function levelOf(state: State, nowMs: number): Level {
   const days = certificateDays(state, nowMs);
   const { database, security_log: log } = state;
-  if (!database.ok || log.result !== "valid" || (days !== null && days < 0)) {
+  if (
+    !database.ok ||
+    log.result !== "valid" ||
+    hasReadFailures(state) ||
+    (days !== null && days < 0)
+  ) {
     return "problem";
   }
   if (

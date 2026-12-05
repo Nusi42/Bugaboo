@@ -9,16 +9,19 @@ use std::time::{Duration, Instant};
 use bb_api::tls::ServedCertificate;
 use bb_app::ports::BoxFuture;
 use bb_app::status::{
-    CertificateState, DataFolderRights, HostRights, LogBreak, LogState, LogWrites, OwnCertificate,
-    RunningDatabase, ServerProbe, Snapshot,
+    CertificateState, DataFolderRights, FileStorageState, HostRights, LogBreak, LogState,
+    LogWrites, OwnCertificate, RunningDatabase, ServerProbe, Snapshot,
 };
+use bb_core::files::FileStoreKind;
 use bb_core::security_log::Digest;
+use bb_files::StoredFiles;
 use bb_files::preview::ShutInSeen;
 use bb_store::{BreakReason, Database, LogSeal, Verification};
 use jiff::Timestamp;
 use tokio::sync::Mutex;
 
 use crate::data_folder::DataFolder;
+use crate::file_storage::kind_of;
 use crate::host_rights::{self, HostFiles};
 
 /// How many bytes of the hash of the last log entry the status page shows: enough to compare it
@@ -111,6 +114,8 @@ pub(crate) struct Probe {
     own_certificate: Option<PathBuf>,
     /// What the children of previews said about how far the kernel shut them in.
     preview_shut_in: Option<ShutInSeen>,
+    /// The file storage; `None` in tests that store no files.
+    files: Option<Arc<StoredFiles>>,
     log_checking: LogChecking,
     log_memory: Mutex<LogMemory>,
     rights_memory: Mutex<Option<(Instant, DataFolderRights, HostRights)>>,
@@ -139,6 +144,7 @@ impl Probe {
             database_certificate_unchecked: false,
             own_certificate: None,
             preview_shut_in: None,
+            files: None,
             log_checking: LogChecking::default(),
             log_memory: Mutex::new(LogMemory::default()),
             rights_memory: Mutex::new(None),
@@ -151,6 +157,12 @@ impl Probe {
     /// key too.
     pub(crate) fn with_host(mut self, host: HostPaths) -> Self {
         self.host = Some(host);
+        self
+    }
+
+    /// The same probe, which shows the file storage and the files read back with other bytes.
+    pub(crate) fn with_files(mut self, files: Arc<StoredFiles>) -> Self {
+        self.files = Some(files);
         self
     }
 
@@ -336,6 +348,13 @@ impl ServerProbe for Probe {
                 removals_stopped: self.database.stopped_removal_count().await.unwrap_or(0),
                 // The same: a database that does not answer shows no files that wait.
                 files_waiting: self.database.waiting_files().await.unwrap_or_default(),
+                file_storage: FileStorageState {
+                    store: self
+                        .files
+                        .as_ref()
+                        .map_or(FileStoreKind::ThisComputer, |files| kind_of(&files.place())),
+                    read_failures: self.files.as_ref().map_or(0, |files| files.read_failures()),
+                },
             }
         })
     }

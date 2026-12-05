@@ -24,7 +24,7 @@ mod sniff;
 mod stored;
 
 pub use exports::DiskExports;
-pub use objects::{StorePlace, stored_paths};
+pub use objects::StorePlace;
 pub use preview::{PreviewCommand, PreviewRefusal};
 pub use s3::S3Settings;
 pub use scan::ClamdScanner;
