@@ -200,7 +200,7 @@ The maintainer took the recommendations of M11-Q1 and M11-Q2 of [the M11 plan](.
 - ***Restricted* is not a permission.** It narrows the four for a folder or a document, never widens them, and is set by a person who may *Decide who has which role* in the project (ADR-0051, decision 6); its change is in the security log like a change of permissions (decision 9).
 - **AI apps and agents.** *Manage versions* is of kind *Manage*, so no agent holds it (ADR-0029, decision 3), and it joins the list of what no key holds (decision 8, `NOT_FOR_KEYS`), which grows from eighteen entries to nineteen: a version is deleted for good only in the app. An agent with *Change documents* may make a new page through the one tool that writes (ADR-0051, decision 13); no tool deletes a document.
 
-Enforced by: ARCH-PERMS, SEC-MATRIX (every document route for every starting role, an access key, and a member and an outsider of a restricted folder); the test `doc_03_every_document_route_needs_its_permission` (both databases).
+Enforced by: ARCH-PERMS, SEC-MATRIX (every document route for every starting role, an access key, and a member and an outsider of a restricted folder); the test `doc_03_every_document_route_needs_its_permission` (both databases). Migration 76 marks the four due on a server whose starting roles were made before, and the next start gives them (decision 4). *Manage versions* has no route until *Delete this version* comes, so `tools/checks/permission-exemptions.toml` names it until then.
 
 ## Consequences
 

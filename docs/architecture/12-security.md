@@ -655,7 +655,9 @@ M11 stores who wrote, changed, locked, followed and opened documents ([ADR-0051]
 
 | Entity | Field | Personal data | Category | Legal basis |
 |--------|-------|---------------|----------|-------------|
-| Folder, document | name, place, kind, restriction's groups | no | – | – |
+| Folder, document | name (free text that could name a person) | yes | `content` | `legitimate_interests` |
+| Folder, document | address, place, kind, restriction's groups | no | – | – |
+| Folder, document | who made and last changed it | yes | `activity` | `contract` |
 | Folder, document | who set the restriction | yes | `identity` | `contract` |
 | Version | author | yes | `identity` | `contract` |
 | Version | change note, the Markdown of a page, the content of a file | yes | `content` | `contract` |
