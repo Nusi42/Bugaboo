@@ -31,6 +31,15 @@ A picture or the first page of a PDF has a small preview, which shows a moment a
 
 Files are never shown inside the page and are never run: a download is always saved as a file.
 
+## Files that wait for their virus check
+
+When your organization has switched on the **Virus check**, every new file is checked for viruses before anybody gets it.
+
+- **Waiting for its check:** the file has just been added and the virus check has not looked at it yet. Nobody can download it and it has no preview; the row says so. It usually takes a moment. When the scanner of your organization does not answer, files wait until it does: nothing is let through unchecked.
+- **Held back:** the virus check found something harmful in the file. Nobody can download it, not even an administrator, and it has no preview. The person who added it is told on the file and by a notification, and the administrators are told too. An administrator may delete it; it is never deleted by itself.
+
+The same content added again later is held back at once. Files that were added before the check was switched on can still be downloaded: they are checked once, at night.
+
 ## Deleting a file
 
 **Delete** takes a file off the issue. **Undo** brings it back right away. A deleted file is kept for 30 days and then removed for good. You can delete a file that you added while you may still add files there, and anybody who may change issues can delete any file.
@@ -44,5 +53,14 @@ Files are never shown inside the page and are never run: a download is always sa
 - A part of a file is refused when the disk of the server would be left with less than 1 GB free.
 - Files are stored once by their content: the same file added twice takes the room of one.
 - Unfinished uploads are cleaned up after one day.
+
+### The virus check
+
+**Organization settings › System › Virus check** switches the check on. It is off at the start. Enter the address of the ClamAV scanner (`clamd`) your organization runs, such as `clamav.example.com:3310`, or on Linux `unix:` and the path of its socket. **Check now** asks the scanner which version it runs; the address is saved only when the scanner answers.
+
+- While the check is on, every new file waits until the scanner finds it clean. A file it finds harmful is held back for good, and the security log records the issue, the name the scanner gave and when.
+- When the scanner does not answer, answers late, or answers something Bugaboo does not understand, new files wait, Bugaboo tries again after a wait that doubles up to an hour, and this page, the status page and a notification to the administrators say how many files wait and why. Raise the scanner's `StreamMaxLength` if it says it takes no file this big: it must be at least the biggest file you allow.
+- Switching the check off while files wait asks first: *Let 3 waiting files through unchecked?* Only then are they given without a check.
+- Every change is written to the security log.
 
 Adding a file, deleting it and bringing it back with **Undo** are rows in the **History** of the issue, each with the name of the file. A file on a comment belongs to its comment and has no row of its own.

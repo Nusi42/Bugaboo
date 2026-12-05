@@ -89,7 +89,7 @@ The maintainer took the recommendations of M11-Q11 and M11-Q12 of [the M11 plan]
 - **The scan step** that §1 left room for is built (ADR-0052, decisions 1 to 7): while the virus check is on, a new file is given only after the check finds it clean, and every path that gives a file (download, signed link, preview, the text read for search) asks the one place that decides. The consequence "Virus scanning (ATT-05) stays V1" is met.
 - **The second adapter** of `FileStore` is *S3-compatible storage* (ADR-0052, decisions 8 to 11); `bb-app` still never imports `bb-files`, and every file read back from either store is checked against its hash.
 
-Enforced by (additional): TEST-UPLOADS (one suite of the port for both stores; a file given to nobody before its check), ARCH-DEPS, SEC-MATRIX (downloads of document files).
+Enforced by (additional): TEST-UPLOADS (one suite of the port for both stores; a file given to nobody before its check: `att_05_a_file_is_given_to_nobody_before_its_check`, `att_05_a_second_upload_of_held_back_content_is_held_back_at_once`), ARCH-DEPS, SEC-MATRIX (downloads of document files; the routes of *Virus check*).
 
 ## Enforced by
 
