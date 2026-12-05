@@ -159,8 +159,12 @@ async function focusShown(page: Page): Promise<boolean> {
   return focused !== blurred;
 }
 
-/** How many steps of Tab the walk takes at most on one screen: more than any screen has stops before it ends. */
-const MOST_STEPS = 250;
+/**
+ * How many steps of Tab the walk takes at most on one screen: more than any screen has stops before it ends. Field
+ * permissions of the sample has about 245 (its 189 cells and the topics of Organization settings), so the bound leaves
+ * room for a topic or a role more; a trap is still found when the focus comes back to a stop it had.
+ */
+const MOST_STEPS = 300;
 
 /** One step of the walk: Tab, then what is wrong with the stop; the walk goes on until it ends. */
 async function walkOn(page: Page, walked: Walked): Promise<string[]> {

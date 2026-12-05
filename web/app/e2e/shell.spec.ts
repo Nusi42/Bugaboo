@@ -6,7 +6,7 @@ import { expectGoodInEveryLook } from "./support/checks.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { ariaCurrent } from "./support/parts.ts";
 import { addressEndingAt, holdOnly, openFromMenu, openMenu, signIn } from "./support/flows.ts";
-import { onThisLayout } from "./support/layout.ts";
+import { onThisLayout, organizationTopics, ownTopics } from "./support/layout.ts";
 import { boxOf } from "./support/geometry.ts";
 import { paths } from "../src/shared/paths.ts";
 
@@ -152,26 +152,6 @@ test("ux_01 the top bar says where you are, and a phone has Back", async ({ page
 function topics(page: Page, heading: string): Locator {
   return page.getByRole("navigation", { name: heading, exact: true }).getByRole("link");
 }
-/** The topics of My settings, in their order: the same on every size of screen. */
-function ownTopics(): string[] {
-  return [
-    t("nav.appearance"),
-    t("nav.region"),
-    t("nav.start-page"),
-    t("shortcut.title"),
-    t("nav.work-times"),
-    t("nav.notification-settings"),
-    t("nav.handle"),
-    t("nav.assistant-settings"),
-    t("nav.profile"),
-    t("nav.security"),
-    t("nav.sessions"),
-    t("nav.access-keys"),
-    t("nav.connected-apps"),
-    t("nav.my-data"),
-    t("nav.about"),
-  ];
-}
 
 async function topicsOnLargeScreens(page: Page): Promise<void> {
   await page
@@ -221,32 +201,7 @@ test("ux_01 Organization settings lists the topics that exist, by heading", asyn
       await shown.getByRole("button", { name: t("shell.back"), exact: true }).click();
     },
   });
-  await expect(topics(page, t("nav.organization-settings"))).toHaveText([
-    t("nav.people"),
-    t("nav.groups"),
-    t("nav.roles"),
-    t("nav.sign-in-rules"),
-    t("nav.field-permissions"),
-    t("nav.people-visibility"),
-    t("nav.check-access"),
-    t("nav.themes"),
-    t("nav.projects"),
-    t("nav.issue-types"),
-    t("nav.fields"),
-    t("nav.relation-kinds"),
-    t("nav.labels"),
-    t("layouts.nav"),
-    t("workflows.nav"),
-    t("nav.working-hours"),
-    t("nav.mail-server"),
-    t("nav.ai"),
-    t("nav.organization-agents"),
-    t("nav.keep-rules"),
-    t("nav.data-exports"),
-    t("nav.organization-security"),
-    t("nav.backups"),
-    t("nav.status"),
-  ]);
+  await expect(topics(page, t("nav.organization-settings"))).toHaveText(organizationTopics());
   await topics(page, t("nav.organization-settings")).last().click();
   await expect(page).toHaveURL(addressEndingAt(paths.status));
   await expectGoodInEveryLook(page);

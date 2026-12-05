@@ -109,3 +109,56 @@ export async function carryOnto(page: Page, handle: Locator, slot: Locator): Pro
   await inSightUnderHead(slot);
   await letGoOn(page, slot);
 }
+
+/** The topics of My settings, in their order: the same on every size of screen. */
+export function ownTopics(): string[] {
+  return [
+    t("nav.appearance"),
+    t("nav.region"),
+    t("nav.start-page"),
+    t("shortcut.title"),
+    t("nav.work-times"),
+    t("nav.notification-settings"),
+    t("nav.handle"),
+    t("nav.assistant-settings"),
+    t("nav.profile"),
+    t("nav.security"),
+    t("nav.sessions"),
+    t("nav.access-keys"),
+    t("nav.connect-ai-app"),
+    t("nav.connected-apps"),
+    t("nav.my-data"),
+    t("nav.about"),
+  ];
+}
+
+/** The topics of Organization settings, in their order, by heading: the ones that exist for an administrator. */
+export function organizationTopics(): string[] {
+  return [
+    t("nav.people"),
+    t("nav.groups"),
+    t("nav.roles"),
+    t("nav.sign-in-rules"),
+    t("nav.field-permissions"),
+    t("nav.people-visibility"),
+    t("nav.check-access"),
+    t("nav.themes"),
+    t("nav.projects"),
+    t("nav.issue-types"),
+    t("nav.fields"),
+    t("nav.relation-kinds"),
+    t("nav.labels"),
+    t("layouts.nav"),
+    t("workflows.nav"),
+    t("nav.working-hours"),
+    t("nav.mail-server"),
+    t("nav.ai-apps"),
+    t("nav.ai"),
+    t("nav.organization-agents"),
+    t("nav.keep-rules"),
+    t("nav.data-exports"),
+    t("nav.organization-security"),
+    t("nav.backups"),
+    t("nav.status"),
+  ];
+}
