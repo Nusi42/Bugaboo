@@ -13,4 +13,4 @@ reason = "Judged by the use case create_agent, which asks whether the person hol
 
 [[engine-only]]
 permission = "manage-versions"
-reason = "Deleting one older version of a document for good, the one thing it allows, comes with its route as the work on compare, restore and delete of versions (ADR-0051, decision 4). The permission is in the catalogue from the start so the starting roles get it on the upgrade that brings documents. The entry goes with that route."
+reason = "Deleting one older version of a document for good, the one thing it allows, comes with its route as the work on compare, restore and delete of versions (ADR-0051, decision 4). The permission is in the catalogue from the start so the starting roles get it on the upgrade that brings documents. The entry goes with that route (M10-F224)."

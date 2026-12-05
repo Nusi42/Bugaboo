@@ -80,6 +80,7 @@ routes = [
   "POST /api/v1/projects/{project}/assignments",
   "POST /api/v1/projects/{project}/issues",
   "POST /api/v1/projects/{project}/releases",
+  "POST /api/v1/projects/{project}/documents",
   "POST /api/v1/projects/{project}/sub-projects",
   "POST /api/v1/roles",
   "POST /api/v1/roles/{role}/copy",
@@ -107,13 +108,15 @@ routes = [
   "POST /api/v1/comments/{comment}/restore",
   "DELETE /api/v1/projects/{project}/releases/{release}",
   "POST /api/v1/projects/{project}/releases/{release}/restore",
+  "DELETE /api/v1/projects/{project}/documents/{document}",
+  "POST /api/v1/projects/{project}/documents/{document}/restore",
   "PUT /api/v1/issues/{issue}/follow",
   "DELETE /api/v1/issues/{issue}/follow",
   "DELETE /api/v1/roles/{role}",
   "PUT /api/v1/groups/{group}/members/{person}",
   "DELETE /api/v1/groups/{group}/members/{person}",
 ]
-reason = "Taking one row away (or putting one in) is the same however often it is asked and holds no text to lose: a second removal answers resource.not-found, and a row that is there already is there. An issue, a comment or a release goes to the trash and comes back whole with its text, so the trash and its undo hold nothing to overwrite. A relation is one fact between two issues, and following an issue is a mark of one person: neither has text to lose."
+reason = "Taking one row away (or putting one in) is the same however often it is asked and holds no text to lose: a second removal answers resource.not-found, and a row that is there already is there. An issue, a comment, a release, a folder or a document goes to the trash and comes back whole with its text, so the trash and its undo hold nothing to overwrite. A relation is one fact between two issues, and following an issue is a mark of one person: neither has text to lose."
 
 [[exempt]]
 routes = ["POST /api/v1/projects/{project}/move"]
@@ -197,6 +200,8 @@ routes = [
   "PUT /api/v1/uploads/{upload}",
   "DELETE /api/v1/uploads/{upload}",
   "POST /api/v1/uploads/{upload}/finish",
+  "POST /api/v1/projects/{project}/documents/uploads",
+  "POST /api/v1/document-uploads/{upload}/finish",
 ]
 reason = "An upload is a new record that only its own person writes: starting one has nothing earlier to be stale, a part names the offset it starts at and is refused as file.wrong-part when the server's copy ends elsewhere (that offset is its version, ADR-0032), and finishing or discarding it is the same however often it is asked. (M4 WP-05)"
 
