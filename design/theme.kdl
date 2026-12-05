@@ -3768,6 +3768,22 @@ part "timeline-tools" "calendar-tools" {
     gap "$space-2" "$space-4"
 }
 
+// The steps of a calendar, *‹ October 2026 ›* and *Today*, wrap as one tool: they never part from each other, and
+// *Today* goes under the month only where even they alone do not fit (a phone). The room between them is that of the
+// tools, so nothing moves where they already stood together.
+part "calendar-steps" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-2" "$space-4"
+}
+
+part "calendar-steps.month" {
+    display flex
+    align-items center
+    gap "$space-4"
+}
+
 // *Earlier*, *Today* and *Later* stand close together, as one tool that steps through time, so the tools of a timeline need fewer lines.
 part "timeline-steps" {
     display flex

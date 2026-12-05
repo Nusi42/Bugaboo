@@ -51,26 +51,30 @@ function Period({ view, onView, model, phone }: Omit<CalendarToolsProps, "fields
   const { span } = view.calendar;
   return (
     <>
-      <IconButton
-        icon={iconName.back}
-        label={t("calendar.earlier")}
-        onPress={() => {
-          model.onStep(-1);
-        }}
-      />
-      <h2 {...partOf(part.calendarTitle)} aria-live={live.polite}>
-        {periodTitle(model.window, phone ? spanOf.week : span)}
-      </h2>
-      <IconButton
-        icon={iconName.next}
-        label={t("calendar.later")}
-        onPress={() => {
-          model.onStep(1);
-        }}
-      />
-      <Button look={buttonLook.quiet} onPress={model.onToday}>
-        {t("calendar.today")}
-      </Button>
+      <div {...partOf(part.calendarSteps)}>
+        <div {...partOf(part.calendarStepsMonth)}>
+          <IconButton
+            icon={iconName.back}
+            label={t("calendar.earlier")}
+            onPress={() => {
+              model.onStep(-1);
+            }}
+          />
+          <h2 {...partOf(part.calendarTitle)} aria-live={live.polite}>
+            {periodTitle(model.window, phone ? spanOf.week : span)}
+          </h2>
+          <IconButton
+            icon={iconName.next}
+            label={t("calendar.later")}
+            onPress={() => {
+              model.onStep(1);
+            }}
+          />
+        </div>
+        <Button look={buttonLook.quiet} onPress={model.onToday}>
+          {t("calendar.today")}
+        </Button>
+      </div>
       {phone ? null : (
         <ChoiceGroup
           legend={t("calendar.span")}

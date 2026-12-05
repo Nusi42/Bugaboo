@@ -1,3 +1,6 @@
+import { t } from "@bugaboo/messages";
+import type { Locator } from "@playwright/test";
+
 import { ada } from "./support/accounts.ts";
 import { openCalendar, openProjectCalendar, prepareCalendar } from "./support/calendar.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -41,3 +44,33 @@ test("plan_09_the_weekdays_stop_right_under_the_folded_head_as_the_month_scrolls
   await expect.poll(() => gapUnderHead(weekday)).toBeLessThanOrEqual(whole);
   await expect.poll(() => gapUnderHead(weekday)).toBeGreaterThanOrEqual(0);
 });
+
+/** The middle of a thing from the top of the page. */
+async function middleOf(thing: Locator): Promise<number> {
+  const box = await thing.boundingBox();
+  return (box?.y ?? 0) + (box?.height ?? 0) / 2;
+}
+
+for (const window of [
+  { width: 1280, height: 800 },
+  { width: 1280, height: 720 },
+]) {
+  test(`plan_09 the steps, the month and Today stand on one line at ${String(window.width)} by ${String(window.height)}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(window);
+    await signIn(page, ada);
+    await openCalendar(page);
+    const month = partIn(page, "calendar-title");
+    await expect(month).toBeVisible();
+    const [line = 0, ...others] = await Promise.all(
+      [
+        month,
+        page.getByRole("button", { name: t("calendar.earlier") }),
+        page.getByRole("button", { name: t("calendar.later") }),
+        page.getByRole("button", { name: t("calendar.today"), exact: true }),
+      ].map((thing) => middleOf(thing)),
+    );
+    expect(others.map((other) => Math.abs(other - line) <= 2)).toEqual([true, true, true]);
+  });
+}
