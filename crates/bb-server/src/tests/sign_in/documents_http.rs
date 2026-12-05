@@ -438,7 +438,10 @@ async fn doc_01_the_limits_of_a_project_and_a_folder_are_counted_inside_the_chan
         let (one, other) = two_at_once(&app, &site.acme, Some(&full_id)).await?;
         let mut codes = [one.code().to_owned(), other.code().to_owned()];
         codes.sort();
-        assert_eq!(one.status.is_success() ^ other.status.is_success(), true);
+        assert!(
+            one.status.is_success() ^ other.status.is_success(),
+            "one of two is made"
+        );
         assert!(
             codes.contains(&"document.folder-full".to_owned()),
             "{codes:?}"
@@ -469,7 +472,10 @@ async fn doc_01_the_limits_of_a_project_and_a_folder_are_counted_inside_the_chan
         }
         rig.database.seed_documents(&folders, &documents).await?;
         let (one, other) = two_at_once(&app, &site.acme, None).await?;
-        assert_eq!(one.status.is_success() ^ other.status.is_success(), true);
+        assert!(
+            one.status.is_success() ^ other.status.is_success(),
+            "one of two is made"
+        );
         let refused = if one.status.is_success() { other } else { one };
         assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.body);
         assert_eq!(refused.code(), "document.too-many");

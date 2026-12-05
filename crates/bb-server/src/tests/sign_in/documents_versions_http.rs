@@ -211,8 +211,9 @@ async fn perf_n1_a_folder_of_forty_and_a_page_with_its_versions_run_a_fixed_numb
                 "id",
             )?;
         }
-        let list = |limit: u32| format!("{}?folder={folder}&limit={limit}", documents(acme));
-        let (on_five, on_forty) = five_and_forty(&mut ada, &rig.database, list).await?;
+        let of_the_folder =
+            |limit: u32| format!("{}?folder={folder}&limit={limit}", documents(acme));
+        let (on_five, on_forty) = five_and_forty(&mut ada, &rig.database, of_the_folder).await?;
         assert_as_many_statements(on_five, on_forty, LIST_AT_MOST, "a folder of forty");
         // A page with one version and with many reads as many statements, and its versions too.
         let page = created(&mut ada, acme, "page", "Busy", None).await?;

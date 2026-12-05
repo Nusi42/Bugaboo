@@ -77,19 +77,7 @@ pub(in super::super) async fn request(
     {
         return Ok(found);
     }
-    if let Some(found) =
-        super::super::examples_relations::relation_request(fixture, operation, browser).await?
-    {
-        return Ok(found);
-    }
-    if let Some(found) =
-        super::super::examples_files::file_request(fixture, operation, browser).await?
-    {
-        return Ok(found);
-    }
-    if let Some(found) =
-        super::super::examples_documents::document_request(fixture, operation, browser).await?
-    {
+    if let Some(found) = content_request(fixture, operation, browser).await? {
         return Ok(found);
     }
     if let Some(found) =
@@ -126,4 +114,24 @@ pub(in super::super) async fn request(
         return Ok(found);
     }
     Err(format!("{operation} has a row in the table but no request").into())
+}
+
+/// The request of a route of what people put into a project beside the fields of an issue:
+/// relations and comments, files, and documents. Each may name a record of the actor's own.
+async fn content_request(
+    fixture: &Fixture<'_>,
+    operation: &str,
+    browser: &mut Browser,
+) -> Result<Option<Request>, Failure> {
+    if let Some(found) =
+        super::super::examples_relations::relation_request(fixture, operation, browser).await?
+    {
+        return Ok(Some(found));
+    }
+    if let Some(found) =
+        super::super::examples_files::file_request(fixture, operation, browser).await?
+    {
+        return Ok(Some(found));
+    }
+    super::super::examples_documents::document_request(fixture, operation, browser).await
 }

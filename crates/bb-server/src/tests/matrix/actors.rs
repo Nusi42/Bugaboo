@@ -280,19 +280,38 @@ fn role_permissions(role: StartingRole) -> BTreeSet<Permission> {
     if held.contains(&Permission::ShareSearches) {
         held.insert(Permission::ShareDashboards);
     }
+    held.extend(document_permissions(role));
     held
+}
+
+/// The permissions of documents a starting role holds, as the table of ADR-0025, amendment
+/// 2026-12-04, lists them.
+fn document_permissions(role: StartingRole) -> Vec<Permission> {
+    use Permission::{ChangeDocuments, DeleteDocuments, ManageVersions, SeeDocuments};
+    match role {
+        StartingRole::Administrator | StartingRole::ProjectLead => {
+            vec![
+                SeeDocuments,
+                ChangeDocuments,
+                DeleteDocuments,
+                ManageVersions,
+            ]
+        }
+        StartingRole::TeamMember => vec![SeeDocuments, ChangeDocuments, DeleteDocuments],
+        StartingRole::Contributor | StartingRole::Viewer => vec![SeeDocuments],
+        StartingRole::Guest | StartingRole::Hr => Vec::new(),
+    }
 }
 
 /// The permissions of a starting role as the table lists them, *Share dashboards* aside.
 fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
     use Permission::{
-        BookTime, ChangeDocuments, ChangeIssues, ChangeOrganizationSettings, ChangeOwnIssues,
-        ChangeProjectSettings, CheckAccess, Comment, CreateAgents, CreateIssues, CreateProjects,
-        CreateSubProjects, DecideRoles, DecideWhatRolesSee, DeleteDocuments, DeleteIssues,
-        DownloadSomeonesData, EditAnyway, EnterWorkTimesForOthers, ManageFields, ManageGroups,
-        ManageInvitations, ManageIssueTypes, ManageLabels, ManagePeople, ManageReleases,
-        ManageRoles, ManageVersions, ManageWorkflows, MoveIssues, MoveProjects, RemovePeople,
-        SeeDocuments, SeeIssues, SeeProjects, SeeStatus, ShareSearches,
+        BookTime, ChangeIssues, ChangeOrganizationSettings, ChangeOwnIssues, ChangeProjectSettings,
+        CheckAccess, Comment, CreateAgents, CreateIssues, CreateProjects, CreateSubProjects,
+        DecideRoles, DecideWhatRolesSee, DeleteIssues, DownloadSomeonesData, EditAnyway,
+        EnterWorkTimesForOthers, ManageFields, ManageGroups, ManageInvitations, ManageIssueTypes,
+        ManageLabels, ManagePeople, ManageReleases, ManageRoles, ManageWorkflows, MoveIssues,
+        MoveProjects, RemovePeople, SeeIssues, SeeProjects, SeeStatus, ShareSearches,
     };
     match role {
         StartingRole::Administrator => BTreeSet::from([
@@ -329,10 +348,6 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             EnterWorkTimesForOthers,
             DownloadSomeonesData,
             RemovePeople,
-            SeeDocuments,
-            ChangeDocuments,
-            DeleteDocuments,
-            ManageVersions,
         ]),
         StartingRole::ProjectLead => BTreeSet::from([
             SeeProjects,
@@ -357,10 +372,6 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             DecideRoles,
             DecideWhatRolesSee,
             CheckAccess,
-            SeeDocuments,
-            ChangeDocuments,
-            DeleteDocuments,
-            ManageVersions,
         ]),
         StartingRole::TeamMember => BTreeSet::from([
             SeeProjects,
@@ -374,9 +385,6 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             DeleteIssues,
             MoveIssues,
             ShareSearches,
-            SeeDocuments,
-            ChangeDocuments,
-            DeleteDocuments,
         ]),
         StartingRole::Contributor => BTreeSet::from([
             SeeProjects,
@@ -386,11 +394,8 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             Comment,
             BookTime,
             ShareSearches,
-            SeeDocuments,
         ]),
-        StartingRole::Viewer => {
-            BTreeSet::from([SeeProjects, SeeIssues, ShareSearches, SeeDocuments])
-        }
+        StartingRole::Viewer => BTreeSet::from([SeeProjects, SeeIssues, ShareSearches]),
         StartingRole::Guest => {
             BTreeSet::from([SeeProjects, CreateIssues, ChangeOwnIssues, Comment])
         }
