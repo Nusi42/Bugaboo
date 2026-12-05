@@ -70,6 +70,14 @@ bb_core::words! {
         /// Clearing old uploads, attachments that stayed in the trash and files nothing points to
         /// (`files::jobs`).
         CleanUpFiles => "files.clean-up",
+        /// One try of the virus check of a stored content (`files::check`, ADR-0052): queued in
+        /// the change that adds a file while the check is on, and again by a try that gave no
+        /// answer that counts, after a wait that doubles up to an hour; the payload names the
+        /// content and the wait.
+        CheckFile => "files.check",
+        /// Checking the files stored before the virus check was switched on, and any that still
+        /// wait, a step at a time in the quiet hour (`files::check`, ADR-0052, decision 6).
+        CheckStoredFiles => "files.check-stored",
         /// Deleting the codes and tokens of AI apps that ran out, the grants that ended long ago and
         /// the apps nobody allowed (ADR-0042): `oauth::clean_old_grants`.
         CleanOldGrants => "oauth.clean-old-grants",
@@ -136,6 +144,7 @@ impl JobKind {
         match self {
             Self::CatchUpHistory
             | Self::CleanUpFiles
+            | Self::CheckStoredFiles
             | Self::CleanOldGrants
             | Self::RefreshStatistics
             | Self::PurgeDrafts
@@ -153,6 +162,7 @@ impl JobKind {
             | Self::RenewIds
             | Self::MailSend
             | Self::PreviewFile
+            | Self::CheckFile
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
             | Self::RuleRunsOut
@@ -177,7 +187,8 @@ impl JobKind {
             Self::RefreshStatistics
             | Self::BackupsDaily
             | Self::PruneSecurityLog
-            | Self::PurgeDeadJobs => Rhythm::QuietHour,
+            | Self::PurgeDeadJobs
+            | Self::CheckStoredFiles => Rhythm::QuietHour,
             // The e-mailed searches go at the hour their people chose (QRY-07).
             Self::SearchMailFindDue => Rhythm::EveryHour,
             Self::CatchUpHistory
@@ -192,6 +203,7 @@ impl JobKind {
             | Self::RenewIds
             | Self::MailSend
             | Self::PreviewFile
+            | Self::CheckFile
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
             | Self::RuleRunsOut
@@ -456,6 +468,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                     JobFailure::of(&error, FAILED, job)
                 },
             ),
+            JobKind::CheckFile => self.do_check_file(job).await,
             JobKind::MailSend => Box::pin(self.run_mail_job(&job.payload))
                 .await
                 .map_err(|error| {
@@ -527,6 +540,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::DeleteOldAwayTimes
             | JobKind::RotateServerLog
             | JobKind::CleanUpFiles
+            | JobKind::CheckStoredFiles
             | JobKind::CleanOldGrants
             | JobKind::RefreshStatistics
             | JobKind::ResumeRemovals
@@ -575,12 +589,14 @@ impl<S: AuthStore> Ctx<'_, S> {
             JobKind::RotateServerLog => self.rotate_server_log_daily(job).await,
             JobKind::RefreshStatistics => self.refresh_statistics_daily(job).await,
             JobKind::BackupsDaily => self.backups_daily(job).await,
+            JobKind::CheckStoredFiles => self.check_stored_files_daily(job).await,
             JobKind::SearchMailFindDue => self.search_mails_hourly(job).await,
             // The other kinds go to `do_one_off_job`; listed so that a new kind has to be placed.
             JobKind::ManyChangesStep
             | JobKind::RenewIds
             | JobKind::MailSend
             | JobKind::PreviewFile
+            | JobKind::CheckFile
             | JobKind::TimersLongRunning
             | JobKind::HandOverRunsOut
             | JobKind::RuleRunsOut
@@ -635,6 +651,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 | JobKind::DeleteOldAwayTimes
                 | JobKind::RotateServerLog
                 | JobKind::CleanUpFiles
+                | JobKind::CheckStoredFiles
                 | JobKind::CleanOldGrants
                 | JobKind::RefreshStatistics
                 | JobKind::BackupsDaily
@@ -646,9 +663,11 @@ impl<S: AuthStore> Ctx<'_, S> {
                 Ok(())
             }
             // Nobody waits for the note of a long timer: a timer that is not told runs on as
-            // before. An e-mailed search that did not go goes at its next day.
+            // before. An e-mailed search that did not go goes at its next day. A file whose check
+            // gave up goes on waiting, and the round of the stored files checks it again.
             Some(
-                JobKind::TimersLongRunning
+                JobKind::CheckFile
+                | JobKind::TimersLongRunning
                 | JobKind::SearchMailSend
                 | JobKind::HandOverRunsOut
                 | JobKind::RuleRunsOut
@@ -715,81 +734,4 @@ impl<S: AuthStore> Ctx<'_, S> {
 }
 
 #[cfg(test)]
-mod tests {
-    use bb_core::ErrorCode;
-
-    use super::*;
-
-    fn at(text: &str) -> Timestamp {
-        text.parse().unwrap()
-    }
-
-    #[test]
-    fn adr_0017_a_quiet_kind_comes_next_at_the_quiet_hour_of_the_zone_and_the_others_a_day_later() {
-        let berlin = TimeZone::get("Europe/Berlin").unwrap();
-        // 01:30 in Berlin (winter, UTC+1): the quiet hour of the same night.
-        let night = at("2026-01-10T00:30:00Z");
-        assert_eq!(
-            Rhythm::QuietHour.next_round(night, &berlin).unwrap(),
-            at("2026-01-10T02:00:00Z")
-        );
-        // Just after the quiet hour: the one of the next night.
-        let after = at("2026-01-10T02:00:00Z");
-        assert_eq!(
-            Rhythm::QuietHour.next_round(after, &berlin).unwrap(),
-            at("2026-01-11T02:00:00Z")
-        );
-        // Summer time (UTC+2).
-        assert_eq!(
-            Rhythm::QuietHour
-                .next_round(at("2026-07-01T12:00:00Z"), &berlin)
-                .unwrap(),
-            at("2026-07-02T01:00:00Z")
-        );
-        assert_eq!(
-            Rhythm::FromTheStart.next_round(night, &berlin).unwrap(),
-            night.checked_add(DAILY).unwrap()
-        );
-    }
-
-    #[test]
-    fn adr_0017_only_the_statistics_the_backups_and_the_large_purges_wait_after_the_start() {
-        let now = at("2026-01-10T12:00:00Z");
-        let quiet = [
-            JobKind::RefreshStatistics,
-            JobKind::BackupsDaily,
-            JobKind::PruneSecurityLog,
-            JobKind::PurgeDeadJobs,
-        ];
-        for kind in JobKind::daily() {
-            let first = kind.rhythm().first_round(now).unwrap();
-            if quiet.contains(&kind) {
-                assert_eq!(first, now.checked_add(QUIET_KIND_AFTER_START).unwrap());
-            } else {
-                assert_eq!(first, now, "{}", kind.code());
-            }
-        }
-    }
-
-    #[test]
-    fn adr_0017_a_job_that_met_the_busy_database_is_tried_again_and_a_refusal_is_not() {
-        let now = at("2026-01-10T12:00:00Z");
-        let job = Job {
-            id: JobId::generate(&mut crate::context::SystemIds).unwrap(),
-            kind: JobKind::ManyChangesStep.name().unwrap(),
-            payload: Value::Null,
-            run_at: now,
-            attempts: 1,
-            max_attempts: JOB_ATTEMPTS_MAX,
-            state: bb_core::job::JobState::Queued,
-            lease_owner: None,
-            lease_until: None,
-            last_failure: None,
-            created_at: now,
-        };
-        let busy = JobFailure::of(&AppError::busy(), FAILED, &job);
-        assert_eq!(busy.kind, FailureKind::Temporary);
-        let refused = JobFailure::of(&AppError::Refused(ErrorCode::Forbidden), FAILED, &job);
-        assert_eq!(refused.kind, FailureKind::Permanent);
-    }
-}
+mod tests;

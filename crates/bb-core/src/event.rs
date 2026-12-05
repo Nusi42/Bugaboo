@@ -156,6 +156,9 @@ words! {
         StandingRule => "standing_rule",
         /// A file added to an issue or a comment (ATT-01).
         Attachment => "attachment",
+        /// The virus check of an attachment's content, or of the files that wait for it
+        /// (ATT-05).
+        FileCheck => "file_check",
         /// One run of a change to many issues (ISS-09).
         ChangeRun => "change_run",
         /// An own field (CF-01).

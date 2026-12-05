@@ -12,7 +12,9 @@ export const delivery: Delivery = { issue: "WEB-1", comment: null, name: "a.txt"
 export const done: Attachment = {
   added_at: "2026-01-01T00:00:00Z",
   added_by: { shown: "someone" },
+  check: "unchecked",
   download_url: "/files/x",
+  given: true,
   id: "att",
   issue: "WEB-1",
   may_delete: true,

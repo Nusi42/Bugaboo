@@ -168,6 +168,10 @@ pub const SERVER_STATUS_HOST: MessageKey = MessageKey::new("server-status.host")
 pub const SETTING_AGENTS_MAXIMUM_ISSUES_AT_ONCE_NAME: MessageKey =
     MessageKey::new("setting.agents.maximum-issues-at-once.name");
 
+/// The message `setting.files.virus-check.help`.
+pub const SETTING_FILES_VIRUS_CHECK_HELP: MessageKey =
+    MessageKey::new("setting.files.virus-check.help");
+
 /// The message `setting.notifications.work-day-changed-in-app.name`.
 pub const SETTING_NOTIFICATIONS_WORK_DAY_CHANGED_IN_APP_NAME: MessageKey =
     MessageKey::new("setting.notifications.work-day-changed-in-app.name");

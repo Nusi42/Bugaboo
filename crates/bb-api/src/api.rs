@@ -117,6 +117,7 @@ mod time_totals;
 mod timeline;
 mod timeline_bar;
 mod timeline_factor;
+mod virus_check;
 mod work_times;
 mod workflows;
 mod working_hours;
@@ -205,6 +206,7 @@ where
         .merge(agent_requests::routes())
         .merge(second_step_gap::routes())
         .merge(admin::routes())
+        .merge(virus_check::routes())
         .merge(backups::routes())
         .merge(settings::routes())
         .merge(projects::routes())

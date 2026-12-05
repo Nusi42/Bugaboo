@@ -980,6 +980,169 @@
         "x-permission": "see-status"
       }
     },
+    "/api/v1/admin/virus-check": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "The virus check of the organization: the address of its scanner and the files that wait.",
+        "operationId": "getVirusCheck",
+        "responses": {
+          "200": {
+            "description": "The virus check.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirusCheckBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      },
+      "put": {
+        "tags": ["admin"],
+        "summary": "Switches the virus check on with the address of its scanner, changes the address, or switches\nit off. A new address is saved only when the scanner there answered; switching off while files\nwait needs their number in `let_through`.",
+        "operationId": "changeVirusCheck",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeVirusCheckBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The virus check after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VirusCheckBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "description": "Files wait for their check and their number was not confirmed (virus-check.files-waiting).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictProblem"
+                }
+              }
+            }
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "502": {
+            "description": "The scanner at the address did not answer (virus-check.no-answer).",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
+    "/api/v1/admin/virus-check/check-now": {
+      "post": {
+        "tags": ["admin"],
+        "summary": "*Check now*: asks the scanner at the address for its version. Changes nothing.",
+        "operationId": "checkVirusScanner",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckNowBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "What the scanner answered, or why it did not.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScannerAnswerBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
     "/api/v1/agent-work/{work}/answer": {
       "post": {
         "tags": ["agent-work"],
@@ -25091,6 +25254,8 @@
           "version",
           "download_url",
           "preview",
+          "check",
+          "given",
           "may_delete"
         ],
         "properties": {
@@ -25103,6 +25268,10 @@
             "$ref": "#/components/schemas/PersonRef",
             "description": "Who added it, as the reader may see people of the kind *Authors*."
           },
+          "check": {
+            "$ref": "#/components/schemas/FileCheck",
+            "description": "Where the virus check of the file stands: a file that waits for it or is held back cannot\nbe downloaded, and its download link answers so."
+          },
           "comment": {
             "type": ["string", "null"],
             "description": "The comment it was added to, if it was."
@@ -25110,6 +25279,10 @@
           "download_url": {
             "type": "string",
             "description": "The signed link that downloads the file: good for five minutes and for this reader only,\nand judged again when it is used."
+          },
+          "given": {
+            "type": "boolean",
+            "description": "Whether the file may be downloaded and previewed: the virus check found it clean, or it was\nstored while the check was off."
           },
           "id": {
             "type": "string",
@@ -25137,7 +25310,7 @@
           },
           "preview_url": {
             "type": ["string", "null"],
-            "description": "The signed link of the preview, once it is `ready`."
+            "description": "The signed link of the preview, once it is `ready` and the file may be given."
           },
           "size": {
             "type": "integer",
@@ -27359,6 +27532,22 @@
         ],
         "description": "A value in a change, as the person may see it."
       },
+      "ChangeVirusCheckBody": {
+        "type": "object",
+        "description": "A change of the virus check.",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The address of the scanner; empty switches the check off."
+          },
+          "let_through": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "When the check is switched off while files wait: how many the person agreed to let through\nunchecked.",
+            "minimum": 0
+          }
+        }
+      },
       "ChangeWorkDayBody": {
         "type": "object",
         "description": "New times of a work day.",
@@ -27509,6 +27698,16 @@
                 "type": "null"
               }
             ]
+          }
+        }
+      },
+      "CheckNowBody": {
+        "type": "object",
+        "description": "The address *Check now* tries.",
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The address of the scanner (`host:port`, or on Linux `unix:` and the path of its socket);\nempty tries the one of the setting."
           }
         }
       },
@@ -29084,6 +29283,11 @@
           "file.wrong-part",
           "file.incomplete",
           "file.no-room",
+          "file.waiting-for-check",
+          "file.held-back",
+          "virus-check.no-answer",
+          "virus-check.address-invalid",
+          "virus-check.files-waiting",
           "name.taken",
           "choice.number-taken",
           "resource.not-found",
@@ -29822,6 +30026,11 @@
       "FileBytes": {
         "type": "string",
         "format": "binary"
+      },
+      "FileCheck": {
+        "type": "string",
+        "description": "Where the virus check of a file stands: unchecked (stored before the check was on), waiting for its check, clean, or held back.",
+        "enum": ["unchecked", "waiting", "clean", "held-back"]
       },
       "FileEvent": {
         "type": "string",
@@ -33980,7 +34189,7 @@
       },
       "NotificationKind": {
         "type": "string",
-        "description": "What a notification is about: a mention, an assignment, activity on an issue the person follows, other changes to what they follow, the end of a run of many changes, a note about their editing, a timer that runs long, work of an agent, a file of their data, a correction of their name or e-mail address, or sign-in to their account refused for the day.",
+        "description": "What a notification is about: a mention, an assignment, activity on an issue the person follows, other changes to what they follow, the end of a run of many changes, a note about their editing, a timer that runs long, work of an agent, a file of their data, a correction of their name or e-mail address, sign-in to their account refused for the day, a file the virus check held back, or files that wait for their virus check.",
         "enum": [
           "mentioned",
           "assigned",
@@ -34002,7 +34211,10 @@
           "export-by-administrator",
           "details-corrected",
           "agents-asked-for",
-          "sign-in-capped"
+          "sign-in-capped",
+          "file-held-back",
+          "virus-found",
+          "files-wait-for-check"
         ]
       },
       "NotificationTab": {
@@ -37191,6 +37403,7 @@
           "hand-over",
           "standing-rule",
           "attachment",
+          "file-check",
           "change-run",
           "field",
           "assignment",
@@ -38272,6 +38485,27 @@
           }
         }
       },
+      "ScannerAnswerBody": {
+        "type": "object",
+        "description": "What the scanner answered to *Check now*.",
+        "properties": {
+          "problem": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/VirusCheckProblem",
+                "description": "Why it gave no answer that counts, when it did not."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "version": {
+            "type": ["string", "null"],
+            "description": "The version the scanner reported, when it answered."
+          }
+        }
+      },
       "ScopeInput": {
         "type": "object",
         "description": "Where a field is used, in a request.",
@@ -39110,7 +39344,8 @@
           "security_log",
           "data_folder_open",
           "host_open",
-          "removals_stopped"
+          "removals_stopped",
+          "files_waiting"
         ],
         "properties": {
           "certificate": {
@@ -39131,6 +39366,10 @@
           "database": {
             "$ref": "#/components/schemas/DatabaseBody",
             "description": "The database."
+          },
+          "files_waiting": {
+            "$ref": "#/components/schemas/WaitingFilesBody",
+            "description": "The files that wait for their virus check, and why the scanner gives no answer that\ncounts, if it does not."
           },
           "host_open": {
             "$ref": "#/components/schemas/HostOpenBody",
@@ -41580,6 +41819,54 @@
         "type": "string",
         "description": "The kind of view a saved search is shown as: a list, the timeline, the relation map, a board or a calendar.",
         "enum": ["list", "timeline", "map", "board", "calendar"]
+      },
+      "VirusCheckBody": {
+        "type": "object",
+        "description": "The virus check of the organization.",
+        "required": ["waiting"],
+        "properties": {
+          "address": {
+            "type": ["string", "null"],
+            "description": "The address of the ClamAV scanner; missing while the check is off."
+          },
+          "waiting": {
+            "$ref": "#/components/schemas/WaitingFilesBody",
+            "description": "The files that wait for their check."
+          }
+        }
+      },
+      "VirusCheckProblem": {
+        "type": "string",
+        "description": "Why files wait for their virus check: the scanner did not answer, answered too late, answered something else than clean or found, or takes no file this big.",
+        "enum": ["no-answer", "too-late", "strange-answer", "too-big"]
+      },
+      "WaitingFilesBody": {
+        "type": "object",
+        "description": "The files that wait for their virus check.",
+        "required": ["count"],
+        "properties": {
+          "count": {
+            "type": "integer",
+            "format": "int64",
+            "description": "How many files wait.",
+            "minimum": 0
+          },
+          "failing_since": {
+            "type": ["string", "null"],
+            "description": "Since when it gives none."
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/VirusCheckProblem",
+                "description": "Why the scanner gives no answer that counts, while it does not."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
       },
       "WaitsFor": {
         "type": "string",

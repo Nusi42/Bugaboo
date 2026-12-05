@@ -303,6 +303,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             RecordKind::ChangeRun => self.run_event(round, event).await,
             RecordKind::Project => self.renewal_event(round, event).await,
             RecordKind::Attachment => self.file_event(round, event).await,
+            RecordKind::FileCheck => self.file_check_event(round, event).await,
             RecordKind::WorkDay => self.work_day_event(round, event).await,
             RecordKind::AwayTime | RecordKind::WorkTimes => {
                 self.work_times_event(round, event).await

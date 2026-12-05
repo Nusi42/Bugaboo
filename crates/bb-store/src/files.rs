@@ -53,7 +53,7 @@ fn read_stored_file(row: &Row) -> Result<StoredFile, StoreError> {
     })
 }
 
-fn attachment_select() -> SelectStatement {
+pub(crate) fn attachment_select() -> SelectStatement {
     let mut select = Query::select();
     select
         .columns([
@@ -72,7 +72,7 @@ fn attachment_select() -> SelectStatement {
     select
 }
 
-fn read_attachment(row: &Row) -> Result<Attachment, StoreError> {
+pub(crate) fn read_attachment(row: &Row) -> Result<Attachment, StoreError> {
     Ok(Attachment {
         id: row.id::<AttachmentId>(AttachmentRow::Id)?,
         issue: row.id::<IssueId>(AttachmentRow::Issue)?,

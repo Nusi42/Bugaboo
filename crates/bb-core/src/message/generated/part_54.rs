@@ -88,6 +88,10 @@ pub const MCP_ERROR_RESOURCE_ADDRESS: MessageKey = MessageKey::new("mcp.error.re
 /// The message `nav.connected-apps`.
 pub const NAV_CONNECTED_APPS: MessageKey = MessageKey::new("nav.connected-apps");
 
+/// The message `notification.kind.file-held-back`.
+pub const NOTIFICATION_KIND_FILE_HELD_BACK: MessageKey =
+    MessageKey::new("notification.kind.file-held-back");
+
 /// The message `notifications.agents-asked-for`.
 pub const NOTIFICATIONS_AGENTS_ASKED_FOR: MessageKey =
     MessageKey::new("notifications.agents-asked-for");

@@ -385,4 +385,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "documents",
         steps: super::m0076_documents::steps,
     },
+    Definition {
+        version: 77,
+        name: "file_check",
+        steps: || Ok(super::m0077_file_check::steps()),
+    },
 ];

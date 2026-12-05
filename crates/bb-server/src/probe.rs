@@ -334,6 +334,8 @@ impl ServerProbe for Probe {
                 database_certificate_unchecked: self.database_certificate_unchecked,
                 // A database that does not answer is shown as such above.
                 removals_stopped: self.database.stopped_removal_count().await.unwrap_or(0),
+                // The same: a database that does not answer shows no files that wait.
+                files_waiting: self.database.waiting_files().await.unwrap_or_default(),
             }
         })
     }

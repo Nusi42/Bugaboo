@@ -2670,6 +2670,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "That is not a value this field can hold.",
     ),
     (
+        "error.file.held-back",
+        "The virus check found something harmful in this file. Nobody can download it.",
+    ),
+    (
         "error.file.incomplete",
         "The file did not arrive completely. Try adding it again.",
     ),
@@ -2684,6 +2688,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.file.type-blocked",
         "Your organization does not accept this type of file.",
+    ),
+    (
+        "error.file.waiting-for-check",
+        "This file waits for its virus check. You can get it once the check finds it clean.",
     ),
     (
         "error.file.wrong-part",
@@ -2951,6 +2959,18 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.timer.too-long",
         "The timer ran longer than one time entry can be. Change the start time first.",
+    ),
+    (
+        "error.virus-check.address-invalid",
+        "This is not the address of a virus scanner. Write it like clamav.example.com:3310, or on Linux unix: and the path of its socket.",
+    ),
+    (
+        "error.virus-check.files-waiting",
+        "Files wait for their virus check. Confirm how many may go through unchecked.",
+    ),
+    (
+        "error.virus-check.no-answer",
+        "The virus scanner did not answer at this address, so nothing was changed.",
     ),
     (
         "error.with-support-code",
@@ -5187,6 +5207,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("notification.kind.export-ready", "Your data is ready"),
     (
+        "notification.kind.file-held-back",
+        "A file you added was held back",
+    ),
+    (
+        "notification.kind.files-wait-for-check",
+        "Files wait for their virus check",
+    ),
+    (
         "notification.kind.followed-activity",
         "A status change, a comment or a file on an issue you follow",
     ),
@@ -5213,6 +5241,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "notification.kind.time-factor-changed",
         "Your time factor was changed",
+    ),
+    (
+        "notification.kind.virus-found",
+        "The virus check held back a file",
     ),
     (
         "notification.kind.work-day-changed",
@@ -5263,6 +5295,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "notifications.export-ready",
         "The file of your data is ready. Download it under My settings › My data",
+    ),
+    (
+        "notifications.file-held-back",
+        "The virus check found something harmful in a file you added. Nobody can download it, and your administrators were told",
+    ),
+    (
+        "notifications.files-wait-for-check",
+        "New files wait for their virus check because the scanner gives no usable answer. Organization settings › Virus check says how many and why",
     ),
     ("notifications.filter.all", "All"),
     ("notifications.filter.mentions", "Mentions"),
@@ -5359,6 +5399,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "{who} changed your time factor on this issue",
     ),
     ("notifications.title", "Notifications"),
+    (
+        "notifications.virus-found",
+        "The virus check found something harmful in a file somebody added and held it back. The security log says where, and the file what was found",
+    ),
     (
         "notifications.work-day-changed",
         "{who} changed your work day of {date}",
@@ -9177,6 +9221,11 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Whether Bugaboo shows a small picture of the first page of a PDF file. Reading PDFs takes the largest part of the code that reads the files people add; switch this off to show previews of pictures only. A PDF file can still be downloaded.",
     ),
     ("setting.files.pdf-previews.name", "Previews of PDF files"),
+    (
+        "setting.files.virus-check.help",
+        "The address of the ClamAV scanner that checks every new file before anybody gets it, such as clamav.example.com:3310. Empty while the virus check is off.",
+    ),
+    ("setting.files.virus-check.name", "Virus check"),
     (
         "setting.issues.id-length.help",
         "How many letters and digits a random issue ID has after the dash. It grows by itself when the short ones run out.",

@@ -1,13 +1,14 @@
-//! TEST-UPLOADS: the tests of uploads, downloads and previews exist (ATT-01 … ATT-04, ATT-07,
-//! ADR-0032).
+//! TEST-UPLOADS: the tests of uploads, downloads, previews and the virus check exist (ATT-01 …
+//! ATT-05, ATT-07, ADR-0032, ADR-0052).
 //!
 //! A file is the most dangerous thing a person can give the server, so the guarantees are held
 //! by tests that cannot be deleted unseen: a file is stored by its content and deleted when
 //! nothing points to it, an interrupted upload goes on, the type comes from the content, a file over
 //! the limit or of a type the organization never accepts is refused before it is stored, SVG and
 //! HTML are only downloaded (`attachment`, `nosniff`), a decompression bomb, a broken PDF and a huge
-//! picture get no preview and the server goes on, and a link stops working when access ends and is
-//! for one person and five minutes. The server part runs on both databases
+//! picture get no preview and the server goes on, a link stops working when access ends and is
+//! for one person and five minutes, and while the virus check is on nothing is given before the
+//! check finds it clean (`files_http_check.rs`, the client of the daemon in `bb-files`). The server part runs on both databases
 //! (`crates/bb-server/src/tests/sign_in/files_http.rs`), the child process of the previews is tried
 //! as the real program (`crates/bb-server/tests/preview.rs`), and the limits of the previews are
 //! tried where they are written (`crates/bb-files`). This check fails when a named test is missing
@@ -22,10 +23,11 @@ use super::{Check, Context, Finding};
 const SERVER: &str = "crates/bb-server/src/tests/sign_in/files_http.rs";
 const CHILD: &str = "crates/bb-server/tests/preview.rs";
 const APP: &str = "crates/bb-app/src/tests/files.rs";
+const CHECK: &str = "crates/bb-server/src/tests/sign_in/files_http_check.rs";
 
 /// What the work packages and the security chapter name as proof, and where each test lives. The
 /// server part runs on both databases.
-pub(super) const REQUIRED: [Required; 27] = [
+pub(super) const REQUIRED: [Required; 35] = [
     Required::both(
         "att_02_a_file_is_stored_once_by_its_content_and_deleted_when_nothing_points_to_it",
     )
@@ -74,6 +76,28 @@ pub(super) const REQUIRED: [Required; 27] = [
         .within(APP),
     Required::anywhere("att_04_finishing_a_file_that_is_stored_already_answers_like_a_new_one")
         .within(APP),
+    // The virus check (ADR-0052): nothing is given before its check, a harmful file is held back
+    // for good and its people are told, a scanner that does not answer holds files back, switching
+    // it off asks first, and the files stored before are checked once; on both databases.
+    Required::both("att_05_a_file_is_given_to_nobody_before_its_check").within(CHECK),
+    Required::both(
+        "att_05_the_eicar_test_string_is_held_back_and_its_person_and_the_administrators_are_told",
+    )
+    .within(CHECK),
+    Required::both(
+        "att_05_a_scanner_that_does_not_answer_holds_the_file_and_the_status_page_says_so",
+    )
+    .within(CHECK),
+    Required::both("att_05_a_second_upload_of_held_back_content_is_held_back_at_once")
+        .within(CHECK),
+    Required::both("att_05_switching_the_check_off_lets_waiting_files_through_only_when_confirmed")
+        .within(CHECK),
+    Required::both("att_05_files_stored_before_are_checked_once_when_the_check_is_switched_on")
+        .within(CHECK),
+    Required::anywhere("att_05_a_scanner_that_does_not_answer_is_tried_after_a_wait_that_doubles")
+        .within("crates/bb-app/src/tests/file_checks.rs"),
+    Required::anywhere("att_05_only_unchecked_and_clean_files_are_given")
+        .within("crates/bb-core/src/file_check.rs"),
     // The client of the virus scanner, against a fake daemon that hangs and one that talks too
     // much (ADR-0052, decision 7).
     Required::anywhere("att_05_the_client_reads_a_bounded_answer_and_stops_at_its_time_limit")

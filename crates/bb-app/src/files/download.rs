@@ -33,6 +33,7 @@ impl<S: AuthStore> Ctx<'_, S> {
 /// `resource.not-found` for a link that is not ours, ran out, is for another person, is no link of
 /// an attachment, names an attachment that is gone or in the trash, or names an issue or a comment
 /// the person may not see any more; a preview that is not there is not found either.
+/// `file.waiting-for-check` and `file.held-back` for a file the virus check has not found clean.
 pub async fn download<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DownloadQuery,
@@ -89,6 +90,9 @@ async fn send_file<S: AuthStore>(
         .await
         .map_err(|error| internal::<S>(&error))?
         .ok_or_else(|| AppError::Internal("a link to a record without its file".to_owned()))?;
+    // Nothing leaves before its check, an attachment or a file of the documents, the file and its
+    // preview alike (ADR-0052, decision 3).
+    ctx.ensure_given(file.hash).await?;
     if link.target == LinkTarget::Preview && preview != PreviewStatus::Ready {
         return Err(ErrorCode::NotFound.into());
     }

@@ -116,6 +116,9 @@ export const notificationKindWords = [
   "details-corrected",
   "agents-asked-for",
   "sign-in-capped",
+  "file-held-back",
+  "virus-found",
+  "files-wait-for-check",
 ] as const;
 
 /** Every word of `NotificationTab`, in the order the server lists them. */

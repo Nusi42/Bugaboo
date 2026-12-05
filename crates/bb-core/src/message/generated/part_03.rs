@@ -56,6 +56,10 @@ pub const ERROR_KEEPING_PAST_CHANGED: MessageKey = MessageKey::new("error.keepin
 pub const ERROR_PERSON_NOT_SWITCHED_OFF: MessageKey =
     MessageKey::new("error.person.not-switched-off");
 
+/// The message `error.virus-check.address-invalid`.
+pub const ERROR_VIRUS_CHECK_ADDRESS_INVALID: MessageKey =
+    MessageKey::new("error.virus-check.address-invalid");
+
 /// The message `fields.add-choice`.
 pub const FIELDS_ADD_CHOICE: MessageKey = MessageKey::new("fields.add-choice");
 

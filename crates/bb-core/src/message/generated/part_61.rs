@@ -104,6 +104,9 @@ pub const NAV_CONNECT_AI_APP: MessageKey = MessageKey::new("nav.connect-ai-app")
 /// The message `nav.roles`.
 pub const NAV_ROLES: MessageKey = MessageKey::new("nav.roles");
 
+/// The message `notifications.virus-found`.
+pub const NOTIFICATIONS_VIRUS_FOUND: MessageKey = MessageKey::new("notifications.virus-found");
+
 /// The message `permission.see-working-hours-of-others`.
 pub const PERMISSION_SEE_WORKING_HOURS_OF_OTHERS: MessageKey =
     MessageKey::new("permission.see-working-hours-of-others");

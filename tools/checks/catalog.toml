@@ -604,9 +604,9 @@ status = "active"
 
 [[check]]
 id = "TEST-UPLOADS"
-title = "Uploads are checked from their content and limited; downloads re-check access; previews never take the server down"
-rule = "ADR-0032"
-tool = "xtask (the upload security tests exist by name and are not switched off: wrong type, SVG, HTML, too large, blocked type, a decompression bomb, a broken PDF, a huge picture, a link after access ended, a link for one person and five minutes; the suites are crates/bb-server/src/tests/sign_in/files_http.rs on both databases, crates/bb-server/tests/preview.rs with the real child process, and crates/bb-files)"
+title = "Uploads are checked from their content and limited; downloads re-check access; previews never take the server down; nothing is given before its virus check"
+rule = "ADR-0032, ADR-0052"
+tool = "xtask (the upload security tests exist by name and are not switched off: wrong type, SVG, HTML, too large, blocked type, a decompression bomb, a broken PDF, a huge picture, a link after access ended, a link for one person and five minutes; the suites are crates/bb-server/src/tests/sign_in/files_http.rs and files_http_check.rs (the virus check: nothing given before its check, the EICAR stand-in held back, a scanner that does not answer) on both databases, crates/bb-server/tests/preview.rs with the real child process, and crates/bb-files)"
 when = ["ci"]
 files = ["crates/bb-server/**", "crates/bb-files/**", "crates/bb-app/src/files/**"]
 status = "active"

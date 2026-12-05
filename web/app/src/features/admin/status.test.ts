@@ -44,6 +44,7 @@ function healthy(): State {
     },
     host_open: { program: "private", settings_file: "private", tls_key: "private" },
     removals_stopped: 0,
+    files_waiting: { count: 0 },
   };
 }
 

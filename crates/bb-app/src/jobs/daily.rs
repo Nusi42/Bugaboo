@@ -51,6 +51,40 @@ impl<S: AuthStore> Ctx<'_, S> {
         })
     }
 
+    /// A try of `files.check` (ADR-0052): it keeps its lease while the scanner reads the file.
+    pub(super) async fn do_check_file(&self, job: &Job) -> Result<(), JobFailure> {
+        Box::pin(self.while_kept(job, self.run_check_step(&job.payload)))
+            .await
+            .and_then(|done| done)
+            .map_err(|error| {
+                tracing::warn!(cause = %error, "a try of the virus check of a file failed");
+                JobFailure::of(&error, FAILED, job)
+            })
+    }
+
+    /// The daily round of `files.check-stored` (ADR-0052, decision 6): one step, and the next step
+    /// at once while a step finds as many files as it may take.
+    pub(super) async fn check_stored_files_daily(&self, job: &Job) -> Result<(), JobFailure> {
+        Box::pin(self.run_daily(JobKind::CheckStoredFiles, async {
+            let step = self.while_kept(job, self.check_stored_files()).await??;
+            tracing::info!(
+                files = step.rows,
+                more = step.more,
+                "stored files were checked"
+            );
+            if step.more {
+                self.queue_daily(&JobKind::CheckStoredFiles.name()?, self.now())
+                    .await?;
+            }
+            Ok(())
+        }))
+        .await
+        .map_err(|error| {
+            tracing::warn!(cause = %error, "the stored files could not be checked");
+            JobFailure::of(&error, FAILED, job)
+        })
+    }
+
     /// The daily round of `server-log.rotate`.
     pub(super) async fn rotate_server_log_daily(&self, job: &Job) -> Result<(), JobFailure> {
         Box::pin(self.run_daily(JobKind::RotateServerLog, async {

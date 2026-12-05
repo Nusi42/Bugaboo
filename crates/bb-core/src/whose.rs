@@ -85,6 +85,7 @@ pub const fn whose(kind: RecordKind) -> Whose {
         K::WorkDay => owner::<crate::working_time::record::WorkDay>("person"),
         K::AwayTime => owner::<crate::work_times::record::AwayTime>("person"),
         K::Attachment
+        | K::FileCheck
         | K::Field
         | K::Comment
         | K::Follower

@@ -268,6 +268,16 @@ export const messages = {
   "error.file.incomplete": "The file did not arrive completely. Try adding it again.",
   "error.file.no-room":
     "The server has no room for this file right now. Try again later, or tell your administrator.",
+  "error.file.waiting-for-check":
+    "This file waits for its virus check. You can get it once the check finds it clean.",
+  "error.file.held-back":
+    "The virus check found something harmful in this file. Nobody can download it.",
+  "error.virus-check.no-answer":
+    "The virus scanner did not answer at this address, so nothing was changed.",
+  "error.virus-check.address-invalid":
+    "This is not the address of a virus scanner. Write it like clamav.example.com:3310, or on Linux unix: and the path of its socket.",
+  "error.virus-check.files-waiting":
+    "Files wait for their virus check. Confirm how many may go through unchecked.",
   "error.name.taken": "That name is already used. Choose another one.",
   "error.choice.number-taken": "Another choice of this field has that number. Choose another one.",
   "error.project.move-lifts-no-access":
@@ -774,6 +784,9 @@ export const messages = {
   "notification.kind.details-corrected": "An administrator corrected your name or e-mail address",
   "notification.kind.agents-asked-for": "A program asks you for agents",
   "notification.kind.sign-in-capped": "Sign-in to your account was refused for today",
+  "notification.kind.file-held-back": "A file you added was held back",
+  "notification.kind.virus-found": "The virus check held back a file",
+  "notification.kind.files-wait-for-check": "Files wait for their virus check",
   "error.mail.rejected":
     "The mail server did not accept the e-mail. Check the user name and the password, and the address e-mails are sent from.",
   "error.mail.unavailable":
@@ -829,6 +842,12 @@ export const messages = {
     "A program asks you for agents. Approve or decline it on My agents",
   "notifications.sign-in-capped":
     "Somebody tried to sign in to your account very often today. Until tomorrow, Bugaboo refuses sign-in from networks you never signed in from; from the ones you use, you still get in. If it was not you, choose a new password",
+  "notifications.file-held-back":
+    "The virus check found something harmful in a file you added. Nobody can download it, and your administrators were told",
+  "notifications.virus-found":
+    "The virus check found something harmful in a file somebody added and held it back. The security log says where, and the file what was found",
+  "notifications.files-wait-for-check":
+    "New files wait for their virus check because the scanner gives no usable answer. Organization settings › Virus check says how many and why",
   "notifications.run-failed": "Your change to many issues stopped before it was done",
   "notifications.issue-ids-failed":
     "Bugaboo could not give every issue of {project} its new ID. Open the project settings to try again",

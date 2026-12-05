@@ -65,6 +65,9 @@ export const notificationSettings = {
   "details-corrected": null,
   "agents-asked-for": null,
   "sign-in-capped": null,
+  "file-held-back": null,
+  "virus-found": null,
+  "files-wait-for-check": null,
 } as const;
 
 /** The most unread notifications the server counts: a count of this many means this many or more. */

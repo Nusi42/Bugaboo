@@ -46,6 +46,9 @@ const kindName = {
   "details-corrected": "notification.kind.details-corrected",
   "agents-asked-for": "notification.kind.agents-asked-for",
   "sign-in-capped": "notification.kind.sign-in-capped",
+  "file-held-back": "notification.kind.file-held-back",
+  "virus-found": "notification.kind.virus-found",
+  "files-wait-for-check": "notification.kind.files-wait-for-check",
 } as const satisfies Record<Kind, MessageKey>;
 
 /** The two ways of hearing of an event, with the words the column of each has. */

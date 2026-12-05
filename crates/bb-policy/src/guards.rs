@@ -152,6 +152,14 @@ impl OrganizationState {
 /// organization, through their own row or a group.
 #[must_use]
 pub fn role_managers(state: &OrganizationState) -> BTreeSet<UserId> {
+    people_holding(state, &MANAGE_AND_DECIDE)
+}
+
+/// The people who hold every one of `permissions` for the whole organization, through their own
+/// row or a group: the administrators a notice of the whole server goes to are those who hold
+/// *Change organization settings*.
+#[must_use]
+pub fn people_holding(state: &OrganizationState, permissions: &[Permission]) -> BTreeSet<UserId> {
     let roles: BTreeMap<RoleId, &RoleData> =
         state.roles.iter().map(|role| (role.id, role)).collect();
     let mut held: BTreeMap<UserId, BTreeSet<Permission>> = BTreeMap::new();
@@ -177,10 +185,10 @@ pub fn role_managers(state: &OrganizationState) -> BTreeSet<UserId> {
         }
     }
     held.into_iter()
-        .filter(|(_, permissions)| {
-            MANAGE_AND_DECIDE
+        .filter(|(_, held)| {
+            permissions
                 .iter()
-                .all(|permission| permissions.contains(permission))
+                .all(|permission| held.contains(permission))
         })
         .map(|(person, _)| person)
         .collect()

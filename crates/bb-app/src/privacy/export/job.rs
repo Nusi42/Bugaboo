@@ -174,6 +174,15 @@ impl<S: AuthStore> Ctx<'_, S> {
         held: &mut HeldJob,
     ) -> Result<(), AppError> {
         for upload in uploads {
+            // A file the virus check has not found clean leaves the server by no way, this one
+            // neither (ADR-0052, decision 3).
+            if crate::files::refusal(bb_core::file_check::CheckState::of(
+                self.check_of(upload.hash).await?.as_ref(),
+            ))
+            .is_some()
+            {
+                continue;
+            }
             let Some(mut body) = self
                 .files()
                 .open(upload.hash, LinkTarget::File)

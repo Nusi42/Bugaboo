@@ -188,6 +188,12 @@ words! {
         /// A backup was restored; the entry points to its record, which names the backup and the
         /// entries of this log that are gone (OPS-07, M2-F09).
         BackupRestored => "backup.restored",
+        /// The virus check found something harmful in a file and held it back; the entry points
+        /// to the attachment and names the person who added it (ATT-05, ADR-0052, decision 5).
+        FileHeldBack => "file.held_back",
+        /// An administrator switched the virus check on, changed its scanner, or switched it off
+        /// (and let the waiting files through) (ATT-05).
+        VirusCheckChanged => "virus_check.changed",
         /// An administrator asked for the file of *Download my data* of somebody else; the export
         /// it names holds for whom and why (ADR-0044, decision 4).
         DataExportForSomebodyElse => "data_export.for_somebody_else",

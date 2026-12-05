@@ -1,12 +1,21 @@
-//! The notifications of files added to issues (ATT-01): a part of the reader of the outbox, kept
-//! apart so the reader stays small.
+//! The notifications of files (ATT-01, ATT-05, ADR-0032, ADR-0052): a part of the reader of the
+//! outbox, kept apart so the reader stays small.
+//!
+//! A file added to an issue tells the people who follow it. A file held back tells the person who added it, on its issue, and the administrators, who are
+//! told only that it happened (the issue may be hidden from them; the security log says where).
+//! Files that wait because the scanner gives no usable answer tell the administrators. Nobody can
+//! switch these off.
 
 use bb_core::event::DomainEvent;
+use bb_core::file_check::CheckState;
+use bb_core::id::AttachmentId;
 use bb_core::notification::{NotificationKind, Once};
+use bb_policy::Permission;
+use bb_policy::guards::people_holding;
 
 use super::{Hears, Keeps, Round, Subject};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
-use crate::files::member as file_member;
+use crate::files::{check_member, member as file_member};
 use crate::history::issue_in;
 
 impl<S: AuthStore> Ctx<'_, S> {
@@ -53,5 +62,99 @@ impl<S: AuthStore> Ctx<'_, S> {
             keeps: Keeps::File,
         };
         self.deliver(round, &subject, hears).await
+    }
+
+    /// An event of the virus check: a file held back, or files that wait for their check.
+    pub(super) async fn file_check_event(
+        &self,
+        round: &mut Round,
+        event: &DomainEvent,
+    ) -> Result<(), AppError> {
+        let held_back = event.changes.iter().any(|change| {
+            change.field == check_member::STATE
+                && change.after.as_ref().and_then(|value| value.as_str())
+                    == Some(CheckState::HeldBack.code())
+        });
+        let waiting = event
+            .changes
+            .iter()
+            .any(|change| change.field == check_member::WAITING);
+        if held_back {
+            self.tell_held_back(round, event).await
+        } else if waiting {
+            let hears = self
+                .administrators_hear(NotificationKind::FilesWaitForCheck, event)
+                .await?;
+            self.deliver(round, &plain(event), hears).await
+        } else {
+            Ok(())
+        }
+    }
+
+    /// A file held back: the person who added it hears of it on its issue, the administrators
+    /// without it.
+    async fn tell_held_back(&self, round: &mut Round, event: &DomainEvent) -> Result<(), AppError> {
+        let failed = |error| internal::<S>(&error);
+        let Ok(id) = AttachmentId::from_bytes(event.entity.id.to_bytes()) else {
+            return Ok(());
+        };
+        let administrators = self
+            .administrators_hear(NotificationKind::VirusFound, event)
+            .await?;
+        self.deliver(round, &plain(event), administrators).await?;
+        let Some(attachment) = self.store().attachment(id).await.map_err(failed)? else {
+            return Ok(());
+        };
+        let Some(issue) = self.store().issue(attachment.issue).await.map_err(failed)? else {
+            return Ok(());
+        };
+        let subject = Subject {
+            event,
+            issue: Some(&issue),
+            record: Some(event.entity.id),
+            keeps: Keeps::Nothing,
+        };
+        let hears = vec![Hears {
+            person: attachment.added_by,
+            kinds: vec![Some(NotificationKind::FileHeldBack)],
+            follows: false,
+            once: Once::Event(event.id),
+        }];
+        self.deliver(round, &subject, hears).await
+    }
+
+    /// The administrators, who hold *Change organization settings* for the whole organization,
+    /// each hearing of `event` as `kind`.
+    async fn administrators_hear(
+        &self,
+        kind: NotificationKind,
+        event: &DomainEvent,
+    ) -> Result<Vec<Hears>, AppError> {
+        let state = self
+            .store()
+            .organization_state()
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        Ok(
+            people_holding(&state, &[Permission::ChangeOrganizationSettings])
+                .into_iter()
+                .map(|person| Hears {
+                    person,
+                    kinds: vec![Some(kind)],
+                    follows: false,
+                    once: Once::Event(event.id),
+                })
+                .collect(),
+        )
+    }
+}
+
+/// What a notice of the whole server is about: no issue, only the record of the event.
+fn plain(event: &DomainEvent) -> Subject<'_> {
+    Subject {
+        event,
+        issue: None,
+        record: Some(event.entity.id),
+        keeps: Keeps::Nothing,
     }
 }

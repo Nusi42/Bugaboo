@@ -49,6 +49,9 @@ impl Clock for TestClock {
     }
 }
 
+/// How long the client of the virus scanner waits in the tests, for a fake daemon that hangs.
+pub(super) const SCANNER_LIMIT: Duration = Duration::from_secs(2);
+
 /// A server built from the real parts, on the test database.
 pub(super) struct Rig {
     pub(super) database: Database,
@@ -337,10 +340,14 @@ impl Rig {
         .with_mailer(Arc::new(mailer.clone()))
         .with_ai_provider(Arc::new(ai.clone()))
         .with_public_url(PUBLIC_URL);
-        let services = services.with_files(Arc::new(DiskFiles::new(
-            folder.path().join(bb_files::FILES_FOLDER),
-            PreviewCommand::in_process(),
-        )));
+        let services = services
+            .with_files(Arc::new(DiskFiles::new(
+                folder.path().join(bb_files::FILES_FOLDER),
+                PreviewCommand::in_process(),
+            )))
+            // Bugaboo's own client of the virus scanner, with a time limit a test can wait for:
+            // the tests that switch the check on start a fake daemon (`bb_testing::clamd`).
+            .with_scanner(Arc::new(bb_files::ClamdScanner::within(SCANNER_LIMIT)));
         // Backups go into the backups folder of the rig's own data folder (OPS-07).
         let data = crate::data_folder::DataFolder::existing(folder.path())
             .ok_or("the folder of the rig is gone")?;

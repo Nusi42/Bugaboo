@@ -54,6 +54,10 @@ pub const ERROR_FIELD_TOO_SMALL: MessageKey = MessageKey::new("error.field.too-s
 /// The message `error.field.unknown-choice`.
 pub const ERROR_FIELD_UNKNOWN_CHOICE: MessageKey = MessageKey::new("error.field.unknown-choice");
 
+/// The message `error.file.waiting-for-check`.
+pub const ERROR_FILE_WAITING_FOR_CHECK: MessageKey =
+    MessageKey::new("error.file.waiting-for-check");
+
 /// The message `error.release.in-use`.
 pub const ERROR_RELEASE_IN_USE: MessageKey = MessageKey::new("error.release.in-use");
 

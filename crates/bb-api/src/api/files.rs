@@ -22,6 +22,7 @@ use bb_app::files::{
     StartUploadQuery, UploadStateQuery, UploadView,
 };
 use bb_core::error_code::PROBLEM_CONTENT_TYPE;
+use bb_core::file_check::CheckState;
 use bb_core::files::{PART_BYTES, PreviewStatus};
 use bb_core::id::{AttachmentId, CommentId, UploadId};
 use bb_policy::{Masked, PersonRef};
@@ -43,7 +44,7 @@ use crate::lean::{FieldSpec, ListParams, Listed, Page};
 
 const FILES_LIST: &str = "issue-files";
 
-const ITEM_FIELDS: [FieldSpec; 13] = [
+const ITEM_FIELDS: [FieldSpec; 15] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("issue"),
     FieldSpec::by_default("comment"),
@@ -56,6 +57,8 @@ const ITEM_FIELDS: [FieldSpec; 13] = [
     FieldSpec::by_default("download_url"),
     FieldSpec::by_default("preview"),
     FieldSpec::by_default("preview_url"),
+    FieldSpec::by_default("check"),
+    FieldSpec::by_default("given"),
     FieldSpec::by_default("may_delete"),
 ];
 
@@ -104,9 +107,15 @@ pub(crate) struct AttachmentItem {
     /// the attachment's own state: a file that was stored before is `pending` as well, until its
     /// own job has run.
     preview: PreviewStatus,
-    /// The signed link of the preview, once it is `ready`.
+    /// The signed link of the preview, once it is `ready` and the file may be given.
     #[serde(skip_serializing_if = "Option::is_none")]
     preview_url: Option<String>,
+    /// Where the virus check of the file stands: a file that waits for it or is held back cannot
+    /// be downloaded, and its download link answers so.
+    check: CheckState,
+    /// Whether the file may be downloaded and previewed: the virus check found it clean, or it was
+    /// stored while the check was off.
+    given: bool,
     /// Whether the reader may put it into the trash.
     may_delete: bool,
 }
@@ -128,6 +137,8 @@ impl From<&AttachmentView> for AttachmentItem {
             download_url: url_of(&view.download_link),
             preview: view.preview,
             preview_url: view.preview_link.as_deref().map(url_of),
+            check: view.check,
+            given: view.check.is_given(),
             may_delete: view.may_delete,
         }
     }
@@ -699,6 +710,8 @@ mod tests {
             download_url: String::new(),
             preview: PreviewStatus::Pending,
             preview_url: Some(String::new()),
+            check: CheckState::Clean,
+            given: true,
             may_delete: true,
         };
         crate::lean::assert_fields_are_the_keys_of(&ITEM_FIELDS, &item);

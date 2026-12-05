@@ -45,6 +45,9 @@ pub const COOKIE_SESSION_PURPOSE: MessageKey = MessageKey::new("cookie.session.p
 pub const ERROR_SETTING_FOLDER_NOT_LOCAL: MessageKey =
     MessageKey::new("error.setting.folder-not-local");
 
+/// The message `error.virus-check.no-answer`.
+pub const ERROR_VIRUS_CHECK_NO_ANSWER: MessageKey = MessageKey::new("error.virus-check.no-answer");
+
 /// The message `export.page.no`.
 pub const EXPORT_PAGE_NO: MessageKey = MessageKey::new("export.page.no");
 
@@ -77,6 +80,10 @@ pub const LABELS_TAGS_NONE_YET: MessageKey = MessageKey::new("labels.tags-none-y
 
 /// The message `nav.group.privacy`.
 pub const NAV_GROUP_PRIVACY: MessageKey = MessageKey::new("nav.group.privacy");
+
+/// The message `notifications.file-held-back`.
+pub const NOTIFICATIONS_FILE_HELD_BACK: MessageKey =
+    MessageKey::new("notifications.file-held-back");
 
 /// The message `page.not-found.home`.
 pub const PAGE_NOT_FOUND_HOME: MessageKey = MessageKey::new("page.not-found.home");

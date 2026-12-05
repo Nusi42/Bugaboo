@@ -460,6 +460,11 @@ impl<S: AuthStore> Ctx<'_, S> {
 /// Finishes an upload: the whole file is read once, its real type is judged, and the file becomes
 /// an attachment of the issue or the comment. A file that is stored already is not stored again.
 ///
+/// While the virus check is on, new content waits for its check: its job is queued with the
+/// attachment, and the preview waits until the check finds the file clean. Content that is stored
+/// already keeps the state of its check, so content that was held back is held back at once, and
+/// the person who added it and the administrators are told again (ADR-0052, decision 2).
+///
 /// # Errors
 /// As for `send_part`, and `file.incomplete` when not all bytes are there, `file.too-big` and
 /// `file.type-blocked` for what the whole file shows (the upload is then gone).
@@ -484,9 +489,11 @@ pub async fn finish_upload<S: AuthStore>(
         .keep_upload(upload.id, inspected.hash)
         .await
         .map_err(|error| AppError::Internal(error.to_string()))?;
+    let check = ctx.check_of_new(inspected.hash).await?;
+    let (state, held_back) = (check.state(), check.held_back().is_some());
     let now = ctx.now();
     let mut ids = ctx.ids();
-    let attachment = Attachment {
+    let mut attachment = Attachment {
         id: AttachmentId::generate(&mut ids)
             .map_err(|error| AppError::Internal(error.to_string()))?,
         issue: issue.id,
@@ -505,15 +512,19 @@ pub async fn finish_upload<S: AuthStore>(
             .await?,
         version: FIRST_VERSION,
     };
+    attachment.preview = check.preview_of(attachment.preview);
     let job = JobId::generate(&mut ids).map_err(|error| AppError::Internal(error.to_string()))?;
     let file = stored_file_of(inspected, now);
-    let event = ctx.event(
+    let mut events = vec![ctx.event(
         by(actor.person.id),
         entity(RecordKind::Attachment, attachment.id),
         crate::event_members::attachment_added(&attachment, &file),
-    )?;
-    let (stored_attachment, stored_file, upload_id) = (attachment.clone(), file.clone(), upload.id);
-    let issue_id = issue.id;
+    )?];
+    if let Some(known) = check.held_back() {
+        events.push(ctx.held_back_event(&attachment, known)?);
+    }
+    let (stored_attachment, stored_file) = (attachment.clone(), file.clone());
+    let (upload_id, issue_id) = (upload.id, issue.id);
     let (queue, payload) = (
         JobKind::PreviewFile.name()?,
         super::jobs::preview_payload(attachment.id),
@@ -522,7 +533,7 @@ pub async fn finish_upload<S: AuthStore>(
     let stopped = why.clone();
     let made = ctx
         .store()
-        .record_change(&event, move |transaction| {
+        .record_changes(&events, move |transaction| {
             Box::pin(async move {
                 if !S::delete_upload(transaction, upload_id).await? {
                     return Err(stopped.stop::<S>(ErrorCode::NotFound));
@@ -536,11 +547,12 @@ pub async fn finish_upload<S: AuthStore>(
                     return Err(stopped.stop::<S>(ErrorCode::LimitReached));
                 }
                 S::insert_stored_file(transaction, &stored_file).await?;
+                check.start::<S>(transaction, now).await?;
                 S::insert_attachment(transaction, &stored_attachment).await?;
                 // Every attachment has a job of its own, also one of a file that is stored
                 // already: the job may find the preview made, but only when it runs, so the
                 // answer of this call is the same for a new file and for one that exists.
-                if stored_attachment.preview == PreviewStatus::Pending {
+                if check.previews_now(stored_attachment.preview) {
                     S::enqueue_job(transaction, job, &queue, &payload, now, now).await?;
                 }
                 Ok(())
@@ -556,6 +568,9 @@ pub async fn finish_upload<S: AuthStore>(
         }
         return Err(error);
     }
+    if held_back {
+        ctx.after_held_back(&attachment).await?;
+    }
     let stored = ctx
         .store()
         .stored_file(file.hash)
@@ -563,7 +578,7 @@ pub async fn finish_upload<S: AuthStore>(
         .map_err(|error| internal::<S>(&error))?
         .unwrap_or(file);
     let view = ctx
-        .attachment_view(&actor, &held, &issue, &attachment, &stored)
+        .attachment_view(&actor, &held, &issue, &attachment, &stored, state)
         .await?;
     Ok(held.authorize(view))
 }

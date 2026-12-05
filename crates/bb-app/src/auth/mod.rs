@@ -108,11 +108,13 @@ use crate::fields::{
     field_types, field_usage, fields, reorder_choices, save_field_text,
 };
 use crate::files::{
-    AttachmentView, CancelUploadQuery, DeleteAttachment, DownloadQuery, FileDownload, FileRules,
-    FileRulesQuery, FinishUpload, IssueFiles, IssueFilesQuery, RestoreAttachment, SendPartQuery,
-    StartUploadQuery, UploadStateQuery, UploadView, cancel_upload, delete_attachment, download,
-    download_document_file, file_rules, finish_upload, issue_files, restore_attachment, send_part,
-    start_upload, upload_state,
+    AttachmentView, CancelUploadQuery, ChangeVirusCheck, CheckScannerQuery, DeleteAttachment,
+    DownloadQuery, FileDownload, FileRules, FileRulesQuery, FinishUpload, IssueFiles,
+    IssueFilesQuery, RestoreAttachment, ScannerAnswer, SendPartQuery, StartUploadQuery,
+    UploadStateQuery, UploadView, VirusCheckQuery, VirusCheckView, cancel_upload,
+    change_virus_check, check_scanner, delete_attachment, download, download_document_file,
+    file_rules, finish_upload, issue_files, restore_attachment, send_part, start_upload,
+    upload_state, virus_check,
 };
 use crate::follow::{
     FollowIssue, Followers, FollowersQuery, FollowingQuery, FollowingState, UnfollowIssue,

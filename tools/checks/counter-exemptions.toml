@@ -622,3 +622,18 @@ reason = "How many changes a row of the history of an issue the viewer sees hold
 route = "GET /api/v1/search-mails"
 property = "most_listed"
 reason = "Not a count of anything a viewer may see or not: the fixed most issues one e-mail of an e-mailed search lists (SEARCH_MAIL_ISSUES_MAX), the same for everyone (QRY-07)."
+
+[[exempt]]
+route = "GET /api/v1/admin/status"
+property = "count"
+reason = "The number of stored files that wait for their virus check, shown only to people with See how the server is doing: it names no file, issue or person (ADR-0052, decision 4)."
+
+[[exempt]]
+route = "GET /api/v1/admin/virus-check"
+property = "count"
+reason = "The number of stored files that wait for their virus check, shown only to people with Change organization settings, who may see every setting of the server and confirm that number to switch the check off: it names no file, issue or person (ADR-0052, decision 4)."
+
+[[exempt]]
+route = "PUT /api/v1/admin/virus-check"
+property = "count"
+reason = "The same number, in the answer to a change of the virus check, which only people who may see every setting of the server make (ADR-0052, decision 4)."

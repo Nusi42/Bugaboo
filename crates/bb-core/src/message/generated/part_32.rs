@@ -95,6 +95,10 @@ pub const MANY_CHANGES_SKIP_SAME_ISSUE: MessageKey =
 /// The message `many-changes.project-search`.
 pub const MANY_CHANGES_PROJECT_SEARCH: MessageKey = MessageKey::new("many-changes.project-search");
 
+/// The message `notification.kind.virus-found`.
+pub const NOTIFICATION_KIND_VIRUS_FOUND: MessageKey =
+    MessageKey::new("notification.kind.virus-found");
+
 /// The message `notifications.nothing-unread`.
 pub const NOTIFICATIONS_NOTHING_UNREAD: MessageKey =
     MessageKey::new("notifications.nothing-unread");

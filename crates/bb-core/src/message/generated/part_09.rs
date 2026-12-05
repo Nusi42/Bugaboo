@@ -176,6 +176,10 @@ pub const SERVER_WEB_APP_MISSING: MessageKey = MessageKey::new("server.web-app-m
 pub const SETTING_AGENTS_MAXIMUM_ISSUES_AT_ONCE_HELP: MessageKey =
     MessageKey::new("setting.agents.maximum-issues-at-once.help");
 
+/// The message `setting.files.virus-check.name`.
+pub const SETTING_FILES_VIRUS_CHECK_NAME: MessageKey =
+    MessageKey::new("setting.files.virus-check.name");
+
 /// The message `setting.notifications.work-day-changed-in-app.help`.
 pub const SETTING_NOTIFICATIONS_WORK_DAY_CHANGED_IN_APP_HELP: MessageKey =
     MessageKey::new("setting.notifications.work-day-changed-in-app.help");

@@ -136,6 +136,9 @@ const MISSING_THEN_PASSWORD: &[Quirk] = &[
 /// Every route of the API description, in the order of the description.
 pub(super) const EXAMPLES: &[Example] = &[
     Example::route("getServerStatus"),
+    Example::route("getVirusCheck"),
+    Example::route("changeVirusCheck"),
+    Example::route("checkVirusScanner"),
     Example::with("getOwnCertificate", &[Quirk::NamesAMissingThing]),
     Example::with("downloadOwnCertificate", &[Quirk::NamesAMissingThing]),
     Example::with("listBackups", &[Quirk::SessionOnly]),

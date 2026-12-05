@@ -19,7 +19,8 @@ use bb_files::fixtures::{Format, PDF, picture, pretending_png};
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
-use super::http::{Browser, RawReply, Reply, rig_and_app};
+use super::files_http_check::{download, files};
+use super::http::{Browser, Reply, rig_and_app};
 use super::issues_site::{ISSUES, Site, id_in, key_of, ok};
 use super::keep_trash_http::trash_kept;
 use super::policy_rig::Member;
@@ -115,14 +116,6 @@ pub(super) async fn upload(
     Ok(ok(&finished)?.clone())
 }
 
-/// The files of an issue.
-async fn files(browser: &mut Browser, issue: &str) -> Result<Vec<Value>, Failure> {
-    let list = browser
-        .send("GET", &format!("{ISSUES}/{issue}/files"), None)
-        .await?;
-    Ok(ok(&list)?["items"].as_array().cloned().unwrap_or_default())
-}
-
 /// The file of this name in a list.
 fn named<'a>(items: &'a [Value], name: &str) -> Result<&'a Value, Failure> {
     items
@@ -137,13 +130,6 @@ pub(super) async fn run_jobs(rig: &Rig) -> Result<(), Failure> {
     ctx.start_daily_jobs().await?;
     while ctx.run_due_jobs().await? > 0 {}
     Ok(())
-}
-
-/// A file as the browser fetches it: the answer to the signed link of an attachment.
-async fn download(browser: &mut Browser, item: &Value, link: &str) -> Result<RawReply, Failure> {
-    browser
-        .fetch(item[link].as_str().ok_or("no link in the item")?)
-        .await
 }
 
 /// Bob, a Team member of ACME: his browser, and what it takes to change his role afterwards. The

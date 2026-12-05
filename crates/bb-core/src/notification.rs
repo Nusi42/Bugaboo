@@ -106,13 +106,22 @@ words! {
         /// networks it never signed in from are refused for the rest of the day (SEC-14). The
         /// person is always told: it cannot be switched off.
         SignInCapped => "sign-in-capped",
+        /// The virus check held back a file the person added (ATT-05). The person is always told:
+        /// it cannot be switched off.
+        FileHeldBack => "file-held-back",
+        /// The virus check held back a file somebody added (ATT-05): told to the administrators,
+        /// always.
+        VirusFound => "virus-found",
+        /// New files wait for their virus check because the scanner gives no usable answer
+        /// (ATT-05): told to the administrators, always.
+        FilesWaitForCheck => "files-wait-for-check",
     }
     messages label = "notification.kind."
 }
 
 words_in_api!(
     NotificationKind,
-    "What a notification is about: a mention, an assignment, activity on an issue the person follows, other changes to what they follow, the end of a run of many changes, a note about their editing, a timer that runs long, work of an agent, a file of their data, a correction of their name or e-mail address, or sign-in to their account refused for the day."
+    "What a notification is about: a mention, an assignment, activity on an issue the person follows, other changes to what they follow, the end of a run of many changes, a note about their editing, a timer that runs long, work of an agent, a file of their data, a correction of their name or e-mail address, sign-in to their account refused for the day, a file the virus check held back, or files that wait for their virus check."
 );
 
 words! {
@@ -227,11 +236,16 @@ impl NotificationKind {
             // So is the person a program asks for agents: a request may lead to keys in their name
             // (ADR-0029, amendment M9).
             // So is the person whose account somebody tries to get into (SEC-14).
+            // So are the person whose file the virus check held back and the administrators, who
+            // are told of that and of files that wait for their check (ADR-0052).
             (
                 Self::ExportByAdministrator
                 | Self::DetailsCorrected
                 | Self::AgentsAskedFor
-                | Self::SignInCapped,
+                | Self::SignInCapped
+                | Self::FileHeldBack
+                | Self::VirusFound
+                | Self::FilesWaitForCheck,
                 _,
             ) => None,
         }
@@ -371,6 +385,9 @@ mod tests {
             NotificationKind::DetailsCorrected,
             NotificationKind::AgentsAskedFor,
             NotificationKind::SignInCapped,
+            NotificationKind::FileHeldBack,
+            NotificationKind::VirusFound,
+            NotificationKind::FilesWaitForCheck,
         ];
         assert_eq!(expected.len() + always.len(), NotificationKind::ALL.len());
         for (kind, (app, mail)) in expected {

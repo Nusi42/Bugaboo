@@ -242,6 +242,8 @@ impl AttachmentStore for FakeStore {
         let before = shared.state.stored_files.len();
         if !referenced {
             shared.state.stored_files.retain(|file| file.hash != hash);
+            // The check goes with its file, as the foreign key of the database deletes it.
+            shared.state.file_checks.retain(|check| check.hash != hash);
         }
         Ok(shared.state.stored_files.len() < before)
     }

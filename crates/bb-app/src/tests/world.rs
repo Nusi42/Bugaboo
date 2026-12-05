@@ -57,6 +57,8 @@ pub(crate) struct World {
     /// What the server would have sent by e-mail.
     pub(crate) mailer: FakeMailer,
     pub(crate) ai: FakeAiProvider,
+    /// The virus scanner.
+    pub(crate) scanner: super::fake_scanner::FakeScanner,
     /// The backup files, in memory.
     pub(crate) backups: Arc<super::fake_backups::MemoryBackups>,
     /// The replay list, in memory.
@@ -81,6 +83,7 @@ impl World {
         let exports = super::fake_exports::FakeExports::default();
         let mailer = FakeMailer::default();
         let ai = FakeAiProvider::default();
+        let scanner = super::fake_scanner::FakeScanner::default();
         let backups = Arc::new(super::fake_backups::MemoryBackups::default());
         let replay = Arc::new(crate::privacy::replay::ReplayInMemory::default());
         let services = AuthServices::new(
@@ -96,6 +99,7 @@ impl World {
         .with_exports(Arc::new(exports.clone()))
         .with_mailer(Arc::new(mailer.clone()))
         .with_ai_provider(Arc::new(ai.clone()))
+        .with_scanner(Arc::new(scanner.clone()))
         .with_backups(backups.clone())
         .with_replay_list(replay.clone())
         .with_public_url(PUBLIC_URL);
@@ -107,6 +111,7 @@ impl World {
             exports,
             mailer,
             ai,
+            scanner,
             backups,
             replay,
             // Replaced by `new`; a bare world has nobody.

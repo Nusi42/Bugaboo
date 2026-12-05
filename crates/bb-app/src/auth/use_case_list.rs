@@ -364,6 +364,12 @@ macro_rules! each_use_case {
             mail_server_status(MailServerQuery) -> Authorized<MailServerStatus>;
             /// Sends a test e-mail to the person who asks.
             send_test_email(SendTestEmail) -> Authorized<Done>;
+            /// Reads the virus check of the organization and the files that wait for it.
+            virus_check(VirusCheckQuery) -> Authorized<VirusCheckView>;
+            /// Asks the virus scanner at an address for its version (*Check now*).
+            check_scanner(CheckScannerQuery) -> Authorized<ScannerAnswer>;
+            /// Switches the virus check on or off, or changes its scanner.
+            change_virus_check(ChangeVirusCheck) -> Authorized<VirusCheckView>;
             /// Marks notifications of the person as read.
             read_notifications(ReadNotifications) -> Done;
             /// Starts an upload of a file to an issue or a comment.

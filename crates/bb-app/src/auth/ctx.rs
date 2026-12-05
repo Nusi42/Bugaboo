@@ -576,6 +576,10 @@ impl<S: AuthStore> Ctx<'_, S> {
         self.services.files.as_ref()
     }
 
+    pub(crate) fn scanner(&self) -> &dyn VirusScanner {
+        self.services.scanner.as_ref()
+    }
+
     pub(crate) fn exports(&self) -> &dyn crate::privacy::export::ExportFiles {
         self.services.exports.as_ref()
     }

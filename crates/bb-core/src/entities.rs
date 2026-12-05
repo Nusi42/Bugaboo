@@ -64,6 +64,7 @@ crate::entities! {
     crate::edit::EditLock,
     crate::edit::EditNotice,
     crate::event::DomainEvent,
+    crate::file_check::FileCheck,
     crate::files::Attachment,
     crate::files::StoredFile,
     crate::files::Upload,

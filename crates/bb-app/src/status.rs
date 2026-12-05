@@ -249,6 +249,9 @@ pub struct Snapshot {
     /// How many removals of people stopped before they were finished (their job gave up or is
     /// gone): the daily job `privacy.resume-removals` gives each a new job (ADR-0044, decision 6).
     pub removals_stopped: u64,
+    /// How many files wait for their virus check, and why the scanner gives no answer that
+    /// counts, if it does not (ATT-05, ADR-0052, decision 4).
+    pub files_waiting: bb_core::file_check::WaitingFiles,
 }
 
 /// Measures the server for the status page and for `/health/ready`.

@@ -335,6 +335,9 @@ const SAFE_STARTS: &[(&str, DefaultValue)] = &[
     // download, never shown as a page; the organization names the types it never accepts.
     ("files.max-megabytes", DefaultValue::Integer(25)),
     ("files.blocked-types", DefaultValue::Text("")),
+    // The virus check is off until an administrator gives the address of a scanner that answered
+    // (ADR-0052, decision 1): no file goes to a program nobody chose.
+    ("files.virus-check", DefaultValue::Text("")),
     // Two-step sign-in is offered to everyone; an administrator may make it a must.
     ("security.two-step-required", DefaultValue::Bool(false)),
     ("security.session-idle-minutes", DefaultValue::Integer(30)),

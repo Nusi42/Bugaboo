@@ -310,6 +310,45 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/virus-check": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The virus check of the organization: the address of its scanner and the files that wait. */
+    get: operations["getVirusCheck"];
+    /**
+     * Switches the virus check on with the address of its scanner, changes the address, or switches
+     *     it off. A new address is saved only when the scanner there answered; switching off while files
+     *     wait needs their number in `let_through`.
+     */
+    put: operations["changeVirusCheck"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/virus-check/check-now": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** *Check now*: asks the scanner at the address for its version. Changes nothing. */
+    post: operations["checkVirusScanner"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/agent-work/{work}/answer": {
     parameters: {
       query?: never;
@@ -7133,6 +7172,11 @@ export interface components {
       added_at: string;
       /** @description Who added it, as the reader may see people of the kind *Authors*. */
       added_by: components["schemas"]["PersonRef"];
+      /**
+       * @description Where the virus check of the file stands: a file that waits for it or is held back cannot
+       *     be downloaded, and its download link answers so.
+       */
+      check: components["schemas"]["FileCheck"];
       /** @description The comment it was added to, if it was. */
       comment?: string | null;
       /**
@@ -7140,6 +7184,11 @@ export interface components {
        *     and judged again when it is used.
        */
       download_url: string;
+      /**
+       * @description Whether the file may be downloaded and previewed: the virus check found it clean, or it was
+       *     stored while the check was off.
+       */
+      given: boolean;
       /** @description The ID of the attachment. */
       id: string;
       /** @description The issue it belongs to. */
@@ -7156,7 +7205,7 @@ export interface components {
        *     own job has run.
        */
       preview: components["schemas"]["PreviewStatus"];
-      /** @description The signed link of the preview, once it is `ready`. */
+      /** @description The signed link of the preview, once it is `ready` and the file may be given. */
       preview_url?: string | null;
       /**
        * Format: int64
@@ -8262,6 +8311,17 @@ export interface components {
           /** @enum {string} */
           shown: "time-factor";
         };
+    /** @description A change of the virus check. */
+    ChangeVirusCheckBody: {
+      /** @description The address of the scanner; empty switches the check off. */
+      address?: string;
+      /**
+       * Format: int64
+       * @description When the check is switched off while files wait: how many the person agreed to let through
+       *     unchecked.
+       */
+      let_through?: number | null;
+    };
     /** @description New times of a work day. */
     ChangeWorkDayBody: {
       /** @description The breaks. */
@@ -8334,6 +8394,14 @@ export interface components {
       /** @description The person who was checked, as the person who asks may see them. */
       person: components["schemas"]["PersonRef"];
       project?: components["schemas"]["ProjectLabelBody"] | null;
+    };
+    /** @description The address *Check now* tries. */
+    CheckNowBody: {
+      /**
+       * @description The address of the scanner (`host:port`, or on Linux `unix:` and the path of its socket);
+       *     empty tries the one of the setting.
+       */
+      address?: string;
     };
     /**
      * @description The result of a check an agent attached to an attempt.
@@ -9240,6 +9308,11 @@ export interface components {
       | "file.wrong-part"
       | "file.incomplete"
       | "file.no-room"
+      | "file.waiting-for-check"
+      | "file.held-back"
+      | "virus-check.no-answer"
+      | "virus-check.address-invalid"
+      | "virus-check.files-waiting"
       | "name.taken"
       | "choice.number-taken"
       | "resource.not-found"
@@ -9583,6 +9656,11 @@ export interface components {
     };
     /** Format: binary */
     FileBytes: string;
+    /**
+     * @description Where the virus check of a file stands: unchecked (stored before the check was on), waiting for its check, clean, or held back.
+     * @enum {string}
+     */
+    FileCheck: "unchecked" | "waiting" | "clean" | "held-back";
     /**
      * @description What happened to a file of an issue: added, deleted or brought back.
      * @enum {string}
@@ -11648,7 +11726,7 @@ export interface components {
       work_times_last?: string | null;
     };
     /**
-     * @description What a notification is about: a mention, an assignment, activity on an issue the person follows, other changes to what they follow, the end of a run of many changes, a note about their editing, a timer that runs long, work of an agent, a file of their data, a correction of their name or e-mail address, or sign-in to their account refused for the day.
+     * @description What a notification is about: a mention, an assignment, activity on an issue the person follows, other changes to what they follow, the end of a run of many changes, a note about their editing, a timer that runs long, work of an agent, a file of their data, a correction of their name or e-mail address, sign-in to their account refused for the day, a file the virus check held back, or files that wait for their virus check.
      * @enum {string}
      */
     NotificationKind:
@@ -11672,7 +11750,10 @@ export interface components {
       | "export-by-administrator"
       | "details-corrected"
       | "agents-asked-for"
-      | "sign-in-capped";
+      | "sign-in-capped"
+      | "file-held-back"
+      | "virus-found"
+      | "files-wait-for-check";
     /**
      * @description Which notifications a list shows: all, the unread ones, or the ones that mention the person.
      * @enum {string}
@@ -13226,6 +13307,7 @@ export interface components {
       | "hand-over"
       | "standing-rule"
       | "attachment"
+      | "file-check"
       | "change-run"
       | "field"
       | "assignment"
@@ -13835,6 +13917,12 @@ export interface components {
        */
       version: number;
     };
+    /** @description What the scanner answered to *Check now*. */
+    ScannerAnswerBody: {
+      problem?: components["schemas"]["VirusCheckProblem"] | null;
+      /** @description The version the scanner reported, when it answered. */
+      version?: string | null;
+    };
     /** @description Where a field is used, in a request. */
     ScopeInput: {
       /** @description The IDs of the issue types the field is limited to; empty for all. */
@@ -14273,6 +14361,11 @@ export interface components {
       data_folder_open: components["schemas"]["DataFolderOpenBody"];
       /** @description The database. */
       database: components["schemas"]["DatabaseBody"];
+      /**
+       * @description The files that wait for their virus check, and why the scanner gives no answer that
+       *     counts, if it does not.
+       */
+      files_waiting: components["schemas"]["WaitingFilesBody"];
       /**
        * @description Whether other accounts on this computer can change the program or its settings, or read
        *     the settings or the HTTPS key.
@@ -15620,6 +15713,29 @@ export interface components {
      * @enum {string}
      */
     ViewKind: "list" | "timeline" | "map" | "board" | "calendar";
+    /** @description The virus check of the organization. */
+    VirusCheckBody: {
+      /** @description The address of the ClamAV scanner; missing while the check is off. */
+      address?: string | null;
+      /** @description The files that wait for their check. */
+      waiting: components["schemas"]["WaitingFilesBody"];
+    };
+    /**
+     * @description Why files wait for their virus check: the scanner did not answer, answered too late, answered something else than clean or found, or takes no file this big.
+     * @enum {string}
+     */
+    VirusCheckProblem: "no-answer" | "too-late" | "strange-answer" | "too-big";
+    /** @description The files that wait for their virus check. */
+    WaitingFilesBody: {
+      /**
+       * Format: int64
+       * @description How many files wait.
+       */
+      count: number;
+      /** @description Since when it gives none. */
+      failing_since?: string | null;
+      problem?: components["schemas"]["VirusCheckProblem"] | null;
+    };
     /**
      * @description What work that waits for a person waits for.
      * @enum {string}
@@ -16705,6 +16821,113 @@ export interface operations {
       304: components["responses"]["NotModified"];
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getVirusCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The virus check. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VirusCheckBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  changeVirusCheck: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangeVirusCheckBody"];
+      };
+    };
+    responses: {
+      /** @description The virus check after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VirusCheckBody"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      /** @description Files wait for their check and their number was not confirmed (virus-check.files-waiting). */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["ConflictProblem"];
+        };
+      };
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      /** @description The scanner at the address did not answer (virus-check.no-answer). */
+      502: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/problem+json": components["schemas"]["Problem"];
+        };
+      };
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  checkVirusScanner: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["CheckNowBody"];
+      };
+    };
+    responses: {
+      /** @description What the scanner answered, or why it did not. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ScannerAnswerBody"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

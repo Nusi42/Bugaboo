@@ -56,6 +56,9 @@ pub const CONNECT_REACH_NONE_TICKED: MessageKey = MessageKey::new("connect.reach
 /// The message `dashboard.home-name`.
 pub const DASHBOARD_HOME_NAME: MessageKey = MessageKey::new("dashboard.home-name");
 
+/// The message `error.file.held-back`.
+pub const ERROR_FILE_HELD_BACK: MessageKey = MessageKey::new("error.file.held-back");
+
 /// The message `field-look.avatar`.
 pub const FIELD_LOOK_AVATAR: MessageKey = MessageKey::new("field-look.avatar");
 
@@ -95,6 +98,10 @@ pub const LABELS_PROJECT_CREATE_LABEL_INTRO: MessageKey =
 
 /// The message `labels.tag-suggestions`.
 pub const LABELS_TAG_SUGGESTIONS: MessageKey = MessageKey::new("labels.tag-suggestions");
+
+/// The message `notification.kind.files-wait-for-check`.
+pub const NOTIFICATION_KIND_FILES_WAIT_FOR_CHECK: MessageKey =
+    MessageKey::new("notification.kind.files-wait-for-check");
 
 /// The message `notifications.filter.all`.
 pub const NOTIFICATIONS_FILTER_ALL: MessageKey = MessageKey::new("notifications.filter.all");

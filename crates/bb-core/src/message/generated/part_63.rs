@@ -98,6 +98,10 @@ pub const NAV_ORGANIZATION_SETTINGS: MessageKey = MessageKey::new("nav.organizat
 pub const NOTIFICATION_KIND_WORK_DAY_CHANGED: MessageKey =
     MessageKey::new("notification.kind.work-day-changed");
 
+/// The message `notifications.files-wait-for-check`.
+pub const NOTIFICATIONS_FILES_WAIT_FOR_CHECK: MessageKey =
+    MessageKey::new("notifications.files-wait-for-check");
+
 /// The message `notifications.open`.
 pub const NOTIFICATIONS_OPEN: MessageKey = MessageKey::new("notifications.open");
 

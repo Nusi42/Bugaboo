@@ -56,6 +56,10 @@ pub const ERROR_REQUEST_BAD_CURSOR: MessageKey = MessageKey::new("error.request.
 /// The message `error.theme.hard-to-read`.
 pub const ERROR_THEME_HARD_TO_READ: MessageKey = MessageKey::new("error.theme.hard-to-read");
 
+/// The message `error.virus-check.files-waiting`.
+pub const ERROR_VIRUS_CHECK_FILES_WAITING: MessageKey =
+    MessageKey::new("error.virus-check.files-waiting");
+
 /// The message `error.working-hours.day-not-running`.
 pub const ERROR_WORKING_HOURS_DAY_NOT_RUNNING: MessageKey =
     MessageKey::new("error.working-hours.day-not-running");

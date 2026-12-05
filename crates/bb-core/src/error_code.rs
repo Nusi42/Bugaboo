@@ -295,6 +295,19 @@ error_codes! {
     /// [`DISK_KEPT_FREE_BYTES`](crate::files::DISK_KEPT_FREE_BYTES) would be left. Trying later can
     /// work; the administrator frees room (ATT-01).
     FileNoRoom => ("file.no-room", 507),
+    /// The file waits for its virus check: nobody can get it until the check finds it clean
+    /// (ATT-05).
+    FileWaitingForCheck => ("file.waiting-for-check", 409),
+    /// The virus check found something harmful in the file: nobody can get it (ATT-05).
+    FileHeldBack => ("file.held-back", 409),
+    /// The virus scanner at the address did not answer, so the virus check was not changed
+    /// (ATT-05).
+    VirusCheckNoAnswer => ("virus-check.no-answer", 502),
+    /// The address of the virus scanner is not `host:port` (or, on Linux, `unix:` and a path).
+    VirusCheckAddressInvalid => ("virus-check.address-invalid", 400),
+    /// Switching the virus check off would let the files that wait for their check through; the
+    /// person confirms with how many (ATT-05).
+    VirusCheckFilesWaiting => ("virus-check.files-waiting", 409),
     /// A name of a group, role or project is used already.
     NameTaken => ("name.taken", 409),
     /// Another choice of the same field has this number (TIME-13).

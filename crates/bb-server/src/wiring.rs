@@ -9,6 +9,7 @@
 //! (`crate::upgrade`). Then the services are built, and last the setup code of the first start is
 //! made, so a failure of any step stops the server before it listens.
 
+use crate::replay_list::ReplayListOnDisk;
 use std::path::PathBuf;
 use std::sync::Arc;
 
@@ -248,10 +249,9 @@ pub(crate) async fn wire(
     )
     .with_setup_code_file(Arc::new(SetupCodeOnDisk(data.setup_code_file())))
     .with_exports(Arc::new(bb_files::DiskExports::new(data.exports())))
-    .with_replay_list(Arc::new(crate::replay_list::ReplayListOnDisk::new(
-        data.replay_list(),
-    )))
+    .with_replay_list(Arc::new(ReplayListOnDisk::new(data.replay_list())))
     .with_files(Arc::new(DiskFiles::new(data.files(), previews)))
+    .with_scanner(Arc::new(bb_files::ClamdScanner::default()))
     .with_backups(Arc::new(server_backups(
         database.clone(),
         DataFolder::existing(data.root())

@@ -93,6 +93,7 @@ areas! {
     data_exports,
     documents,
     e_mail_changes,
+    file_checks,
     files,
     notify,
     oauth,

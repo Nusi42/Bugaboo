@@ -56,6 +56,7 @@ mod fields_names;
 mod fields_references;
 mod files_history;
 mod files_http;
+mod files_http_check;
 mod history_creation;
 mod history_hidden_cursor;
 mod history_own_fields;

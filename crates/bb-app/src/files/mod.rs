@@ -14,6 +14,8 @@
 //!   none; the server goes on.
 
 mod attachments;
+mod check;
+mod check_store;
 mod download;
 mod file_store;
 mod jobs;
@@ -24,9 +26,12 @@ mod scanner;
 mod store;
 mod types;
 mod upload;
+mod virus_check;
 
 pub(crate) use attachments::is_listed;
 pub use attachments::{delete_attachment, file_rules, issue_files, restore_attachment};
+pub(crate) use check::{member as check_member, refusal};
+pub use check_store::FileCheckStore;
 pub use download::{download, download_document_file};
 pub use file_store::{
     ChunkReader, FileBody, FileHold, FileStore, Inspected, NoFileStore, PartError, Sniffed,
@@ -37,3 +42,7 @@ pub use store::AttachmentStore;
 pub use types::*;
 pub use upload::{cancel_upload, finish_upload, send_part, start_upload, upload_state};
 pub(crate) use upload::{first_preview_status, stored_file_of};
+pub use virus_check::{
+    ChangeVirusCheck, CheckScannerQuery, ScannerAnswer, VirusCheckQuery, VirusCheckView,
+    change_virus_check, check_scanner, virus_check,
+};

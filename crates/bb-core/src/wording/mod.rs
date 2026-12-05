@@ -627,6 +627,11 @@ pub fn notification_sentences(notice: &Notice) -> Vec<Said> {
         NotificationKind::ExportReady => one(Said::key(message::NOTIFICATIONS_EXPORT_READY)),
         NotificationKind::AgentsAskedFor => one(Said::key(message::NOTIFICATIONS_AGENTS_ASKED_FOR)),
         NotificationKind::SignInCapped => one(Said::key(message::NOTIFICATIONS_SIGN_IN_CAPPED)),
+        NotificationKind::FileHeldBack => one(Said::key(message::NOTIFICATIONS_FILE_HELD_BACK)),
+        NotificationKind::VirusFound => one(Said::key(message::NOTIFICATIONS_VIRUS_FOUND)),
+        NotificationKind::FilesWaitForCheck => {
+            one(Said::key(message::NOTIFICATIONS_FILES_WAIT_FOR_CHECK))
+        }
         NotificationKind::ExportByAdministrator | NotificationKind::DetailsCorrected => {
             let mut said = vec![if notice.kind == NotificationKind::DetailsCorrected {
                 said!(message::notifications_details_corrected, who())

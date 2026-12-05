@@ -308,6 +308,19 @@ pub(super) async fn organization_request(
             Some(json!({"enabled": false, "domains": [], "version": 0})),
         ),
         "getServerStatus" => ("GET", "/api/v1/admin/status".into(), None),
+        // The matrix keeps the virus check off: switching it off while it is off changes nothing,
+        // and *Check now* asks an address where nobody listens, which answers that it did not.
+        "getVirusCheck" => ("GET", "/api/v1/admin/virus-check".into(), None),
+        "changeVirusCheck" => (
+            "PUT",
+            "/api/v1/admin/virus-check".into(),
+            Some(json!({"address": ""})),
+        ),
+        "checkVirusScanner" => (
+            "POST",
+            "/api/v1/admin/virus-check/check-now".into(),
+            Some(json!({"address": "127.0.0.1:1"})),
+        ),
         "getOwnCertificate" => ("GET", "/api/v1/admin/certificate".into(), None),
         "downloadOwnCertificate" => ("GET", "/api/v1/admin/certificate/file".into(), None),
         "listBackups" => ("GET", "/api/v1/admin/backups".into(), None),

@@ -143,6 +143,7 @@ pub(crate) struct State {
     pub(crate) parents: Vec<IssueParent>,
     pub(crate) comments: Vec<Comment>,
     pub(crate) stored_files: Vec<bb_core::files::StoredFile>,
+    pub(crate) file_checks: Vec<bb_core::file_check::FileCheck>,
     pub(crate) attachments: Vec<bb_core::files::Attachment>,
     pub(crate) uploads: Vec<bb_core::files::Upload>,
     pub(crate) folders: Vec<bb_core::document::Folder>,

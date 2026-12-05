@@ -212,6 +212,7 @@ table! {
     "finish_upload" => sfi::finish_upload_scenario,
     "delete_attachment" => sfi::delete_attachment_scenario,
     "restore_attachment" => sfi::restore_attachment_scenario,
+    "change_virus_check" => sfi::change_virus_check_scenario,
     "create_layout" => sl::create_layout_scenario,
     "save_layout" => sl::save_layout_scenario,
     "delete_layout" => sl::delete_layout_scenario,

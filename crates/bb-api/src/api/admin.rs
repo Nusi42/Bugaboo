@@ -306,6 +306,9 @@ struct ServerStatusBody {
     /// How many removals of people stopped before they were finished; Bugaboo tries each again
     /// every day and at every start.
     removals_stopped: u64,
+    /// The files that wait for their virus check, and why the scanner gives no answer that
+    /// counts, if it does not.
+    files_waiting: super::virus_check::WaitingFilesBody,
 }
 
 impl From<Snapshot> for ServerStatusBody {
@@ -329,6 +332,7 @@ impl From<Snapshot> for ServerStatusBody {
             data_folder_open: snapshot.data_folder.into(),
             host_open: snapshot.host.into(),
             removals_stopped: snapshot.removals_stopped,
+            files_waiting: snapshot.files_waiting.into(),
         }
     }
 }

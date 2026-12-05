@@ -38,6 +38,8 @@ pub mod agents;
 pub mod data_exports;
 pub mod keeping;
 pub mod privacy;
+pub mod virus_check;
+pub use virus_check::FILES_VIRUS_CHECK;
 pub mod security;
 pub use agent_notices::{
     NOTIFICATIONS_AGENT_ASKS_BY_MAIL, NOTIFICATIONS_AGENT_ASKS_IN_APP,
@@ -607,6 +609,7 @@ pub fn changed_only_on_its_own_screen(key: &str) -> bool {
     ]
     .iter()
     .any(|definition| definition.key() == key)
+        || key == FILES_VIRUS_CHECK.definition().key()
         || is_ai_setting(key)
 }
 
@@ -691,6 +694,7 @@ pub fn registry() -> impl Iterator<Item = &'static SettingDefinition> {
         .chain(keeping::ALL)
         .chain(privacy::ALL)
         .chain(security::ALL)
+        .chain(virus_check::ALL)
         .copied()
         .chain(extra.iter().copied())
 }

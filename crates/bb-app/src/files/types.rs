@@ -3,6 +3,7 @@
 //! that change no record yet (the upload is a file on its way, not an attachment), end in `Query`
 //! (ARCH-EVENTS). Everything that is given back is wrapped in `Authorized<T>` by the use case.
 
+use bb_core::file_check::CheckState;
 use bb_core::files::PreviewStatus;
 use bb_core::id::{AttachmentId, CommentId, IssueId, UploadId};
 use bb_policy::{Masked, PersonRef};
@@ -142,8 +143,12 @@ pub struct AttachmentView {
     /// Where the preview of this attachment is: its own state, never taken from another attachment
     /// of the same content.
     pub preview: PreviewStatus,
-    /// The signed link of the preview, once this attachment's own preview is ready.
+    /// The signed link of the preview, once this attachment's own preview is ready and the file may
+    /// be given.
     pub preview_link: Option<String>,
+    /// Where the virus check of the file stands: a file that waits for it or is held back cannot
+    /// be downloaded (ATT-05).
+    pub check: CheckState,
     /// Whether the viewer may put it into the trash.
     pub may_delete: bool,
 }

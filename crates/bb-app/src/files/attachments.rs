@@ -9,6 +9,7 @@ use std::sync::Arc;
 
 use bb_core::ErrorCode;
 use bb_core::event::{FieldChange, RecordKind};
+use bb_core::file_check::CheckState;
 use bb_core::files::{Attachment, DownloadLink, LinkTarget, PreviewStatus, StoredFile};
 use bb_core::id::{AttachmentId, UserId};
 use bb_core::issue::Issue;
@@ -47,7 +48,9 @@ impl<S: AuthStore> Ctx<'_, S> {
             .ok_or_else(|| AppError::Internal("a link could not be signed".to_owned()))
     }
 
-    /// The attachment as the actor sees it, whose evaluation at the project of its issue is `held`.
+    /// The attachment as the actor sees it, whose evaluation at the project of its issue is `held`,
+    /// with the state of the virus check of its content: a file that may not be given shows no
+    /// preview (ADR-0052, decision 3).
     pub(crate) async fn attachment_view(
         &self,
         actor: &Actor,
@@ -55,6 +58,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         issue: &Issue,
         attachment: &Attachment,
         file: &StoredFile,
+        check: CheckState,
     ) -> Result<AttachmentView, AppError> {
         let added_by = self
             .person_ref(
@@ -64,7 +68,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 attachment.added_by,
             )
             .await?;
-        let preview_link = if attachment.preview == PreviewStatus::Ready {
+        let preview_link = if attachment.preview == PreviewStatus::Ready && check.is_given() {
             Some(self.link_for(attachment.id, LinkTarget::Preview, actor.person.id)?)
         } else {
             None
@@ -82,6 +86,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             download_link: self.link_for(attachment.id, LinkTarget::File, actor.person.id)?,
             preview: attachment.preview,
             preview_link,
+            check,
             may_delete: may_remove(held, issue, attachment, actor.person.id),
         })
     }
@@ -148,6 +153,11 @@ pub async fn issue_files<S: AuthStore>(
         .stored_files(&hashes)
         .await
         .map_err(|error| internal::<S>(&error))?;
+    let checks = ctx
+        .store()
+        .file_checks(&hashes)
+        .await
+        .map_err(|error| internal::<S>(&error))?;
     let mut items = Vec::new();
     for attachment in &attachments {
         let on_a_deleted_comment = attachment.comment.is_some_and(|id| {
@@ -160,8 +170,9 @@ pub async fn issue_files<S: AuthStore>(
             continue;
         };
         if !on_a_deleted_comment {
+            let check = CheckState::of(checks.iter().find(|check| check.hash == file.hash));
             items.push(
-                ctx.attachment_view(&actor, &held, &issue, attachment, file)
+                ctx.attachment_view(&actor, &held, &issue, attachment, file, check)
                     .await?,
             );
         }
@@ -316,8 +327,16 @@ pub async fn restore_attachment<S: AuthStore>(
         .await
         .map_err(|error| internal::<S>(&error))?
         .ok_or_else(|| AppError::Internal("an attachment without its file".to_owned()))?;
+    let check = CheckState::of(ctx.check_of(file.hash).await?.as_ref());
     let view = ctx
-        .attachment_view(&plan.actor, &plan.held, &plan.issue, &restored, &file)
+        .attachment_view(
+            &plan.actor,
+            &plan.held,
+            &plan.issue,
+            &restored,
+            &file,
+            check,
+        )
         .await?;
     Ok(plan.held.authorize(view))
 }

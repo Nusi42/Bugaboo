@@ -1,5 +1,5 @@
-//! What the routes of files need (ADR-0032): uploads, the files of an issue and their signed
-//! downloads. The rows of the table of permissions for this area, kept beside it so the table does
+//! What the routes of files need (ADR-0032, ADR-0052): uploads, the files of an issue and their
+//! signed downloads, and the virus check of the organization. The rows of the table of permissions for this area, kept beside it so the table does
 //! not grow.
 
 use bb_policy::Permission;
@@ -29,5 +29,21 @@ pub(super) const ROUTES: &[Route] = &[
         "downloadFile",
         Declared::Permission(Permission::SeeIssues),
         Answer::NeverStored,
+    ),
+    // The virus check (ATT-05): its page, *Check now* and the switch.
+    route(
+        "getVirusCheck",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
+    route(
+        "changeVirusCheck",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
+    route(
+        "checkVirusScanner",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
     ),
 ];
