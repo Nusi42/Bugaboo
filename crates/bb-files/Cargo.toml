@@ -27,7 +27,7 @@ image = { version = "0.25.10", default-features = false, features = ["gif", "jpe
 infer = { version = "0.22.0", default-features = false, features = ["std"] }
 # The second store, S3-compatible storage (ATT-06, ADR-0052 as amended on 2026-12-05): signs the
 # requests and reads the answers in XML; it sends nothing itself. The requests go through `ureq`.
-rusty-s3 = "0.12.0"
+rusty-s3 = "0.11.0"
 sha2 = { workspace = true }
 tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "rt", "sync", "time"] }
 tracing = { workspace = true }

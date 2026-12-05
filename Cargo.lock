@@ -463,7 +463,7 @@ dependencies = [
  "bb-searchlang",
  "getrandom 0.4.3",
  "hmac 0.13.0",
- "jiff 0.2.37",
+ "jiff",
  "proptest",
  "regex",
  "serde",
@@ -488,7 +488,7 @@ dependencies = [
  "bb-dev-words",
  "getrandom 0.4.3",
  "hmac 0.13.0",
- "jiff 0.2.37",
+ "jiff",
  "serde",
  "serde_json",
  "sha2 0.11.0",
@@ -506,7 +506,7 @@ version = "0.6.1"
 dependencies = [
  "bb-macros",
  "bb-testing",
- "jiff 0.2.37",
+ "jiff",
  "minisign-verify",
  "proptest",
  "serde",
@@ -624,7 +624,7 @@ version = "0.6.1"
 dependencies = [
  "bb-core",
  "bb-macros",
- "jiff 0.2.37",
+ "jiff",
  "proptest",
  "serde",
  "serde_json",
@@ -646,7 +646,7 @@ dependencies = [
  "bb-testing",
  "clap",
  "getrandom 0.4.3",
- "jiff 0.2.37",
+ "jiff",
  "serde",
  "serde_json",
  "tempfile",
@@ -692,7 +692,7 @@ dependencies = [
  "clap",
  "getrandom 0.4.3",
  "h2",
- "jiff 0.2.37",
+ "jiff",
  "known-folders",
  "nix",
  "rustls",
@@ -724,7 +724,7 @@ dependencies = [
  "futures-util",
  "getrandom 0.4.3",
  "hmac 0.13.0",
- "jiff 0.2.37",
+ "jiff",
  "proptest",
  "sea-query",
  "sea-query-sqlx",
@@ -2687,8 +2687,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ab1baf72f08796de0260609515130699b890ac25f30e610ad894bc5856cafdb"
 dependencies = [
  "defmt",
- "jiff-core 0.1.1",
- "jiff-static 0.2.37",
+ "jiff-core",
+ "jiff-static",
  "jiff-tzdb",
  "jiff-tzdb-platform",
  "log",
@@ -2696,20 +2696,6 @@ dependencies = [
  "portable-atomic-util",
  "serde_core",
  "windows-link",
-]
-
-[[package]]
-name = "jiff"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "379ed44bd4e16d3926160e2b3a78b79ca0952ef5c037f124f554842ba272ef92"
-dependencies = [
- "jiff-core 1.1.0",
- "jiff-static 1.1.0",
- "log",
- "portable-atomic",
- "portable-atomic-util",
- "serde_core",
 ]
 
 [[package]]
@@ -2723,36 +2709,15 @@ dependencies = [
 ]
 
 [[package]]
-name = "jiff-core"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0df46fc314b4f458aee614afcd8676ed6cb3637413aa359d47d2646cbc038b79"
-dependencies = [
- "log",
-]
-
-[[package]]
 name = "jiff-static"
 version = "0.2.37"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "378268a1116ad67ae6228701118ac9f491d78fda38a40a1f1a9e1348de6f7212"
 dependencies = [
- "jiff-core 0.1.1",
+ "jiff-core",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
-]
-
-[[package]]
-name = "jiff-static"
-version = "1.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "27b729c549d3efb5855b3c80b0ee8ee1850d56330a127382fe2760965741c1f3"
-dependencies = [
- "jiff-core 1.1.0",
- "proc-macro2",
- "quote",
- "syn 3.0.6",
 ]
 
 [[package]]
@@ -4183,14 +4148,14 @@ dependencies = [
 
 [[package]]
 name = "rusty-s3"
-version = "0.12.0"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7c091b4ca9c4d51c1a959fa746cc74f5a612a2242070a4ae7b14e22b04c71f8c"
+checksum = "1af5b74b316ee483ae486bd3cb206c8caa5dbb3cf0eab7269a868ae43aeece03"
 dependencies = [
  "base64 0.23.1",
  "hmac 0.13.0",
  "instant-xml",
- "jiff 1.1.0",
+ "jiff",
  "md-5",
  "percent-encoding",
  "serde",
@@ -4442,7 +4407,7 @@ dependencies = [
  "hex",
  "indexmap 1.9.3",
  "indexmap 2.14.2",
- "jiff 0.2.37",
+ "jiff",
  "schemars 0.9.0",
  "schemars 1.2.2",
  "serde_core",
@@ -6017,7 +5982,7 @@ dependencies = [
  "flate2",
  "getrandom 0.4.3",
  "globset",
- "jiff 0.2.37",
+ "jiff",
  "jsonschema",
  "kdl",
  "minisign",
