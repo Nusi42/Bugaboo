@@ -8,7 +8,9 @@
 //! - an HTTP crate (a server, a client, a WebSocket or an OpenAPI helper) is a normal or build
 //!   dependency of `bb-api` and `bb-mcp` only. Tests may use them anywhere, and `xtask` is the
 //!   developer's tool, not part of the product. One exception: the one client for calls that
-//!   leave the server (`ureq`) is the dependency of the AI adapter `bb-ai` only (ADR-0013);
+//!   leave the server (`ureq`) is a dependency of the AI adapter `bb-ai` (ADR-0013) and of the
+//!   file adapter `bb-files`, for S3-compatible storage (ADR-0052, amendment of 2026-12-05), and
+//!   of no other crate;
 //! - the adapter crates (they implement the ports of `bb-app`) are normal dependencies of the
 //!   wiring crates only: `bb-server`, the developer program `bb-sample` that makes the sample
 //!   organization through the same use cases (M2 WP-06), and the developer program
@@ -50,14 +52,17 @@ const HTTP_CRATES: [&str; 25] = [
 /// The crates that may use them.
 const HTTP_CRATES_ALLOWED_IN: [&str; 3] = ["bb-api", "bb-mcp", "xtask"];
 
-/// The one client for calls that leave the server, and the only crate that may use it: the AI
-/// adapter calls the provider the administrator chose. No other client crate is allowed there, and
-/// no other crate may use this one.
-const OUTGOING_CLIENT: (&str, &str) = ("ureq", "bb-ai");
+/// The one client for calls that leave the server, and the only crates that may use it: the AI
+/// adapter calls the provider the administrator chose (ADR-0013), and the file adapter the
+/// S3-compatible storage the administrator chose (ADR-0052, amendment of 2026-12-05: the
+/// maintainer's decision to send those requests through this client and no second one). No other
+/// client crate is allowed there, and no other crate may use this one.
+const OUTGOING_CLIENT: (&str, [&str; 2]) = ("ureq", ["bb-ai", "bb-files"]);
 
 /// Whether the crate `user` may depend on the HTTP crate `http_crate`.
 fn may_use(user: &str, http_crate: &str) -> bool {
-    HTTP_CRATES_ALLOWED_IN.contains(&user) || (http_crate, user) == OUTGOING_CLIENT
+    HTTP_CRATES_ALLOWED_IN.contains(&user)
+        || (http_crate == OUTGOING_CLIENT.0 && OUTGOING_CLIENT.1.contains(&user))
 }
 
 /// Crates that implement the ports of `bb-app`.
@@ -181,6 +186,21 @@ mod tests {
             with("bb-ai", &[("reqwest", None), ("axum", None)]),
             with("bb-notify", &[("ureq", None)]),
         ];
+        assert_eq!(evaluate(&packages).len(), 3);
+    }
+
+    #[test]
+    fn good_example_the_file_adapter_reaches_s3_compatible_storage_through_the_one_client() {
+        let packages = [with("bb-files", &[("ureq", None), ("bb-app", None)])];
+        assert!(evaluate(&packages).is_empty());
+    }
+
+    #[test]
+    fn bad_example_the_file_adapter_gets_no_other_http_crate() {
+        let packages = [with(
+            "bb-files",
+            &[("reqwest", None), ("hyper", None), ("http", None)],
+        )];
         assert_eq!(evaluate(&packages).len(), 3);
     }
 
