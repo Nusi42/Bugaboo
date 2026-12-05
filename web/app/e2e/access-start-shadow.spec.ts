@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 import { paths } from "../src/shared/paths.ts";
-import { ada, createAdmin } from "./support/accounts.ts";
+import { ada, createAdmin, createRoles } from "./support/accounts.ts";
 import { test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { layoutOf } from "./support/layout.ts";
@@ -10,14 +10,19 @@ import { mostLevelsBetween } from "./support/png.ts";
 import { boxOf } from "./support/geometry.ts";
 import { shadowsOf } from "./support/windows.ts";
 
-// M5 exit, the final pass: Who sees people opens scrolled to the chosen role (Guest, the last), so roles are hidden at
-// the start of the matrix. The shadow that says so falls beside the names of the rows, which stay at the start, and not
+// M5 exit, the final pass: Who sees people scrolls to the chosen role, so roles are hidden at the start of the matrix.
+// The compact cells (UX §5.2) fit the roles of a new organization on a computer, so the organization has more roles
+// than that and the last of them is chosen. The shadow that says so falls beside the names of the rows, which stay at the start, and not
 // at the outer edge of the box, over the names.
+
+/** Roles beyond those of a new organization: more than a computer shows beside the names. */
+const MORE_ROLES = 12;
 
 test.use({
   preparation: {
     run: async (server) => {
       const admin = await createAdmin(server);
+      await createRoles(admin, MORE_ROLES);
       await admin.dispose();
     },
   },
@@ -62,6 +67,12 @@ test("ux_04 with roles hidden at the start, the start shadow falls beside the na
   test.skip(layoutOf(page) !== "computer", "a phone and a tablet show the chosen role alone");
   await signIn(page, ada);
   await page.goto(paths.peopleVisibility);
+  // The last role is chosen: the matrix scrolls to it, and the roles before it hide at the start.
+  const last = `Reviewer ${String(MORE_ROLES)}`;
+  await page
+    .getByRole("combobox")
+    .filter({ has: page.getByRole("option", { name: last, exact: true }) })
+    .selectOption({ label: last });
   const region = partIn(page, "access.scroll");
   await expect.poll(() => shadowsOf(region).then((shadows) => shadows.start)).toBe(1);
   const names = await boxOf(partIn(page, "access.matrix-cell", "head").first());

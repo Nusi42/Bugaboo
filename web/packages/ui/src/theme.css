@@ -7182,6 +7182,12 @@ textarea,
   color: var(--fg-muted);
 }
 
+[data-part="access.matrix-cell"] [data-part="button"],
+[data-part="access.matrix-cell"] [data-part="access.mark"] {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+
 [data-part="access.cell"] > [data-part="field"] {
   width: 100%;
   min-width: 0;

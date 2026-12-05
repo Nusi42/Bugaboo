@@ -169,3 +169,20 @@ export async function setSignUpPolicy(
     body: { enabled: policy.enabled, domains: [...policy.domains], version },
   });
 }
+
+/** Makes `count` roles that may only see projects (*Reviewer 1*, *Reviewer 2* …), one after the other. */
+export async function createRoles(admin: ApiSession, count: number): Promise<void> {
+  await inOrder(
+    Array.from({ length: count }, (_, made) => async () => {
+      dataOf(
+        await admin.client.POST("/api/v1/roles", {
+          body: {
+            name: `Reviewer ${String(made + 1)}`,
+            permissions: ["see-projects"],
+            two_step: false,
+          },
+        }),
+      );
+    }),
+  );
+}

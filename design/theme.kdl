@@ -7169,6 +7169,14 @@ part "access.mark" {
     color "$fg-muted"
 }
 
+// In a compact cell of a matrix (UX §5.2) the words of the button and of the mark start where the head of the column
+// starts: the button does not hang back into the column before it, so no button of a column hidden at the edge of the
+// box reaches into the columns shown.
+part "access.matrix-cell button" "access.matrix-cell access.mark" {
+    margin-inline 0
+    padding-inline 0
+}
+
 part "access.cell > field" {
     width "100%"
     min-width 0

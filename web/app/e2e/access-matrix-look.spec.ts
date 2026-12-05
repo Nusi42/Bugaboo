@@ -10,43 +10,47 @@ import { shadowsOf } from "./support/windows.ts";
 import { paths } from "../src/shared/paths.ts";
 
 // M5 exit, package O (O2): in the tables of Field permissions and Who sees people the name of a field stands
-// on the line of its selects (the middle of the words is the middle of the control), and a row is as high as
-// its content needs, no more: a row without a note under its selects is one control and its padding high.
+// on the line of its cells (the middle of the words is the middle of the control), and a row is as high as
+// its content needs, no more: a row without a note under its cells is one control and its padding high. A cell on a
+// computer is a compact mark, a button where the level can be changed (UX §5.2).
+
+/** The control of a cell of the matrix: its button, or its mark where nothing can be changed. */
+const CELL_CONTROL = "td button, td [data-part~='access.mark']";
 
 test.use({ sample: true });
 
-/** How far the middle of the name of each row is from the middle of the first select of the row. */
+/** How far the middle of the name of each row is from the middle of the first cell of the row. */
 function offsetsOfNames(matrix: Locator): Promise<readonly number[]> {
-  return matrix.evaluate((node) => {
+  return matrix.evaluate((node, selector) => {
     const offsets: number[] = [];
     for (const row of node.querySelectorAll("tr")) {
       const name = row.querySelector("th");
-      const select = row.querySelector("select");
-      if (name !== null && select !== null) {
+      const cell = row.querySelector(selector);
+      if (name !== null && cell !== null) {
         const range = document.createRange();
         range.selectNodeContents(name);
         const words = range.getBoundingClientRect();
-        const control = select.getBoundingClientRect();
+        const control = cell.getBoundingClientRect();
         offsets.push(Math.abs(words.top + words.height / 2 - (control.top + control.height / 2)));
       }
     }
     return offsets;
-  });
+  }, CELL_CONTROL);
 }
 
-/** How many selects stand across the edge of the box that scrolls, as it is at rest: cut by it. */
-function selectsCutAtTheEdge(scroll: Locator): Promise<number> {
-  return scroll.evaluate((node) => {
+/** How many cells stand across the edge of the box that scrolls, as it is at rest: cut by it. */
+function cellsCutAtTheEdge(scroll: Locator): Promise<number> {
+  return scroll.evaluate((node, selector) => {
     const edge = node.getBoundingClientRect().left + node.clientWidth;
     let cut = 0;
-    for (const select of node.querySelectorAll("select")) {
-      const box = select.getBoundingClientRect();
+    for (const cell of node.querySelectorAll(selector)) {
+      const box = cell.getBoundingClientRect();
       if (box.left < edge - 0.5 && box.right > edge + 0.5) {
         cut += 1;
       }
     }
     return cut;
-  });
+  }, CELL_CONTROL);
 }
 
 /** The heights of the rows whose name is on one line (a name of several lines is a taller row), the last row left out. */
@@ -86,7 +90,7 @@ test("ux_5 every row of Field permissions and of Who sees people is one height",
   );
 });
 
-test("ux_5 the name of a row stands level with the selects of its row", async ({ page }) => {
+test("ux_5 the name of a row stands level with the cells of its row", async ({ page }) => {
   test.skip(layoutOf(page) === "phone", "a phone shows the levels as cards, not as a matrix");
   await signIn(page, sampleAdministrator());
   await page.goto(paths.fieldPermissions);
@@ -97,13 +101,14 @@ test("ux_5 the name of a row stands level with the selects of its row", async ({
   expect(Math.max(...offsets)).toBeLessThanOrEqual(1);
 });
 
-test("ux_5 no select is cut by the edge of the table at rest", async ({ page }) => {
+test("ux_5 no cell is cut by the edge of the table at rest", async ({ page }) => {
   test.skip(layoutOf(page) === "phone", "a phone shows the levels as cards, not as a matrix");
   await signIn(page, sampleAdministrator());
   await page.goto(paths.fieldPermissions);
   const scroll = partIn(page, "access.scroll");
   await expect(scroll).toBeVisible();
-  expect(await selectsCutAtTheEdge(scroll), "selects cut by the right edge").toBe(0);
+  await expect(scroll.locator(CELL_CONTROL).first()).toBeVisible();
+  expect(await cellsCutAtTheEdge(scroll), "cells cut by the right edge").toBe(0);
 });
 
 test("ux_5 the table shades its right edge while roles are hidden, and not at its end", async ({
