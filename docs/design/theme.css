@@ -1070,7 +1070,7 @@
 
 @media (width >= 1280px) {
   :root {
-    --size-page-gutter: clamp(var(--space-4), 2vw, var(--space-6));
+    --size-page-gutter: round(down, clamp(var(--space-4), 2vw, var(--space-6)), 1px);
   }
 }
 

@@ -437,7 +437,9 @@ tokens {
     size "size-body-gap" "$space-4"
     // The room between the edge of the screen or of a column and what stands in the page: the same for the page, and for
     // the strip of a minimized window, so the strip starts where the page column starts.
-    size "size-page-gutter" "$space-4" computer="clamp($space-4, 2vw, $space-6)"
+    // On a computer it is 2 % of the window, between 16 and 32, in whole pixels: a column a fraction of a pixel wide
+    // would round its scroll boxes and their rows apart.
+    size "size-page-gutter" "$space-4" computer="round(down, clamp($space-4, 2vw, $space-6), 1px)"
     // Above and below the page and between its parts the room stays 16 in every window: the width of a window gives more
     // room at the sides, never less height to the page (UX §3.1).
     size "size-page-gutter-block" "$space-4"
