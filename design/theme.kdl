@@ -6301,6 +6301,9 @@ part "text" {
     margin 0
     font-size "$fs-md"
     line-height "$lh-text"
+    // A word longer than the line (the place of a file on the server, an address) breaks where it must, so a narrow
+    // window never scrolls sideways (WCAG 1.4.10).
+    overflow-wrap break-word
 }
 
 part "row" {

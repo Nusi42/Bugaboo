@@ -4977,6 +4977,7 @@ textarea,
   margin: 0;
   font-size: var(--fs-md);
   line-height: var(--lh-text);
+  overflow-wrap: break-word;
 }
 
 [data-part="row"] {
