@@ -48,9 +48,9 @@ function Storage({ store }: { readonly store: Store }) {
   const command = t("file-storage.move-command", { store: otherStore[store] });
   return (
     <div {...partOf(part.stack)}>
-      <p>{t("file-storage.held-in", { store: t(fileStoreNames[store]) })}</p>
+      <p {...partOf(part.text)}>{t("file-storage.held-in", { store: t(fileStoreNames[store]) })}</p>
       <CheckNow />
-      <p>{t("file-storage.move")}</p>
+      <p {...partOf(part.text)}>{t("file-storage.move")}</p>
       <code {...partOf(part.keyBox, { variants: ["small"] })}>{command}</code>
       <div {...partOf(part.row)}>
         <CopyButton
