@@ -6,6 +6,7 @@ import {
   Button,
   buttonLook,
   Card,
+  CopyButton,
   partOf,
   part,
   useHoldWhileReading,
@@ -23,7 +24,7 @@ function CheckNow() {
   const checkNow = api.query.useMutation("post", "/api/v1/admin/file-storage/check-now");
   const works = checkNow.data?.works;
   return (
-    <div {...partOf(part.stack)}>
+    <>
       <div {...partOf(part.row)}>
         <Button
           look={buttonLook.quiet}
@@ -38,20 +39,26 @@ function CheckNow() {
       {works === true ? <Alert tone={alertTone.success}>{t("file-storage.works")}</Alert> : null}
       {works === false ? <Alert tone={alertTone.danger}>{t("file-storage.fails")}</Alert> : null}
       {checkNow.isError ? <Alert tone={alertTone.danger}>{messageOf(checkNow.error)}</Alert> : null}
-    </div>
+    </>
   );
 }
 
-/** Which store holds the files, *Check now*, and the command that moves them. */
+/** Which store holds the files, *Check now*, and the command that moves them, to copy. */
 function Storage({ store }: { readonly store: Store }) {
+  const command = t("file-storage.move-command", { store: otherStore[store] });
   return (
     <div {...partOf(part.stack)}>
       <p>{t("file-storage.held-in", { store: t(fileStoreNames[store]) })}</p>
       <CheckNow />
       <p>{t("file-storage.move")}</p>
-      <code {...partOf(part.keyBox, { variants: ["small"] })}>
-        {t("file-storage.move-command", { store: otherStore[store] })}
-      </code>
+      <code {...partOf(part.keyBox, { variants: ["small"] })}>{command}</code>
+      <div {...partOf(part.row)}>
+        <CopyButton
+          text={command}
+          label={t("file-storage.copy")}
+          copiedLabel={t("file-storage.copied")}
+        />
+      </div>
     </div>
   );
 }

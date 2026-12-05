@@ -3431,6 +3431,8 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("fields.value-of", "Value of {name}"),
     ("fields.yes", "Yes"),
     ("file-storage.check-now", "Check now"),
+    ("file-storage.copied", "Copied"),
+    ("file-storage.copy", "Copy the command"),
     (
         "file-storage.fails",
         "The file storage does not work. The server log says why.",

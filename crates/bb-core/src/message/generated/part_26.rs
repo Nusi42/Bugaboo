@@ -69,6 +69,9 @@ pub const ERROR_EDIT_VERSION_CHANGED: MessageKey = MessageKey::new("error.edit.v
 /// The message `field-permissions.intro`.
 pub const FIELD_PERMISSIONS_INTRO: MessageKey = MessageKey::new("field-permissions.intro");
 
+/// The message `file-storage.copy`.
+pub const FILE_STORAGE_COPY: MessageKey = MessageKey::new("file-storage.copy");
+
 /// The message `first-run.safer.intro`.
 pub const FIRST_RUN_SAFER_INTRO: MessageKey = MessageKey::new("first-run.safer.intro");
 

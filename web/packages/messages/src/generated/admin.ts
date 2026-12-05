@@ -111,6 +111,8 @@ export const messages = {
   "file-storage.move":
     "To move the files to the other file storage, set files_store in the settings file, stop Bugaboo and run this command on the server. It copies and checks every file and deletes nothing.",
   "file-storage.move-command": "bugaboo files move --to {store}",
+  "file-storage.copy": "Copy the command",
+  "file-storage.copied": "Copied",
   "server-status.files.read-failures":
     "{count, plural, one {# file was} other {# files were}} read back from the file storage with other bytes than were stored, and not given to anybody. Look at the server log, and check the file storage.",
   "server-status.removals": "Removals of people",

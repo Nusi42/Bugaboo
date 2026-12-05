@@ -62,6 +62,9 @@ pub const ERROR_WORKFLOW_NOT_NAMED: MessageKey = MessageKey::new("error.workflow
 /// The message `fields.projects-search`.
 pub const FIELDS_PROJECTS_SEARCH: MessageKey = MessageKey::new("fields.projects-search");
 
+/// The message `file-storage.copied`.
+pub const FILE_STORAGE_COPIED: MessageKey = MessageKey::new("file-storage.copied");
+
 /// The message `groups.actions-intro`.
 pub const GROUPS_ACTIONS_INTRO: MessageKey = MessageKey::new("groups.actions-intro");
 
