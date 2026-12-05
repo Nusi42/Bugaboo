@@ -55,7 +55,7 @@ mod preview {
     use bb_core::security_log::Digest;
     use bb_files::fixtures::{Format, PDF, pdf_bomb, picture, pretending_png};
     use bb_files::preview::{MAX_CHILD_MEMORY_BYTES, PreviewOutcome, TIME_LIMIT};
-    use bb_files::{DiskFiles, PreviewCommand, PreviewRefusal};
+    use bb_files::{PreviewCommand, PreviewRefusal, StoredFiles};
 
     /// The exit code of a Windows program that aborted (a refused allocation): the fast-fail code
     /// 0xC0000409 as the signed number the system gives back.
@@ -68,18 +68,18 @@ mod preview {
     const PROGRAM: &str = env!("CARGO_BIN_EXE_bugaboo");
 
     /// The files of a new installation, previews made by the real program.
-    fn files_with(command: PreviewCommand) -> (tempfile::TempDir, DiskFiles) {
+    fn files_with(command: PreviewCommand) -> (tempfile::TempDir, StoredFiles) {
         let folder = tempfile::tempdir().unwrap();
-        let files = DiskFiles::new(folder.path(), command);
+        let files = StoredFiles::on_disk(folder.path(), command);
         (folder, files)
     }
 
-    fn files() -> (tempfile::TempDir, DiskFiles) {
+    fn files() -> (tempfile::TempDir, StoredFiles) {
         files_with(PreviewCommand::new(PROGRAM, &["preview"]))
     }
 
     /// Puts the bytes into the store the way an upload does; the hash.
-    async fn stored(files: &DiskFiles, bytes: &[u8]) -> Digest {
+    async fn stored(files: &StoredFiles, bytes: &[u8]) -> Digest {
         let upload = UploadId::generate(&mut SystemIds).unwrap();
         files.begin_upload(upload).await.unwrap();
         files.write_part(upload, 0, bytes.to_vec()).await.unwrap();
@@ -88,7 +88,7 @@ mod preview {
         hash
     }
 
-    async fn preview_png(files: &DiskFiles, hash: Digest) -> Option<Vec<u8>> {
+    async fn preview_png(files: &StoredFiles, hash: Digest) -> Option<Vec<u8>> {
         let mut body = files.open(hash, LinkTarget::Preview).await.unwrap()?;
         let mut all = Vec::new();
         while let Some(chunk) = body.reader.next_chunk().await.unwrap() {

@@ -32,7 +32,7 @@ use bb_core::settings::{
     REGION_DATE_FORMAT, REGION_FIRST_DAY, REGION_NUMBER_FORMAT, REGION_TIME_ZONE, SettingValue,
 };
 use bb_files::{
-    DiskExports, DiskFiles, EXPORTS_FOLDER, FILES_FOLDER, PreviewCommand, stored_paths,
+    DiskExports, EXPORTS_FOLDER, FILES_FOLDER, PreviewCommand, StoredFiles, stored_paths,
 };
 use bb_store::backup::{BackupPlaces, FolderBackups, FolderOf};
 use bb_store::{
@@ -703,7 +703,7 @@ fn with_folders(
     services
         // The files of the sample and their previews are made in this process: nobody attacks it,
         // and the program that would be the child is not this one.
-        .with_files(Arc::new(DiskFiles::new(
+        .with_files(Arc::new(StoredFiles::on_disk(
             data_folder.join(FILES_FOLDER),
             PreviewCommand::in_process(),
         )))

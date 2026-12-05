@@ -13,7 +13,7 @@ use bb_app::ports::BoxFuture;
 use bb_app::privacy::export::{ExportFiles, ExportSink};
 use bb_core::id::DataExportId;
 
-use crate::disk::DiskReader;
+use crate::stored::DiskReader;
 
 /// The ending of a file of an export while a try writes it.
 const WRITING: &str = "part";

@@ -24,6 +24,7 @@
 
 pub mod clamd;
 pub mod release;
+pub mod s3;
 
 use std::error::Error;
 use std::fmt::Write as _;

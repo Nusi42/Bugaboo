@@ -24,7 +24,7 @@ use bb_core::event::{Actor, Channel, DomainEvent, EntityKind, EntityRef};
 use bb_core::id::{EntityId, EventId, GroupId, RoleId, UserId};
 use bb_core::settings::{AGENTS_ENABLED, AI_APPS_ENABLED, SettingValue};
 use bb_core::technical::TechnicalName;
-use bb_files::{DiskFiles, PreviewCommand};
+use bb_files::{PreviewCommand, StoredFiles};
 use bb_store::{AuthStorage, Database, LogSeal, SettingChange};
 use bb_testing::{Failure, TestDatabase};
 use jiff::Timestamp;
@@ -341,7 +341,7 @@ impl Rig {
         .with_ai_provider(Arc::new(ai.clone()))
         .with_public_url(PUBLIC_URL);
         let services = services
-            .with_files(Arc::new(DiskFiles::new(
+            .with_files(Arc::new(StoredFiles::on_disk(
                 folder.path().join(bb_files::FILES_FOLDER),
                 PreviewCommand::in_process(),
             )))

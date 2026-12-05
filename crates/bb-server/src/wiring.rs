@@ -23,7 +23,7 @@ use bb_app::first_start::first_start;
 use bb_app::ports::SetupCodeFile;
 use bb_auth::{CsrfKey, Passkeys, PasswordHasher, RelyingParty};
 use bb_core::message::{self, Message};
-use bb_files::{DiskFiles, PreviewCommand};
+use bb_files::{PreviewCommand, StoredFiles};
 use bb_notify::SmtpMailer;
 use bb_store::{AuthStorage, Database, LogSeal};
 
@@ -250,7 +250,7 @@ pub(crate) async fn wire(
     .with_setup_code_file(Arc::new(SetupCodeOnDisk(data.setup_code_file())))
     .with_exports(Arc::new(bb_files::DiskExports::new(data.exports())))
     .with_replay_list(Arc::new(ReplayListOnDisk::new(data.replay_list())))
-    .with_files(Arc::new(DiskFiles::new(data.files(), previews)))
+    .with_files(Arc::new(StoredFiles::on_disk(data.files(), previews)))
     .with_scanner(Arc::new(bb_files::ClamdScanner::default()))
     .with_backups(Arc::new(server_backups(
         database.clone(),
