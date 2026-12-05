@@ -139,6 +139,8 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::route("getVirusCheck"),
     Example::route("changeVirusCheck"),
     Example::route("checkVirusScanner"),
+    Example::route("getFileStorage"),
+    Example::route("checkFileStorage"),
     Example::with("getOwnCertificate", &[Quirk::NamesAMissingThing]),
     Example::with("downloadOwnCertificate", &[Quirk::NamesAMissingThing]),
     Example::with("listBackups", &[Quirk::SessionOnly]),

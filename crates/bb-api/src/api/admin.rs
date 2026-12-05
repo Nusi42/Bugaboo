@@ -310,14 +310,14 @@ struct ServerStatusBody {
     /// counts, if it does not.
     files_waiting: super::virus_check::WaitingFilesBody,
     /// The file storage.
-    file_storage: FileStorageBody,
+    file_storage: ServerFileStorageBody,
 }
 
 /// The file storage (ATT-06): which store holds the files, and how many files were read back with
 /// other bytes than they are named by since the server started (none of them was given). Never
 /// an address of the store.
 #[derive(Serialize, ToSchema)]
-struct FileStorageBody {
+struct ServerFileStorageBody {
     store: FileStoreKind,
     read_failures: u64,
 }
@@ -344,7 +344,7 @@ impl From<Snapshot> for ServerStatusBody {
             host_open: snapshot.host.into(),
             removals_stopped: snapshot.removals_stopped,
             files_waiting: snapshot.files_waiting.into(),
-            file_storage: FileStorageBody {
+            file_storage: ServerFileStorageBody {
                 store: snapshot.file_storage.store,
                 read_failures: snapshot.file_storage.read_failures,
             },

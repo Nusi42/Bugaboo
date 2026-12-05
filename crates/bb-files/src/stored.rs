@@ -20,7 +20,7 @@ use bb_app::backups::StoredFileCopies;
 use bb_app::context::SystemIds;
 use bb_app::files::{ChunkReader, FileBody, FileHold, FileStore, Inspected, PartError, Sniffed};
 use bb_app::ports::BoxFuture;
-use bb_core::files::{DISK_KEPT_FREE_BYTES, LinkTarget, PreviewKind, PreviewStatus};
+use bb_core::files::{DISK_KEPT_FREE_BYTES, FileStoreKind, LinkTarget, PreviewKind, PreviewStatus};
 use bb_core::hex;
 use bb_core::id::{IdSource as _, UploadId};
 use bb_core::security_log::Digest;
@@ -560,6 +560,14 @@ impl FileStore for StoredFiles {
             self.objects.delete(&content_key(&hash)).await?;
             self.objects.delete(&preview_key(&hash)).await
         })
+    }
+
+    fn store_kind(&self) -> FileStoreKind {
+        self.place().kind()
+    }
+
+    fn check_store(&self) -> BoxFuture<'_, io::Result<()>> {
+        Box::pin(self.check())
     }
 }
 

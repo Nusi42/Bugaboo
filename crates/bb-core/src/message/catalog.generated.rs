@@ -3430,6 +3430,31 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("fields.used-types", "Issue types: {names}"),
     ("fields.value-of", "Value of {name}"),
     ("fields.yes", "Yes"),
+    ("file-storage.check-now", "Check now"),
+    (
+        "file-storage.fails",
+        "The file storage does not work. The server log says why.",
+    ),
+    ("file-storage.heading", "Where the files are"),
+    ("file-storage.held-in", "The files are kept in: {store}."),
+    (
+        "file-storage.intro",
+        "Where Bugaboo keeps the files people add, their previews and the files of documents. The file storage is chosen in the settings file of the server; the files are moved with Bugaboo stopped.",
+    ),
+    (
+        "file-storage.move",
+        "To move the files to the other file storage, set files_store in the settings file, stop Bugaboo and run this command on the server. It copies and checks every file and deletes nothing.",
+    ),
+    (
+        "file-storage.move-command",
+        "bugaboo files move --to {store}",
+    ),
+    ("file-storage.s3", "S3-compatible storage"),
+    ("file-storage.this-computer", "This computer"),
+    (
+        "file-storage.works",
+        "The file storage works: it took a small file, gave it back whole and deleted it again.",
+    ),
     ("files.add-to-comment", "Upload files"),
     ("files.added", "{size} · Added by {who}, {when}"),
     ("files.delete", "Delete"),
@@ -5221,6 +5246,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("nav.data-exports", "Data exports"),
     ("nav.field-permissions", "Field permissions"),
     ("nav.fields", "Fields"),
+    ("nav.file-storage", "File storage"),
     ("nav.group.connections", "Connections"),
     ("nav.group.hearing", "Notifications and mentions"),
     ("nav.group.look", "Look and feel"),
@@ -8730,8 +8756,6 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "server-status.files.read-failures",
         "{count, plural, one {# file was} other {# files were}} read back from the file storage with other bytes than were stored, and not given to anybody. Look at the server log, and check the file storage.",
     ),
-    ("server-status.files.s3", "S3-compatible storage"),
-    ("server-status.files.this-computer", "This computer"),
     ("server-status.host", "Program and settings rights"),
     (
         "server-status.host.closed",

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 
 import { splitUptime } from "../../shared/clock.ts";
 import { daysUntil, formatDate, formatDateTime } from "../../shared/format.ts";
+import { fileStoreNames } from "./file-storage.ts";
 import { LogStatus } from "./LogStatus.tsx";
 import { WaitingFilesNote } from "./WaitingFiles.tsx";
 import {
@@ -21,11 +22,6 @@ import {
 } from "./status.ts";
 
 type State = Schema<"ServerStatusBody">;
-
-const fileStores: Readonly<Record<State["file_storage"]["store"], MessageKey>> = {
-  "this-computer": "server-status.files.this-computer",
-  s3: "server-status.files.s3",
-};
 
 const databaseKinds: Readonly<Record<State["database"]["kind"], MessageKey>> = {
   "built-in": "server-status.database.built-in",
@@ -153,7 +149,7 @@ function HostRights({ open }: { readonly open: State["host_open"] }) {
 function FileStorage({ state }: { readonly state: State }) {
   return (
     <>
-      <span>{t(fileStores[state.file_storage.store])}</span>
+      <span>{t(fileStoreNames[state.file_storage.store])}</span>
       {hasReadFailures(state) ? (
         <Alert tone={alertTone.danger}>
           {t("server-status.files.read-failures", { count: state.file_storage.read_failures })}
@@ -180,6 +176,20 @@ function FilesWaiting({ waiting }: { readonly waiting: State["files_waiting"] })
     <span>{t("server-status.virus-check.none-waiting")}</span>
   ) : (
     <WaitingFilesNote waiting={waiting} />
+  );
+}
+
+/** The facts of the files: where they are kept, and the files that wait for their virus check. */
+function FileFacts({ state }: { readonly state: State }) {
+  return (
+    <>
+      <Fact term={t("server-status.files")}>
+        <FileStorage state={state} />
+      </Fact>
+      <Fact term={t("server-status.virus-check")}>
+        <FilesWaiting waiting={state.files_waiting} />
+      </Fact>
+    </>
   );
 }
 
@@ -225,14 +235,9 @@ export function StatusRows({ state }: { readonly state: State }) {
       <Fact term={t("server-status.host")}>
         <HostRights open={state.host_open} />
       </Fact>
-      <Fact term={t("server-status.files")}>
-        <FileStorage state={state} />
-      </Fact>
+      <FileFacts state={state} />
       <Fact term={t("server-status.removals")}>
         <Removals state={state} />
-      </Fact>
-      <Fact term={t("server-status.virus-check")}>
-        <FilesWaiting waiting={state.files_waiting} />
       </Fact>
     </dl>
   );

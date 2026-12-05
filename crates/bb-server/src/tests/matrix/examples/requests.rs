@@ -321,6 +321,10 @@ pub(super) async fn organization_request(
             "/api/v1/admin/virus-check/check-now".into(),
             Some(json!({"address": "127.0.0.1:1"})),
         ),
+        // *Check now* of the file storage writes, reads and deletes a small object in the files
+        // folder of the rig: it leaves nothing behind.
+        "getFileStorage" => ("GET", "/api/v1/admin/file-storage".into(), None),
+        "checkFileStorage" => ("POST", "/api/v1/admin/file-storage/check-now".into(), None),
         "getOwnCertificate" => ("GET", "/api/v1/admin/certificate".into(), None),
         "downloadOwnCertificate" => ("GET", "/api/v1/admin/certificate/file".into(), None),
         "listBackups" => ("GET", "/api/v1/admin/backups".into(), None),

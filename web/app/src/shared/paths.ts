@@ -60,6 +60,7 @@ export const paths = {
   status: "/settings/status",
   backups: "/settings/backups",
   virusCheck: "/settings/virus-check",
+  fileStorage: "/settings/file-storage",
   about: "/me/about",
   mailServer: "/settings/email",
   ai: "/settings/ai",

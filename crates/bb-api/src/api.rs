@@ -70,6 +70,7 @@ mod documents;
 mod editing;
 mod field_permissions;
 mod fields;
+mod file_storage;
 mod files;
 mod follow;
 mod groups;
@@ -207,6 +208,7 @@ where
         .merge(second_step_gap::routes())
         .merge(admin::routes())
         .merge(virus_check::routes())
+        .merge(file_storage::routes())
         .merge(backups::routes())
         .merge(settings::routes())
         .merge(projects::routes())

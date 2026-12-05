@@ -158,6 +158,7 @@ export const messages = {
   "nav.status": "Server status",
   "nav.backups": "Backups",
   "nav.virus-check": "Virus check",
+  "nav.file-storage": "File storage",
   "nav.about": "About",
   "nav.sign-out": "Sign out",
   "passkeys.cancelled": "The passkey was not used. You can try again.",

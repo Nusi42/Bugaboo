@@ -61,6 +61,9 @@ pub const FIELDS_FIELD_CHOICES: MessageKey = MessageKey::new("fields.field-choic
 /// The message `fields.pick-nothing`.
 pub const FIELDS_PICK_NOTHING: MessageKey = MessageKey::new("fields.pick-nothing");
 
+/// The message `file-storage.works`.
+pub const FILE_STORAGE_WORKS: MessageKey = MessageKey::new("file-storage.works");
+
 /// The message `files.take-out-short`.
 pub const FILES_TAKE_OUT_SHORT: MessageKey = MessageKey::new("files.take-out-short");
 

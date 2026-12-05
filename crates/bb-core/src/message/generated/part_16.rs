@@ -63,6 +63,9 @@ pub const FIELD_NAME: MessageKey = MessageKey::new("field.name");
 /// The message `fields.project-heading`.
 pub const FIELDS_PROJECT_HEADING: MessageKey = MessageKey::new("fields.project-heading");
 
+/// The message `file-storage.check-now`.
+pub const FILE_STORAGE_CHECK_NOW: MessageKey = MessageKey::new("file-storage.check-now");
+
 /// The message `first-run.code.intro`.
 pub const FIRST_RUN_CODE_INTRO: MessageKey = MessageKey::new("first-run.code.intro");
 

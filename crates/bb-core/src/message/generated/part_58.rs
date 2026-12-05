@@ -66,6 +66,9 @@ pub const FIELD_PASSWORD_HELP: MessageKey = MessageKey::new("field.password-help
 /// The message `fields.take-away`.
 pub const FIELDS_TAKE_AWAY: MessageKey = MessageKey::new("fields.take-away");
 
+/// The message `file-storage.move`.
+pub const FILE_STORAGE_MOVE: MessageKey = MessageKey::new("file-storage.move");
+
 /// The message `holiday.corpus-christi`.
 pub const HOLIDAY_CORPUS_CHRISTI: MessageKey = MessageKey::new("holiday.corpus-christi");
 

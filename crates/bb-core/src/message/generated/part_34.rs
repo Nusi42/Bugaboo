@@ -341,6 +341,15 @@ pub fn assistant_card_people(count: i64) -> Message {
     )
 }
 
+/// The message `file-storage.move-command`.
+#[must_use]
+pub fn file_storage_move_command(store: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("file-storage.move-command"),
+        vec![("store", Value::Text(store.to_string()))],
+    )
+}
+
 /// The values of the message `files.sent-of`, by name.
 #[derive(Clone, Copy)]
 pub struct FilesSentOf<'a> {

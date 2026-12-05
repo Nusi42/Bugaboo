@@ -46,7 +46,7 @@ async fn set_check(
 }
 
 /// Switches the check on with the fake's address, which has to work.
-async fn check_on(ada: &mut Browser, fake: &FakeClamd) -> Result<(), Failure> {
+pub(super) async fn check_on(ada: &mut Browser, fake: &FakeClamd) -> Result<(), Failure> {
     let set = set_check(ada, fake.address(), None).await?;
     assert_eq!(set.status, StatusCode::OK, "{}", set.body);
     assert_eq!(set.body["address"], fake.address());

@@ -120,6 +120,9 @@ pub const MY_DATA_INTRO: MessageKey = MessageKey::new("my-data.intro");
 /// The message `nav.appearance`.
 pub const NAV_APPEARANCE: MessageKey = MessageKey::new("nav.appearance");
 
+/// The message `nav.file-storage`.
+pub const NAV_FILE_STORAGE: MessageKey = MessageKey::new("nav.file-storage");
+
 /// The message `nav.people-visibility`.
 pub const NAV_PEOPLE_VISIBILITY: MessageKey = MessageKey::new("nav.people-visibility");
 

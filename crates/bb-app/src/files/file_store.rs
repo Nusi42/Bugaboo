@@ -7,7 +7,7 @@
 
 use std::io;
 
-use bb_core::files::{LinkTarget, MediaType, PreviewKind, PreviewStatus};
+use bb_core::files::{FileStoreKind, LinkTarget, MediaType, PreviewKind, PreviewStatus};
 use bb_core::id::UploadId;
 use bb_core::security_log::Digest;
 
@@ -124,6 +124,17 @@ pub trait FileStore: Send + Sync {
 
     /// Deletes a file and its preview. A file that is not there is no error.
     fn delete(&self, hash: Digest) -> BoxFuture<'_, io::Result<()>>;
+
+    /// Which *File storage* holds the files (ATT-06): what its page shows. Never an address.
+    fn store_kind(&self) -> FileStoreKind {
+        FileStoreKind::ThisComputer
+    }
+
+    /// *Check now* of the file storage (ADR-0052, decision 10): writes, reads and deletes a small
+    /// object. A store that cannot be checked fails.
+    fn check_store(&self) -> BoxFuture<'_, io::Result<()>> {
+        Box::pin(async { Err(io::Error::from(io::ErrorKind::Unsupported)) })
+    }
 }
 
 /// The store of a server that has none (the services of a test that never touches files): every

@@ -21,7 +21,7 @@ use zeroize::Zeroizing;
 use super::secrets::open;
 use super::{StoreArgs, text};
 use crate::data_folder::DataFolder;
-use crate::file_storage::{kind_of, open_file_store, read_mark, secret_name, write_mark};
+use crate::file_storage::{open_file_store, read_mark, secret_name, write_mark};
 use crate::output;
 use crate::wiring::{PREVIEW_COMMAND, Store, database_failed};
 
@@ -133,7 +133,7 @@ async fn move_files(args: &MoveArgs) -> anyhow::Result<()> {
         &message::files_move_done(message::FilesMoveDone {
             copied: count(moved.copied),
             there: count(moved.there),
-            to: &kind_of(&to.place()).code(),
+            to: &to.place().kind().code(),
         })
         .render(),
     );

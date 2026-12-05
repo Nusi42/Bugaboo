@@ -132,7 +132,7 @@ const PARTS: [Part; 47] = [
 /// The areas (first part of a key) that the browser shows: an allow-list, so a new area ships to the
 /// browser only when it is added here (M1-F12). A key outside these areas is for the server and its
 /// command line. A `t("…")` of the app with a key from another area is a type error.
-const BROWSER_AREAS: [&str; 136] = [
+const BROWSER_AREAS: [&str; 137] = [
     "about",
     "access",
     "access-keys",
@@ -171,6 +171,7 @@ const BROWSER_AREAS: [&str; 136] = [
     "field-permissions",
     "field-type",
     "fields",
+    "file-storage",
     "files",
     "first-run",
     "focus",

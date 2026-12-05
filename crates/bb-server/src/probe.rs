@@ -21,7 +21,6 @@ use jiff::Timestamp;
 use tokio::sync::Mutex;
 
 use crate::data_folder::DataFolder;
-use crate::file_storage::kind_of;
 use crate::host_rights::{self, HostFiles};
 
 /// How many bytes of the hash of the last log entry the status page shows: enough to compare it
@@ -352,7 +351,7 @@ impl ServerProbe for Probe {
                     store: self
                         .files
                         .as_ref()
-                        .map_or(FileStoreKind::ThisComputer, |files| kind_of(&files.place())),
+                        .map_or(FileStoreKind::ThisComputer, |files| files.place().kind()),
                     read_failures: self.files.as_ref().map_or(0, |files| files.read_failures()),
                 },
             }

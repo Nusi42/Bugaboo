@@ -1,13 +1,16 @@
 //! Files over HTTP while they are kept in S3-compatible storage (ATT-06, ADR-0052 decision 9): the
 //! browser gets Bugaboo's own links only, never an address of the store, and the files come back
-//! whole. The store is the fake server of `bb-testing`. Every flow runs on SQLite and PostgreSQL.
+//! whole; the virus check reads the files from the store like from the disk (ATT-05). The store is
+//! the fake server of `bb-testing`. Every flow runs on SQLite and PostgreSQL.
 
 use axum::http::StatusCode;
 use bb_files::fixtures::{Format, picture};
+use bb_testing::clamd::{FakeClamd, TEST_HARMFUL};
 use bb_testing::{TestResult, each_database};
 
 use super::file_links::{download, files, named};
 use super::files_http::{run_jobs, upload};
+use super::files_http_check::check_on;
 use super::http::rig_in_s3_and_app;
 use super::issues_site::{Site, key_of};
 
@@ -45,6 +48,63 @@ async fn att_06_the_browser_never_gets_an_address_of_the_store() -> TestResult {
         let sent = download(&mut ada, item, "download_url").await?;
         assert_eq!(sent.bytes, bytes);
         assert!(fake.every_request_signed());
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn att_05_the_virus_check_reads_the_files_of_the_s3_compatible_store() -> TestResult {
+    each_database("att_05_check_in_s3", async |db| {
+        let (rig, app) = rig_in_s3_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let issue = key_of(&site.create(&mut ada, "Printer jams").await?)?;
+        let fake = FakeClamd::start().await?;
+        check_on(&mut ada, &fake).await?;
+        let clean = picture(40, 30, Format::Png);
+        upload(&mut ada, &issue, "clean.png", &clean).await?;
+        upload(&mut ada, &issue, "invoice.txt", TEST_HARMFUL.as_bytes()).await?;
+        run_jobs(&rig).await?;
+        let listed = files(&mut ada, &issue).await?;
+        let good = named(&listed, "clean.png")?;
+        assert_eq!(good["check"], "clean");
+        let sent = download(&mut ada, good, "download_url").await?;
+        assert_eq!(sent.status, StatusCode::OK);
+        assert_eq!(sent.bytes, clean);
+        let bad = named(&listed, "invoice.txt")?;
+        assert_eq!(bad["check"], "held-back");
+        let refused = download(&mut ada, bad, "download_url").await?;
+        assert_eq!(refused.status, StatusCode::CONFLICT);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn att_06_the_page_of_the_file_storage_names_the_store_and_checks_it() -> TestResult {
+    each_database("att_06_file_storage_page", async |db| {
+        let (rig, app) = rig_in_s3_and_app(db).await?;
+        let fake = rig.s3.as_ref().ok_or("a rig in S3-compatible storage")?;
+        let (_site, mut ada) = Site::start(&rig, &app).await?;
+        let read = ada.send("GET", "/api/v1/admin/file-storage", None).await?;
+        assert_eq!(read.status, StatusCode::OK, "{}", read.body);
+        assert_eq!(read.body["store"], "s3");
+        let checked = ada
+            .send("POST", "/api/v1/admin/file-storage/check-now", None)
+            .await?;
+        assert_eq!(checked.status, StatusCode::OK, "{}", checked.body);
+        assert_eq!(checked.body["works"], true);
+        assert!(fake.keys().is_empty(), "the small object is gone again");
+        let host = fake.address().trim_start_matches("http://");
+        for answer in [read.body.to_string(), checked.body.to_string()] {
+            assert!(!answer.contains(host) && !answer.contains(bb_testing::s3::BUCKET));
+        }
+        // A store that refuses writes does not work, and says no more.
+        fake.refuse_writes_after(0);
+        let failed = ada
+            .send("POST", "/api/v1/admin/file-storage/check-now", None)
+            .await?;
+        assert_eq!(failed.body, serde_json::json!({ "works": false }));
         Ok(())
     })
     .await

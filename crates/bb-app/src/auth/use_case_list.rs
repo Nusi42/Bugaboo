@@ -1,11 +1,12 @@
 //! The list of the use cases of [`AuthApi`](super::AuthApi), once: one line per use case, the
 //! name of the function, its input and its output. `api.rs` hands it to `use_cases!`, where the
-//! names are found; ARCH-EVENTS and the API read this list.
+//! names are found; ARCH-EVENTS and the API read this list. The use cases of the system pages
+//! (the virus check, the file storage) are in `use_case_list_system.rs`, which adds them.
 
 /// Hands the list of the use cases to the macro `$then`.
 macro_rules! each_use_case {
     ($then:ident) => {
-        $then! {
+        each_system_use_case! { $then;
             /// Whether setup is open and whether people may sign up.
             status(StatusQuery) -> AuthStatus;
             /// Who is behind a session.
@@ -364,12 +365,6 @@ macro_rules! each_use_case {
             mail_server_status(MailServerQuery) -> Authorized<MailServerStatus>;
             /// Sends a test e-mail to the person who asks.
             send_test_email(SendTestEmail) -> Authorized<Done>;
-            /// Reads the virus check of the organization and the files that wait for it.
-            virus_check(VirusCheckQuery) -> Authorized<VirusCheckView>;
-            /// Asks the virus scanner at an address for its version (*Check now*).
-            check_scanner(CheckScannerQuery) -> Authorized<ScannerAnswer>;
-            /// Switches the virus check on or off, or changes its scanner.
-            change_virus_check(ChangeVirusCheck) -> Authorized<VirusCheckView>;
             /// Marks notifications of the person as read.
             read_notifications(ReadNotifications) -> Done;
             /// Starts an upload of a file to an issue or a comment.

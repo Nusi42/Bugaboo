@@ -150,9 +150,6 @@ pub const SEARCH_HELP_RELATIONS_TEXT: MessageKey = MessageKey::new("search.help-
 /// The message `server-status.database.ok`.
 pub const SERVER_STATUS_DATABASE_OK: MessageKey = MessageKey::new("server-status.database.ok");
 
-/// The message `server-status.files.s3`.
-pub const SERVER_STATUS_FILES_S3: MessageKey = MessageKey::new("server-status.files.s3");
-
 /// The message `setting.notifications.time-factor-changed-in-app.help`.
 pub const SETTING_NOTIFICATIONS_TIME_FACTOR_CHANGED_IN_APP_HELP: MessageKey =
     MessageKey::new("setting.notifications.time-factor-changed-in-app.help");

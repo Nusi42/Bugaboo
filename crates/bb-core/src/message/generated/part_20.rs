@@ -76,6 +76,9 @@ pub const FIELD_NAME_HELP: MessageKey = MessageKey::new("field.name-help");
 /// The message `fields.combine-into`.
 pub const FIELDS_COMBINE_INTO: MessageKey = MessageKey::new("fields.combine-into");
 
+/// The message `file-storage.fails`.
+pub const FILE_STORAGE_FAILS: MessageKey = MessageKey::new("file-storage.fails");
+
 /// The message `groups.none-yet`.
 pub const GROUPS_NONE_YET: MessageKey = MessageKey::new("groups.none-yet");
 

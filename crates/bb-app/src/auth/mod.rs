@@ -8,6 +8,8 @@
 #[macro_use]
 mod use_cases_macro;
 #[macro_use]
+mod use_case_list_system;
+#[macro_use]
 mod use_case_list;
 
 mod access_keys;
@@ -109,12 +111,12 @@ use crate::fields::{
 };
 use crate::files::{
     AttachmentView, CancelUploadQuery, ChangeVirusCheck, CheckScannerQuery, DeleteAttachment,
-    DownloadQuery, FileDownload, FileRules, FileRulesQuery, FinishUpload, IssueFiles,
-    IssueFilesQuery, RestoreAttachment, ScannerAnswer, SendPartQuery, StartUploadQuery,
-    UploadStateQuery, UploadView, VirusCheckQuery, VirusCheckView, cancel_upload,
-    change_virus_check, check_scanner, delete_attachment, download, download_document_file,
-    file_rules, finish_upload, issue_files, restore_attachment, send_part, start_upload,
-    upload_state, virus_check,
+    DownloadQuery, FileDownload, FileRules, FileRulesQuery, FileStorageQuery, FileStorageView,
+    FinishUpload, IssueFiles, IssueFilesQuery, RestoreAttachment, ScannerAnswer, SendPartQuery,
+    StartUploadQuery, StorageCheck, UploadStateQuery, UploadView, VirusCheckQuery, VirusCheckView,
+    cancel_upload, change_virus_check, check_file_storage, check_scanner, delete_attachment,
+    download, download_document_file, file_rules, file_storage, finish_upload, issue_files,
+    restore_attachment, send_part, start_upload, upload_state, virus_check,
 };
 use crate::follow::{
     FollowIssue, Followers, FollowersQuery, FollowingQuery, FollowingState, UnfollowIssue,

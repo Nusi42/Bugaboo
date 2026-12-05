@@ -211,6 +211,40 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/file-storage": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** Which store holds the files. */
+    get: operations["getFileStorage"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/admin/file-storage/check-now": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /** *Check now*: writes, reads and deletes a small object in the store. Changes nothing else. */
+    post: operations["checkFileStorage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/keep-rules": {
     parameters: {
       query?: never;
@@ -9682,14 +9716,9 @@ export interface components {
       /** @description Whether the reader may add files to the issue itself. */
       may_add: boolean;
     };
-    /**
-     * @description The file storage: which store holds the files, and how many files were read back with
-     *     other bytes than they are named by since the server started (none of them was given). Never
-     *     an address of the store.
-     */
+    /** @description The file storage of the server. */
     FileStorageBody: {
-      /** Format: int64 */
-      read_failures: number;
+      /** @description Which store holds the files. */
       store: components["schemas"]["FileStoreKind"];
     };
     /**
@@ -14370,6 +14399,16 @@ export interface components {
        */
       write_failures: number;
     };
+    /**
+     * @description The file storage: which store holds the files, and how many files were read back with
+     *     other bytes than they are named by since the server started (none of them was given). Never
+     *     an address of the store.
+     */
+    ServerFileStorageBody: {
+      /** Format: int64 */
+      read_failures: number;
+      store: components["schemas"]["FileStoreKind"];
+    };
     /** @description What `GET /api/v1/status` answers: the server is up. */
     ServerStatus: {
       /** @description Always `ok`; an answer at all means the server is running. */
@@ -14383,7 +14422,7 @@ export interface components {
       /** @description The database. */
       database: components["schemas"]["DatabaseBody"];
       /** @description The file storage. */
-      file_storage: components["schemas"]["FileStorageBody"];
+      file_storage: components["schemas"]["ServerFileStorageBody"];
       /**
        * @description The files that wait for their virus check, and why the scanner gives no answer that
        *     counts, if it does not.
@@ -14945,6 +14984,14 @@ export interface components {
        * @description The version of the timer that was looked at.
        */
       version: number;
+    };
+    /** @description What *Check now* found. */
+    StorageCheckBody: {
+      /**
+       * @description Whether the store took a small object, gave it back whole and deleted it again; why not is
+       *     in the server log.
+       */
+      works: boolean;
     };
     /**
      * @description How long this release gets security fixes (COMP-04, ADR-0047 decision 5), from the one place
@@ -16680,6 +16727,58 @@ export interface operations {
       };
       304: components["responses"]["NotModified"];
       400: components["responses"]["BadListRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getFileStorage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The file storage. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["FileStorageBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  checkFileStorage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Whether the store works. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["StorageCheckBody"];
+        };
+      };
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
       429: components["responses"]["TooManyRequests"];

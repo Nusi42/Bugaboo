@@ -70,6 +70,9 @@ pub const EXPORT_README_NOT_PERSONAL: MessageKey = MessageKey::new("export.readm
 /// The message `fields.no-icon`.
 pub const FIELDS_NO_ICON: MessageKey = MessageKey::new("fields.no-icon");
 
+/// The message `file-storage.s3`.
+pub const FILE_STORAGE_S3: MessageKey = MessageKey::new("file-storage.s3");
+
 /// The message `files.for-comment`.
 pub const FILES_FOR_COMMENT: MessageKey = MessageKey::new("files.for-comment");
 

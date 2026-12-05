@@ -684,6 +684,84 @@
         "x-permission": "download-someones-data"
       }
     },
+    "/api/v1/admin/file-storage": {
+      "get": {
+        "tags": ["admin"],
+        "summary": "Which store holds the files.",
+        "operationId": "getFileStorage",
+        "responses": {
+          "200": {
+            "description": "The file storage.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileStorageBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
+    "/api/v1/admin/file-storage/check-now": {
+      "post": {
+        "tags": ["admin"],
+        "summary": "*Check now*: writes, reads and deletes a small object in the store. Changes nothing else.",
+        "operationId": "checkFileStorage",
+        "responses": {
+          "200": {
+            "description": "Whether the store works.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageCheckBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
     "/api/v1/admin/keep-rules": {
       "get": {
         "tags": ["privacy"],
@@ -30055,16 +30133,12 @@
       },
       "FileStorageBody": {
         "type": "object",
-        "description": "The file storage: which store holds the files, and how many files were read back with\nother bytes than they are named by since the server started (none of them was given). Never\nan address of the store.",
-        "required": ["store", "read_failures"],
+        "description": "The file storage of the server.",
+        "required": ["store"],
         "properties": {
-          "read_failures": {
-            "type": "integer",
-            "format": "int64",
-            "minimum": 0
-          },
           "store": {
-            "$ref": "#/components/schemas/FileStoreKind"
+            "$ref": "#/components/schemas/FileStoreKind",
+            "description": "Which store holds the files."
           }
         }
       },
@@ -39341,6 +39415,21 @@
           }
         }
       },
+      "ServerFileStorageBody": {
+        "type": "object",
+        "description": "The file storage: which store holds the files, and how many files were read back with\nother bytes than they are named by since the server started (none of them was given). Never\nan address of the store.",
+        "required": ["store", "read_failures"],
+        "properties": {
+          "read_failures": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 0
+          },
+          "store": {
+            "$ref": "#/components/schemas/FileStoreKind"
+          }
+        }
+      },
       "ServerStatus": {
         "type": "object",
         "description": "What `GET /api/v1/status` answers: the server is up.",
@@ -39388,7 +39477,7 @@
             "description": "The database."
           },
           "file_storage": {
-            "$ref": "#/components/schemas/FileStorageBody",
+            "$ref": "#/components/schemas/ServerFileStorageBody",
             "description": "The file storage."
           },
           "files_waiting": {
@@ -40407,6 +40496,17 @@
             "type": "integer",
             "format": "int64",
             "description": "The version of the timer that was looked at."
+          }
+        }
+      },
+      "StorageCheckBody": {
+        "type": "object",
+        "description": "What *Check now* found.",
+        "required": ["works"],
+        "properties": {
+          "works": {
+            "type": "boolean",
+            "description": "Whether the store took a small object, gave it back whole and deleted it again; why not is\nin the server log."
           }
         }
       },

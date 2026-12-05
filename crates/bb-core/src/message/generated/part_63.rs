@@ -66,6 +66,9 @@ pub const FIELD_CONFIRM_PASSWORD_HELP: MessageKey = MessageKey::new("field.confi
 /// The message `fields.never-to-assistant`.
 pub const FIELDS_NEVER_TO_ASSISTANT: MessageKey = MessageKey::new("fields.never-to-assistant");
 
+/// The message `file-storage.intro`.
+pub const FILE_STORAGE_INTRO: MessageKey = MessageKey::new("file-storage.intro");
+
 /// The message `files.drop`.
 pub const FILES_DROP: MessageKey = MessageKey::new("files.drop");
 

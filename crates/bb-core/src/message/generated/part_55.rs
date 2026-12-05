@@ -66,6 +66,9 @@ pub const FIELDS_UNIT_DAY_WORDS: MessageKey = MessageKey::new("fields.unit-day-w
 /// The message `fields.unit-minute`.
 pub const FIELDS_UNIT_MINUTE: MessageKey = MessageKey::new("fields.unit-minute");
 
+/// The message `file-storage.heading`.
+pub const FILE_STORAGE_HEADING: MessageKey = MessageKey::new("file-storage.heading");
+
 /// The message `first-run.step.done`.
 pub const FIRST_RUN_STEP_DONE: MessageKey = MessageKey::new("first-run.step.done");
 

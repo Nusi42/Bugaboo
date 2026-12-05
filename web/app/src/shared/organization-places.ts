@@ -225,6 +225,16 @@ const organizationTopics: readonly Place[] = [
     listed: true,
   },
   {
+    // *File storage* (ATT-06, ADR-0052): which store holds the files, and *Check now*.
+    path: paths.fileStorage,
+    name: "nav.file-storage",
+    icon: iconName["file-storage"],
+    parent: paths.organizationSettings,
+    anyOf: ["change-organization-settings"],
+    group: "nav.group.system",
+    listed: true,
+  },
+  {
     path: paths.backups,
     name: "nav.backups",
     icon: iconName.backups,

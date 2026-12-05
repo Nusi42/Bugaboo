@@ -10,6 +10,10 @@ const VirusCheckScreen = lazyRouteComponent(
   () => import("../features/admin/index.ts"),
   "VirusCheckPage",
 );
+const FileStorageScreen = lazyRouteComponent(
+  () => import("../features/admin/index.ts"),
+  "FileStoragePage",
+);
 const AboutScreen = lazyRouteComponent(() => import("../features/about/index.ts"), "AboutPage");
 
 export const backupsRoute = createRoute({
@@ -34,6 +38,20 @@ export const virusCheckRoute = createRoute({
     return (
       <OnlyWith path={paths.virusCheck}>
         <VirusCheckScreen />
+      </OnlyWith>
+    );
+  },
+});
+
+/** *File storage* (ATT-06): which store holds the files, and *Check now*. */
+export const fileStorageRoute = createRoute({
+  getParentRoute: () => organizationSettingsRoute,
+  path: paths.fileStorage,
+  loader: loadsScreen(FileStorageScreen),
+  component: function FileStorage() {
+    return (
+      <OnlyWith path={paths.fileStorage}>
+        <FileStorageScreen />
       </OnlyWith>
     );
   },

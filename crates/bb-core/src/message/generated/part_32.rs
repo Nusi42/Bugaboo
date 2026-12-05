@@ -331,6 +331,15 @@ pub fn editing_lost_taken_over(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `file-storage.held-in`.
+#[must_use]
+pub fn file_storage_held_in(store: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("file-storage.held-in"),
+        vec![("store", Value::Text(store.to_string()))],
+    )
+}
+
 /// The values of the message `history.relation-added`, by name.
 #[derive(Clone, Copy)]
 pub struct HistoryRelationAdded<'a> {

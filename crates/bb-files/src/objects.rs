@@ -75,6 +75,15 @@ pub enum StorePlace {
 }
 
 impl StorePlace {
+    /// The kind of store, as the setting `files_store` names it.
+    #[must_use]
+    pub fn kind(&self) -> FileStoreKind {
+        match self {
+            Self::ThisComputer => FileStoreKind::ThisComputer,
+            Self::S3 { .. } => FileStoreKind::S3,
+        }
+    }
+
     /// One line that names the place, for the mark of a move: the same place gives the same line.
     #[must_use]
     pub fn mark(&self) -> String {

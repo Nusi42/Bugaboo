@@ -7,6 +7,10 @@ Bugaboo keeps the files people add (attached files, the files of documents and t
 
 Everything that works with files works the same with either. People always get a file through Bugaboo, which checks who may have it every time; the browser never gets an address of the storage. Bugaboo checks every file it reads back from the storage against what it stored, and never gives a file whose bytes changed. The status page says which file storage holds the files, and how many files came back with other bytes.
 
+## The page File storage
+
+*Organization settings › System › File storage* says which file storage holds the files. *Check now* writes a small file there, reads it back and deletes it, and says whether that worked; when it did not, the server log says why. The page changes nothing: the file storage is chosen in `bugaboo.toml`, and the files are moved with the command below. The page also shows that command. You need the permission *Change organization settings*.
+
 ## Use S3-compatible storage
 
 You need a bucket and an access key that may write, read and delete in it.

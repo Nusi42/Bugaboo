@@ -170,17 +170,9 @@ pub(crate) async fn check_mark(
     }
     Err(anyhow!(
         message::files_store_not_moved(message::FilesStoreNotMoved {
-            command: &format!("bugaboo files move --to {}", kind_of(&place).code()),
+            command: &format!("bugaboo files move --to {}", place.kind().code()),
             marked: &marked,
         })
         .render()
     ))
-}
-
-/// The kind of a place, as `files_store` names it.
-pub(crate) fn kind_of(place: &StorePlace) -> FileStoreKind {
-    match place {
-        StorePlace::ThisComputer => FileStoreKind::ThisComputer,
-        StorePlace::S3 { .. } => FileStoreKind::S3,
-    }
 }
