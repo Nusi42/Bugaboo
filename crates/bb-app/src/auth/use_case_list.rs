@@ -204,6 +204,28 @@ macro_rules! each_use_case {
             delete_release(DeleteRelease) -> Authorized<ReleaseView>;
             /// Takes a release out of the trash.
             restore_release(DeleteRelease) -> Authorized<ReleaseView>;
+            /// Lists what a folder of a project's documents holds, or the top of them.
+            documents(DocumentsQuery) -> Authorized<DocumentsPage>;
+            /// One folder or document of a project.
+            document(DocumentQuery) -> Authorized<DocumentView>;
+            /// The versions of a document, newest first.
+            document_versions(DocumentVersionsQuery) -> Authorized<VersionPage>;
+            /// Makes a folder or a page.
+            create_document(CreateDocument) -> Authorized<DocumentView>;
+            /// Renames or moves a folder or a document.
+            change_document(ChangeDocument) -> Authorized<DocumentView>;
+            /// Puts a folder with what it holds, or a document, into the trash.
+            delete_document(DeleteDocument) -> Authorized<DocumentView>;
+            /// Takes a folder or a document out of the trash.
+            restore_document(DeleteDocument) -> Authorized<DocumentView>;
+            /// Saves the text of a page under its edit lock: a new version.
+            save_page(SavePage) -> Authorized<DocumentView>;
+            /// Starts an upload of a new file of the documents or of a new version of one.
+            start_document_upload(StartDocumentUploadQuery) -> Authorized<UploadView>;
+            /// Finishes an upload of the documents: a new file or a new version.
+            finish_document_upload(FinishDocumentUpload) -> Authorized<DocumentView>;
+            /// Opens a file of the documents, or its preview, through its signed link.
+            download_document_file(DownloadQuery) -> FileDownload;
             /// Shows where an issue type or a group of labels is offered.
             offers(OffersQuery) -> Authorized<OfferRowPage>;
             /// Changes where an issue type or a group of labels is offered.

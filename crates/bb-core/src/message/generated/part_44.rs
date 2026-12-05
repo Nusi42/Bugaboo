@@ -106,6 +106,10 @@ pub const OLD_RECORDS_MORE_PEOPLE: MessageKey = MessageKey::new("old-records.mor
 pub const PERSONAL_FIELD_DATA_EXPORT_STATE: MessageKey =
     MessageKey::new("personal-field.data-export.state");
 
+/// The message `personal-field.document.project`.
+pub const PERSONAL_FIELD_DOCUMENT_PROJECT: MessageKey =
+    MessageKey::new("personal-field.document.project");
+
 /// The message `personal-field.edit-notice.part`.
 pub const PERSONAL_FIELD_EDIT_NOTICE_PART: MessageKey =
     MessageKey::new("personal-field.edit-notice.part");

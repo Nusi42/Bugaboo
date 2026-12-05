@@ -83,6 +83,9 @@ pub const PASSKEYS_LIST: MessageKey = MessageKey::new("passkeys.list");
 pub const PERSONAL_FIELD_ACCESS_KEY_CREATED_AT: MessageKey =
     MessageKey::new("personal-field.access-key.created-at");
 
+/// The message `personal-field.document.id`.
+pub const PERSONAL_FIELD_DOCUMENT_ID: MessageKey = MessageKey::new("personal-field.document.id");
+
 /// The message `personal-field.draft.text`.
 pub const PERSONAL_FIELD_DRAFT_TEXT: MessageKey = MessageKey::new("personal-field.draft.text");
 

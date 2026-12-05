@@ -44,6 +44,9 @@ pub(crate) enum UploadRow {
     Size,
     CreatedAt,
     UpdatedAt,
+    Project,
+    Folder,
+    Document,
 }
 
 stored_tables! {
@@ -75,5 +78,8 @@ stored_tables! {
         Size => size,
         CreatedAt => created_at,
         UpdatedAt => updated_at,
+        Project => project,
+        Folder => folder,
+        Document => document,
     },
 }

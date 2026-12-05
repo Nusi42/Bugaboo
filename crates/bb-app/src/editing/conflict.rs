@@ -160,6 +160,14 @@ fn shown_by_us(kind: &EntityKind, field: &str) -> Shown {
             crate::releases::member::STATE,
             crate::releases::member::RELEASED_ON,
         ]
+    } else if *kind == EntityKind::from(RecordKind::DocumentFolder)
+        || *kind == EntityKind::from(RecordKind::Document)
+    {
+        // The text of a page is what a person wrote: *Compare and save* reads it from the page.
+        &[
+            crate::documents::member::NAME,
+            crate::documents::member::FOLDER,
+        ]
     } else if *kind == EntityKind::from(RecordKind::Theme) {
         &[member::theme::NAME, member::theme::VALUES]
     } else if *kind == EntityKind::from(RecordKind::Setting) {
@@ -320,6 +328,11 @@ impl<S: AuthStore> Ctx<'_, S> {
             // A release is told to whoever sees its project (ADR-0049, decision 5); one in the
             // trash is not there.
             RecordKind::Release => self.release_version(stale, bytes).await?,
+            // A folder or a document is told to whoever sees the documents of its project
+            // (ADR-0051, decision 7); one in the trash is not there.
+            RecordKind::DocumentFolder | RecordKind::Document => {
+                self.document_version_now(stale.viewer, record).await?
+            }
             // A timer and a time entry are their person's own: nobody else is told their version.
             RecordKind::Timer => found(UserId::from_bytes(bytes).ok(), |id| store.timer(id))
                 .await

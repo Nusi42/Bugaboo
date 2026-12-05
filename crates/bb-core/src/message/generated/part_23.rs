@@ -104,9 +104,23 @@ pub const NAV_PEOPLE: MessageKey = MessageKey::new("nav.people");
 pub const PERMISSION_TOPIC_WORK_SETTINGS: MessageKey =
     MessageKey::new("permission-topic.work-settings");
 
+/// The message `permission.change-documents`.
+pub const PERMISSION_CHANGE_DOCUMENTS: MessageKey = MessageKey::new("permission.change-documents");
+
+/// The message `permission.manage-versions`.
+pub const PERMISSION_MANAGE_VERSIONS: MessageKey = MessageKey::new("permission.manage-versions");
+
 /// The message `personal-field.backup-run.person`.
 pub const PERSONAL_FIELD_BACKUP_RUN_PERSON: MessageKey =
     MessageKey::new("personal-field.backup-run.person");
+
+/// The message `personal-field.document-version.text`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_TEXT: MessageKey =
+    MessageKey::new("personal-field.document-version.text");
+
+/// The message `personal-field.document.deleted-with`.
+pub const PERSONAL_FIELD_DOCUMENT_DELETED_WITH: MessageKey =
+    MessageKey::new("personal-field.document.deleted-with");
 
 /// The message `personal-field.hand-over.person`.
 pub const PERSONAL_FIELD_HAND_OVER_PERSON: MessageKey =

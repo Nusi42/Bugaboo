@@ -114,6 +114,10 @@ pub const ISSUE_ICON_SPARKLES: MessageKey = MessageKey::new("issue-icon.sparkles
 /// The message `issues.all-details`.
 pub const ISSUES_ALL_DETAILS: MessageKey = MessageKey::new("issues.all-details");
 
+/// The message `keep-kind.why.document-trash`.
+pub const KEEP_KIND_WHY_DOCUMENT_TRASH: MessageKey =
+    MessageKey::new("keep-kind.why.document-trash");
+
 /// The message `labels.combined`.
 pub const LABELS_COMBINED: MessageKey = MessageKey::new("labels.combined");
 
@@ -153,6 +157,9 @@ pub const PERSONAL_FIELD_EMAIL_CHANGE_ASKED_AT: MessageKey =
 /// The message `personal-field.email-change.expires-at`.
 pub const PERSONAL_FIELD_EMAIL_CHANGE_EXPIRES_AT: MessageKey =
     MessageKey::new("personal-field.email-change.expires-at");
+
+/// The message `personal-field.folder.name`.
+pub const PERSONAL_FIELD_FOLDER_NAME: MessageKey = MessageKey::new("personal-field.folder.name");
 
 /// The message `personal-field.issue.issue-type`.
 pub const PERSONAL_FIELD_ISSUE_ISSUE_TYPE: MessageKey =

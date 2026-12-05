@@ -103,6 +103,10 @@ pub const PERSONAL_FIELD_ACCESS_KEY_CHOICE: MessageKey =
 pub const PERSONAL_FIELD_AGENT_REQUEST_ASKED_BY_NAME: MessageKey =
     MessageKey::new("personal-field.agent-request.asked-by-name");
 
+/// The message `personal-field.document.folder`.
+pub const PERSONAL_FIELD_DOCUMENT_FOLDER: MessageKey =
+    MessageKey::new("personal-field.document.folder");
+
 /// The message `personal-field.hand-over.made-at`.
 pub const PERSONAL_FIELD_HAND_OVER_MADE_AT: MessageKey =
     MessageKey::new("personal-field.hand-over.made-at");

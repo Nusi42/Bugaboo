@@ -100,6 +100,10 @@ pub const PERSONAL_FIELD_DASHBOARD_BOX_ID: MessageKey =
 pub const PERSONAL_FIELD_DRAFT_BASE_VERSION: MessageKey =
     MessageKey::new("personal-field.draft.base-version");
 
+/// The message `personal-field.folder.project`.
+pub const PERSONAL_FIELD_FOLDER_PROJECT: MessageKey =
+    MessageKey::new("personal-field.folder.project");
+
 /// The message `personal-field.pending-removal.comments-go`.
 pub const PERSONAL_FIELD_PENDING_REMOVAL_COMMENTS_GO: MessageKey =
     MessageKey::new("personal-field.pending-removal.comments-go");

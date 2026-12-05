@@ -1,9 +1,9 @@
 //! The jobs of files (ADR-0032 §1 and §4, ADR-0017): the preview of a new file, and the daily
 //! clean-up of what nothing needs any more.
 
-use bb_core::files::{PreviewKind, PreviewStatus, UNFINISHED_KEPT};
-use bb_core::id::AttachmentId;
+use bb_core::files::{LinkedFile, PreviewKind, PreviewStatus, UNFINISHED_KEPT};
 use bb_core::keeping::{KeepKind, Step};
+use bb_core::security_log::Digest;
 use bb_core::settings::FILES_PDF_PREVIEWS;
 use serde_json::{Value, json};
 
@@ -13,18 +13,27 @@ use crate::keeping::KEEP_STEP_ROWS;
 /// The member of the payload of a preview job that names the attachment.
 const ATTACHMENT_MEMBER: &str = "attachment";
 
-/// The payload of the job that makes the preview of this attachment.
-pub(super) fn preview_payload(attachment: AttachmentId) -> Value {
-    json!({ ATTACHMENT_MEMBER: attachment.to_string() })
+/// The member of the payload of a preview job that names the version of a document.
+const DOCUMENT_VERSION_MEMBER: &str = "document_version";
+
+/// The payload of the job that makes the preview of the file of this attachment or version of a
+/// document.
+pub(crate) fn preview_payload(file: impl Into<LinkedFile>) -> Value {
+    match file.into() {
+        LinkedFile::Attachment(id) => json!({ ATTACHMENT_MEMBER: id.to_string() }),
+        LinkedFile::DocumentVersion(id) => json!({ DOCUMENT_VERSION_MEMBER: id.to_string() }),
+    }
 }
 
-/// The attachment a preview job names.
-fn attachment_of(payload: &Value) -> Result<AttachmentId, AppError> {
-    payload
-        .get(ATTACHMENT_MEMBER)
-        .and_then(Value::as_str)
-        .and_then(|text| text.parse().ok())
-        .ok_or(AppError::Refused(bb_core::ErrorCode::InvalidRequest))
+/// The attachment or version a preview job names.
+fn previewed_of(payload: &Value) -> Result<LinkedFile, AppError> {
+    let member = |name: &str| payload.get(name).and_then(Value::as_str);
+    let read = match (member(ATTACHMENT_MEMBER), member(DOCUMENT_VERSION_MEMBER)) {
+        (Some(text), None) => text.parse().ok().map(LinkedFile::Attachment),
+        (None, Some(text)) => text.parse().ok().map(LinkedFile::DocumentVersion),
+        _ => None,
+    };
+    read.ok_or(AppError::Refused(bb_core::ErrorCode::InvalidRequest))
 }
 
 /// The most issues one step of the clean-up deletes for good: each takes its comments, files,
@@ -44,6 +53,8 @@ pub(crate) struct Cleaned {
     pub(crate) attachments: u64,
     /// Saved searches, dashboards and releases that were in the trash for good.
     pub(crate) records: u64,
+    /// Folders and documents that were in the trash for good, with their versions.
+    pub(crate) documents: u64,
     /// Files that nothing pointed to.
     pub(crate) files: usize,
 }
@@ -58,29 +69,60 @@ impl Cleaned {
             .and(Step::of(self.issues, TRASH_STEP_ISSUES))
             .and(Step::of(self.attachments, KEEP_STEP_ROWS))
             .and(Step::of(self.records, TRASH_STEP_ISSUES))
+            .and(Step::of(self.documents, TRASH_STEP_ISSUES))
             .and(rows(self.files))
     }
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// One step of the job that makes the preview of an attachment. The preview of a file that has
-    /// one already is taken as the attachment's own state, only now, when the job runs; otherwise
-    /// it is created in a process of its own. A file that cannot be previewed ends up without one,
-    /// and that is no failure of the job. Doing it twice does the same.
+    /// The file of an attachment or a version of a document, with the preview state of its own;
+    /// none when it is gone (or the version is of a page).
+    async fn previewed(
+        &self,
+        target: LinkedFile,
+    ) -> Result<Option<(Digest, PreviewStatus)>, AppError> {
+        let failed = |error| internal::<S>(&error);
+        Ok(match target {
+            LinkedFile::Attachment(id) => self
+                .store()
+                .attachment(id)
+                .await
+                .map_err(failed)?
+                .map(|attachment| (attachment.file, attachment.preview)),
+            LinkedFile::DocumentVersion(id) => self
+                .store()
+                .document_version(id)
+                .await
+                .map_err(failed)?
+                .and_then(|version| version.file.map(|file| (file, version.preview))),
+        })
+    }
+
+    /// Sets the preview state of the attachment or version itself.
+    async fn set_previewed(
+        &self,
+        target: LinkedFile,
+        state: PreviewStatus,
+    ) -> Result<(), AppError> {
+        let failed = |error| internal::<S>(&error);
+        match target {
+            LinkedFile::Attachment(id) => self.store().set_attachment_preview(id, state).await,
+            LinkedFile::DocumentVersion(id) => self.store().set_version_preview(id, state).await,
+        }
+        .map_err(failed)?;
+        Ok(())
+    }
+
+    /// One step of the job that makes the preview of an attachment or of the file of a version of
+    /// a document. The preview of a file that has one already is taken as the record's own state,
+    /// only now, when the job runs; otherwise it is created in a process of its own. A file that
+    /// cannot be previewed ends up without one, and that is no failure of the job. Doing it twice
+    /// does the same.
     pub(crate) async fn run_preview_step(&self, payload: &Value) -> Result<(), AppError> {
-        let id = attachment_of(payload)?;
-        let Some(attachment) = self
-            .store()
-            .attachment(id)
-            .await
-            .map_err(|error| internal::<S>(&error))?
-        else {
+        let target = previewed_of(payload)?;
+        let Some((hash, PreviewStatus::Pending)) = self.previewed(target).await? else {
             return Ok(());
         };
-        if attachment.preview != PreviewStatus::Pending {
-            return Ok(());
-        }
-        let hash = attachment.file;
         let Some(file) = self
             .store()
             .stored_file(hash)
@@ -90,7 +132,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             return Ok(());
         };
         let state = match (file.preview, PreviewKind::of_media_type(&file.media_type)) {
-            // Made before, for another attachment of this content, or tried and failed.
+            // Made before, for another record of this content, or tried and failed.
             (known @ (PreviewStatus::Ready | PreviewStatus::Without), _) => known,
             // An organization may keep to pictures (ADR-0032 §4): a PDF gets no preview then.
             (PreviewStatus::Pending, Some(PreviewKind::Pdf)) if !self.pdf_previews_on().await? => {
@@ -114,11 +156,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             }
             (PreviewStatus::Pending, None) => PreviewStatus::Without,
         };
-        self.store()
-            .set_attachment_preview(id, state)
-            .await
-            .map_err(|error| internal::<S>(&error))?;
-        Ok(())
+        self.set_previewed(target, state).await
     }
 
     /// Whether the organization lets PDF files have previews.
@@ -126,31 +164,24 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(self.setting_layers_of(None).await?.yes(&FILES_PDF_PREVIEWS))
     }
 
-    /// The end of a preview job that failed for good: the attachment has no preview, and the file
-    /// has none either while nobody made one, so no other attachment of it tries the same again.
+    /// The end of a preview job that failed for good: the attachment or version has no preview,
+    /// and the file has none either while nobody made one, so no other record of it tries the
+    /// same again.
     pub(crate) async fn preview_gave_up(&self, payload: &Value) -> Result<(), AppError> {
-        let id = attachment_of(payload)?;
-        let Some(attachment) = self
-            .store()
-            .attachment(id)
-            .await
-            .map_err(|error| internal::<S>(&error))?
-        else {
+        let target = previewed_of(payload)?;
+        let Some((hash, _)) = self.previewed(target).await? else {
             return Ok(());
         };
-        self.store()
-            .set_attachment_preview(id, PreviewStatus::Without)
-            .await
-            .map_err(|error| internal::<S>(&error))?;
+        self.set_previewed(target, PreviewStatus::Without).await?;
         if let Some(file) = self
             .store()
-            .stored_file(attachment.file)
+            .stored_file(hash)
             .await
             .map_err(|error| internal::<S>(&error))?
             && file.preview == PreviewStatus::Pending
         {
             self.store()
-                .set_preview_status(attachment.file, PreviewStatus::Without)
+                .set_preview_status(hash, PreviewStatus::Without)
                 .await
                 .map_err(|error| internal::<S>(&error))?;
         }
@@ -160,7 +191,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// One step of the daily clean-up: unfinished uploads a day after their last part, issues,
     /// attachments, saved searches, dashboards and releases that stayed in the trash past its keep
     /// period with their events (at most [`TRASH_STEP_ISSUES`] issues, and as many of the others),
-    /// and the files that no attachment points to, at most
+    /// the folders and documents past the period of the trash of documents with their versions (as
+    /// many again), and the files that no attachment or version points to, at most
     /// [`KEEP_STEP_ROWS`] of the others. The rows of the history are made from the events first, so
     /// a deleted file keeps its rows, without its name (M4-F93). The row of a file goes first, in one
     /// statement that looks for an attachment again, so a file that somebody added at the same
@@ -196,6 +228,13 @@ impl<S: AuthStore> Ctx<'_, S> {
         cleaned.records = self
             .store()
             .purge_trashed_records(trashed_before, TRASH_STEP_ISSUES)
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        // Before the files: a file goes once no version of a document points to it.
+        let documents_before = self.keep_cutoff(KeepKind::DocumentTrash).await?;
+        cleaned.documents = self
+            .store()
+            .purge_trashed_documents(documents_before, TRASH_STEP_ISSUES)
             .await
             .map_err(|error| internal::<S>(&error))?;
         let loose = self

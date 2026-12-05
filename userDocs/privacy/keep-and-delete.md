@@ -19,6 +19,7 @@ the shortest period that kind allows.
 | Drafts | 30 days | Not losing text that was not saved |
 | Notifications | 90 days | Not needed longer |
 | Trash | 30 days | Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays, and so does a release an issue names |
+| Trash of documents | 30 days | Time to bring back a folder, page or file that was deleted by mistake |
 | Unfinished uploads | 24 hours | Time to finish an upload |
 | Background work that failed | 30 days | Seeing why it failed |
 | Ended access of AI apps | 30 days | Seeing which app had access |

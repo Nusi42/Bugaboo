@@ -12,7 +12,7 @@ use bb_core::event::RecordKind;
 use bb_core::files::{
     ATTACHMENTS_PER_ISSUE_MAX, Attachment, MediaType, OPEN_UPLOADS_BYTES_MAX, OPEN_UPLOADS_MAX,
     PART_BYTES, PREVIEW_WINDOW, PREVIEWS_PER_PERSON_MAX, PreviewKind, PreviewStatus, StoredFile,
-    Upload, clean_file_name,
+    Upload, UploadTarget, clean_file_name,
 };
 use bb_core::id::{AttachmentId, CommentId, JobId, ProjectId, UploadId, UserId};
 use bb_core::version::FIRST_VERSION;
@@ -80,18 +80,43 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(())
     }
 
-    /// The issue and the rights of the actor for a step of their own upload that changes it. A
-    /// person who may not add files there any more (their role was taken away, the issue went into
-    /// the trash) ends the upload with the refusal: its bytes and its row are thrown away at once
-    /// and not left for the daily clean-up.
-    async fn upload_target_or_end(
+    /// The project an upload goes to and what the actor holds there, when they may still add the
+    /// file: for a file of an issue the issue's project, for a file of the documents the project of
+    /// the documents (`documents::files`). A person who may not add it any more (their role was
+    /// taken away, the issue or the folder went into the trash) ends the upload with the refusal:
+    /// its bytes and its row are thrown away at once and not left for the daily clean-up.
+    pub(crate) async fn upload_place_or_end(
+        &self,
+        actor: &Actor,
+        upload: &Upload,
+    ) -> Result<(ProjectId, Arc<Evaluation>), AppError> {
+        let found = match upload.target() {
+            Some(UploadTarget::Issue { issue, comment }) => self
+                .upload_target(actor, &issue.to_string(), comment)
+                .await
+                .map(|(issue, held)| (issue.project, held)),
+            Some(target) => self.document_upload_place(actor, target).await,
+            None => Err(AppError::Internal(
+                "an upload that names no target".to_owned(),
+            )),
+        };
+        if matches!(found, Err(AppError::Refused(_))) {
+            self.drop_upload(upload.id).await;
+        }
+        found
+    }
+
+    /// The issue and the rights of the actor for the finish of their own upload of a file of an
+    /// issue; an upload of the documents is none here.
+    async fn issue_upload_or_end(
         &self,
         actor: &Actor,
         upload: &Upload,
     ) -> Result<(bb_core::issue::Issue, Arc<Evaluation>), AppError> {
-        let found = self
-            .upload_target(actor, &upload.issue.to_string(), upload.comment)
-            .await;
+        let Some(UploadTarget::Issue { issue, comment }) = upload.target() else {
+            return Err(self.not_found_like_a_hidden_issue(actor).await);
+        };
+        let found = self.upload_target(actor, &issue.to_string(), comment).await;
         if matches!(found, Err(AppError::Refused(_))) {
             self.drop_upload(upload.id).await;
         }
@@ -101,7 +126,11 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// Ends an upload whose finish was refused after its bytes were put into the store: the
     /// upload goes, and so do the bytes of its file when no file of that content is stored (the
     /// file is held by the caller, so nobody adds one meanwhile).
-    async fn end_refused_finish(&self, upload: &Upload, hash: bb_core::security_log::Digest) {
+    pub(crate) async fn end_refused_finish(
+        &self,
+        upload: &Upload,
+        hash: bb_core::security_log::Digest,
+    ) {
         self.drop_upload(upload.id).await;
         let kept = self.store().stored_file(hash).await;
         if matches!(kept, Ok(None))
@@ -112,7 +141,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// The upload of the actor. Somebody else's upload does not exist for them.
-    async fn own_upload(&self, actor: &Actor, id: UploadId) -> Result<Upload, AppError> {
+    pub(crate) async fn own_upload(&self, actor: &Actor, id: UploadId) -> Result<Upload, AppError> {
         let found = self
             .store()
             .upload(id)
@@ -168,45 +197,86 @@ pub async fn start_upload<S: AuthStore>(
         .upload_target(&actor, &input.issue, input.comment)
         .await?;
     ctx.ensure_agent_runs_on(&actor, issue.id).await?;
-    let name = clean_file_name(&input.name).ok_or(ErrorCode::InvalidRequest)?;
-    let size = i64::try_from(input.size).map_err(|_| ErrorCode::InvalidRequest)?;
-    if size == 0 {
-        return Err(ErrorCode::InvalidRequest.into());
-    }
-    let limits = ctx.file_limits(issue.project).await?;
-    if input.size > limits.max_bytes {
-        return Err(ErrorCode::FileTooBig.into());
-    }
-    if limits.blocks(&name, None) {
-        return Err(ErrorCode::FileTypeBlocked.into());
-    }
-    ctx.room_for_one_more_file(issue.id).await?;
-    let now = ctx.now();
-    let upload = Upload {
-        id: UploadId::generate(&mut ctx.ids())
-            .map_err(|error| AppError::Internal(error.to_string()))?,
+    let target = UploadTarget::Issue {
         issue: issue.id,
         comment: input.comment,
-        person: actor.person.id,
-        name,
-        size,
-        created_at: now,
-        updated_at: now,
     };
-    let started = ctx
-        .store()
-        .try_insert_upload(&upload, OPEN_UPLOADS_MAX as u64, OPEN_UPLOADS_BYTES_MAX)
-        .await
-        .map_err(|error| internal::<S>(&error))?;
-    if !started {
-        return Err(ErrorCode::LimitReached.into());
-    }
-    if let Err(error) = ctx.files().begin_upload(upload.id).await {
-        ctx.drop_upload(upload.id).await;
-        return Err(AppError::Internal(error.to_string()));
-    }
-    let view = ctx.upload_view(&upload).await?;
+    let view = ctx
+        .open_upload(
+            &actor,
+            target,
+            issue.project,
+            &input.name,
+            input.size,
+            || ctx.room_for_one_more_file(issue.id),
+        )
+        .await?;
     Ok(held.authorize(view))
+}
+
+impl<S: AuthStore> Ctx<'_, S> {
+    /// Opens an upload of `actor` for `target` in `project`: the name is cut to a file name, the
+    /// size and the type the name says are judged against the limits of the project, `room` is asked
+    /// whether the target takes one more file, and the person may have only so many uploads open.
+    ///
+    /// # Errors
+    /// `request.invalid` for a name that is no file name or a file without bytes, `file.too-big`,
+    /// `file.type-blocked`, what `room` answers, `limit.reached` for too many open uploads.
+    pub(crate) async fn open_upload<Room>(
+        &self,
+        actor: &Actor,
+        target: UploadTarget,
+        project: ProjectId,
+        name: &str,
+        size: u64,
+        room: impl FnOnce() -> Room,
+    ) -> Result<UploadView, AppError>
+    where
+        Room: Future<Output = Result<(), AppError>>,
+    {
+        let name = clean_file_name(name).ok_or(ErrorCode::InvalidRequest)?;
+        let declared = i64::try_from(size).map_err(|_| ErrorCode::InvalidRequest)?;
+        if declared == 0 {
+            return Err(ErrorCode::InvalidRequest.into());
+        }
+        let limits = self.file_limits(project).await?;
+        if size > limits.max_bytes {
+            return Err(ErrorCode::FileTooBig.into());
+        }
+        if limits.blocks(&name, None) {
+            return Err(ErrorCode::FileTypeBlocked.into());
+        }
+        room().await?;
+        let now = self.now();
+        let upload = Upload {
+            id: UploadId::generate(&mut self.ids())
+                .map_err(|error| AppError::Internal(error.to_string()))?,
+            issue: None,
+            comment: None,
+            project: None,
+            folder: None,
+            document: None,
+            person: actor.person.id,
+            name,
+            size: declared,
+            created_at: now,
+            updated_at: now,
+        }
+        .for_target(target);
+        let started = self
+            .store()
+            .try_insert_upload(&upload, OPEN_UPLOADS_MAX as u64, OPEN_UPLOADS_BYTES_MAX)
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        if !started {
+            return Err(ErrorCode::LimitReached.into());
+        }
+        if let Err(error) = self.files().begin_upload(upload.id).await {
+            self.drop_upload(upload.id).await;
+            return Err(AppError::Internal(error.to_string()));
+        }
+        self.upload_view(&upload).await
+    }
 }
 
 /// How far an upload is, so an interrupted one goes on from there.
@@ -219,9 +289,7 @@ pub async fn upload_state<S: AuthStore>(
 ) -> Result<Authorized<UploadView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let upload = ctx.own_upload(&actor, input.upload).await?;
-    let (_, held) = ctx
-        .upload_target(&actor, &upload.issue.to_string(), upload.comment)
-        .await?;
+    let (_, held) = ctx.upload_place_or_end(&actor, &upload).await?;
     let view = ctx.upload_view(&upload).await?;
     Ok(held.authorize(view))
 }
@@ -242,7 +310,7 @@ pub async fn send_part<S: AuthStore>(
 ) -> Result<Authorized<UploadView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let upload = ctx.own_upload(&actor, input.upload).await?;
-    let (issue, held) = ctx.upload_target_or_end(&actor, &upload).await?;
+    let (project, held) = ctx.upload_place_or_end(&actor, &upload).await?;
     let length = u64::try_from(input.bytes.len()).unwrap_or(u64::MAX);
     let end = input.offset.checked_add(length);
     if length == 0
@@ -260,7 +328,7 @@ pub async fn send_part<S: AuthStore>(
         return Err(ErrorCode::FileNoRoom.into());
     }
     if input.offset == 0 {
-        let limits = ctx.file_limits(issue.project).await?;
+        let limits = ctx.file_limits(project).await?;
         let sniffed = ctx.files().sniff(&input.bytes);
         if limits.blocks(&upload.name, Some(&sniffed)) {
             ctx.drop_upload(upload.id).await;
@@ -301,7 +369,7 @@ pub async fn cancel_upload<S: AuthStore>(
 /// Where the preview of a file of this type starts: on its way when the type has one, none
 /// otherwise. It depends on the type only, the same for a file that is new and for one that is
 /// stored already.
-fn first_preview_status(media_type: &MediaType) -> PreviewStatus {
+pub(crate) fn first_preview_status(media_type: &MediaType) -> PreviewStatus {
     if PreviewKind::of_media_type(media_type).is_some() {
         PreviewStatus::Pending
     } else {
@@ -314,7 +382,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// person added [`PREVIEWS_PER_PERSON_MAX`] files in the last [`PREVIEW_WINDOW`] already; then
     /// none, so nobody can keep the previews of the others waiting. The file can still be
     /// downloaded.
-    async fn preview_allowed(
+    pub(crate) async fn preview_allowed(
         &self,
         person: UserId,
         wanted: PreviewStatus,
@@ -328,7 +396,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .map_err(|error| AppError::Internal(error.to_string()))?;
         let added = self
             .store()
-            .attachments_added_since(person, since)
+            .files_added_since(person, since)
             .await
             .map_err(|error| internal::<S>(&error))?;
         Ok(if added >= PREVIEWS_PER_PERSON_MAX {
@@ -340,7 +408,7 @@ impl<S: AuthStore> Ctx<'_, S> {
 }
 
 /// The row of a file that has just been put together.
-fn stored_file_of(inspected: Inspected, now: Timestamp) -> StoredFile {
+pub(crate) fn stored_file_of(inspected: Inspected, now: Timestamp) -> StoredFile {
     let preview = first_preview_status(&inspected.sniffed.media_type);
     StoredFile {
         hash: inspected.hash,
@@ -355,7 +423,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// Reads the whole upload and judges it: all bytes must be there, within the limit of the
     /// project, of a type the organization accepts. An upload that fails the limit or the type is
     /// thrown away.
-    async fn inspect_to_finish(
+    pub(crate) async fn inspect_to_finish(
         &self,
         upload: &Upload,
         project: ProjectId,
@@ -401,7 +469,7 @@ pub async fn finish_upload<S: AuthStore>(
 ) -> Result<Authorized<AttachmentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let upload = ctx.own_upload(&actor, input.upload).await?;
-    let (issue, held) = ctx.upload_target_or_end(&actor, &upload).await?;
+    let (issue, held) = ctx.issue_upload_or_end(&actor, &upload).await?;
     if let Err(error) = ctx.room_for_one_more_file(issue.id).await {
         // An issue that is full ends the upload: it would only go on counting as an open one.
         ctx.drop_upload(upload.id).await;

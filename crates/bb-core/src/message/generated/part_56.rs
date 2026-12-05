@@ -110,6 +110,9 @@ pub const NAV_REGION: MessageKey = MessageKey::new("nav.region");
 /// The message `notification.kind.run-ended`.
 pub const NOTIFICATION_KIND_RUN_ENDED: MessageKey = MessageKey::new("notification.kind.run-ended");
 
+/// The message `permission.delete-documents`.
+pub const PERMISSION_DELETE_DOCUMENTS: MessageKey = MessageKey::new("permission.delete-documents");
+
 /// The message `person.switch-on`.
 pub const PERSON_SWITCH_ON: MessageKey = MessageKey::new("person.switch-on");
 
@@ -124,6 +127,10 @@ pub const PERSONAL_FIELD_DOMAIN_EVENT_ACTOR: MessageKey =
 /// The message `personal-field.email-change.new-email`.
 pub const PERSONAL_FIELD_EMAIL_CHANGE_NEW_EMAIL: MessageKey =
     MessageKey::new("personal-field.email-change.new-email");
+
+/// The message `personal-field.folder.address`.
+pub const PERSONAL_FIELD_FOLDER_ADDRESS: MessageKey =
+    MessageKey::new("personal-field.folder.address");
 
 /// The message `personal-field.hand-over.powers`.
 pub const PERSONAL_FIELD_HAND_OVER_POWERS: MessageKey =

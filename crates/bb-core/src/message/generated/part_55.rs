@@ -108,6 +108,10 @@ pub const PERSONAL_FIELD_ACCEPTED_WARNING_ISSUE: MessageKey =
 pub const PERSONAL_FIELD_ACCESS_KEY_PERMISSION_KEY: MessageKey =
     MessageKey::new("personal-field.access-key-permission.key");
 
+/// The message `personal-field.document-version.saved-at`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_SAVED_AT: MessageKey =
+    MessageKey::new("personal-field.document-version.saved-at");
+
 /// The message `personal-field.edit-lock.taken-at`.
 pub const PERSONAL_FIELD_EDIT_LOCK_TAKEN_AT: MessageKey =
     MessageKey::new("personal-field.edit-lock.taken-at");

@@ -89,6 +89,10 @@ pub const PERMISSION_DOWNLOAD_SOMEONES_DATA: MessageKey =
 pub const PERSONAL_FIELD_ACCEPTED_WARNING_DUE_DATE: MessageKey =
     MessageKey::new("personal-field.accepted-warning.due-date");
 
+/// The message `personal-field.folder.made-at`.
+pub const PERSONAL_FIELD_FOLDER_MADE_AT: MessageKey =
+    MessageKey::new("personal-field.folder.made-at");
+
 /// The message `personal-field.issue.title`.
 pub const PERSONAL_FIELD_ISSUE_TITLE: MessageKey = MessageKey::new("personal-field.issue.title");
 
@@ -114,6 +118,9 @@ pub const PERSONAL_FIELD_TIME_ENTRY_PERSON: MessageKey =
 /// The message `personal-field.time-entry.started-at`.
 pub const PERSONAL_FIELD_TIME_ENTRY_STARTED_AT: MessageKey =
     MessageKey::new("personal-field.time-entry.started-at");
+
+/// The message `personal-kind.document`.
+pub const PERSONAL_KIND_DOCUMENT: MessageKey = MessageKey::new("personal-kind.document");
 
 /// The message `personal-kind.upload`.
 pub const PERSONAL_KIND_UPLOAD: MessageKey = MessageKey::new("personal-kind.upload");

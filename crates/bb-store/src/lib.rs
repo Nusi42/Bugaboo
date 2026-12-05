@@ -25,6 +25,7 @@ mod data_exports;
 #[cfg(feature = "dataset")]
 mod dataset;
 mod db;
+mod documents;
 mod editing;
 mod error;
 mod events;

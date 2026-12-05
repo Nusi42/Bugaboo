@@ -96,6 +96,9 @@ pub const PERSONAL_FIELD_BACKUP_RUN_CHECKSUM: MessageKey =
 pub const PERSONAL_FIELD_DATA_EXPORT_ASKED_BY: MessageKey =
     MessageKey::new("personal-field.data-export.asked-by");
 
+/// The message `personal-field.folder.id`.
+pub const PERSONAL_FIELD_FOLDER_ID: MessageKey = MessageKey::new("personal-field.folder.id");
+
 /// The message `personal-field.history-row-naming-person.issue`.
 pub const PERSONAL_FIELD_HISTORY_ROW_NAMING_PERSON_ISSUE: MessageKey =
     MessageKey::new("personal-field.history-row-naming-person.issue");

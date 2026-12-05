@@ -167,6 +167,7 @@ fn deleted_by_an_administrator(kind: KeepKind) -> Result<(&'static KeepRule, Wri
         | KeepKind::Drafts
         | KeepKind::Notifications
         | KeepKind::Trash
+        | KeepKind::DocumentTrash
         | KeepKind::Uploads
         | KeepKind::DeadJobs
         | KeepKind::AppGrants

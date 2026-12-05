@@ -98,7 +98,7 @@ mod tests {
             before.migrate_until(38, at(0)).await?;
             roles_made(&before, 5).await?;
             before.migrate_until(71, at(10)).await?;
-            assert!(before.migrate(at(20)).await?.contains(&72));
+            assert!(before.migrate_until(72, at(20)).await?.contains(&72));
             assert_eq!(
                 due(&before).await?,
                 ["create-agents", "manage-releases", "share-dashboards"]
@@ -110,7 +110,7 @@ mod tests {
             let after = Database::connect(db.url()).await?;
             after.migrate_until(39, at(0)).await?;
             roles_made(&after, 5).await?;
-            assert!(after.migrate(at(20)).await?.contains(&72));
+            assert!(after.migrate_until(72, at(20)).await?.contains(&72));
             assert_eq!(due(&after).await?, ["manage-releases", "share-dashboards"]);
             Ok(())
         })
@@ -138,7 +138,7 @@ mod tests {
                 [Expr::val(role.stored()), Expr::val("create-agents")],
             )
             .await?;
-            assert!(database.migrate(at(20)).await?.contains(&72));
+            assert!(database.migrate_until(72, at(20)).await?.contains(&72));
             assert_eq!(
                 due(&database).await?,
                 ["manage-releases", "share-dashboards"]

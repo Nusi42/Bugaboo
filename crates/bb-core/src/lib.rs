@@ -23,6 +23,7 @@ pub mod contrast;
 pub mod dashboard;
 pub mod data_export;
 pub mod data_folder;
+pub mod document;
 pub mod e_mail_change;
 pub mod edit;
 pub mod entities;

@@ -1,0 +1,273 @@
+//! The example requests of the routes of the documents of a project (DOC-01, DOC-03, SEC-MATRIX):
+//! each works on a folder, page or file of the target project that the administrator of the matrix
+//! made for it, so every actor meets the same kind of document and a refusal is the refusal of the
+//! permission. A route that names an upload or a signed link names the actor's own where the actor
+//! may make one, and else one that is not theirs: an upload and a link belong to one person.
+
+use bb_app::documents::{
+    CreateDocument, DeleteDocument, DocumentQuery, FinishDocumentUpload, StartDocumentUploadQuery,
+};
+use bb_app::files::SendPartQuery;
+use bb_core::document::EntryKind;
+use bb_testing::Failure;
+use serde_json::json;
+
+use super::actors::Project;
+use super::examples::Request;
+use super::examples_editing::NO_LOCK_TOKEN;
+use super::routes::Fixture;
+use crate::sign_in_tests::http::Browser;
+use crate::sign_in_tests::rig::Rig;
+
+/// An ID that no upload has.
+const NOBODYS_UPLOAD: &str = "5b0f6a3e-2d1c-4e8a-9f77-0a1b2c3d4e5f";
+
+/// The words of the file the matrix uploads.
+const THE_FILE: &[u8] = b"Added by the matrix.";
+
+/// The address of the documents of the target project.
+fn documents(fixture: &Fixture<'_>) -> String {
+    format!(
+        "/api/v1/projects/{}/documents",
+        fixture.project(Project::Target)
+    )
+}
+
+/// A new page of the target project, made by the administrator of the matrix: its address.
+async fn a_page(fixture: &Fixture<'_>) -> Result<String, Failure> {
+    Ok(fixture
+        .rig()
+        .api()
+        .create_document(
+            Rig::info(),
+            CreateDocument {
+                session_token: fixture.admin_session().to_owned(),
+                project: fixture.project(Project::Target).to_string(),
+                kind: EntryKind::Page,
+                name: format!("Page {}", fixture.next_number()),
+                folder: None,
+                text: Some("Written by the matrix.".to_owned()),
+                note: None,
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?
+        .into_value()
+        .id
+        .to_string())
+}
+
+/// A new file of the target project, uploaded by the administrator of the matrix: its address.
+async fn a_file(fixture: &Fixture<'_>) -> Result<String, Failure> {
+    let (api, session) = (fixture.rig().api(), fixture.admin_session().to_owned());
+    let started = api
+        .start_document_upload(
+            Rig::info(),
+            StartDocumentUploadQuery {
+                session_token: session.clone(),
+                project: fixture.project(Project::Target).to_string(),
+                folder: None,
+                document: None,
+                name: format!("matrix-{}.txt", fixture.next_number()),
+                size: THE_FILE.len() as u64,
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?
+        .into_value();
+    api.send_part(
+        Rig::info(),
+        SendPartQuery {
+            session_token: session.clone(),
+            upload: started.id,
+            offset: 0,
+            bytes: THE_FILE.to_vec(),
+        },
+    )
+    .await
+    .map_err(|error| error.to_string())?;
+    Ok(api
+        .finish_document_upload(
+            Rig::info(),
+            FinishDocumentUpload {
+                session_token: session,
+                upload: started.id,
+                note: None,
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?
+        .into_value()
+        .id
+        .to_string())
+}
+
+/// An upload of the actor of a new file in the target project with all its bytes, if the actor
+/// may start one; otherwise the ID of one that nobody started.
+async fn own_upload(fixture: &Fixture<'_>, browser: &mut Browser) -> Result<String, Failure> {
+    let started = browser
+        .send(
+            "POST",
+            &format!("{}/uploads", documents(fixture)),
+            Some(json!({
+                "name": format!("matrix-{}.txt", fixture.next_number()),
+                "size": THE_FILE.len(),
+            })),
+        )
+        .await?;
+    let Some(upload) = started.body["id"].as_str().map(str::to_owned) else {
+        return Ok(NOBODYS_UPLOAD.to_owned());
+    };
+    browser
+        .send_bytes(
+            "PUT",
+            &format!("/api/v1/uploads/{upload}?offset=0"),
+            THE_FILE.to_vec(),
+        )
+        .await?;
+    Ok(upload)
+}
+
+/// The signed link of a file of the target project: the actor's own, if they may read the file,
+/// else the administrator's, which opens nothing for anybody else.
+async fn a_link(fixture: &Fixture<'_>, browser: &mut Browser) -> Result<String, Failure> {
+    let file = a_file(fixture).await?;
+    let own = browser
+        .send("GET", &format!("{}/{file}", documents(fixture)), None)
+        .await?;
+    if let Some(link) = own.body["file"]["download_url"].as_str() {
+        return Ok(link.to_owned());
+    }
+    let seen = fixture
+        .rig()
+        .api()
+        .document(
+            Rig::info(),
+            DocumentQuery {
+                session_token: fixture.admin_session().to_owned(),
+                project: fixture.project(Project::Target).to_string(),
+                entry: file,
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?
+        .into_value();
+    let link = seen
+        .file
+        .ok_or("the matrix file has no file")?
+        .download_link;
+    Ok(format!("{}/document-files/{link}", bb_api::VERSION_PATH))
+}
+
+/// The request of a route of documents, if the operation is one.
+pub(super) async fn document_request(
+    fixture: &Fixture<'_>,
+    operation: &str,
+    browser: &mut Browser,
+) -> Result<Option<Request>, Failure> {
+    let documents = documents(fixture);
+    Ok(Some(match operation {
+        "listDocuments" => ("GET", documents, None),
+        "createDocument" => (
+            "POST",
+            documents,
+            Some(json!({"kind": "folder", "name": format!("Folder {}", fixture.next_number())})),
+        ),
+        "getDocument" => (
+            "GET",
+            format!("{documents}/{}", a_page(fixture).await?),
+            None,
+        ),
+        "listDocumentVersions" => (
+            "GET",
+            format!("{documents}/{}/versions", a_page(fixture).await?),
+            None,
+        ),
+        "changeDocument" => (
+            "PATCH",
+            format!("{documents}/{}", a_page(fixture).await?),
+            Some(json!({"version": 1, "name": format!("Renamed {}", fixture.next_number())})),
+        ),
+        "savePage" => (
+            "PUT",
+            format!("{documents}/{}/page", a_page(fixture).await?),
+            Some(json!({"version": 1, "lock_token": NO_LOCK_TOKEN, "text": "Typed by the matrix"})),
+        ),
+        "deleteDocument" => (
+            "DELETE",
+            format!("{documents}/{}", a_page(fixture).await?),
+            None,
+        ),
+        "restoreDocument" => {
+            let page = a_page(fixture).await?;
+            fixture
+                .rig()
+                .api()
+                .delete_document(
+                    Rig::info(),
+                    DeleteDocument {
+                        session_token: fixture.admin_session().to_owned(),
+                        project: fixture.project(Project::Target).to_string(),
+                        entry: page.clone(),
+                    },
+                )
+                .await
+                .map_err(|error| error.to_string())?;
+            ("POST", format!("{documents}/{page}/restore"), None)
+        }
+        "startDocumentUpload" => (
+            "POST",
+            format!("{documents}/uploads"),
+            Some(json!({"name": "matrix.txt", "size": 10})),
+        ),
+        "finishDocumentUpload" => (
+            "POST",
+            format!(
+                "/api/v1/document-uploads/{}/finish",
+                own_upload(fixture, browser).await?
+            ),
+            Some(json!({})),
+        ),
+        "downloadDocumentFile" => ("GET", a_link(fixture, browser).await?, None),
+        _ => return Ok(None),
+    }))
+}
+
+#[test]
+fn doc_03_every_document_route_needs_its_permission() -> Result<(), Failure> {
+    use bb_api::permissions::{Declared, rows};
+    use bb_api_words::sec_matrix::{ALLOWED, RECORD_PATH};
+    use bb_policy::{Permission, StartingRole, Topic};
+
+    // The record of the matrix, which `sec_01_every_route…` holds to what both databases answered.
+    let record = std::fs::read_to_string(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../..")
+            .join(RECORD_PATH),
+    )?;
+    let routes: Vec<(&str, Permission)> = rows()
+        .filter_map(|row| match row.needs {
+            Declared::Permission(permission) if permission.topic() == Topic::Documents => {
+                Some((row.id, permission))
+            }
+            _ => None,
+        })
+        .collect();
+    assert!(routes.len() >= 11, "the routes of documents: {routes:?}");
+    for (operation, permission) in routes {
+        let line = record
+            .lines()
+            .find(|line| line.starts_with(&format!("route {operation} ")))
+            .ok_or_else(|| format!("{operation} is not in the record of the matrix"))?;
+        for role in StartingRole::ALL {
+            let held = role.permissions();
+            let may = held.contains(&permission) && held.contains(&Permission::SeeDocuments);
+            let answer = line
+                .split_whitespace()
+                .find_map(|pair| pair.strip_prefix(&format!("role-{}=", role.code())))
+                .ok_or_else(|| format!("{operation}: no answer for {role:?}"))?;
+            assert_eq!(answer == ALLOWED, may, "{operation} as {role:?}: {answer}");
+        }
+    }
+    Ok(())
+}

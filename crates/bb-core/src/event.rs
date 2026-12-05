@@ -198,6 +198,10 @@ words! {
         Relation => "relation",
         /// A release of a project (ISS-08).
         Release => "release",
+        /// A folder of a project's documents (DOC-01).
+        DocumentFolder => "document_folder",
+        /// A document of a project, a page or a file (DOC-01).
+        Document => "document",
         /// A layout of the issue page or the new-issue form (CFG-01).
         Layout => "layout",
         /// A kind of relation.

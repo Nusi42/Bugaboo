@@ -91,6 +91,10 @@ pub const PERSONAL_FIELD_AGENT_REQUEST_ID: MessageKey =
 pub const PERSONAL_FIELD_AGENT_REQUEST_PERSON: MessageKey =
     MessageKey::new("personal-field.agent-request.person");
 
+/// The message `personal-field.document-version.file`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_FILE: MessageKey =
+    MessageKey::new("personal-field.document-version.file");
+
 /// The message `personal-field.hand-over.note`.
 pub const PERSONAL_FIELD_HAND_OVER_NOTE: MessageKey =
     MessageKey::new("personal-field.hand-over.note");

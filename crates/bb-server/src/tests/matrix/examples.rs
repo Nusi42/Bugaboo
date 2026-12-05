@@ -109,6 +109,17 @@ const UPLOAD: [Quirk; 4] = [
     Quirk::TheirOwn,
 ];
 
+/// A change of documents needs its permission and the sight of the documents of the project
+/// (*See documents*, ADR-0051, decision 7).
+const DOCUMENTS_ALSO_SEEN: [Quirk; 1] = [Quirk::AlsoNeeds(Permission::SeeDocuments)];
+
+/// The finish of an upload of the documents names the actor's own upload, of the target project.
+const DOCUMENT_UPLOAD: [Quirk; 3] = [
+    Quirk::AlsoNeeds(Permission::SeeDocuments),
+    Quirk::AtTheTargetProject,
+    Quirk::TheirOwn,
+];
+
 /// What the routes that add or take away files declare as `by-record`: the use case judges the
 /// record (the issue, or the comment the file belongs to) and lets in a person on an issue they
 /// reported or a comment they wrote; the example is an issue of somebody else, which needs
@@ -382,6 +393,20 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("changeRelease", &[Quirk::HidesUnseen]),
     Example::with("deleteRelease", &[Quirk::HidesUnseen]),
     Example::with("restoreRelease", &[Quirk::HidesUnseen]),
+    Example::route("listDocuments"),
+    Example::route("getDocument"),
+    Example::route("listDocumentVersions"),
+    Example::with("createDocument", &DOCUMENTS_ALSO_SEEN),
+    Example::with("changeDocument", &DOCUMENTS_ALSO_SEEN),
+    Example::with("savePage", &DOCUMENTS_ALSO_SEEN),
+    Example::with("startDocumentUpload", &DOCUMENTS_ALSO_SEEN),
+    Example::with("deleteDocument", &DOCUMENTS_ALSO_SEEN),
+    Example::with("restoreDocument", &DOCUMENTS_ALSO_SEEN),
+    Example::with("finishDocumentUpload", &DOCUMENT_UPLOAD),
+    Example::with(
+        "downloadDocumentFile",
+        &[Quirk::AtTheTargetProject, Quirk::TheirOwn],
+    ),
     Example::route("listThemes"),
     Example::with("createTheme", &[Quirk::SessionOnly]),
     Example::route("getTheme"),

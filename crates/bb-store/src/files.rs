@@ -3,13 +3,15 @@
 //! here.
 //!
 //! A file is stored once by its hash. The row of a file is deleted only by one statement that looks
-//! for an attachment again, and the attachment holds a foreign key to the file, so a file that has
-//! an attachment can never be deleted, whatever the order of two jobs.
+//! for an attachment and a version of a document again, and both hold a foreign key to the file, so
+//! a file that one points to can never be deleted, whatever the order of two jobs.
 
 use bb_app::files::AttachmentStore;
 use bb_core::event::RecordKind;
 use bb_core::files::{Attachment, MediaType, PreviewStatus, StoredFile, Upload};
-use bb_core::id::{AttachmentId, CommentId, IssueId, UploadId, UserId};
+use bb_core::id::{
+    AttachmentId, CommentId, DocumentId, FolderId, IssueId, ProjectId, UploadId, UserId,
+};
 use bb_core::security_log::Digest;
 use jiff::Timestamp;
 use sea_query::{Condition, Expr, ExprTrait as _, Order, Query, SelectStatement};
@@ -19,7 +21,7 @@ use crate::db::{Database, Row, StoredId, Transaction, to_micros};
 use crate::error::StoreError;
 use crate::keeping::{events_about, forget_events, hold_trashed};
 use crate::locks::{LockClass, lock_key};
-use crate::schema::{AttachmentRow, StoredFileRow, UploadRow};
+use crate::schema::{AttachmentRow, DocumentVersionRow, StoredFileRow, UploadRow};
 
 fn digest(row: &Row, column: StoredFileRow) -> Result<Digest, StoreError> {
     Digest::from_slice(&row.get::<Vec<u8>>(column)?).ok_or(StoreError::Corrupt("a file hash"))
@@ -99,6 +101,9 @@ fn upload_select() -> SelectStatement {
             UploadRow::Size,
             UploadRow::CreatedAt,
             UploadRow::UpdatedAt,
+            UploadRow::Project,
+            UploadRow::Folder,
+            UploadRow::Document,
         ])
         .from(UploadRow::Table);
     select
@@ -107,8 +112,11 @@ fn upload_select() -> SelectStatement {
 fn read_upload(row: &Row) -> Result<Upload, StoreError> {
     Ok(Upload {
         id: row.id::<UploadId>(UploadRow::Id)?,
-        issue: row.id::<IssueId>(UploadRow::Issue)?,
+        issue: row.optional_id::<IssueId>(UploadRow::Issue)?,
         comment: row.optional_id::<CommentId>(UploadRow::Comment)?,
+        project: row.optional_id::<ProjectId>(UploadRow::Project)?,
+        folder: row.optional_id::<FolderId>(UploadRow::Folder)?,
+        document: row.optional_id::<DocumentId>(UploadRow::Document)?,
         person: row.id::<UserId>(UploadRow::Person)?,
         name: row.get(UploadRow::Name)?,
         size: row.get(UploadRow::Size)?,
@@ -122,13 +130,21 @@ fn bytes_of(hash: Digest) -> Vec<u8> {
     hash.as_bytes().to_vec()
 }
 
-/// The select of the hashes of the files some attachment points to.
-fn pointed_to() -> SelectStatement {
-    let mut select = Query::select();
-    select
+/// The files that no attachment and no version of a document points to (ADR-0032, amendment
+/// 2026-12-04), in the trash or not.
+fn pointed_to_by_nothing() -> Condition {
+    let mut attachments = Query::select();
+    attachments
         .column(AttachmentRow::File)
         .from(AttachmentRow::Table);
-    select
+    let mut versions = Query::select();
+    versions
+        .column(DocumentVersionRow::File)
+        .from(DocumentVersionRow::Table)
+        .and_where(Expr::col(DocumentVersionRow::File).is_not_null());
+    Condition::all()
+        .add(Expr::col(StoredFileRow::Hash).not_in_subquery(attachments))
+        .add(Expr::col(StoredFileRow::Hash).not_in_subquery(versions))
 }
 
 /// The files of an issue that are not in the trash, oldest first.
@@ -261,13 +277,9 @@ impl AttachmentStore for AuthStorage {
         }
     }
 
-    async fn attachments_added_since(
-        &self,
-        person: UserId,
-        since: Timestamp,
-    ) -> Result<u64, StoreError> {
-        let mut select = Query::select();
-        select
+    async fn files_added_since(&self, person: UserId, since: Timestamp) -> Result<u64, StoreError> {
+        let mut attachments = Query::select();
+        attachments
             .expr_as(
                 Expr::col(AttachmentRow::Id).count(),
                 crate::schema::Computed::Total,
@@ -275,11 +287,24 @@ impl AttachmentStore for AuthStorage {
             .from(AttachmentRow::Table)
             .and_where(Expr::col(AttachmentRow::AddedBy).eq(person.stored()))
             .and_where(Expr::col(AttachmentRow::AddedAt).gte(to_micros(since)));
-        match self.database().fetch_optional(&select).await? {
-            Some(row) => u64::try_from(row.get::<i64>(crate::schema::Computed::Total)?)
-                .map_err(|_| StoreError::Corrupt("a count")),
-            None => Ok(0),
+        let mut versions = Query::select();
+        versions
+            .expr_as(
+                Expr::col(DocumentVersionRow::Id).count(),
+                crate::schema::Computed::Total,
+            )
+            .from(DocumentVersionRow::Table)
+            .and_where(Expr::col(DocumentVersionRow::Author).eq(person.stored()))
+            .and_where(Expr::col(DocumentVersionRow::File).is_not_null())
+            .and_where(Expr::col(DocumentVersionRow::SavedAt).gte(to_micros(since)));
+        let mut added = 0_u64;
+        for select in [attachments, versions] {
+            if let Some(row) = self.database().fetch_optional(&select).await? {
+                added += u64::try_from(row.get::<i64>(crate::schema::Computed::Total)?)
+                    .map_err(|_| StoreError::Corrupt("a count"))?;
+            }
         }
+        Ok(added)
     }
 
     async fn try_insert_upload(
@@ -319,16 +344,22 @@ impl AttachmentStore for AuthStorage {
                 UploadRow::Size,
                 UploadRow::CreatedAt,
                 UploadRow::UpdatedAt,
+                UploadRow::Project,
+                UploadRow::Folder,
+                UploadRow::Document,
             ])
             .values([
                 Expr::val(upload.id.stored()),
-                Expr::val(upload.issue.stored()),
+                Expr::val(upload.issue.map(StoredId::stored)),
                 Expr::val(upload.comment.map(StoredId::stored)),
                 Expr::val(upload.person.stored()),
                 Expr::val(upload.name.as_str()),
                 Expr::val(upload.size),
                 Expr::val(to_micros(upload.created_at)),
                 Expr::val(to_micros(upload.updated_at)),
+                Expr::val(upload.project.map(StoredId::stored)),
+                Expr::val(upload.folder.map(StoredId::stored)),
+                Expr::val(upload.document.map(StoredId::stored)),
             ])
             .map_err(|_| StoreError::Corrupt("an upload"))?;
         transaction.execute(&insert).await?;
@@ -427,7 +458,7 @@ impl AttachmentStore for AuthStorage {
     async fn unreferenced_files(&self, limit: u64) -> Result<Vec<StoredFile>, StoreError> {
         let mut select = stored_file_select();
         select
-            .and_where(Expr::col(StoredFileRow::Hash).not_in_subquery(pointed_to()))
+            .cond_where(pointed_to_by_nothing())
             .order_by(StoredFileRow::CreatedAt, Order::Asc)
             .limit(limit);
         self.database()
@@ -443,7 +474,7 @@ impl AttachmentStore for AuthStorage {
         delete
             .from_table(StoredFileRow::Table)
             .and_where(Expr::col(StoredFileRow::Hash).eq(bytes_of(hash)))
-            .and_where(Expr::col(StoredFileRow::Hash).not_in_subquery(pointed_to()));
+            .cond_where(pointed_to_by_nothing());
         Ok(self.database().execute(&delete).await? > 0)
     }
 

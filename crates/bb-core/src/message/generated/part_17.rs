@@ -145,6 +145,10 @@ pub const PERSONAL_FIELD_ASSIGNMENT_APPLIES_TO: MessageKey =
 pub const PERSONAL_FIELD_BACKUP_RUN_NAME: MessageKey =
     MessageKey::new("personal-field.backup-run.name");
 
+/// The message `personal-field.document.version`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION: MessageKey =
+    MessageKey::new("personal-field.document.version");
+
 /// The message `personal-field.edit-lock.part`.
 pub const PERSONAL_FIELD_EDIT_LOCK_PART: MessageKey =
     MessageKey::new("personal-field.edit-lock.part");

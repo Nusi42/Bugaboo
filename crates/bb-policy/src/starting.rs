@@ -51,7 +51,8 @@ const O: PeopleLevel = PeopleLevel::Hidden;
 /// The permissions of a Contributor, which every role above it has too (M3-Q6). *Book time* starts
 /// here (ADR-0035, decision 2). *Share dashboards* starts with the roles of *Share searches*
 /// (ADR-0025, amendment 2026-11-24).
-const CONTRIBUTOR: [Permission; 8] = [
+/// *See documents* starts here too (ADR-0025, amendment 2026-12-04).
+const CONTRIBUTOR: [Permission; 9] = [
     Permission::SeeProjects,
     Permission::SeeIssues,
     Permission::CreateIssues,
@@ -60,18 +61,23 @@ const CONTRIBUTOR: [Permission; 8] = [
     Permission::ShareSearches,
     Permission::ShareDashboards,
     Permission::BookTime,
+    Permission::SeeDocuments,
 ];
 
-/// What a Team member has beyond a Contributor.
-const TEAM_MEMBER: [Permission; 4] = [
+/// What a Team member has beyond a Contributor: also changing and deleting documents (ADR-0025,
+/// amendment 2026-12-04).
+const TEAM_MEMBER: [Permission; 6] = [
     Permission::CreateAgents,
     Permission::ChangeIssues,
     Permission::DeleteIssues,
     Permission::MoveIssues,
+    Permission::ChangeDocuments,
+    Permission::DeleteDocuments,
 ];
 
-/// What a Project lead has beyond a Team member.
-const PROJECT_LEAD: [Permission; 11] = [
+/// What a Project lead has beyond a Team member: also *Manage versions* (ADR-0025, amendment
+/// 2026-12-04).
+const PROJECT_LEAD: [Permission; 12] = [
     Permission::CreateSubProjects,
     Permission::MoveProjects,
     Permission::ChangeProjectSettings,
@@ -83,14 +89,16 @@ const PROJECT_LEAD: [Permission; 11] = [
     Permission::ManageLabels,
     Permission::ManageReleases,
     Permission::ManageWorkflows,
+    Permission::ManageVersions,
 ];
 
 /// A Viewer only looks, and shares what they found (ADR-0034, decision 2).
-const VIEWER: [Permission; 4] = [
+const VIEWER: [Permission; 5] = [
     Permission::SeeProjects,
     Permission::SeeIssues,
     Permission::ShareSearches,
     Permission::ShareDashboards,
+    Permission::SeeDocuments,
 ];
 
 /// A Guest sees only the issues they reported (no *See issues*), makes issues, changes their own

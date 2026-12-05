@@ -105,6 +105,10 @@ pub const NOTIFICATION_KIND_EXPORT_READY: MessageKey =
 /// The message `personal-field.agent.name`.
 pub const PERSONAL_FIELD_AGENT_NAME: MessageKey = MessageKey::new("personal-field.agent.name");
 
+/// The message `personal-field.document-version.record-version`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_RECORD_VERSION: MessageKey =
+    MessageKey::new("personal-field.document-version.record-version");
+
 /// The message `personal-field.domain-event.run`.
 pub const PERSONAL_FIELD_DOMAIN_EVENT_RUN: MessageKey =
     MessageKey::new("personal-field.domain-event.run");
@@ -159,6 +163,10 @@ pub const PERSONAL_FIELD_SEARCH_MAIL_ONLY_WHEN_CHANGED: MessageKey =
 /// The message `personal-kind.access-key-project`.
 pub const PERSONAL_KIND_ACCESS_KEY_PROJECT: MessageKey =
     MessageKey::new("personal-kind.access-key-project");
+
+/// The message `personal-kind.document-version`.
+pub const PERSONAL_KIND_DOCUMENT_VERSION: MessageKey =
+    MessageKey::new("personal-kind.document-version");
 
 /// The message `personal-kind.issue-label`.
 pub const PERSONAL_KIND_ISSUE_LABEL: MessageKey = MessageKey::new("personal-kind.issue-label");

@@ -22,6 +22,7 @@ mod examples_agent_work;
 mod examples_ai;
 mod examples_dashboards;
 mod examples_data_exports;
+mod examples_documents;
 mod examples_editing;
 mod examples_fields;
 mod examples_files;

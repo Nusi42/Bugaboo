@@ -70,7 +70,7 @@ impl JobKind {
             ],
             Self::PurgeDrafts => &[KeepKind::Drafts],
             Self::PurgeNotifications => &[KeepKind::Notifications],
-            Self::CleanUpFiles => &[KeepKind::Trash, KeepKind::Uploads],
+            Self::CleanUpFiles => &[KeepKind::Trash, KeepKind::DocumentTrash, KeepKind::Uploads],
             Self::PurgeDeadJobs => &[KeepKind::DeadJobs],
             Self::CleanOldGrants => &[KeepKind::AppGrants],
             Self::PruneSecurityLog => &[KeepKind::SecurityLog, KeepKind::ToolCalls],

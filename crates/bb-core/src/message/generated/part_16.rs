@@ -112,6 +112,9 @@ pub const PERSONAL_FIELD_DATA_EXPORT_READY_AT: MessageKey =
 pub const PERSONAL_FIELD_EDIT_NOTICE_RECIPIENT: MessageKey =
     MessageKey::new("personal-field.edit-notice.recipient");
 
+/// The message `personal-kind.folder`.
+pub const PERSONAL_KIND_FOLDER: MessageKey = MessageKey::new("personal-kind.folder");
+
 /// The message `personal-kind.oauth-grant`.
 pub const PERSONAL_KIND_OAUTH_GRANT: MessageKey = MessageKey::new("personal-kind.oauth-grant");
 

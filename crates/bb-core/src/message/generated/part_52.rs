@@ -72,6 +72,10 @@ pub const PERSONAL_FIELD_ASSIGNMENT_PROJECT: MessageKey =
 pub const PERSONAL_FIELD_ATTACHMENT_NAME: MessageKey =
     MessageKey::new("personal-field.attachment.name");
 
+/// The message `personal-field.folder.version`.
+pub const PERSONAL_FIELD_FOLDER_VERSION: MessageKey =
+    MessageKey::new("personal-field.folder.version");
+
 /// The message `personal-field.release.made-at`.
 pub const PERSONAL_FIELD_RELEASE_MADE_AT: MessageKey =
     MessageKey::new("personal-field.release.made-at");

@@ -50,6 +50,11 @@ pub(crate) enum LockClass {
     /// Finishing an upload of an issue (key: four bytes of the issue's ID): two finishes at the same
     /// moment cannot both take the last place for a file of the issue.
     IssueFiles = 10,
+    /// The documents of one project (key: four bytes of the project's ID): two changes of the
+    /// folders and documents of a project at the same moment are judged one after the other, so
+    /// two cannot both take a name, the last place of a folder or of the project, or move folders
+    /// into each other (ADR-0051, decision 1). Taken after `IssueFiles`.
+    Documents = 24,
     /// Writing the rows of the text index (key 0): two writers (the reader of the outbox in two
     /// processes, or the reader and a rebuild) read the stored texts and write the rows one after
     /// the other, so the older reading never overwrites the newer.
@@ -122,18 +127,19 @@ impl LockClass {
             Self::Handles => 8,
             Self::Uploads => 9,
             Self::IssueFiles => 10,
-            Self::TextIndex => 11,
-            Self::SavedSearches => 12,
-            Self::Dashboards => 13,
-            Self::WorkDays => 14,
-            Self::Agents => 15,
-            Self::IssueTaking => 16,
-            Self::AgentTaking => 17,
-            Self::Themes => 18,
-            Self::DataExports => 19,
-            Self::BackupAsks => 20,
-            Self::SecurityLog => 21,
-            Self::ServerRunning => 22,
+            Self::Documents => 11,
+            Self::TextIndex => 12,
+            Self::SavedSearches => 13,
+            Self::Dashboards => 14,
+            Self::WorkDays => 15,
+            Self::Agents => 16,
+            Self::IssueTaking => 17,
+            Self::AgentTaking => 18,
+            Self::Themes => 19,
+            Self::DataExports => 20,
+            Self::BackupAsks => 21,
+            Self::SecurityLog => 22,
+            Self::ServerRunning => 23,
         }
     }
 }
@@ -208,7 +214,7 @@ pub(crate) fn lock_key(id: [u8; 16]) -> i32 {
 mod tests {
     use super::*;
 
-    const ORDER: [LockClass; 22] = [
+    const ORDER: [LockClass; 23] = [
         LockClass::Migration,
         LockClass::Policy,
         LockClass::TagsAndLabels,
@@ -220,6 +226,7 @@ mod tests {
         LockClass::Handles,
         LockClass::Uploads,
         LockClass::IssueFiles,
+        LockClass::Documents,
         LockClass::TextIndex,
         LockClass::SavedSearches,
         LockClass::Dashboards,

@@ -80,13 +80,23 @@ pub const NOTIFICATION_KIND_PLAN_WAITS: MessageKey =
 pub const NOTIFICATIONS_NOTHING_MENTIONS: MessageKey =
     MessageKey::new("notifications.nothing-mentions");
 
+/// The message `permission-topic.documents`.
+pub const PERMISSION_TOPIC_DOCUMENTS: MessageKey = MessageKey::new("permission-topic.documents");
+
 /// The message `permission.change-own-issues`.
 pub const PERMISSION_CHANGE_OWN_ISSUES: MessageKey =
     MessageKey::new("permission.change-own-issues");
 
+/// The message `permission.see-documents`.
+pub const PERMISSION_SEE_DOCUMENTS: MessageKey = MessageKey::new("permission.see-documents");
+
 /// The message `personal-field.agent-request.asked-from`.
 pub const PERSONAL_FIELD_AGENT_REQUEST_ASKED_FROM: MessageKey =
     MessageKey::new("personal-field.agent-request.asked-from");
+
+/// The message `personal-field.folder.parent`.
+pub const PERSONAL_FIELD_FOLDER_PARENT: MessageKey =
+    MessageKey::new("personal-field.folder.parent");
 
 /// The message `personal-field.history-entry.position`.
 pub const PERSONAL_FIELD_HISTORY_ENTRY_POSITION: MessageKey =

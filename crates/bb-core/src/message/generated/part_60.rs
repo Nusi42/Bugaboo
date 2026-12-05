@@ -111,6 +111,10 @@ pub const PERSONAL_FIELD_AGENT_REQUEST_STATE: MessageKey =
 pub const PERSONAL_FIELD_COMMENT_VERSION_VERSION: MessageKey =
     MessageKey::new("personal-field.comment-version.version");
 
+/// The message `personal-field.document-version.note`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_NOTE: MessageKey =
+    MessageKey::new("personal-field.document-version.note");
+
 /// The message `personal-field.domain-event.entity`.
 pub const PERSONAL_FIELD_DOMAIN_EVENT_ENTITY: MessageKey =
     MessageKey::new("personal-field.domain-event.entity");
@@ -282,6 +286,15 @@ pub fn data_folder_unknown(values: DataFolderUnknown<'_>) -> Message {
     )
 }
 
+/// The message `error.document.too-many`.
+#[must_use]
+pub fn error_document_too_many(most: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("error.document.too-many"),
+        vec![("most", Value::Number(most))],
+    )
+}
+
 /// The message `fields.combine-title`.
 #[must_use]
 pub fn fields_combine_title(name: impl std::fmt::Display) -> Message {
@@ -306,6 +319,15 @@ pub fn issues_tick_narrow(limit: i64) -> Message {
     Message::with_arguments(
         MessageKey::new("issues.tick-narrow"),
         vec![("limit", Value::Number(limit))],
+    )
+}
+
+/// The message `keep-kind.count.document-trash`.
+#[must_use]
+pub fn keep_kind_count_document_trash(count: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keep-kind.count.document-trash"),
+        vec![("count", Value::Number(count))],
     )
 }
 

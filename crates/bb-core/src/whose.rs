@@ -98,6 +98,8 @@ pub const fn whose(kind: RecordKind) -> Whose {
         | K::Project
         | K::Relation
         | K::Release
+        | K::DocumentFolder
+        | K::Document
         | K::Layout
         | K::RelationKind
         | K::Workflow

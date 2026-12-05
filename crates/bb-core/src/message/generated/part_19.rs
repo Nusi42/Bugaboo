@@ -91,6 +91,10 @@ pub const PERSONAL_FIELD_ACCESS_KEY_PROJECT_KEY: MessageKey =
 pub const PERSONAL_FIELD_ACCESS_KEY_SECRET_HASH: MessageKey =
     MessageKey::new("personal-field.access-key.secret-hash");
 
+/// The message `personal-field.document-version.author`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_AUTHOR: MessageKey =
+    MessageKey::new("personal-field.document-version.author");
+
 /// The message `personal-field.hand-over.budget-cost`.
 pub const PERSONAL_FIELD_HAND_OVER_BUDGET_COST: MessageKey =
     MessageKey::new("personal-field.hand-over.budget-cost");

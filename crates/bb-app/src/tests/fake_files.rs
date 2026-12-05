@@ -87,17 +87,25 @@ impl AttachmentStore for FakeStore {
         }))
     }
 
-    async fn attachments_added_since(
+    async fn files_added_since(
         &self,
         person: bb_core::id::UserId,
         since: Timestamp,
     ) -> Result<u64, FakeError> {
         Ok(self.read(|state| {
-            state
+            let attachments = state
                 .attachments
                 .iter()
                 .filter(|attachment| attachment.added_by == person && attachment.added_at >= since)
-                .count() as u64
+                .count();
+            let versions = state
+                .document_versions
+                .iter()
+                .filter(|version| {
+                    version.file.is_some() && version.author == person && version.saved_at >= since
+                })
+                .count();
+            (attachments + versions) as u64
         }))
     }
 
@@ -220,12 +228,7 @@ impl AttachmentStore for FakeStore {
                 state
                     .stored_files
                     .iter()
-                    .filter(|file| {
-                        !state
-                            .attachments
-                            .iter()
-                            .any(|attachment| attachment.file == file.hash)
-                    })
+                    .filter(|file| !pointed_to(state, file.hash))
                     .cloned()
                     .collect(),
                 limit,
@@ -235,11 +238,7 @@ impl AttachmentStore for FakeStore {
 
     async fn delete_unreferenced_file(&self, hash: Digest) -> Result<bool, FakeError> {
         let mut shared = self.lock();
-        let referenced = shared
-            .state
-            .attachments
-            .iter()
-            .any(|attachment| attachment.file == hash);
+        let referenced = pointed_to(&shared.state, hash);
         let before = shared.state.stored_files.len();
         if !referenced {
             shared.state.stored_files.retain(|file| file.hash != hash);
@@ -568,4 +567,16 @@ impl FileStore for FakeFiles {
         held.previews.remove(&hash);
         Box::pin(async { Ok(()) })
     }
+}
+
+/// Whether an attachment or a version of a document points to the file.
+fn pointed_to(state: &super::fake::State, hash: Digest) -> bool {
+    state
+        .attachments
+        .iter()
+        .any(|attachment| attachment.file == hash)
+        || state
+            .document_versions
+            .iter()
+            .any(|version| version.file == Some(hash))
 }

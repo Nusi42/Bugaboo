@@ -18,6 +18,9 @@ pub const ASSISTANT_GUIDE_LINK: MessageKey = MessageKey::new("assistant.guide-li
 /// The message `board.only-this-project`.
 pub const BOARD_ONLY_THIS_PROJECT: MessageKey = MessageKey::new("board.only-this-project");
 
+/// The message `error.document.into-itself`.
+pub const ERROR_DOCUMENT_INTO_ITSELF: MessageKey = MessageKey::new("error.document.into-itself");
+
 /// The message `fields.projects-nothing`.
 pub const FIELDS_PROJECTS_NOTHING: MessageKey = MessageKey::new("fields.projects-nothing");
 
@@ -65,6 +68,10 @@ pub const PERSONAL_FIELD_ACCESS_KEY_LAST_USED_AT: MessageKey =
 /// The message `personal-field.away-time.last`.
 pub const PERSONAL_FIELD_AWAY_TIME_LAST: MessageKey =
     MessageKey::new("personal-field.away-time.last");
+
+/// The message `personal-field.document-version.preview`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_PREVIEW: MessageKey =
+    MessageKey::new("personal-field.document-version.preview");
 
 /// The message `personal-field.history-entry.changes`.
 pub const PERSONAL_FIELD_HISTORY_ENTRY_CHANGES: MessageKey =

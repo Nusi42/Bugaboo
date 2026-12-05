@@ -119,6 +119,10 @@ pub const PERMISSION_CREATE_PROJECTS: MessageKey = MessageKey::new("permission.c
 pub const PERSONAL_FIELD_ACCEPTED_WARNING_ACCEPTED_AT: MessageKey =
     MessageKey::new("personal-field.accepted-warning.accepted-at");
 
+/// The message `personal-field.document.kind`.
+pub const PERSONAL_FIELD_DOCUMENT_KIND: MessageKey =
+    MessageKey::new("personal-field.document.kind");
+
 /// The message `personal-field.group-member.person`.
 pub const PERSONAL_FIELD_GROUP_MEMBER_PERSON: MessageKey =
     MessageKey::new("personal-field.group-member.person");

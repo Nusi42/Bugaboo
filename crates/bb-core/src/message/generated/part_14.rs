@@ -136,6 +136,10 @@ pub const PERSONAL_FIELD_AGENT_REQUEST_ANSWERED_AT: MessageKey =
 pub const PERSONAL_FIELD_DOMAIN_EVENT_ID: MessageKey =
     MessageKey::new("personal-field.domain-event.id");
 
+/// The message `personal-field.folder.changed-by`.
+pub const PERSONAL_FIELD_FOLDER_CHANGED_BY: MessageKey =
+    MessageKey::new("personal-field.folder.changed-by");
+
 /// The message `personal-field.follower.reason`.
 pub const PERSONAL_FIELD_FOLLOWER_REASON: MessageKey =
     MessageKey::new("personal-field.follower.reason");

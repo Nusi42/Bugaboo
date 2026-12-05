@@ -39,6 +39,9 @@ pub const DATA_EXPORTS_DOWNLOAD: MessageKey = MessageKey::new("data-exports.down
 /// The message `error.ai.unavailable`.
 pub const ERROR_AI_UNAVAILABLE: MessageKey = MessageKey::new("error.ai.unavailable");
 
+/// The message `error.document.name-taken`.
+pub const ERROR_DOCUMENT_NAME_TAKEN: MessageKey = MessageKey::new("error.document.name-taken");
+
 /// The message `error.project.too-deep`.
 pub const ERROR_PROJECT_TOO_DEEP: MessageKey = MessageKey::new("error.project.too-deep");
 

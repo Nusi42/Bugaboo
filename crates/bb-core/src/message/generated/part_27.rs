@@ -160,6 +160,10 @@ pub const PERSONAL_FIELD_STORED_PASSKEY_ID: MessageKey =
 pub const PERSONAL_FIELD_TIME_ENTRY_ISSUE: MessageKey =
     MessageKey::new("personal-field.time-entry.issue");
 
+/// The message `personal-field.upload.folder`.
+pub const PERSONAL_FIELD_UPLOAD_FOLDER: MessageKey =
+    MessageKey::new("personal-field.upload.folder");
+
 /// The message `personal-kind.notification`.
 pub const PERSONAL_KIND_NOTIFICATION: MessageKey = MessageKey::new("personal-kind.notification");
 

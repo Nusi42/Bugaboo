@@ -47,6 +47,8 @@ words! {
         Notifications => "notifications",
         /// Issues and attachments in the trash.
         Trash => "trash",
+        /// Folders, pages and files in the trash of documents (ADR-0045, amendment 2026-12-04).
+        DocumentTrash => "document-trash",
         /// Uploads of files that were never finished.
         Uploads => "uploads",
         /// Jobs that gave up, with their payload.
@@ -266,6 +268,16 @@ pub const KEEP_KINDS: &[KeepRule] = &[
     KeepRule {
         kind: KeepKind::Trash,
         group: KeepGroup::ByItself,
+        period: Period::Setting {
+            setting: &KEEPING_TRASH_DAYS,
+            length: |layers| Length::days(layers.number(&KEEPING_TRASH_DAYS)),
+        },
+    },
+    KeepRule {
+        kind: KeepKind::DocumentTrash,
+        group: KeepGroup::ByItself,
+        // The period of the trash: it finishes a deletion a person made (ADR-0045, amendment
+        // 2026-12-04). The keep period of a project's documents comes on top of it.
         period: Period::Setting {
             setting: &KEEPING_TRASH_DAYS,
             length: |layers| Length::days(layers.number(&KEEPING_TRASH_DAYS)),

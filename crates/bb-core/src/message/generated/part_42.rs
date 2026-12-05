@@ -69,6 +69,10 @@ pub const ISSUES_TOTALS: MessageKey = MessageKey::new("issues.totals");
 /// The message `keep-group.name.by-itself`.
 pub const KEEP_GROUP_NAME_BY_ITSELF: MessageKey = MessageKey::new("keep-group.name.by-itself");
 
+/// The message `keep-kind.name.document-trash`.
+pub const KEEP_KIND_NAME_DOCUMENT_TRASH: MessageKey =
+    MessageKey::new("keep-kind.name.document-trash");
+
 /// The message `keep-kind.name.uploads`.
 pub const KEEP_KIND_NAME_UPLOADS: MessageKey = MessageKey::new("keep-kind.name.uploads");
 

@@ -85,6 +85,14 @@ pub(crate) async fn count_past(
             }
             Ok(issues.saturating_add(attachments).saturating_add(records))
         }
+        KeepKind::DocumentTrash => {
+            let mut records = 0_u64;
+            for kind in TrashedKind::OF_DOCUMENTS {
+                let (table, condition) = kind.past(before);
+                records = records.saturating_add(count_where(database, table, condition).await?);
+            }
+            Ok(records)
+        }
         KeepKind::DeadJobs => count_where(database, Job::Table, past_dead_jobs(before)).await,
         KeepKind::SecurityLog => database.count_prunable(before).await,
         KeepKind::SignUpLinks

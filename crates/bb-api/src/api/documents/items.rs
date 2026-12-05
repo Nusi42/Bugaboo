@@ -1,0 +1,326 @@
+//! The items and bodies of the routes of documents: what the answers hold and what a request
+//! sends, with the tables of the fields of the lists.
+
+use bb_app::documents::{DocumentView, EntryView, FileView, PageView, VersionView};
+use bb_core::document::EntryKind;
+use bb_core::files::PreviewStatus;
+use bb_core::given::SetTo;
+use bb_policy::{Masked, PersonRef};
+use serde::{Deserialize, Serialize};
+use utoipa::ToSchema;
+
+use super::super::VERSION_PATH;
+use super::super::projects::ProjectRef;
+use crate::lean::FieldSpec;
+
+/// The name of the list of a folder, so its cursors are its own.
+pub(super) const DOCUMENTS_LIST: &str = "documents";
+
+/// The name of the list of the versions of a document, so its cursors are their own.
+pub(super) const VERSIONS_LIST: &str = "document-versions";
+
+/// The fields of an entry of a folder: all of them by default, an entry is small.
+pub(super) const ENTRY_FIELDS: [FieldSpec; 5] = [
+    FieldSpec::by_default("id"),
+    FieldSpec::by_default("kind"),
+    FieldSpec::by_default("name"),
+    FieldSpec::by_default("changed_at"),
+    FieldSpec::by_default("version"),
+];
+
+/// The fields of a version: all of them by default.
+pub(super) const VERSION_FIELDS: [FieldSpec; 5] = [
+    FieldSpec::by_default("id"),
+    FieldSpec::by_default("author"),
+    FieldSpec::by_default("saved_at"),
+    FieldSpec::by_default("note"),
+    FieldSpec::by_default("file_name"),
+];
+
+/// The address of a signed link of a file of the documents.
+fn url_of(link: &str) -> String {
+    format!("{VERSION_PATH}/document-files/{link}")
+}
+
+/// A folder or a document in the list of a folder.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentEntryItem {
+    /// Its address: only this counts in `/p/<project>/docs/<id>/<name>`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    /// A folder, a page or a file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kind: Option<EntryKind>,
+    /// What it is called.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    /// When it was changed last.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    changed_at: Option<String>,
+    /// Counts up with every change.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    version: Option<i64>,
+}
+
+impl Masked for DocumentEntryItem {}
+
+impl From<&EntryView> for DocumentEntryItem {
+    fn from(entry: &EntryView) -> Self {
+        Self {
+            id: Some(entry.id.to_string()),
+            kind: Some(entry.kind),
+            name: Some(entry.name.clone()),
+            changed_at: Some(entry.changed_at.to_string()),
+            version: Some(entry.version),
+        }
+    }
+}
+
+/// The text of a page.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentPageBody {
+    /// The Markdown.
+    text: String,
+    /// The text as safe HTML, made by the server with the renderer of the editor's preview (the
+    /// mark `x-safe-html`).
+    html: String,
+}
+
+impl From<&PageView> for DocumentPageBody {
+    fn from(page: &PageView) -> Self {
+        Self {
+            text: page.text.clone(),
+            html: page.html.clone(),
+        }
+    }
+}
+
+/// The file of a file document: its newest version.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentFileBody {
+    /// The name the file was uploaded with.
+    name: String,
+    /// The real type, read from its content.
+    media_type: String,
+    /// The size in bytes.
+    size: u64,
+    /// The signed link that downloads the file: good for five minutes and for this reader only,
+    /// and judged again when it is used.
+    download_url: String,
+    /// Where the preview is: on its way (`pending`), `ready` or `without`.
+    preview: PreviewStatus,
+    /// The signed link of the preview, once it is `ready`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    preview_url: Option<String>,
+}
+
+impl From<&FileView> for DocumentFileBody {
+    fn from(file: &FileView) -> Self {
+        Self {
+            name: file.name.clone(),
+            media_type: file.media_type.clone(),
+            size: file.size,
+            download_url: url_of(&file.download_link),
+            preview: file.preview,
+            preview_url: file.preview_link.as_deref().map(url_of),
+        }
+    }
+}
+
+/// A folder or a document, as a person who may see the documents of its project sees it.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentItem {
+    /// Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move
+    /// keeps every link.
+    id: String,
+    /// The ID of the folder or document as its edit lock and drafts name it, with the kind of
+    /// record `document_folder` or `document`.
+    record_id: String,
+    /// A folder, a page or a file.
+    kind: EntryKind,
+    /// What it is called, unique among what its folder holds.
+    name: String,
+    /// The project.
+    project: ProjectRef,
+    /// The address of the folder it sits in; left out at the top.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    folder: Option<String>,
+    /// Who changed it last, as the reader may see people of the kind *Last changed by*.
+    changed_by: PersonRef,
+    /// When it was changed last.
+    changed_at: String,
+    /// The *Change note* of the newest version of a document, if it has one.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
+    /// The text of a page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    page: Option<DocumentPageBody>,
+    /// The file of a file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file: Option<DocumentFileBody>,
+    /// Whether it is in the trash.
+    in_trash: bool,
+    /// Whether the reader may rename, move and change it (*Change documents*).
+    may_change: bool,
+    /// Whether the reader may delete it into the trash and restore it (*Delete documents*).
+    may_delete: bool,
+    /// Counts up with every change. A change is made on the version that was looked at.
+    version: i64,
+}
+
+impl Masked for DocumentItem {}
+
+impl From<&DocumentView> for DocumentItem {
+    fn from(view: &DocumentView) -> Self {
+        Self {
+            id: view.id.to_string(),
+            record_id: view.record.id.to_string(),
+            kind: view.kind,
+            name: view.name.clone(),
+            project: ProjectRef::from(&view.project),
+            folder: view.folder.as_ref().map(ToString::to_string),
+            changed_by: view.changed_by.clone(),
+            changed_at: view.changed_at.to_string(),
+            note: view.note.clone(),
+            page: view.page.as_ref().map(DocumentPageBody::from),
+            file: view.file.as_ref().map(DocumentFileBody::from),
+            in_trash: view.in_trash,
+            may_change: view.may_change,
+            may_delete: view.may_delete,
+            version: view.version,
+        }
+    }
+}
+
+/// One version of a document.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentVersionItem {
+    /// The ID of the version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    /// Who saved or uploaded it, as the reader may see people of the kind *Last changed by*.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    author: Option<PersonRef>,
+    /// When.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    saved_at: Option<String>,
+    /// Its *Change note*; left out when it has none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    note: Option<String>,
+    /// The name the file of a file was uploaded with; left out for a page.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file_name: Option<String>,
+}
+
+impl Masked for DocumentVersionItem {}
+
+impl From<&VersionView> for DocumentVersionItem {
+    fn from(version: &VersionView) -> Self {
+        Self {
+            id: Some(version.id.to_string()),
+            author: Some(version.author.clone()),
+            saved_at: Some(version.saved_at.to_string()),
+            note: version.note.clone(),
+            file_name: version.file_name.clone(),
+        }
+    }
+}
+
+/// The folder whose content is listed.
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct FolderParams {
+    /// The address of the folder; left out for the top of the project's documents.
+    pub(super) folder: Option<String>,
+}
+
+/// A folder or a page to make.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct NewDocumentBody {
+    /// `folder` or `page`; a file comes by an upload.
+    pub(super) kind: EntryKind,
+    /// What it is called, unique among what its folder holds: a file name, with no `/` or `\`.
+    pub(super) name: String,
+    /// The address of the folder it goes into; left out for the top.
+    pub(super) folder: Option<String>,
+    /// The Markdown a new page starts with; left out for an empty page. Not for a folder.
+    pub(super) text: Option<String>,
+    /// The *Change note* of the first version of a page, at most 500 characters.
+    pub(super) note: Option<String>,
+}
+
+/// What to change about a folder or a document: what is left out stays as it is.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct ChangeDocumentBody {
+    /// The version the person looked at.
+    pub(super) version: i64,
+    /// A new name.
+    pub(super) name: Option<String>,
+    /// The address of the folder it moves into; `null` moves it to the top.
+    #[serde(default, deserialize_with = "bb_core::given::deserialize")]
+    #[schema(value_type = Option<String>, nullable)]
+    pub(super) folder: Option<SetTo<String>>,
+}
+
+/// The text of a page to save under its edit lock.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct SavePageBody {
+    /// The version of the page the person started from.
+    pub(super) version: i64,
+    /// The token the edit lock was taken with.
+    pub(super) lock_token: String,
+    /// The new text, in Markdown.
+    pub(super) text: String,
+    /// The *Change note* of the version, at most 500 characters.
+    pub(super) note: Option<String>,
+}
+
+/// A file to upload into the documents.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct StartDocumentUploadBody {
+    /// The name of the file as the device has it. A path is cut off.
+    pub(super) name: String,
+    /// The size in bytes.
+    pub(super) size: u64,
+    /// The address of the folder a new file goes into; left out for the top.
+    pub(super) folder: Option<String>,
+    /// The address of the file a new version is for; left out for a new file.
+    pub(super) document: Option<String>,
+}
+
+/// The end of an upload of the documents.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct FinishDocumentUploadBody {
+    /// The *Change note* of the version, at most 500 characters.
+    pub(super) note: Option<String>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_01_the_field_tables_name_exactly_the_fields_of_their_items() {
+        let entry = DocumentEntryItem {
+            id: Some(String::new()),
+            kind: Some(EntryKind::Page),
+            name: Some(String::new()),
+            changed_at: Some(String::new()),
+            version: Some(1),
+        };
+        crate::lean::assert_fields_are_the_keys_of(&ENTRY_FIELDS, &entry);
+        let version = DocumentVersionItem {
+            id: Some(String::new()),
+            author: Some(PersonRef::Someone),
+            saved_at: Some(String::new()),
+            note: Some(String::new()),
+            file_name: Some(String::new()),
+        };
+        crate::lean::assert_fields_are_the_keys_of(&VERSION_FIELDS, &version);
+    }
+}

@@ -1860,6 +1860,49 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/document-files/{file}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Downloads a file of the documents, or shows its preview, through a signed link: one made for
+     *     this person, good for five minutes. The use case judges again that the person sees the
+     *     documents of the project and that the document is not in the trash, so a link kept after access
+     *     ended opens nothing. Sent as the downloads of attachments are.
+     */
+    get: operations["downloadDocumentFile"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/document-uploads/{upload}/finish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Finishes an upload of the documents: the whole file is read once and judged, and it becomes a
+     *     new file in its folder or a new version of its file. Needs *See documents* and *Change
+     *     documents*.
+     */
+    post: operations["finishDocumentUpload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/drafts": {
     parameters: {
       query?: never;
@@ -4808,6 +4851,142 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{project}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * What a folder of a project holds, or the top of its documents: the folders first, then the
+     *     pages and files, each by name. Nothing in the trash, and no count. Needs *See documents*.
+     */
+    get: operations["listDocuments"];
+    put?: never;
+    /**
+     * Makes a folder or a page in a folder of the project or at its top. A page may start with a
+     *     text, its first version. Needs *See documents* and *Change documents*.
+     */
+    post: operations["createDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/uploads": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Starts an upload of a new file into a folder of the project (or its top), or of a new version of
+     *     a file. The parts go to the routes every upload uses (`/api/v1/uploads/{upload}`). A file that
+     *     is too big for the project or of a type the organization never accepts is refused here. Needs
+     *     *See documents* and *Change documents*.
+     */
+    post: operations["startDocumentUpload"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * One folder or document of the project, also one in the trash: a page with its Markdown and its
+     *     HTML, a file with the signed links of its file and its preview. Needs *See documents*.
+     */
+    get: operations["getDocument"];
+    put?: never;
+    post?: never;
+    /**
+     * Puts a folder with everything in it, or a document, into the trash (*Undo* takes it back).
+     *     Needs *See documents* and *Delete documents*.
+     */
+    delete: operations["deleteDocument"];
+    options?: never;
+    head?: never;
+    /**
+     * Renames a folder or a document, or moves it into another folder of the project or to its top.
+     *     Its address stays. Needs *See documents* and *Change documents*.
+     */
+    patch: operations["changeDocument"];
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/page": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Saves the text of a page under the edit lock the person holds, on the version they started
+     *     from: a new version with its change note. A refused save (the lock is gone, somebody took the
+     *     editing over, the text changed) keeps the text as the draft of the person. Needs *See
+     *     documents* and *Change documents*.
+     */
+    put: operations["savePage"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Takes a folder or a document that was deleted on its own out of the trash (*Undo*): a folder
+     *     comes back with what was deleted with it. Needs *See documents* and *Delete documents*.
+     */
+    post: operations["restoreDocument"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/versions": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The versions of a document, newest first: each with its author, time and change note. Needs
+     *     *See documents*.
+     */
+    get: operations["listDocumentVersions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project}/issues": {
     parameters: {
       query?: never;
@@ -7734,6 +7913,18 @@ export interface components {
        */
       version: number;
     };
+    /** @description What to change about a folder or a document: what is left out stays as it is. */
+    ChangeDocumentBody: {
+      /** @description The address of the folder it moves into; `null` moves it to the top. */
+      folder?: string | null;
+      /** @description A new name. */
+      name?: string | null;
+      /**
+       * Format: int64
+       * @description The version the person looked at.
+       */
+      version: number;
+    };
     /** @description A status change as the editor sends it. */
     ChangeDraftBody: {
       /** @description The text of the button. */
@@ -8688,6 +8879,113 @@ export interface components {
      * @enum {string}
      */
     Direction: "forward" | "backward";
+    /** @description A folder or a document in the list of a folder. */
+    DocumentEntryItem: {
+      /**
+       * Format: date-time
+       * @description When it was changed last.
+       */
+      changed_at?: string | null;
+      /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
+      id?: string | null;
+      kind?: components["schemas"]["EntryKind"] | null;
+      /** @description What it is called. */
+      name?: string | null;
+      /**
+       * Format: int64
+       * @description Counts up with every change.
+       */
+      version?: number | null;
+    };
+    /** @description The file of a file document: its newest version. */
+    DocumentFileBody: {
+      /**
+       * @description The signed link that downloads the file: good for five minutes and for this reader only,
+       *     and judged again when it is used.
+       */
+      download_url: string;
+      /** @description The real type, read from its content. */
+      media_type: string;
+      /** @description The name the file was uploaded with. */
+      name: string;
+      /** @description Where the preview is: on its way (`pending`), `ready` or `without`. */
+      preview: components["schemas"]["PreviewStatus"];
+      /** @description The signed link of the preview, once it is `ready`. */
+      preview_url?: string | null;
+      /**
+       * Format: int64
+       * @description The size in bytes.
+       */
+      size: number;
+    };
+    /** @description A folder or a document, as a person who may see the documents of its project sees it. */
+    DocumentItem: {
+      /**
+       * Format: date-time
+       * @description When it was changed last.
+       */
+      changed_at: string;
+      /** @description Who changed it last, as the reader may see people of the kind *Last changed by*. */
+      changed_by: components["schemas"]["PersonRef"];
+      file?: components["schemas"]["DocumentFileBody"] | null;
+      /** @description The address of the folder it sits in; left out at the top. */
+      folder?: string | null;
+      /**
+       * @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move
+       *     keeps every link.
+       */
+      id: string;
+      /** @description Whether it is in the trash. */
+      in_trash: boolean;
+      /** @description A folder, a page or a file. */
+      kind: components["schemas"]["EntryKind"];
+      /** @description Whether the reader may rename, move and change it (*Change documents*). */
+      may_change: boolean;
+      /** @description Whether the reader may delete it into the trash and restore it (*Delete documents*). */
+      may_delete: boolean;
+      /** @description What it is called, unique among what its folder holds. */
+      name: string;
+      /** @description The *Change note* of the newest version of a document, if it has one. */
+      note?: string | null;
+      page?: components["schemas"]["DocumentPageBody"] | null;
+      /** @description The project. */
+      project: components["schemas"]["ProjectRef"];
+      /**
+       * @description The ID of the folder or document as its edit lock and drafts name it, with the kind of
+       *     record `document_folder` or `document`.
+       */
+      record_id: string;
+      /**
+       * Format: int64
+       * @description Counts up with every change. A change is made on the version that was looked at.
+       */
+      version: number;
+    };
+    /** @description The text of a page. */
+    DocumentPageBody: {
+      /**
+       * @description The text as safe HTML, made by the server with the renderer of the editor's preview (the
+       *     mark `x-safe-html`).
+       */
+      html: SafeHtml;
+      /** @description The Markdown. */
+      text: string;
+    };
+    /** @description One version of a document. */
+    DocumentVersionItem: {
+      author?: components["schemas"]["PersonRef"] | null;
+      /** @description The name the file of a file was uploaded with; left out for a page. */
+      file_name?: string | null;
+      /** @description The ID of the version. */
+      id?: string | null;
+      /** @description Its *Change note*; left out when it has none. */
+      note?: string | null;
+      /**
+       * Format: date-time
+       * @description When.
+       */
+      saved_at?: string | null;
+    };
     /** @description A draft as its author sees it. */
     DraftBody: {
       /**
@@ -8834,6 +9132,11 @@ export interface components {
       note?: string | null;
     };
     /**
+     * @description What an entry of a project's Documents is.
+     * @enum {string}
+     */
+    EntryKind: "folder" | "page" | "file";
+    /**
      * @description What went wrong. Clients react to this text, which never changes.
      * @enum {string}
      */
@@ -8884,6 +9187,11 @@ export interface components {
       | "release.reason-needed"
       | "release.too-many"
       | "dashboard.too-many-boxes"
+      | "document.name-taken"
+      | "document.into-itself"
+      | "document.folder-in-trash"
+      | "document.too-many"
+      | "document.folder-full"
       | "workflow.no-such-change"
       | "workflow.not-for-you"
       | "workflow.not-named"
@@ -9289,6 +9597,11 @@ export interface components {
       limit_bytes: number;
       /** @description Whether the reader may add files to the issue itself. */
       may_add: boolean;
+    };
+    /** @description The end of an upload of the documents. */
+    FinishDocumentUploadBody: {
+      /** @description The *Change note* of the version, at most 500 characters. */
+      note?: string | null;
     };
     /**
      * @description Whether other accounts on this computer can open a part of the data folder.
@@ -10029,6 +10342,7 @@ export interface components {
       | "drafts"
       | "notifications"
       | "trash"
+      | "document-trash"
       | "uploads"
       | "dead-jobs"
       | "app-grants"
@@ -10989,6 +11303,19 @@ export interface components {
       /** @description What it is called. */
       name: string;
     };
+    /** @description A folder or a page to make. */
+    NewDocumentBody: {
+      /** @description The address of the folder it goes into; left out for the top. */
+      folder?: string | null;
+      /** @description `folder` or `page`; a file comes by an upload. */
+      kind: components["schemas"]["EntryKind"];
+      /** @description What it is called, unique among what its folder holds: a file name, with no `/` or `\`. */
+      name: string;
+      /** @description The *Change note* of the first version of a page, at most 500 characters. */
+      note?: string | null;
+      /** @description The Markdown a new page starts with; left out for an empty page. Not for a folder. */
+      text?: string | null;
+    };
     /** @description An own field to make. */
     NewFieldBody: {
       /** @description What it is added to. */
@@ -11625,6 +11952,20 @@ export interface components {
       next_cursor: string | null;
     };
     /** @description One page of a list: its items, and where the next page starts. */
+    Page_DocumentEntryItem: {
+      /** @description The items of this page. */
+      items: components["schemas"]["DocumentEntryItem"][];
+      /** @description The cursor of the next page; `null` on the last page. */
+      next_cursor: string | null;
+    };
+    /** @description One page of a list: its items, and where the next page starts. */
+    Page_DocumentVersionItem: {
+      /** @description The items of this page. */
+      items: components["schemas"]["DocumentVersionItem"][];
+      /** @description The cursor of the next page; `null` on the last page. */
+      next_cursor: string | null;
+    };
+    /** @description One page of a list: its items, and where the next page starts. */
     Page_FieldItem: {
       /** @description The items of this page. */
       items: components["schemas"]["FieldItem"][];
@@ -12023,6 +12364,10 @@ export interface components {
       | "manage-fields"
       | "manage-labels"
       | "manage-releases"
+      | "see-documents"
+      | "change-documents"
+      | "delete-documents"
+      | "manage-versions"
       | "decide-roles"
       | "decide-what-roles-see"
       | "check-access"
@@ -12902,6 +13247,8 @@ export interface components {
       | "project"
       | "relation"
       | "release"
+      | "document-folder"
+      | "document"
       | "layout"
       | "relation-kind"
       | "workflow"
@@ -13415,6 +13762,20 @@ export interface components {
       /**
        * Format: int64
        * @description The version the person looked at.
+       */
+      version: number;
+    };
+    /** @description The text of a page to save under its edit lock. */
+    SavePageBody: {
+      /** @description The token the edit lock was taken with. */
+      lock_token: string;
+      /** @description The *Change note* of the version, at most 500 characters. */
+      note?: string | null;
+      /** @description The new text, in Markdown. */
+      text: string;
+      /**
+       * Format: int64
+       * @description The version of the page the person started from.
        */
       version: number;
     };
@@ -14348,6 +14709,20 @@ export interface components {
        */
       device_zone?: string | null;
     };
+    /** @description A file to upload into the documents. */
+    StartDocumentUploadBody: {
+      /** @description The address of the file a new version is for; left out for a new file. */
+      document?: string | null;
+      /** @description The address of the folder a new file goes into; left out for the top. */
+      folder?: string | null;
+      /** @description The name of the file as the device has it. A path is cut off. */
+      name: string;
+      /**
+       * Format: int64
+       * @description The size in bytes.
+       */
+      size: number;
+    };
     /** @description A new start of the running timer. */
     StartTimeBody: {
       /**
@@ -15017,7 +15392,15 @@ export interface components {
      * @description What a group of permissions is about.
      * @enum {string}
      */
-    Topic: "projects" | "issues" | "work-settings" | "people" | "settings" | "time" | "agents";
+    Topic:
+      | "projects"
+      | "issues"
+      | "work-settings"
+      | "people"
+      | "settings"
+      | "time"
+      | "agents"
+      | "documents";
     /** @description What a day or a week adds up to, in whole minutes. */
     TotalsBody: {
       /**
@@ -15717,15 +16100,6 @@ export interface components {
         "application/problem+json": components["schemas"]["Problem"];
       };
     };
-    /** @description The part does not start where the file stands, or the upload is not complete yet (file.wrong-part, file.incomplete). */
-    UploadPartConflict: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/problem+json": components["schemas"]["ConflictProblem"];
-      };
-    };
     /** @description The file is bigger than the project allows, or the part is bigger than a part may be (file.too-big, request.too-large). */
     FileTooBig: {
       headers: {
@@ -15742,6 +16116,15 @@ export interface components {
       };
       content: {
         "application/problem+json": components["schemas"]["Problem"];
+      };
+    };
+    /** @description The part does not start where the file stands, or the upload is not complete yet (file.wrong-part, file.incomplete). */
+    UploadPartConflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ConflictProblem"];
       };
     };
   };
@@ -19339,6 +19722,73 @@ export interface operations {
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  downloadDocumentFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The signed address of a file, as a file document gives it. */
+        file: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The bytes of the file, or the PNG of its preview. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/octet-stream": components["schemas"]["FileBytes"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  finishDocumentUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID of the upload. */
+        upload: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["FinishDocumentUploadBody"];
+      };
+    };
+    responses: {
+      /** @description The file. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["FileTooBig"];
+      415: components["responses"]["FileTypeBlocked"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];
@@ -25393,6 +25843,333 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  listDocuments: {
+    parameters: {
+      query?: {
+        /** @description The address of the folder; left out for the top of the project's documents. */
+        folder?: string;
+        /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
+        fields?: components["parameters"]["Fields"];
+        /** @description Where the page starts: the `next_cursor` of the page before. */
+        cursor?: components["parameters"]["Cursor"];
+        /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What the folder holds. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_DocumentEntryItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  createDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewDocumentBody"];
+      };
+    };
+    responses: {
+      /** @description The folder or page. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  startDocumentUpload: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["StartDocumentUploadBody"];
+      };
+    };
+    responses: {
+      /** @description The upload. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["UploadItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      413: components["responses"]["FileTooBig"];
+      415: components["responses"]["FileTypeBlocked"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the folder or the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The folder or document. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  deleteDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the folder or the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The folder or document, in the trash. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  changeDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the folder or the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangeDocumentBody"];
+      };
+    };
+    responses: {
+      /** @description The folder or document as it is now. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  savePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the page. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SavePageBody"];
+      };
+    };
+    responses: {
+      /** @description The page as it is now. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  restoreDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the folder or the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The folder or document, out of the trash. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  listDocumentVersions: {
+    parameters: {
+      query?: {
+        /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
+        fields?: components["parameters"]["Fields"];
+        /** @description Where the page starts: the `next_cursor` of the page before. */
+        cursor?: components["parameters"]["Cursor"];
+        /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The versions. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_DocumentVersionItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

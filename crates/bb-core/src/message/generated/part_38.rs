@@ -100,6 +100,10 @@ pub const PERSONAL_FIELD_BACKUP_RUN_EVENT: MessageKey =
 pub const PERSONAL_FIELD_DATA_EXPORT_PERSON: MessageKey =
     MessageKey::new("personal-field.data-export.person");
 
+/// The message `personal-field.folder.changed-at`.
+pub const PERSONAL_FIELD_FOLDER_CHANGED_AT: MessageKey =
+    MessageKey::new("personal-field.folder.changed-at");
+
 /// The message `personal-field.history-entry.by`.
 pub const PERSONAL_FIELD_HISTORY_ENTRY_BY: MessageKey =
     MessageKey::new("personal-field.history-entry.by");

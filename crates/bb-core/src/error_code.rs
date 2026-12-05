@@ -15,6 +15,7 @@ use std::collections::BTreeMap;
 use serde::Serialize;
 
 use crate::dashboard::BOXES_MAX;
+use crate::document::{DOCUMENTS_PER_PROJECT_MAX, FOLDER_CHILDREN_MAX};
 use crate::message::{Message, MessageKey, Value};
 use crate::paging::{PAGE_SIZE_LEAST, PAGE_SIZE_MAX};
 use crate::project_release::FOUND_IN_RELEASES_MAX;
@@ -164,6 +165,17 @@ error_codes! {
     /// the boxes its maker names and the ones kept below them that the maker cannot see now count
     /// together, so the maker may be told this while seeing fewer.
     DashboardTooManyBoxes => ("dashboard.too-many-boxes", 409),
+    /// Another folder or document in the same folder has that name (DOC-01, ADR-0051, decision 1).
+    DocumentNameTaken => ("document.name-taken", 409),
+    /// A folder would be moved into itself or into a folder inside it (ADR-0051, decision 1).
+    DocumentIntoItself => ("document.into-itself", 409),
+    /// The folder of what is restored is in the trash: the folder comes back first (ADR-0051,
+    /// decision 11).
+    DocumentFolderInTrash => ("document.folder-in-trash", 409),
+    /// The project holds as many documents outside the trash as it may (ADR-0051, decision 1).
+    DocumentsTooMany => ("document.too-many", 409),
+    /// The folder holds as many folders and documents as it may (ADR-0051, decision 1).
+    DocumentFolderFull => ("document.folder-full", 409),
     /// The workflow of the issue has no status change from the status the issue is in to that one
     /// (WF-01).
     WorkflowNoSuchChange => ("workflow.no-such-change", 409),
@@ -433,6 +445,8 @@ impl ErrorCode {
             Self::PersonalThemesMost => vec![("most", most(PERSONAL_THEMES_MOST))],
             Self::ReleasesTooMany => vec![("most", most(FOUND_IN_RELEASES_MAX))],
             Self::DashboardTooManyBoxes => vec![("most", most(BOXES_MAX))],
+            Self::DocumentsTooMany => vec![("most", most(DOCUMENTS_PER_PROJECT_MAX))],
+            Self::DocumentFolderFull => vec![("most", most(FOLDER_CHILDREN_MAX))],
             Self::LimitOutOfRange => vec![
                 ("least", Value::Number(i64::from(PAGE_SIZE_LEAST))),
                 ("most", Value::Number(i64::from(PAGE_SIZE_MAX))),

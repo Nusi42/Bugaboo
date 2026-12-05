@@ -1,0 +1,67 @@
+//! What the routes of the documents of a project need (DOC-03, ADR-0051, decision 5; ADR-0025,
+//! amendment 2026-12-04): every read *See documents*, a change *Change documents*, a delete and a
+//! restore *Delete documents*, each in the project of the documents. The parts of an upload are the
+//! routes of every upload (`files.rs`), judged by the record they name.
+
+use bb_policy::Permission;
+
+use super::{Answer, Declared, Route, route};
+
+/// The routes of documents, by operation ID.
+pub(super) const ROUTES: &[Route] = &[
+    route(
+        "listDocuments",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "getDocument",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::NeverStored,
+    ),
+    route(
+        "listDocumentVersions",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::NeverStored,
+    ),
+    route(
+        "createDocument",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "changeDocument",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "savePage",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "startDocumentUpload",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "finishDocumentUpload",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "deleteDocument",
+        Declared::Permission(Permission::DeleteDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "restoreDocument",
+        Declared::Permission(Permission::DeleteDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "downloadDocumentFile",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::NeverStored,
+    ),
+];

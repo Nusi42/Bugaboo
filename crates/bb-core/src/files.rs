@@ -8,7 +8,10 @@
 
 use jiff::{SignedDuration, Timestamp};
 
-use crate::id::{AttachmentId, CommentId, IssueId, UploadId, UserId};
+use crate::id::{
+    AttachmentId, CommentId, DocumentId, DocumentVersionId, FolderId, IssueId, ProjectId, UploadId,
+    UserId,
+};
 use crate::personal::Entity;
 use crate::security_log::Digest;
 use crate::settings::FILES_MAX_MEGABYTES;
@@ -271,13 +274,22 @@ pub struct Upload {
     /// The ID of the upload.
     #[not_personal]
     pub id: UploadId,
-    /// The issue the file is for.
+    /// The issue the file is for; none for a file of the documents.
     #[not_personal]
-    pub issue: IssueId,
+    pub issue: Option<IssueId>,
     /// The comment the file is for; none for a file of the issue itself.
     #[not_personal]
     #[names_no_person]
     pub comment: Option<CommentId>,
+    /// The project whose documents the file is for; none for a file of an issue (DOC-01).
+    #[not_personal]
+    pub project: Option<ProjectId>,
+    /// The folder a new file of the documents goes into; none at the top or for a new version.
+    #[not_personal]
+    pub folder: Option<FolderId>,
+    /// The file of the documents the upload is a new version of; none for a new file.
+    #[not_personal]
+    pub document: Option<DocumentId>,
     /// Who sends it.
     #[personal(category = "activity", basis = "contract")]
     #[person(author)]
@@ -297,13 +309,120 @@ pub struct Upload {
     pub updated_at: Timestamp,
 }
 
-/// What a signed link says (ATT-07): which attachment, what of it, for whom, until when. The
+/// What an upload is for: a file of an issue or of a comment under it, or a file of the documents
+/// of a project, new or a new version of one (DOC-01, ADR-0032, amendment 2026-12-04). The one
+/// upload in parts serves both; what is judged when it starts and finishes depends on this.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum UploadTarget {
+    /// A file of an issue, or of a comment under it.
+    Issue {
+        /// The issue.
+        issue: IssueId,
+        /// The comment; none for a file of the issue itself.
+        comment: Option<CommentId>,
+    },
+    /// A new file of the documents of a project, in a folder or at the top.
+    NewDocument {
+        /// The project.
+        project: ProjectId,
+        /// The folder; none at the top.
+        folder: Option<FolderId>,
+    },
+    /// A new version of a file of the documents.
+    NewVersion {
+        /// The project of the file.
+        project: ProjectId,
+        /// The file.
+        document: DocumentId,
+    },
+}
+
+impl Upload {
+    /// What the upload is for, as its columns say; none for a row that names no target or two,
+    /// which no use case writes.
+    #[must_use]
+    pub fn target(&self) -> Option<UploadTarget> {
+        match (self.issue, self.project, self.document) {
+            (Some(issue), None, None) if self.folder.is_none() => Some(UploadTarget::Issue {
+                issue,
+                comment: self.comment,
+            }),
+            (None, Some(project), None) if self.comment.is_none() => {
+                Some(UploadTarget::NewDocument {
+                    project,
+                    folder: self.folder,
+                })
+            }
+            (None, Some(project), Some(document))
+                if self.comment.is_none() && self.folder.is_none() =>
+            {
+                Some(UploadTarget::NewVersion { project, document })
+            }
+            _ => None,
+        }
+    }
+
+    /// The upload with its columns set to `target`: the issue and the comment, or the project,
+    /// the folder and the document.
+    #[must_use]
+    pub fn for_target(self, target: UploadTarget) -> Self {
+        let empty = Self {
+            issue: None,
+            comment: None,
+            project: None,
+            folder: None,
+            document: None,
+            ..self
+        };
+        match target {
+            UploadTarget::Issue { issue, comment } => Self {
+                issue: Some(issue),
+                comment,
+                ..empty
+            },
+            UploadTarget::NewDocument { project, folder } => Self {
+                project: Some(project),
+                folder,
+                ..empty
+            },
+            UploadTarget::NewVersion { project, document } => Self {
+                project: Some(project),
+                document: Some(document),
+                ..empty
+            },
+        }
+    }
+}
+
+/// The record whose file a signed link opens: an attachment, or a version of a file of the
+/// documents (DOC-01). The use case judges that record again every time the link is used.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum LinkedFile {
+    /// An attachment of an issue or a comment.
+    Attachment(AttachmentId),
+    /// A version of a file of the documents.
+    DocumentVersion(DocumentVersionId),
+}
+
+impl From<AttachmentId> for LinkedFile {
+    fn from(attachment: AttachmentId) -> Self {
+        Self::Attachment(attachment)
+    }
+}
+
+impl From<DocumentVersionId> for LinkedFile {
+    fn from(version: DocumentVersionId) -> Self {
+        Self::DocumentVersion(version)
+    }
+}
+
+/// What a signed link says (ATT-07): which file, what of it, for whom, until when. The
 /// server signs these bytes (`bb_auth::LinkKey`) and checks them again with a fresh look at the
 /// issue every time the link is used.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DownloadLink {
-    /// The attachment.
-    pub attachment: AttachmentId,
+    /// The attachment or the version of a document whose file it opens.
+    pub file: LinkedFile,
     /// The file or its preview.
     pub target: LinkTarget,
     /// The one person it is for.
@@ -321,26 +440,28 @@ pub enum SignedLink {
     File = 1,
     /// The file of *Download my data* (`crate::data_export::ExportLink`).
     Export = 2,
+    /// The file of a version of a document or its preview ([`DownloadLink`]).
+    DocumentFile = 3,
 }
 
-/// The bytes of a link: its kind, the attachment, the target, the person and the end, in this
-/// order.
+/// The bytes of a link: its kind, the attachment or version, the target, the person and the end,
+/// in this order.
 const LINK_BYTES: usize = 1 + 16 + 1 + 16 + 8;
 
 impl DownloadLink {
-    /// The link of `attachment` for `person`, good for [`LINK_LIFETIME`] from `now`.
+    /// The link of `file` for `person`, good for [`LINK_LIFETIME`] from `now`.
     ///
     /// # Errors
     /// `None` when the end of the link is beyond the moments that can be written.
     #[must_use]
     pub fn new(
-        attachment: AttachmentId,
+        file: impl Into<LinkedFile>,
         target: LinkTarget,
         person: UserId,
         now: Timestamp,
     ) -> Option<Self> {
         Some(Self {
-            attachment,
+            file: file.into(),
             target,
             person,
             expires_at: now.checked_add(LINK_LIFETIME).ok()?,
@@ -351,8 +472,12 @@ impl DownloadLink {
     #[must_use]
     pub fn to_bytes(&self) -> [u8; LINK_BYTES] {
         let mut bytes = [0_u8; LINK_BYTES];
-        bytes[0] = SignedLink::File as u8;
-        bytes[1..17].copy_from_slice(&self.attachment.to_bytes());
+        let (kind, id) = match self.file {
+            LinkedFile::Attachment(attachment) => (SignedLink::File, attachment.to_bytes()),
+            LinkedFile::DocumentVersion(version) => (SignedLink::DocumentFile, version.to_bytes()),
+        };
+        bytes[0] = kind as u8;
+        bytes[1..17].copy_from_slice(&id);
         bytes[17] = match self.target {
             LinkTarget::File => 0,
             LinkTarget::Preview => 1,
@@ -366,16 +491,23 @@ impl DownloadLink {
     #[must_use]
     pub fn from_bytes(bytes: &[u8]) -> Option<Self> {
         let bytes: &[u8; LINK_BYTES] = bytes.try_into().ok()?;
-        if bytes[0] != SignedLink::File as u8 {
-            return None;
-        }
+        let id: [u8; 16] = bytes[1..17].try_into().ok()?;
+        let file = match bytes[0] {
+            kind if kind == SignedLink::File as u8 => {
+                LinkedFile::Attachment(AttachmentId::from_bytes(id).ok()?)
+            }
+            kind if kind == SignedLink::DocumentFile as u8 => {
+                LinkedFile::DocumentVersion(DocumentVersionId::from_bytes(id).ok()?)
+            }
+            _ => return None,
+        };
         let target = match bytes[17] {
             0 => LinkTarget::File,
             1 => LinkTarget::Preview,
             _ => return None,
         };
         Some(Self {
-            attachment: AttachmentId::from_bytes(bytes[1..17].try_into().ok()?).ok()?,
+            file,
             target,
             person: UserId::from_bytes(bytes[18..34].try_into().ok()?).ok()?,
             expires_at: Timestamp::from_microsecond(i64::from_be_bytes(
@@ -493,5 +625,24 @@ mod tests {
         let mut other_kind = link.to_bytes();
         other_kind[0] = SignedLink::Export as u8;
         assert_eq!(DownloadLink::from_bytes(&other_kind), None);
+    }
+
+    #[test]
+    fn doc_01_a_link_of_a_document_is_never_read_as_a_link_of_an_attachment() {
+        let mut ids = SequentialIds::default();
+        let now: Timestamp = "2027-03-01T10:00:00Z".parse().unwrap();
+        let version = DocumentVersionId::generate(&mut ids).unwrap();
+        let link =
+            DownloadLink::new(version, LinkTarget::File, UserId::generate(&mut ids), now).unwrap();
+        let bytes = link.to_bytes();
+        assert_eq!(bytes[0], SignedLink::DocumentFile as u8);
+        assert_eq!(DownloadLink::from_bytes(&bytes), Some(link));
+        assert_eq!(link.file, LinkedFile::DocumentVersion(version));
+        let mut as_attachment = bytes;
+        as_attachment[0] = SignedLink::File as u8;
+        assert_ne!(
+            DownloadLink::from_bytes(&as_attachment).map(|read| read.file),
+            Some(link.file)
+        );
     }
 }

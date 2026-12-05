@@ -91,6 +91,7 @@ areas! {
     comments,
     dashboards,
     data_exports,
+    documents,
     e_mail_changes,
     files,
     notify,

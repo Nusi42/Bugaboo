@@ -1,0 +1,316 @@
+//! The document part of the in-memory store (DOC-01, DOC-02).
+
+use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
+use bb_core::files::PreviewStatus;
+use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
+use bb_core::version::{Version, next};
+use jiff::Timestamp;
+
+use super::fake::{FakeError, FakeStore, Tx};
+use crate::documents::DocumentStore;
+
+impl DocumentStore for FakeStore {
+    async fn folder_at_in(
+        tx: &mut Tx,
+        project: ProjectId,
+        address: DocumentAddress,
+    ) -> Result<Option<Folder>, FakeError> {
+        Ok(tx
+            .state
+            .folders
+            .iter()
+            .find(|each| each.project == project && each.address == address)
+            .cloned())
+    }
+
+    async fn document_at_in(
+        tx: &mut Tx,
+        project: ProjectId,
+        address: DocumentAddress,
+    ) -> Result<Option<Document>, FakeError> {
+        Ok(tx
+            .state
+            .documents
+            .iter()
+            .find(|each| each.project == project && each.address == address)
+            .cloned())
+    }
+
+    async fn folder_by_id_in(tx: &mut Tx, id: FolderId) -> Result<Option<Folder>, FakeError> {
+        Ok(tx.state.folders.iter().find(|each| each.id == id).cloned())
+    }
+
+    async fn document_by_id_in(tx: &mut Tx, id: DocumentId) -> Result<Option<Document>, FakeError> {
+        Ok(tx
+            .state
+            .documents
+            .iter()
+            .find(|each| each.id == id)
+            .cloned())
+    }
+
+    async fn child_folders_in(
+        tx: &mut Tx,
+        project: ProjectId,
+        parent: Option<FolderId>,
+    ) -> Result<Vec<Folder>, FakeError> {
+        Ok(tx
+            .state
+            .folders
+            .iter()
+            .filter(|each| {
+                each.project == project && each.parent == parent && each.deleted_at.is_none()
+            })
+            .cloned()
+            .collect())
+    }
+
+    async fn child_documents_in(
+        tx: &mut Tx,
+        project: ProjectId,
+        folder: Option<FolderId>,
+    ) -> Result<Vec<Document>, FakeError> {
+        Ok(tx
+            .state
+            .documents
+            .iter()
+            .filter(|each| {
+                each.project == project && each.folder == folder && each.deleted_at.is_none()
+            })
+            .cloned()
+            .collect())
+    }
+
+    async fn newest_version_in(
+        tx: &mut Tx,
+        document: DocumentId,
+    ) -> Result<Option<DocumentVersion>, FakeError> {
+        Ok(tx
+            .state
+            .document_versions
+            .iter()
+            .filter(|each| each.document == document)
+            .max_by_key(|each| each.record_version)
+            .cloned())
+    }
+
+    async fn document_version_in(
+        tx: &mut Tx,
+        id: DocumentVersionId,
+    ) -> Result<Option<DocumentVersion>, FakeError> {
+        Ok(tx
+            .state
+            .document_versions
+            .iter()
+            .find(|each| each.id == id)
+            .cloned())
+    }
+
+    async fn folder_tree_in(tx: &mut Tx, project: ProjectId) -> Result<FolderTree, FakeError> {
+        Ok(tx
+            .state
+            .folders
+            .iter()
+            .filter(|each| each.project == project && each.deleted_at.is_none())
+            .map(|each| (each.id, each.parent))
+            .collect())
+    }
+
+    async fn address_taken_in(
+        tx: &mut Tx,
+        project: ProjectId,
+        address: DocumentAddress,
+    ) -> Result<bool, FakeError> {
+        Ok(tx
+            .state
+            .folders
+            .iter()
+            .any(|each| each.project == project && each.address == address)
+            || tx
+                .state
+                .documents
+                .iter()
+                .any(|each| each.project == project && each.address == address))
+    }
+
+    async fn versions_of(
+        &self,
+        document: DocumentId,
+        before: Option<i64>,
+        limit: u64,
+    ) -> Result<Vec<DocumentVersion>, FakeError> {
+        Ok(self.read(|state| {
+            let mut found: Vec<DocumentVersion> = state
+                .document_versions
+                .iter()
+                .filter(|each| {
+                    each.document == document && before.is_none_or(|end| each.record_version < end)
+                })
+                .cloned()
+                .collect();
+            found.sort_by(|one, other| other.record_version.cmp(&one.record_version));
+            found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+            found
+        }))
+    }
+
+    async fn set_version_preview(
+        &self,
+        id: DocumentVersionId,
+        state: PreviewStatus,
+    ) -> Result<bool, FakeError> {
+        let mut shared = self.lock();
+        let found = shared
+            .state
+            .document_versions
+            .iter_mut()
+            .find(|each| each.id == id);
+        Ok(found.map(|version| version.preview = state).is_some())
+    }
+
+    async fn purge_trashed_documents(
+        &self,
+        before: Timestamp,
+        limit: u64,
+    ) -> Result<u64, FakeError> {
+        let mut shared = self.lock();
+        let state = &mut shared.state;
+        let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        let old = |at: Option<Timestamp>| at.is_some_and(|at| at < before);
+        let documents: Vec<DocumentId> = state
+            .documents
+            .iter()
+            .filter(|each| old(each.deleted_at))
+            .map(|each| each.id)
+            .take(limit)
+            .collect();
+        let folders: Vec<FolderId> = state
+            .folders
+            .iter()
+            .filter(|each| old(each.deleted_at))
+            .map(|each| each.id)
+            .take(limit.saturating_sub(documents.len()))
+            .collect();
+        state
+            .document_versions
+            .retain(|each| !documents.contains(&each.document));
+        state.documents.retain(|each| !documents.contains(&each.id));
+        state.folders.retain(|each| !folders.contains(&each.id));
+        Ok((documents.len() + folders.len()) as u64)
+    }
+
+    async fn lock_documents(_tx: &mut Tx, _project: ProjectId) -> Result<(), FakeError> {
+        Ok(())
+    }
+
+    async fn documents_outside_trash(tx: &mut Tx, project: ProjectId) -> Result<u64, FakeError> {
+        Ok(tx
+            .state
+            .documents
+            .iter()
+            .filter(|each| each.project == project && each.deleted_at.is_none())
+            .count() as u64)
+    }
+
+    async fn insert_folder(tx: &mut Tx, folder: &Folder) -> Result<(), FakeError> {
+        tx.state.folders.push(folder.clone());
+        Ok(())
+    }
+
+    async fn insert_document(tx: &mut Tx, document: &Document) -> Result<(), FakeError> {
+        tx.state.documents.push(document.clone());
+        Ok(())
+    }
+
+    async fn insert_document_version(
+        tx: &mut Tx,
+        version: &DocumentVersion,
+    ) -> Result<(), FakeError> {
+        tx.state.document_versions.push(version.clone());
+        Ok(())
+    }
+
+    async fn update_folder(
+        tx: &mut Tx,
+        folder: &Folder,
+        version: Version,
+    ) -> Result<bool, FakeError> {
+        let Some(stored) = tx
+            .state
+            .folders
+            .iter_mut()
+            .find(|each| each.id == folder.id && each.version == version.get())
+        else {
+            return Ok(false);
+        };
+        *stored = Folder {
+            version: next(version.get()),
+            ..folder.clone()
+        };
+        Ok(true)
+    }
+
+    async fn update_document(
+        tx: &mut Tx,
+        document: &Document,
+        version: Version,
+    ) -> Result<bool, FakeError> {
+        let Some(stored) = tx
+            .state
+            .documents
+            .iter_mut()
+            .find(|each| each.id == document.id && each.version == version.get())
+        else {
+            return Ok(false);
+        };
+        *stored = Document {
+            version: next(version.get()),
+            ..document.clone()
+        };
+        Ok(true)
+    }
+
+    async fn trash_with_folder(
+        tx: &mut Tx,
+        root: FolderId,
+        inside: Vec<FolderId>,
+        at: Timestamp,
+    ) -> Result<(), FakeError> {
+        for folder in &mut tx.state.folders {
+            if inside.contains(&folder.id) && folder.deleted_at.is_none() {
+                folder.deleted_at = Some(at);
+                folder.deleted_with = Some(root);
+                folder.version = next(folder.version);
+            }
+        }
+        for document in &mut tx.state.documents {
+            let held = document
+                .folder
+                .is_some_and(|folder| folder == root || inside.contains(&folder));
+            if held && document.deleted_at.is_none() {
+                document.deleted_at = Some(at);
+                document.deleted_with = Some(root);
+                document.version = next(document.version);
+            }
+        }
+        Ok(())
+    }
+
+    async fn restore_with_folder(tx: &mut Tx, root: FolderId) -> Result<(), FakeError> {
+        for folder in &mut tx.state.folders {
+            if folder.deleted_with == Some(root) {
+                folder.deleted_at = None;
+                folder.deleted_with = None;
+                folder.version = next(folder.version);
+            }
+        }
+        for document in &mut tx.state.documents {
+            if document.deleted_with == Some(root) {
+                document.deleted_at = None;
+                document.deleted_with = None;
+                document.version = next(document.version);
+            }
+        }
+        Ok(())
+    }
+}

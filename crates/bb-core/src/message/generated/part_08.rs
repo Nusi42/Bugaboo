@@ -275,6 +275,15 @@ pub fn editing_draft_continue(when: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `error.document.folder-full`.
+#[must_use]
+pub fn error_document_folder_full(most: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("error.document.folder-full"),
+        vec![("most", Value::Number(most))],
+    )
+}
+
 /// The message `files.lost`.
 #[must_use]
 pub fn files_lost(name: impl std::fmt::Display) -> Message {

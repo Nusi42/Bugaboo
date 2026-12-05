@@ -88,6 +88,11 @@ pub(in super::super) async fn request(
         return Ok(found);
     }
     if let Some(found) =
+        super::super::examples_documents::document_request(fixture, operation, browser).await?
+    {
+        return Ok(found);
+    }
+    if let Some(found) =
         super::super::examples_searches::search_request(fixture, operation, browser).await?
     {
         return Ok(found);

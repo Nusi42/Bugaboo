@@ -105,3 +105,45 @@ impl Database {
         Ok(runs)
     }
 }
+
+impl Database {
+    /// Stores folders and documents as they are, without versions, in one transaction: what the
+    /// tests of the limits of a folder and of a project fill a project with (DOC-01).
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    pub async fn seed_documents(
+        &self,
+        folders: &[bb_core::document::Folder],
+        documents: &[bb_core::document::Document],
+    ) -> Result<(), StoreError> {
+        use crate::documents::{DOCUMENT_COLUMNS, FOLDER_COLUMNS, document_values, folder_values};
+        use crate::schema::{DocumentRow, FolderRow};
+        /// The rows of one statement, so a statement stays below what a database takes.
+        const ROWS: usize = 500;
+        let mut transaction = self.begin().await?;
+        for chunk in folders.chunks(ROWS) {
+            let mut insert = Query::insert();
+            insert.into_table(FolderRow::Table).columns(FOLDER_COLUMNS);
+            for folder in chunk {
+                insert
+                    .values(folder_values(folder))
+                    .map_err(|_| StoreError::Corrupt("a folder"))?;
+            }
+            transaction.execute(&insert).await?;
+        }
+        for chunk in documents.chunks(ROWS) {
+            let mut insert = Query::insert();
+            insert
+                .into_table(DocumentRow::Table)
+                .columns(DOCUMENT_COLUMNS);
+            for document in chunk {
+                insert
+                    .values(document_values(document))
+                    .map_err(|_| StoreError::Corrupt("a document"))?;
+            }
+            transaction.execute(&insert).await?;
+        }
+        transaction.commit().await
+    }
+}

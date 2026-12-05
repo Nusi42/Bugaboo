@@ -390,6 +390,7 @@ pub trait AuthStore:
     + crate::runs::RunRecordStore
     + CommentStore
     + AttachmentStore
+    + crate::documents::DocumentStore
     + FollowStore
     + HistoryStore
     + TextIndexStore

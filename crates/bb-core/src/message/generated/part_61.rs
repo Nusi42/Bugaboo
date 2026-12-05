@@ -42,6 +42,10 @@ pub const DASHBOARDS_EMPTY_MINE: MessageKey = MessageKey::new("dashboards.empty-
 /// The message `data-exports.none`.
 pub const DATA_EXPORTS_NONE: MessageKey = MessageKey::new("data-exports.none");
 
+/// The message `error.document.folder-in-trash`.
+pub const ERROR_DOCUMENT_FOLDER_IN_TRASH: MessageKey =
+    MessageKey::new("error.document.folder-in-trash");
+
 /// The message `error.mail.off`.
 pub const ERROR_MAIL_OFF: MessageKey = MessageKey::new("error.mail.off");
 
@@ -119,6 +123,14 @@ pub const PERSONAL_FIELD_BACKUP_CODE_PERSON: MessageKey =
 /// The message `personal-field.data-export.asked-at`.
 pub const PERSONAL_FIELD_DATA_EXPORT_ASKED_AT: MessageKey =
     MessageKey::new("personal-field.data-export.asked-at");
+
+/// The message `personal-field.document-version.id`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_ID: MessageKey =
+    MessageKey::new("personal-field.document-version.id");
+
+/// The message `personal-field.document.changed-by`.
+pub const PERSONAL_FIELD_DOCUMENT_CHANGED_BY: MessageKey =
+    MessageKey::new("personal-field.document.changed-by");
 
 /// The message `personal-field.issue.description`.
 pub const PERSONAL_FIELD_ISSUE_DESCRIPTION: MessageKey =

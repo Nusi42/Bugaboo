@@ -117,6 +117,10 @@ pub const PERSONAL_FIELD_AGENT_VERSION: MessageKey =
 pub const PERSONAL_FIELD_COMMENT_CREATED_AT: MessageKey =
     MessageKey::new("personal-field.comment.created-at");
 
+/// The message `personal-field.document-version.document`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_DOCUMENT: MessageKey =
+    MessageKey::new("personal-field.document-version.document");
+
 /// The message `personal-field.issue.closed-at`.
 pub const PERSONAL_FIELD_ISSUE_CLOSED_AT: MessageKey =
     MessageKey::new("personal-field.issue.closed-at");

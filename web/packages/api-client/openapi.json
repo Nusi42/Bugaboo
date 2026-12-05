@@ -6115,6 +6115,132 @@
         "x-permission": "signed-in"
       }
     },
+    "/api/v1/document-files/{file}": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "Downloads a file of the documents, or shows its preview, through a signed link: one made for\nthis person, good for five minutes. The use case judges again that the person sees the\ndocuments of the project and that the document is not in the trash, so a link kept after access\nended opens nothing. Sent as the downloads of attachments are.",
+        "operationId": "downloadDocumentFile",
+        "parameters": [
+          {
+            "name": "file",
+            "in": "path",
+            "description": "The signed address of a file, as a file document gives it.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The bytes of the file, or the PNG of its preview.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileBytes"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "see-documents"
+      }
+    },
+    "/api/v1/document-uploads/{upload}/finish": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Finishes an upload of the documents: the whole file is read once and judged, and it becomes a\nnew file in its folder or a new version of its file. Needs *See documents* and *Change\ndocuments*.",
+        "operationId": "finishDocumentUpload",
+        "parameters": [
+          {
+            "name": "upload",
+            "in": "path",
+            "description": "The ID of the upload.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FinishDocumentUploadBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The file.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/FileTooBig"
+          },
+          "415": {
+            "$ref": "#/components/responses/FileTypeBlocked"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
+      }
+    },
     "/api/v1/drafts": {
       "get": {
         "tags": ["editing"],
@@ -17076,6 +17202,655 @@
         "x-permission": "decide-roles"
       }
     },
+    "/api/v1/projects/{project}/documents": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "What a folder of a project holds, or the top of its documents: the folders first, then the\npages and files, each by name. Nothing in the trash, and no count. Needs *See documents*.",
+        "operationId": "listDocuments",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "folder",
+            "in": "query",
+            "description": "The address of the folder; left out for the top of the project's documents.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What the folder holds.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentEntryItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "see-documents"
+      },
+      "post": {
+        "tags": ["documents"],
+        "summary": "Makes a folder or a page in a folder of the project or at its top. A page may start with a\ntext, its first version. Needs *See documents* and *Change documents*.",
+        "operationId": "createDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewDocumentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The folder or page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/uploads": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Starts an upload of a new file into a folder of the project (or its top), or of a new version of\na file. The parts go to the routes every upload uses (`/api/v1/uploads/{upload}`). A file that\nis too big for the project or of a type the organization never accepts is refused here. Needs\n*See documents* and *Change documents*.",
+        "operationId": "startDocumentUpload",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartDocumentUploadBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The upload.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/FileTooBig"
+          },
+          "415": {
+            "$ref": "#/components/responses/FileTypeBlocked"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "One folder or document of the project, also one in the trash: a page with its Markdown and its\nHTML, a file with the signed links of its file and its preview. Needs *See documents*.",
+        "operationId": "getDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the folder or the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folder or document.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "see-documents"
+      },
+      "delete": {
+        "tags": ["documents"],
+        "summary": "Puts a folder with everything in it, or a document, into the trash (*Undo* takes it back).\nNeeds *See documents* and *Delete documents*.",
+        "operationId": "deleteDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the folder or the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folder or document, in the trash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "delete-documents"
+      },
+      "patch": {
+        "tags": ["documents"],
+        "summary": "Renames a folder or a document, or moves it into another folder of the project or to its top.\nIts address stays. Needs *See documents* and *Change documents*.",
+        "operationId": "changeDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the folder or the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeDocumentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The folder or document as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}/page": {
+      "put": {
+        "tags": ["documents"],
+        "summary": "Saves the text of a page under the edit lock the person holds, on the version they started\nfrom: a new version with its change note. A refused save (the lock is gone, somebody took the\nediting over, the text changed) keeps the text as the draft of the person. Needs *See\ndocuments* and *Change documents*.",
+        "operationId": "savePage",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the page.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The page as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-long-text": true,
+        "x-permission": "change-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}/restore": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Takes a folder or a document that was deleted on its own out of the trash (*Undo*): a folder\ncomes back with what was deleted with it. Needs *See documents* and *Delete documents*.",
+        "operationId": "restoreDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the folder or the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folder or document, out of the trash.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "delete-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}/versions": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "The versions of a document, newest first: each with its author, time and change note. Needs\n*See documents*.",
+        "operationId": "listDocumentVersions",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The versions.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentVersionItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "see-documents"
+      }
+    },
     "/api/v1/projects/{project}/issues": {
       "get": {
         "tags": ["issues"],
@@ -25874,6 +26649,27 @@
         },
         "additionalProperties": false
       },
+      "ChangeDocumentBody": {
+        "type": "object",
+        "description": "What to change about a folder or a document: what is left out stays as it is.",
+        "required": ["version"],
+        "properties": {
+          "folder": {
+            "type": ["string", "null"],
+            "description": "The address of the folder it moves into; `null` moves it to the top."
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "A new name."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version the person looked at."
+          }
+        },
+        "additionalProperties": false
+      },
       "ChangeDraftBody": {
         "type": "object",
         "description": "A status change as the editor sends it.",
@@ -27700,6 +28496,219 @@
         "description": "Which end of a relation a person starts from: the forward name or the backward one.",
         "enum": ["forward", "backward"]
       },
+      "DocumentEntryItem": {
+        "type": "object",
+        "description": "A folder or a document in the list of a folder.",
+        "properties": {
+          "changed_at": {
+            "type": ["string", "null"],
+            "description": "When it was changed last.",
+            "format": "date-time"
+          },
+          "id": {
+            "type": ["string", "null"],
+            "description": "Its address: only this counts in `/p/<project>/docs/<id>/<name>`."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntryKind",
+                "description": "A folder, a page or a file."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "What it is called."
+          },
+          "version": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Counts up with every change."
+          }
+        }
+      },
+      "DocumentFileBody": {
+        "type": "object",
+        "description": "The file of a file document: its newest version.",
+        "required": ["name", "media_type", "size", "download_url", "preview"],
+        "properties": {
+          "download_url": {
+            "type": "string",
+            "description": "The signed link that downloads the file: good for five minutes and for this reader only,\nand judged again when it is used."
+          },
+          "media_type": {
+            "type": "string",
+            "description": "The real type, read from its content."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name the file was uploaded with."
+          },
+          "preview": {
+            "$ref": "#/components/schemas/PreviewStatus",
+            "description": "Where the preview is: on its way (`pending`), `ready` or `without`."
+          },
+          "preview_url": {
+            "type": ["string", "null"],
+            "description": "The signed link of the preview, once it is `ready`."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The size in bytes.",
+            "minimum": 0
+          }
+        }
+      },
+      "DocumentItem": {
+        "type": "object",
+        "description": "A folder or a document, as a person who may see the documents of its project sees it.",
+        "required": [
+          "id",
+          "record_id",
+          "kind",
+          "name",
+          "project",
+          "changed_by",
+          "changed_at",
+          "in_trash",
+          "may_change",
+          "may_delete",
+          "version"
+        ],
+        "properties": {
+          "changed_at": {
+            "type": "string",
+            "description": "When it was changed last.",
+            "format": "date-time"
+          },
+          "changed_by": {
+            "$ref": "#/components/schemas/PersonRef",
+            "description": "Who changed it last, as the reader may see people of the kind *Last changed by*."
+          },
+          "file": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DocumentFileBody",
+                "description": "The file of a file."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "folder": {
+            "type": ["string", "null"],
+            "description": "The address of the folder it sits in; left out at the top."
+          },
+          "id": {
+            "type": "string",
+            "description": "Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move\nkeeps every link."
+          },
+          "in_trash": {
+            "type": "boolean",
+            "description": "Whether it is in the trash."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind",
+            "description": "A folder, a page or a file."
+          },
+          "may_change": {
+            "type": "boolean",
+            "description": "Whether the reader may rename, move and change it (*Change documents*)."
+          },
+          "may_delete": {
+            "type": "boolean",
+            "description": "Whether the reader may delete it into the trash and restore it (*Delete documents*)."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called, unique among what its folder holds."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "The *Change note* of the newest version of a document, if it has one."
+          },
+          "page": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DocumentPageBody",
+                "description": "The text of a page."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectRef",
+            "description": "The project."
+          },
+          "record_id": {
+            "type": "string",
+            "description": "The ID of the folder or document as its edit lock and drafts name it, with the kind of\nrecord `document_folder` or `document`."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Counts up with every change. A change is made on the version that was looked at."
+          }
+        }
+      },
+      "DocumentPageBody": {
+        "type": "object",
+        "description": "The text of a page.",
+        "required": ["text", "html"],
+        "properties": {
+          "html": {
+            "type": "string",
+            "description": "The text as safe HTML, made by the server with the renderer of the editor's preview (the\nmark `x-safe-html`).",
+            "x-safe-html": true
+          },
+          "text": {
+            "type": "string",
+            "description": "The Markdown."
+          }
+        }
+      },
+      "DocumentVersionItem": {
+        "type": "object",
+        "description": "One version of a document.",
+        "properties": {
+          "author": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef",
+                "description": "Who saved or uploaded it, as the reader may see people of the kind *Last changed by*."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "file_name": {
+            "type": ["string", "null"],
+            "description": "The name the file of a file was uploaded with; left out for a page."
+          },
+          "id": {
+            "type": ["string", "null"],
+            "description": "The ID of the version."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "Its *Change note*; left out when it has none."
+          },
+          "saved_at": {
+            "type": ["string", "null"],
+            "description": "When.",
+            "format": "date-time"
+          }
+        }
+      },
       "DraftBody": {
         "type": "object",
         "description": "A draft as its author sees it.",
@@ -27967,6 +28976,11 @@
           }
         }
       },
+      "EntryKind": {
+        "type": "string",
+        "description": "What an entry of a project's Documents is.",
+        "enum": ["folder", "page", "file"]
+      },
       "ErrorCode": {
         "type": "string",
         "description": "What went wrong. Clients react to this text, which never changes.",
@@ -28017,6 +29031,11 @@
           "release.reason-needed",
           "release.too-many",
           "dashboard.too-many-boxes",
+          "document.name-taken",
+          "document.into-itself",
+          "document.folder-in-trash",
+          "document.too-many",
+          "document.folder-full",
           "workflow.no-such-change",
           "workflow.not-for-you",
           "workflow.not-named",
@@ -28825,6 +29844,17 @@
             "description": "Whether the reader may add files to the issue itself."
           }
         }
+      },
+      "FinishDocumentUploadBody": {
+        "type": "object",
+        "description": "The end of an upload of the documents.",
+        "properties": {
+          "note": {
+            "type": ["string", "null"],
+            "description": "The *Change note* of the version, at most 500 characters."
+          }
+        },
+        "additionalProperties": false
       },
       "FolderAccess": {
         "type": "string",
@@ -30288,6 +31318,7 @@
           "drafts",
           "notifications",
           "trash",
+          "document-trash",
           "uploads",
           "dead-jobs",
           "app-grants",
@@ -32175,6 +33206,34 @@
         },
         "additionalProperties": false
       },
+      "NewDocumentBody": {
+        "type": "object",
+        "description": "A folder or a page to make.",
+        "required": ["kind", "name"],
+        "properties": {
+          "folder": {
+            "type": ["string", "null"],
+            "description": "The address of the folder it goes into; left out for the top."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind",
+            "description": "`folder` or `page`; a file comes by an upload."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called, unique among what its folder holds: a file name, with no `/` or `\\`."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "The *Change note* of the first version of a page, at most 500 characters."
+          },
+          "text": {
+            "type": ["string", "null"],
+            "description": "The Markdown a new page starts with; left out for an empty page. Not for a folder."
+          }
+        },
+        "additionalProperties": false
+      },
       "NewFieldBody": {
         "type": "object",
         "description": "An own field to make.",
@@ -33560,6 +34619,42 @@
           }
         }
       },
+      "Page_DocumentEntryItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentEntryItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
+      "Page_DocumentVersionItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentVersionItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
       "Page_FieldItem": {
         "type": "object",
         "description": "One page of a list: its items, and where the next page starts.",
@@ -34449,6 +35544,10 @@
           "manage-fields",
           "manage-labels",
           "manage-releases",
+          "see-documents",
+          "change-documents",
+          "delete-documents",
+          "manage-versions",
           "decide-roles",
           "decide-what-roles-see",
           "check-access",
@@ -36113,6 +37212,8 @@
           "project",
           "relation",
           "release",
+          "document-folder",
+          "document",
           "layout",
           "relation-kind",
           "workflow",
@@ -37043,6 +38144,31 @@
             "description": "The version the person looked at."
           }
         }
+      },
+      "SavePageBody": {
+        "type": "object",
+        "description": "The text of a page to save under its edit lock.",
+        "required": ["version", "lock_token", "text"],
+        "properties": {
+          "lock_token": {
+            "type": "string",
+            "description": "The token the edit lock was taken with."
+          },
+          "note": {
+            "type": ["string", "null"],
+            "description": "The *Change note* of the version, at most 500 characters."
+          },
+          "text": {
+            "type": "string",
+            "description": "The new text, in Markdown."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the page the person started from."
+          }
+        },
+        "additionalProperties": false
       },
       "SaveTextBody": {
         "type": "object",
@@ -38802,6 +39928,32 @@
           }
         }
       },
+      "StartDocumentUploadBody": {
+        "type": "object",
+        "description": "A file to upload into the documents.",
+        "required": ["name", "size"],
+        "properties": {
+          "document": {
+            "type": ["string", "null"],
+            "description": "The address of the file a new version is for; left out for a new file."
+          },
+          "folder": {
+            "type": ["string", "null"],
+            "description": "The address of the folder a new file goes into; left out for the top."
+          },
+          "name": {
+            "type": "string",
+            "description": "The name of the file as the device has it. A path is cut off."
+          },
+          "size": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The size in bytes.",
+            "minimum": 0
+          }
+        },
+        "additionalProperties": false
+      },
       "StartTimeBody": {
         "type": "object",
         "description": "A new start of the running timer.",
@@ -39994,7 +41146,16 @@
       "Topic": {
         "type": "string",
         "description": "What a group of permissions is about.",
-        "enum": ["projects", "issues", "work-settings", "people", "settings", "time", "agents"]
+        "enum": [
+          "projects",
+          "issues",
+          "work-settings",
+          "people",
+          "settings",
+          "time",
+          "agents",
+          "documents"
+        ]
       },
       "TotalsBody": {
         "type": "object",
@@ -41387,16 +42548,6 @@
           }
         }
       },
-      "UploadPartConflict": {
-        "description": "The part does not start where the file stands, or the upload is not complete yet (file.wrong-part, file.incomplete).",
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/ConflictProblem"
-            }
-          }
-        }
-      },
       "FileTooBig": {
         "description": "The file is bigger than the project allows, or the part is bigger than a part may be (file.too-big, request.too-large).",
         "content": {
@@ -41413,6 +42564,16 @@
           "application/problem+json": {
             "schema": {
               "$ref": "#/components/schemas/Problem"
+            }
+          }
+        }
+      },
+      "UploadPartConflict": {
+        "description": "The part does not start where the file stands, or the upload is not complete yet (file.wrong-part, file.incomplete).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ConflictProblem"
             }
           }
         }
@@ -41447,6 +42608,10 @@
     {
       "name": "saved-searches",
       "description": "Searches that people save with how their results are shown, share with groups and projects, and the list a project shows."
+    },
+    {
+      "name": "documents",
+      "description": "The documents of a project: folders, pages written in Bugaboo and uploaded files, each document with its versions, named by a random address that a rename or a move keeps."
     },
     {
       "name": "dashboards",

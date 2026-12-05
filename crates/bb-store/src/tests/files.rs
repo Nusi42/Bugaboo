@@ -197,8 +197,11 @@ async fn att_01_open_uploads_are_counted_and_old_ones_are_found_by_their_last_pa
         let world = world(storage, &mut source, 1).await;
         let mut upload = || Upload {
             id: UploadId::generate(&mut source).unwrap(),
-            issue: world.issues[0].id,
+            issue: Some(world.issues[0].id),
             comment: None,
+            project: None,
+            folder: None,
+            document: None,
             person: world.person,
             name: "big.zip".to_owned(),
             size: 5000,

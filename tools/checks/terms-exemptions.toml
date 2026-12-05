@@ -156,6 +156,7 @@ at = [
   "api:property SaveLayoutBody.lock_token",
   "api:property PublishWorkflowBody.lock_token",
   "api:property SaveThemeBody.lock_token",
+  "api:property SavePageBody.lock_token",
 ]
 reason = "The lock token of ADR-0019 proves that a save or a heartbeat comes from the editor that holds an edit lock. It is not the token of a sign-in session, which the glossary entry Session rules out."
 
@@ -274,3 +275,8 @@ term = "made"
 at = ["userDocs/dashboards/README.md", "userDocs/dashboards/building-a-dashboard.md"]
 phrases = ["ready-made"]
 reason = "Ready-made is the glossary's own term (Ready-made box): a box Bugaboo offers ready to use. It does not mean creating something, which the glossary calls Create."
+
+[[allow]]
+term = "manage versions"
+at = ["api:enum Permission manage-versions"]
+reason = "Manage versions is the permission of documents that deletes an older version of a document for good (ADR-0025, amendment 2026-12-04; the glossary row of the four permissions of documents). The Don't-say entry of Manage releases means the versions of a product, which are releases."

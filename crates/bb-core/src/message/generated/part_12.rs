@@ -84,6 +84,10 @@ pub const PERSON_LINK_ACTOR: MessageKey = MessageKey::new("person-link.actor");
 pub const PERSONAL_FIELD_AGENT_OFFERED_TO: MessageKey =
     MessageKey::new("personal-field.agent.offered-to");
 
+/// The message `personal-field.document.name`.
+pub const PERSONAL_FIELD_DOCUMENT_NAME: MessageKey =
+    MessageKey::new("personal-field.document.name");
+
 /// The message `personal-field.follower.since`.
 pub const PERSONAL_FIELD_FOLLOWER_SINCE: MessageKey =
     MessageKey::new("personal-field.follower.since");
@@ -118,6 +122,10 @@ pub const PERSONAL_FIELD_STANDING_RULE_MADE_AT: MessageKey =
 /// The message `personal-field.stored-passkey.label`.
 pub const PERSONAL_FIELD_STORED_PASSKEY_LABEL: MessageKey =
     MessageKey::new("personal-field.stored-passkey.label");
+
+/// The message `personal-field.upload.project`.
+pub const PERSONAL_FIELD_UPLOAD_PROJECT: MessageKey =
+    MessageKey::new("personal-field.upload.project");
 
 /// The message `profile.incomplete`.
 pub const PROFILE_INCOMPLETE: MessageKey = MessageKey::new("profile.incomplete");

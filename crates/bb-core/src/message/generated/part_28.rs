@@ -96,6 +96,10 @@ pub const PERSON_SINCE: MessageKey = MessageKey::new("person.since");
 pub const PERSONAL_FIELD_AGREEMENT_DESTINATION: MessageKey =
     MessageKey::new("personal-field.agreement.destination");
 
+/// The message `personal-field.document.made-by`.
+pub const PERSONAL_FIELD_DOCUMENT_MADE_BY: MessageKey =
+    MessageKey::new("personal-field.document.made-by");
+
 /// The message `personal-field.domain-event.changes`.
 pub const PERSONAL_FIELD_DOMAIN_EVENT_CHANGES: MessageKey =
     MessageKey::new("personal-field.domain-event.changes");

@@ -380,4 +380,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "view_options_and_accepted_causes",
         steps: || Ok(super::m0075_view_options_and_accepted_causes::steps()),
     },
+    Definition {
+        version: 76,
+        name: "documents",
+        steps: super::m0076_documents::steps,
+    },
 ];

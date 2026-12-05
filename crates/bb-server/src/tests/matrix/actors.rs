@@ -196,8 +196,8 @@ const ORGANIZATION_ONLY: [Permission; 10] = [
 /// The permissions no access key keeps, whatever its choice (`NOT_FOR_KEYS`, decisions on
 /// access keys and M3-Q6): inviting people, deciding who has which role, changing organization
 /// settings, taking over somebody's editing, the work settings, other people's working hours and
-/// work times, and other people's data stay in the app.
-const NOT_FOR_KEYS: [Permission; 18] = [
+/// work times, other people's data, and deleting a version of a document for good stay in the app.
+const NOT_FOR_KEYS: [Permission; 19] = [
     Permission::ManageInvitations,
     Permission::ManagePeople,
     Permission::ManageGroups,
@@ -210,6 +210,7 @@ const NOT_FOR_KEYS: [Permission; 18] = [
     Permission::ManageFields,
     Permission::ManageLabels,
     Permission::ManageReleases,
+    Permission::ManageVersions,
     Permission::ManageWorkflows,
     Permission::SeeWorkingHoursOfOthers,
     Permission::ChangeWorkingHoursOfOthers,
@@ -219,11 +220,12 @@ const NOT_FOR_KEYS: [Permission; 18] = [
 ];
 
 /// The permissions of the kind *See*, which an access key that may only see keeps (*Kind: See*).
-const KIND_SEE: [Permission; 4] = [
+const KIND_SEE: [Permission; 5] = [
     Permission::SeeProjects,
     Permission::SeeIssues,
     Permission::CheckAccess,
     Permission::SeeStatus,
+    Permission::SeeDocuments,
 ];
 
 /// What the person of `Actor::Exactly` holds: the permission, and *See projects* beside it when
@@ -284,12 +286,13 @@ fn role_permissions(role: StartingRole) -> BTreeSet<Permission> {
 /// The permissions of a starting role as the table lists them, *Share dashboards* aside.
 fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
     use Permission::{
-        BookTime, ChangeIssues, ChangeOrganizationSettings, ChangeOwnIssues, ChangeProjectSettings,
-        CheckAccess, Comment, CreateAgents, CreateIssues, CreateProjects, CreateSubProjects,
-        DecideRoles, DecideWhatRolesSee, DeleteIssues, DownloadSomeonesData, EditAnyway,
-        EnterWorkTimesForOthers, ManageFields, ManageGroups, ManageInvitations, ManageIssueTypes,
-        ManageLabels, ManagePeople, ManageReleases, ManageRoles, ManageWorkflows, MoveIssues,
-        MoveProjects, RemovePeople, SeeIssues, SeeProjects, SeeStatus, ShareSearches,
+        BookTime, ChangeDocuments, ChangeIssues, ChangeOrganizationSettings, ChangeOwnIssues,
+        ChangeProjectSettings, CheckAccess, Comment, CreateAgents, CreateIssues, CreateProjects,
+        CreateSubProjects, DecideRoles, DecideWhatRolesSee, DeleteDocuments, DeleteIssues,
+        DownloadSomeonesData, EditAnyway, EnterWorkTimesForOthers, ManageFields, ManageGroups,
+        ManageInvitations, ManageIssueTypes, ManageLabels, ManagePeople, ManageReleases,
+        ManageRoles, ManageVersions, ManageWorkflows, MoveIssues, MoveProjects, RemovePeople,
+        SeeDocuments, SeeIssues, SeeProjects, SeeStatus, ShareSearches,
     };
     match role {
         StartingRole::Administrator => BTreeSet::from([
@@ -326,6 +329,10 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             EnterWorkTimesForOthers,
             DownloadSomeonesData,
             RemovePeople,
+            SeeDocuments,
+            ChangeDocuments,
+            DeleteDocuments,
+            ManageVersions,
         ]),
         StartingRole::ProjectLead => BTreeSet::from([
             SeeProjects,
@@ -350,6 +357,10 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             DecideRoles,
             DecideWhatRolesSee,
             CheckAccess,
+            SeeDocuments,
+            ChangeDocuments,
+            DeleteDocuments,
+            ManageVersions,
         ]),
         StartingRole::TeamMember => BTreeSet::from([
             SeeProjects,
@@ -363,6 +374,9 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             DeleteIssues,
             MoveIssues,
             ShareSearches,
+            SeeDocuments,
+            ChangeDocuments,
+            DeleteDocuments,
         ]),
         StartingRole::Contributor => BTreeSet::from([
             SeeProjects,
@@ -372,8 +386,11 @@ fn listed_permissions(role: StartingRole) -> BTreeSet<Permission> {
             Comment,
             BookTime,
             ShareSearches,
+            SeeDocuments,
         ]),
-        StartingRole::Viewer => BTreeSet::from([SeeProjects, SeeIssues, ShareSearches]),
+        StartingRole::Viewer => {
+            BTreeSet::from([SeeProjects, SeeIssues, ShareSearches, SeeDocuments])
+        }
         StartingRole::Guest => {
             BTreeSet::from([SeeProjects, CreateIssues, ChangeOwnIssues, Comment])
         }

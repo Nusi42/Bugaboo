@@ -73,6 +73,7 @@ const ACCESS_KEY_SCHEME: &str = "accessKey";
         (name = "editing", description = "Edit locks, drafts and the check of what is on the screen: nobody loses text, and no change overwrites another unseen."),
         (name = "access", description = "What roles see (field permissions, who sees people) and what a person can do and why (check access)."),
         (name = "saved-searches", description = "Searches that people save with how their results are shown, share with groups and projects, and the list a project shows."),
+        (name = "documents", description = "The documents of a project: folders, pages written in Bugaboo and uploaded files, each document with its versions, named by a random address that a rename or a move keeps."),
         (name = "dashboards", description = "Dashboards of boxes that read searches as the person who looks at them, shared with groups and projects like saved searches, and each person's Home."),
         (name = "work-times", description = "Work times: usual work days and work hours, away times with no reason, and the share of a person in a project. Another person's are read as Who sees people allows."),
         (name = "working-hours", description = "Working hours: when a person worked, as the law asks; one's own, other people's for those who may see them, and the days older than the keep period.")
@@ -150,6 +151,7 @@ pub(crate) const SAFE_HTML_PROPERTIES: &[(&str, &str)] = &[
     ("OwnHtmlBody", "html"),
     ("AssistantAnswerBody", "html"),
     ("AiGuideBody", "html"),
+    ("DocumentPageBody", "html"),
 ];
 
 /// The schema of a page of `item` and the path to the property inside its items: a page holds its

@@ -7,8 +7,8 @@ use axum::http::Method;
 
 use super::{
     Declared, ROUTES, Route, about, access_keys, agent_work, agents, ai, backups, comments,
-    corrections, dashboards, data_exports, files, keep_rules, mail, oauth, people_state, pins,
-    relations, releases, saved_searches, search_routes, themes, time, timeline, views,
+    corrections, dashboards, data_exports, documents, files, keep_rules, mail, oauth, people_state,
+    pins, relations, releases, saved_searches, search_routes, themes, time, timeline, views,
     what_roles_see, work_times, working_hours,
 };
 
@@ -36,6 +36,7 @@ pub fn rows() -> impl Iterator<Item = &'static Route> {
         .chain(oauth::ROUTES)
         .chain(relations::ROUTES)
         .chain(releases::ROUTES)
+        .chain(documents::ROUTES)
         .chain(themes::ROUTES)
         .chain(time::ROUTES)
         .chain(working_hours::ROUTES)

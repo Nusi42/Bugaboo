@@ -18,6 +18,7 @@ use super::runs as sru;
 use super::scenarios::{self as s, Added};
 use super::scenarios_ai as sai;
 use super::scenarios_dashboards as sdb;
+use super::scenarios_documents as sdo;
 use super::scenarios_fields as sf;
 use super::scenarios_files as sfi;
 use super::scenarios_issues as si;
@@ -249,6 +250,12 @@ table! {
     "change_release" => srl::change_release_scenario,
     "delete_release" => srl::delete_release_scenario,
     "restore_release" => srl::restore_release_scenario,
+    "create_document" => sdo::create_document_scenario,
+    "change_document" => sdo::change_document_scenario,
+    "delete_document" => sdo::delete_document_scenario,
+    "restore_document" => sdo::restore_document_scenario,
+    "save_page" => sdo::save_page_scenario,
+    "finish_document_upload" => sdo::finish_document_upload_scenario,
     "save_copy" => ss::save_copy_scenario,
     "set_project_list" => ss::set_project_list_scenario,
     "create_dashboard" => sdb::create_dashboard_scenario,

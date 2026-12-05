@@ -1,0 +1,89 @@
+//! The port of the document use cases: what they need from storage beyond the files port.
+//!
+//! Like the other ports, reads take `&self` and **writes** are associated functions that run inside
+//! `record_change`, so a change and its domain event are committed together (ARCH-EVENTS).
+
+use std::future::Future;
+
+use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
+use bb_core::files::PreviewStatus;
+use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
+use bb_core::version::Version;
+use jiff::Timestamp;
+
+use crate::files::AttachmentStore;
+use crate::store_macros::{queries, reads, writes};
+
+/// What the document use cases need from storage.
+pub trait DocumentStore: AttachmentStore + 'static {
+    queries! {
+        /// The folder of the project at this address, also one in the trash.
+        fn folder_at(project: ProjectId, address: DocumentAddress) -> Option<Folder> = folder_at_in;
+        /// The document of the project at this address, also one in the trash.
+        fn document_at(project: ProjectId, address: DocumentAddress) -> Option<Document>
+            = document_at_in;
+        /// The folder with this ID, also one in the trash.
+        fn folder_by_id(id: FolderId) -> Option<Folder> = folder_by_id_in;
+        /// The document with this ID, also one in the trash.
+        fn document_by_id(id: DocumentId) -> Option<Document> = document_by_id_in;
+        /// The folders of the project directly in `parent` (none: at the top), not in the trash.
+        fn child_folders(project: ProjectId, parent: Option<FolderId>) -> Vec<Folder>
+            = child_folders_in;
+        /// The documents of the project directly in `folder` (none: at the top), not in the trash.
+        fn child_documents(project: ProjectId, folder: Option<FolderId>) -> Vec<Document>
+            = child_documents_in;
+        /// The newest version of the document.
+        fn newest_version(document: DocumentId) -> Option<DocumentVersion> = newest_version_in;
+        /// The version with this ID.
+        fn document_version(id: DocumentVersionId) -> Option<DocumentVersion>
+            = document_version_in;
+        /// Where every folder of the project that is not in the trash sits.
+        fn folder_tree(project: ProjectId) -> FolderTree = folder_tree_in;
+        /// Whether a folder or a document of the project has the address, also one in the trash.
+        fn address_taken(project: ProjectId, address: DocumentAddress) -> bool
+            = address_taken_in;
+    }
+
+    reads! {
+        /// The versions of the document, newest first, those before the one of the version of
+        /// the document `before` when it is given, at most `limit`.
+        fn versions_of(
+            document: DocumentId,
+            before: Option<i64>,
+            limit: u64
+        ) -> Vec<DocumentVersion>;
+        /// Says where the preview of the file of a version is; `false` when the version is not
+        /// there.
+        fn set_version_preview(id: DocumentVersionId, state: PreviewStatus) -> bool;
+        /// Deletes for good the folders and documents that went into the trash before `before`
+        /// (they cannot be restored any more), with the versions of the documents, at most
+        /// `limit` of each, and says how many folders and documents went.
+        fn purge_trashed_documents(before: Timestamp, limit: u64) -> u64;
+    }
+
+    writes! {
+        /// Holds the documents of a project until the change ends: two changes of one project are
+        /// judged one after the other on what is stored, so two cannot both take a name, the last
+        /// place of a folder or of the project, or a folder that is moved into itself.
+        fn lock_documents(project: ProjectId) -> ();
+        /// How many documents of the project are not in the trash.
+        fn documents_outside_trash(project: ProjectId) -> u64;
+        /// Adds a folder.
+        fn insert_folder(folder: &Folder) -> ();
+        /// Adds a document.
+        fn insert_document(document: &Document) -> ();
+        /// Adds a version of a document.
+        fn insert_document_version(version: &DocumentVersion) -> ();
+        /// Writes a change of a folder, counts its version up, and says whether it was still at
+        /// `version`.
+        fn update_folder(folder: &Folder, version: Version) -> bool;
+        /// Writes a change of a document, counts its version up, and says whether it was still at
+        /// `version`.
+        fn update_document(document: &Document, version: Version) -> bool;
+        /// Puts the folders `inside` and the documents in them or in `root` that are not in the
+        /// trash yet into the trash with `root`, at `at`, and counts their versions up.
+        fn trash_with_folder(root: FolderId, inside: Vec<FolderId>, at: Timestamp) -> ();
+        /// Takes out of the trash what went in with `root`, and counts its versions up.
+        fn restore_with_folder(root: FolderId) -> ();
+    }
+}

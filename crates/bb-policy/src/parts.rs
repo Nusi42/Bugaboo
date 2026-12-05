@@ -21,6 +21,8 @@ words! {
         Time => "time",
         /// Agents that work for a person (ADR-0029).
         Agents => "agents",
+        /// The folders, pages and files of a project (ADR-0051).
+        Documents => "documents",
     }
     messages name = "permission-topic.";
 }

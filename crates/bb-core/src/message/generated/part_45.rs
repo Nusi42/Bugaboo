@@ -82,6 +82,10 @@ pub const PERMISSION_MANAGE_ISSUE_TYPES: MessageKey =
 pub const PERSONAL_FIELD_ACCEPTED_WARNING_ACCEPTED_BY: MessageKey =
     MessageKey::new("personal-field.accepted-warning.accepted-by");
 
+/// The message `personal-field.folder.deleted-at`.
+pub const PERSONAL_FIELD_FOLDER_DELETED_AT: MessageKey =
+    MessageKey::new("personal-field.folder.deleted-at");
+
 /// The message `personal-field.history-entry.undid-run`.
 pub const PERSONAL_FIELD_HISTORY_ENTRY_UNDID_RUN: MessageKey =
     MessageKey::new("personal-field.history-entry.undid-run");

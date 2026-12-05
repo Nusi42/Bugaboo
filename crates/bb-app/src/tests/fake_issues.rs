@@ -145,7 +145,9 @@ impl IssueStore for FakeStore {
         state
             .attachments
             .retain(|attachment| !gone(&attachment.issue));
-        state.uploads.retain(|upload| !gone(&upload.issue));
+        state
+            .uploads
+            .retain(|upload| !upload.issue.as_ref().is_some_and(gone));
         state
             .relations
             .retain(|relation| !gone(&relation.from) && !gone(&relation.to));

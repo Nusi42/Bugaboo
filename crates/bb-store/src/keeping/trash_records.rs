@@ -1,5 +1,6 @@
-//! The records of the trash besides issues and their files (ADR-0045, amendment 2026-11-24): saved
-//! searches, dashboards and releases go for good after the period of the trash, each with the rows
+//! The records of the trash besides issues and their files (ADR-0045, amendments 2026-11-24 and
+//! 2026-12-04): saved searches, dashboards, releases, and the folders and documents of the trash of
+//! documents go for good after the period of their trash, each with the rows
 //! that are its parts and the events about it, in one change for each kind. [`TrashedKind`] is the
 //! one list of these kinds with their tables and parts; the purge and the count of a changed period
 //! both read it, so they cannot drift apart.
@@ -18,9 +19,9 @@ use super::{delete_events, events_about, hold_trashed, trashed_before};
 use crate::db::{Database, Transaction};
 use crate::error::StoreError;
 use crate::schema::{
-    DashboardBoxRow, DashboardRow, DashboardShareRow, IssueFoundInRow, IssueRow,
-    ProjectDefaultListRow, ReleaseRow, SavedSearchRow, SearchCardLimitRow, SearchColumnRow,
-    SearchMailRow, SearchShareRow,
+    DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentRow, DocumentVersionRow, FolderRow,
+    IssueFoundInRow, IssueRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow,
+    SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow,
 };
 
 /// A kind of record that has a trash, besides issues and their files.
@@ -29,11 +30,19 @@ pub(crate) enum TrashedKind {
     SavedSearch,
     Dashboard,
     Release,
+    /// A page or a file of the documents, with its versions (ADR-0051, decision 11).
+    Document,
+    /// A folder of the documents, after the documents in it.
+    Folder,
 }
 
 impl TrashedKind {
-    /// Every kind, in the order the purge takes them.
+    /// The kinds of the trash (`KeepKind::Trash`), in the order the purge takes them.
     pub(crate) const ALL: [Self; 3] = [Self::SavedSearch, Self::Dashboard, Self::Release];
+
+    /// The kinds of the trash of documents (`KeepKind::DocumentTrash`), in the order the purge takes
+    /// them: the documents before the folders they were in.
+    pub(crate) const OF_DOCUMENTS: [Self; 2] = [Self::Document, Self::Folder];
 
     /// The table of the records, and the column of their IDs.
     fn table(self) -> (TableRef, ColumnRef) {
@@ -50,6 +59,14 @@ impl TrashedKind {
                 ReleaseRow::Table.into_table_ref(),
                 (ReleaseRow::Table, ReleaseRow::Id).into_column_ref(),
             ),
+            Self::Document => (
+                DocumentRow::Table.into_table_ref(),
+                (DocumentRow::Table, DocumentRow::Id).into_column_ref(),
+            ),
+            Self::Folder => (
+                FolderRow::Table.into_table_ref(),
+                (FolderRow::Table, FolderRow::Id).into_column_ref(),
+            ),
         }
     }
 
@@ -59,6 +76,8 @@ impl TrashedKind {
             Self::SavedSearch => RecordKind::SavedSearch,
             Self::Dashboard => RecordKind::Dashboard,
             Self::Release => RecordKind::Release,
+            Self::Document => RecordKind::Document,
+            Self::Folder => RecordKind::DocumentFolder,
         }
     }
 
@@ -101,14 +120,18 @@ impl TrashedKind {
                     DashboardShareRow::Dashboard.into_column_ref(),
                 ),
             ],
-            Self::Release => Vec::new(),
+            Self::Document => vec![part(
+                DocumentVersionRow::Table.into_table_ref(),
+                DocumentVersionRow::Document.into_column_ref(),
+            )],
+            Self::Release | Self::Folder => Vec::new(),
         }
     }
 
     /// What such a record of the trash needs besides its age to go: a release that no issue names.
     fn may_go(self) -> Condition {
         match self {
-            Self::SavedSearch | Self::Dashboard => Cond::all(),
+            Self::SavedSearch | Self::Dashboard | Self::Document | Self::Folder => Cond::all(),
             Self::Release => {
                 let mut found_in = Query::select();
                 found_in
@@ -137,6 +160,8 @@ impl TrashedKind {
             Self::SavedSearch => trashed_before(SavedSearchRow::DeletedAt, before),
             Self::Dashboard => trashed_before(DashboardRow::DeletedAt, before),
             Self::Release => trashed_before(ReleaseRow::DeletedAt, before),
+            Self::Document => trashed_before(DocumentRow::DeletedAt, before),
+            Self::Folder => trashed_before(FolderRow::DeletedAt, before),
         };
         (self.table().0, condition.add(self.may_go()))
     }
@@ -183,20 +208,42 @@ impl TrashedKind {
                 )
                 .await
             }
+            Self::Document => {
+                hold_trashed(
+                    transaction,
+                    DocumentRow::Table,
+                    (DocumentRow::Id, DocumentRow::DeletedAt),
+                    also,
+                    before,
+                    limit,
+                )
+                .await
+            }
+            Self::Folder => {
+                hold_trashed(
+                    transaction,
+                    FolderRow::Table,
+                    (FolderRow::Id, FolderRow::DeletedAt),
+                    also,
+                    before,
+                    limit,
+                )
+                .await
+            }
         }
     }
 }
 
-/// Deletes at most `limit` records of the kinds of [`TrashedKind`] that went into the trash before
-/// `before`, kind after kind, each kind in one change with the parts and the events of its
-/// records; says how many went.
+/// Deletes at most `limit` records of `kinds` that went into the trash before `before`, kind after
+/// kind, each kind in one change with the parts and the events of its records; says how many went.
 pub(crate) async fn purge(
     database: &Database,
+    kinds: &[TrashedKind],
     before: Timestamp,
     limit: u64,
 ) -> Result<u64, StoreError> {
     let mut gone = 0_u64;
-    for kind in TrashedKind::ALL {
+    for kind in kinds.iter().copied() {
         let left = limit.saturating_sub(gone);
         if left == 0 {
             break;

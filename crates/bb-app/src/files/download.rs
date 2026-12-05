@@ -2,13 +2,14 @@
 //!
 //! A link is good for five minutes and for one person, and the use case judges access again every
 //! time it is used: the person must still see the issue and the comment, and the attachment must
-//! not be in the trash. A link that is passed on, that ran out, or that is kept after access ended
+//! not be in the trash; for a file of the documents, the person must still see the documents of
+//! its project, and the document must not be in the trash (ADR-0051, decision 3). A link that is passed on, that ran out, or that is kept after access ended
 //! opens nothing, and every one of those answers `resource.not-found`, the same as a file that is
 //! not there.
 
 use bb_core::ErrorCode;
 use bb_core::files::{
-    DownloadLink, LinkTarget, PREVIEW_MEDIA_TYPE, PreviewStatus, UNKNOWN_MEDIA_TYPE,
+    DownloadLink, LinkTarget, LinkedFile, PREVIEW_MEDIA_TYPE, PreviewStatus, UNKNOWN_MEDIA_TYPE,
 };
 
 use super::types::{DownloadQuery, FileDownload};
@@ -24,36 +25,71 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
-/// Opens a file or its preview for the person who holds the link. A file has no fields to hide, so
-/// the answer is the file itself: whether the person may have it was judged here, against the issue
-/// and the comment, with the link only naming what is asked for.
+/// Opens a file of an issue or a comment, or its preview, for the person who holds the link. A file
+/// has no fields to hide, so the answer is the file itself: whether the person may have it was
+/// judged here, against the issue and the comment, with the link only naming what is asked for.
 ///
 /// # Errors
-/// `resource.not-found` for a link that is not ours, ran out, is for another person, names an
-/// attachment that is gone or in the trash, or names an issue or a comment the person may not see
-/// any more; a preview that is not there is not found either.
+/// `resource.not-found` for a link that is not ours, ran out, is for another person, is no link of
+/// an attachment, names an attachment that is gone or in the trash, or names an issue or a comment
+/// the person may not see any more; a preview that is not there is not found either.
 pub async fn download<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DownloadQuery,
 ) -> Result<FileDownload, AppError> {
+    send_file(ctx, input, |file| matches!(file, LinkedFile::Attachment(_))).await
+}
+
+/// Opens a file of the documents, or its preview, for the person who holds the link: the same as
+/// [`download`], judged against the documents of the project (ADR-0051, decision 3).
+///
+/// # Errors
+/// As for [`download`], for a link of a version of a document: `resource.not-found` also when the
+/// person does not see the documents of its project any more or the document is in the trash.
+pub async fn download_document_file<S: AuthStore>(
+    ctx: &Ctx<'_, S>,
+    input: DownloadQuery,
+) -> Result<FileDownload, AppError> {
+    send_file(ctx, input, |file| {
+        matches!(file, LinkedFile::DocumentVersion(_))
+    })
+    .await
+}
+
+/// Opens the file a link names when `of` takes the kind of record it names.
+async fn send_file<S: AuthStore>(
+    ctx: &Ctx<'_, S>,
+    input: DownloadQuery,
+    of: fn(LinkedFile) -> bool,
+) -> Result<FileDownload, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let link = ctx
         .open_link(&input.link)
-        .filter(|link| link.works_at(ctx.now()) && link.person == actor.person.id);
+        .filter(|link| link.works_at(ctx.now()) && link.person == actor.person.id && of(link.file));
     let Some(link) = link else {
         // The same work as for a link that is good, so the answers cannot be told apart.
         return Err(ctx.not_found_like_a_hidden_issue(&actor).await);
     };
-    let (attachment, _, _) = ctx
-        .visible_attachment(&actor, link.attachment, false)
-        .await?;
+    let (name, hash, preview) = match link.file {
+        LinkedFile::Attachment(id) => {
+            let (attachment, _, _) = ctx.visible_attachment(&actor, id, false).await?;
+            (attachment.name, attachment.file, attachment.preview)
+        }
+        LinkedFile::DocumentVersion(id) => {
+            let version = ctx.visible_version(&actor, id).await?;
+            let (Some(name), Some(hash)) = (version.file_name, version.file) else {
+                return Err(ErrorCode::NotFound.into());
+            };
+            (name, hash, version.preview)
+        }
+    };
     let file = ctx
         .store()
-        .stored_file(attachment.file)
+        .stored_file(hash)
         .await
         .map_err(|error| internal::<S>(&error))?
-        .ok_or_else(|| AppError::Internal("an attachment without its file".to_owned()))?;
-    if link.target == LinkTarget::Preview && attachment.preview != PreviewStatus::Ready {
+        .ok_or_else(|| AppError::Internal("a link to a record without its file".to_owned()))?;
+    if link.target == LinkTarget::Preview && preview != PreviewStatus::Ready {
         return Err(ErrorCode::NotFound.into());
     }
     let Some(body) = ctx
@@ -74,7 +110,7 @@ pub async fn download<S: AuthStore>(
     }
     .to_owned();
     Ok(FileDownload {
-        name: attachment.name,
+        name,
         media_type,
         body,
     })

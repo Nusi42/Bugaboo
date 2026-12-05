@@ -87,6 +87,13 @@ use crate::comments::{
     MentionChoicesQuery, RestoreComment, SaveComment, add_comment, comment_versions,
     delete_comment, mention_choices, restore_comment, save_comment,
 };
+use crate::documents::{
+    ChangeDocument, CreateDocument, DeleteDocument, DocumentQuery, DocumentVersionsQuery,
+    DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload, SavePage,
+    StartDocumentUploadQuery, VersionPage, change_document, create_document, delete_document,
+    document, document_versions, documents, finish_document_upload, restore_document, save_page,
+    start_document_upload,
+};
 use crate::editing::{
     AskToFinish, CheckVersionsQuery, DraftSlot, DraftView, EditAnyway, HeartbeatAnswer,
     HeartbeatQuery, LockHolder, LockOutcome, ReadDraftQuery, ReadLockQuery, ReleaseLockQuery,
@@ -104,8 +111,8 @@ use crate::files::{
     AttachmentView, CancelUploadQuery, DeleteAttachment, DownloadQuery, FileDownload, FileRules,
     FileRulesQuery, FinishUpload, IssueFiles, IssueFilesQuery, RestoreAttachment, SendPartQuery,
     StartUploadQuery, UploadStateQuery, UploadView, cancel_upload, delete_attachment, download,
-    file_rules, finish_upload, issue_files, restore_attachment, send_part, start_upload,
-    upload_state,
+    download_document_file, file_rules, finish_upload, issue_files, restore_attachment, send_part,
+    start_upload, upload_state,
 };
 use crate::follow::{
     FollowIssue, Followers, FollowersQuery, FollowingQuery, FollowingState, UnfollowIssue,

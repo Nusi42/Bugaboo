@@ -401,6 +401,8 @@ export interface MessageArguments {
   "editing.lost-changed": { name: string | number; thing: string | number };
   "editing.lost-taken-over": { name: string | number };
   "error.dashboard.too-many-boxes": { most: number };
+  "error.document.folder-full": { most: number };
+  "error.document.too-many": { most: number };
   "error.relation-kind.date-effect-most": { most: string | number };
   "error.release.too-many": { most: number };
   "error.request.limit-out-of-range": { least: string | number; most: string | number };
@@ -588,6 +590,7 @@ export interface MessageArguments {
   "keep-kind.count.backups": { count: number };
   "keep-kind.count.data-exports": { count: number };
   "keep-kind.count.dead-jobs": { count: number };
+  "keep-kind.count.document-trash": { count: number };
   "keep-kind.count.drafts": { count: number };
   "keep-kind.count.e-mail-change-links": { count: number };
   "keep-kind.count.ip-addresses": { count: number };

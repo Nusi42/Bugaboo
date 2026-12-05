@@ -94,6 +94,10 @@ pub const PEOPLE_LIST_ASK: MessageKey = MessageKey::new("people.list-ask");
 pub const PERSONAL_FIELD_BACKUP_CODE_CODE_HASH: MessageKey =
     MessageKey::new("personal-field.backup-code.code-hash");
 
+/// The message `personal-field.document.made-at`.
+pub const PERSONAL_FIELD_DOCUMENT_MADE_AT: MessageKey =
+    MessageKey::new("personal-field.document.made-at");
+
 /// The message `personal-field.group-member.added-at`.
 pub const PERSONAL_FIELD_GROUP_MEMBER_ADDED_AT: MessageKey =
     MessageKey::new("personal-field.group-member.added-at");

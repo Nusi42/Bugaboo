@@ -1,0 +1,257 @@
+//! What the document use cases take and give back (ARCH-EVENTS: inputs that change something are
+//! named after what they do; a read, and the start of an upload, which is a file on its way and no
+//! record yet, end in `Query`).
+
+use bb_core::document::{DocumentAddress, EntryKind};
+use bb_core::files::PreviewStatus;
+use bb_core::given::SetTo;
+use bb_core::id::{DocumentVersionId, LockToken, UploadId};
+use bb_policy::{Masked, PersonRef};
+use jiff::Timestamp;
+use serde::Serialize;
+
+use crate::projects::ProjectRef;
+
+/// Ask for the folders and documents directly in a folder of a project, or at its top.
+pub struct DocumentsQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the folder; none for the top.
+    pub folder: Option<String>,
+    /// Where the page starts.
+    pub cursor: Option<String>,
+    /// How many to give at most.
+    pub limit: u32,
+}
+
+/// Ask for one folder or document of a project.
+pub struct DocumentQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the folder or the document.
+    pub entry: String,
+}
+
+/// Ask for the versions of a document, newest first.
+pub struct DocumentVersionsQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the document.
+    pub document: String,
+    /// Where the page starts: the version before which it starts.
+    pub cursor: Option<String>,
+    /// How many to give at most.
+    pub limit: u32,
+}
+
+/// Make a folder or a page in a project.
+pub struct CreateDocument {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// A folder or a page; a file comes by an upload.
+    pub kind: EntryKind,
+    /// What it is called.
+    pub name: String,
+    /// The address of the folder it goes into; none for the top.
+    pub folder: Option<String>,
+    /// The Markdown of a new page; none for an empty page. A folder takes none.
+    pub text: Option<String>,
+    /// The *Change note* of the first version of a page.
+    pub note: Option<String>,
+}
+
+/// Rename a folder or a document, or move it to another folder of its project: what is `Some` is
+/// changed.
+pub struct ChangeDocument {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the folder or the document.
+    pub entry: String,
+    /// The version the person looked at.
+    pub version: i64,
+    /// A new name.
+    pub name: Option<String>,
+    /// The folder it moves into, by its address; `SetTo::Nothing` moves it to the top.
+    pub folder: Option<SetTo<String>>,
+}
+
+/// Put a folder (with what it holds) or a document into the trash, or take it out again (*Undo*).
+pub struct DeleteDocument {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the folder or the document.
+    pub entry: String,
+}
+
+/// Save the text of a page under its edit lock: a new version.
+pub struct SavePage {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the page.
+    pub document: String,
+    /// The Markdown.
+    pub text: String,
+    /// The version of the page the person started from.
+    pub version: i64,
+    /// The token the edit lock was taken with.
+    pub lock_token: LockToken,
+    /// The *Change note* of the version.
+    pub note: Option<String>,
+}
+
+/// Start an upload of a new file into a folder of a project, or of a new version of a file.
+pub struct StartDocumentUploadQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the folder a new file goes into; none for the top.
+    pub folder: Option<String>,
+    /// The address of the file a new version is for; none for a new file.
+    pub document: Option<String>,
+    /// The name of the file.
+    pub name: String,
+    /// Its size in bytes.
+    pub size: u64,
+}
+
+/// Finish an upload of the documents: a new file, or a new version of one.
+pub struct FinishDocumentUpload {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The upload.
+    pub upload: UploadId,
+    /// The *Change note* of the version.
+    pub note: Option<String>,
+}
+
+/// One folder or document in the list of a folder.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct EntryView {
+    /// Its address.
+    pub id: DocumentAddress,
+    /// A folder, a page or a file.
+    pub kind: EntryKind,
+    /// What it is called.
+    pub name: String,
+    /// When it was changed last.
+    pub changed_at: Timestamp,
+    /// Counts up with every change.
+    pub version: i64,
+}
+
+impl Masked for EntryView {}
+
+/// A page of what a folder holds: the folders first, then the documents, each by name.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DocumentsPage {
+    /// The folders and documents.
+    pub items: Vec<EntryView>,
+    /// The cursor of the next page, if there is one.
+    pub next_cursor: Option<String>,
+}
+
+impl Masked for DocumentsPage {}
+
+/// The text of a page as a person reads it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct PageView {
+    /// The Markdown.
+    pub text: String,
+    /// The text as safe HTML, rendered by `bb-markdown` with the organization's image hosts.
+    pub html: String,
+}
+
+/// The file of a file document, its newest version, as a person gets it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct FileView {
+    /// The name the file was uploaded with.
+    pub name: String,
+    /// The real type, read from the content.
+    pub media_type: String,
+    /// The size in bytes.
+    pub size: u64,
+    /// The signed link that downloads it, good for five minutes and for this person.
+    pub download_link: String,
+    /// Where its preview is.
+    pub preview: PreviewStatus,
+    /// The signed link of the preview, while there is one.
+    pub preview_link: Option<String>,
+}
+
+/// A folder or a document as a person who may see the project's documents sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DocumentView {
+    /// Its address: only this counts in `/p/<project>/docs/<id>/<name>`.
+    pub id: DocumentAddress,
+    /// The record its events, its edit lock and its drafts name.
+    pub record: bb_core::event::EntityRef,
+    /// A folder, a page or a file.
+    pub kind: EntryKind,
+    /// What it is called.
+    pub name: String,
+    /// The project.
+    pub project: ProjectRef,
+    /// The address of the folder it sits in; none at the top.
+    pub folder: Option<DocumentAddress>,
+    /// Who changed it last (*Last changed by*): for a document the author of its newest version.
+    pub changed_by: PersonRef,
+    /// When it was changed last.
+    pub changed_at: Timestamp,
+    /// The *Change note* of the newest version of a document.
+    pub note: Option<String>,
+    /// The text of a page.
+    pub page: Option<PageView>,
+    /// The file of a file.
+    pub file: Option<FileView>,
+    /// Whether it is in the trash.
+    pub in_trash: bool,
+    /// Whether the person may rename, move and change it (*Change documents*).
+    pub may_change: bool,
+    /// Whether the person may delete it into the trash and restore it (*Delete documents*).
+    pub may_delete: bool,
+    /// Counts up with every change.
+    pub version: i64,
+}
+
+impl Masked for DocumentView {}
+
+/// One version of a document.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct VersionView {
+    /// The ID of the version.
+    pub id: DocumentVersionId,
+    /// Who saved or uploaded it, shown as *Last changed by* is.
+    pub author: PersonRef,
+    /// When.
+    pub saved_at: Timestamp,
+    /// Its *Change note*.
+    pub note: Option<String>,
+    /// The name the file of a file was uploaded with; none for a page.
+    pub file_name: Option<String>,
+}
+
+/// A page of the versions of a document, newest first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct VersionPage {
+    /// The versions.
+    pub items: Vec<VersionView>,
+    /// The cursor of the next page, if there is one.
+    pub next_cursor: Option<String>,
+}
+
+impl Masked for VersionPage {}

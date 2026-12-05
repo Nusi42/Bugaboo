@@ -37,6 +37,7 @@ pub const NOT_FOR_KEYS: &[Permission] = &[
     Permission::ManageFields,
     Permission::ManageLabels,
     Permission::ManageReleases,
+    Permission::ManageVersions,
     Permission::ManageWorkflows,
     Permission::SeeWorkingHoursOfOthers,
     Permission::ChangeWorkingHoursOfOthers,
@@ -157,6 +158,15 @@ permissions! {
     /// Make, rename, date, mark and retire the releases of the project, and delete one that no
     /// issue names (ISS-08, ADR-0049, decision 5).
     ManageReleases => ("manage-releases", WorkSettings, Project, Manage),
+    /// See the project's folders, pages and files (ADR-0025, amendment 2026-12-04; ADR-0051,
+    /// decision 5).
+    SeeDocuments => ("see-documents", Documents, Project, See),
+    /// Create and change folders, pages and files, and upload new versions (ADR-0051, decision 5).
+    ChangeDocuments => ("change-documents", Documents, Project, Change),
+    /// Delete folders, pages and files into the trash and restore them (ADR-0051, decision 5).
+    DeleteDocuments => ("delete-documents", Documents, Project, Change),
+    /// Delete an older version of a document for good (ADR-0051, decisions 4 and 5).
+    ManageVersions => ("manage-versions", Documents, Project, Manage),
     /// Decide who has which role, including *No access*.
     DecideRoles => ("decide-roles", People, Project, Manage),
     /// Decide which fields and which people information each role sees.

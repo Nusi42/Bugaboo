@@ -328,8 +328,11 @@ fn files_of(
     };
     let upload = Upload {
         id: UploadId::generate(source)?,
-        issue,
+        issue: Some(issue),
         comment: Some(comment),
+        project: None,
+        folder: None,
+        document: None,
         person,
         name: "big.zip".to_owned(),
         size: 5000,

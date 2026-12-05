@@ -2592,6 +2592,26 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "A file of your data is being created already. Wait until it is ready, then ask again.",
     ),
     (
+        "error.document.folder-full",
+        "A folder holds at most {most, number} folders and documents. Create a new folder for more.",
+    ),
+    (
+        "error.document.folder-in-trash",
+        "Its folder is in the trash. Restore the folder first.",
+    ),
+    (
+        "error.document.into-itself",
+        "A folder cannot be moved into itself or into a folder inside it.",
+    ),
+    (
+        "error.document.name-taken",
+        "Something in this folder has that name already. Choose another name.",
+    ),
+    (
+        "error.document.too-many",
+        "A project holds at most {most, number} documents outside the trash. Delete some first.",
+    ),
+    (
         "error.e-mail-change.link-invalid",
         "This link does not work. It may have run out, been used already, or a newer one was sent. Ask for the change again in My settings › Profile.",
     ),
@@ -4137,6 +4157,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "{count, plural, one {# piece of background work that failed} other {# pieces of background work that failed}}",
     ),
     (
+        "keep-kind.count.document-trash",
+        "{count, plural, one {# folder or document in the trash} other {# folders and documents in the trash}}",
+    ),
+    (
         "keep-kind.count.drafts",
         "{count, plural, one {# draft} other {# drafts}}",
     ),
@@ -4190,6 +4214,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("keep-kind.name.backups", "Backups"),
     ("keep-kind.name.data-exports", "Data exports"),
     ("keep-kind.name.dead-jobs", "Background work that failed"),
+    ("keep-kind.name.document-trash", "Trash of documents"),
     ("keep-kind.name.drafts", "Drafts"),
     (
         "keep-kind.name.e-mail-change-links",
@@ -4226,6 +4251,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Giving a person the file of Download my data; the record of the file goes with it",
     ),
     ("keep-kind.why.dead-jobs", "Seeing why it failed"),
+    (
+        "keep-kind.why.document-trash",
+        "Time to bring back a folder, page or file that was deleted by mistake",
+    ),
     ("keep-kind.why.drafts", "Not losing text that was not saved"),
     (
         "keep-kind.why.e-mail-change-links",
@@ -5515,6 +5544,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("people.nothing", "Nobody found. Try another word."),
     ("people.search", "Search people by name or e-mail address"),
     ("permission-topic.agents", "Agents"),
+    ("permission-topic.documents", "Documents"),
     ("permission-topic.issues", "Issues"),
     ("permission-topic.people", "People"),
     ("permission-topic.projects", "Projects"),
@@ -5524,6 +5554,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "permission.book-time",
         "Book time on the issues they see, and change and delete their own time entries",
+    ),
+    (
+        "permission.change-documents",
+        "Create and change folders, pages and files, and upload new versions",
     ),
     (
         "permission.change-issues",
@@ -5574,6 +5608,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "permission.decide-what-roles-see",
         "Decide which fields and which people information each role sees",
     ),
+    (
+        "permission.delete-documents",
+        "Delete folders, pages and files into the trash and restore them",
+    ),
     ("permission.delete-issues", "Delete issues into the trash"),
     (
         "permission.download-someones-data",
@@ -5617,6 +5655,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("permission.manage-roles", "Create, change and delete roles"),
     (
+        "permission.manage-versions",
+        "Delete an older version of a document for good",
+    ),
+    (
         "permission.manage-workflows",
         "Manage workflows: change statuses and status changes, and publish them",
     ),
@@ -5631,6 +5673,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "permission.remove-people",
         "Remove people: remove a switched-off person for good, after seeing what is deleted, what stays as Former user and what the law keeps until when",
+    ),
+    (
+        "permission.see-documents",
+        "See the project's folders, pages and files",
     ),
     (
         "permission.see-issues",
@@ -5934,6 +5980,44 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.data-export.ready-at", "Ready on"),
     ("personal-field.data-export.reason", "Reason"),
     ("personal-field.data-export.state", "Where it stands"),
+    ("personal-field.document-version.author", "Saved by"),
+    ("personal-field.document-version.document", "Document"),
+    ("personal-field.document-version.file", "File"),
+    (
+        "personal-field.document-version.file-name",
+        "Name of the file",
+    ),
+    ("personal-field.document-version.id", "Reference"),
+    ("personal-field.document-version.note", "Change note"),
+    (
+        "personal-field.document-version.preview",
+        "Status of the preview",
+    ),
+    (
+        "personal-field.document-version.record-version",
+        "Number of changes of the document",
+    ),
+    ("personal-field.document-version.saved-at", "Saved on"),
+    ("personal-field.document-version.text", "Text of the page"),
+    ("personal-field.document.address", "Address"),
+    ("personal-field.document.changed-at", "Last changed on"),
+    ("personal-field.document.changed-by", "Last changed by"),
+    (
+        "personal-field.document.deleted-at",
+        "Moved to the trash on",
+    ),
+    (
+        "personal-field.document.deleted-with",
+        "Moved to the trash with the folder",
+    ),
+    ("personal-field.document.folder", "Folder it sits in"),
+    ("personal-field.document.id", "Reference"),
+    ("personal-field.document.kind", "Page or file"),
+    ("personal-field.document.made-at", "Created on"),
+    ("personal-field.document.made-by", "Created by"),
+    ("personal-field.document.name", "Name"),
+    ("personal-field.document.project", "Project"),
+    ("personal-field.document.version", "Number of changes"),
     ("personal-field.domain-event.actor", "Done by"),
     ("personal-field.domain-event.changes", "What changed"),
     ("personal-field.domain-event.channel", "Where it came from"),
@@ -5977,6 +6061,21 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "personal-field.email-change.token-digest",
         "Secret in the e-mail (scrambled)",
     ),
+    ("personal-field.folder.address", "Address"),
+    ("personal-field.folder.changed-at", "Last changed on"),
+    ("personal-field.folder.changed-by", "Last changed by"),
+    ("personal-field.folder.deleted-at", "Moved to the trash on"),
+    (
+        "personal-field.folder.deleted-with",
+        "Moved to the trash with the folder",
+    ),
+    ("personal-field.folder.id", "Reference"),
+    ("personal-field.folder.made-at", "Created on"),
+    ("personal-field.folder.made-by", "Created by"),
+    ("personal-field.folder.name", "Name"),
+    ("personal-field.folder.parent", "Folder it sits in"),
+    ("personal-field.folder.project", "Project"),
+    ("personal-field.folder.version", "Number of changes"),
     ("personal-field.follower.issue", "Issue"),
     ("personal-field.follower.person", "Person who follows"),
     ("personal-field.follower.reason", "Why"),
@@ -6570,10 +6669,19 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.two-step.person", "Person"),
     ("personal-field.upload.comment", "Comment the file is for"),
     ("personal-field.upload.created-at", "Started on"),
+    (
+        "personal-field.upload.document",
+        "Document it is a new version of",
+    ),
+    ("personal-field.upload.folder", "Folder it is for"),
     ("personal-field.upload.id", "Reference"),
     ("personal-field.upload.issue", "Issue the file is for"),
     ("personal-field.upload.name", "Name of the file"),
     ("personal-field.upload.person", "Sent by"),
+    (
+        "personal-field.upload.project",
+        "Project of the documents it is for",
+    ),
     ("personal-field.upload.size", "Size in bytes"),
     ("personal-field.upload.updated-at", "Last part came on"),
     (
@@ -6628,11 +6736,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-kind.dashboard-box", "Boxes of dashboards"),
     ("personal-kind.dashboard-share", "Shares of dashboards"),
     ("personal-kind.data-export", "Files of Download my data"),
+    ("personal-kind.document", "Documents"),
+    ("personal-kind.document-version", "Versions of documents"),
     ("personal-kind.domain-event", "Records of what happened"),
     ("personal-kind.draft", "Drafts"),
     ("personal-kind.edit-lock", "Texts being edited"),
     ("personal-kind.edit-notice", "Notes about editing"),
     ("personal-kind.email-change", "Changes of e-mail address"),
+    ("personal-kind.folder", "Folders of documents"),
     ("personal-kind.follower", "Followed issues"),
     ("personal-kind.group-member", "Groups joined"),
     ("personal-kind.hand-over", "Hand-overs to agents"),

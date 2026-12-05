@@ -132,6 +132,10 @@ pub const PERSONAL_FIELD_COMMENT_VERSION_COMMENT: MessageKey =
 /// The message `personal-field.dashboard.id`.
 pub const PERSONAL_FIELD_DASHBOARD_ID: MessageKey = MessageKey::new("personal-field.dashboard.id");
 
+/// The message `personal-field.document.changed-at`.
+pub const PERSONAL_FIELD_DOCUMENT_CHANGED_AT: MessageKey =
+    MessageKey::new("personal-field.document.changed-at");
+
 /// The message `personal-field.issue-work.status-pending`.
 pub const PERSONAL_FIELD_ISSUE_WORK_STATUS_PENDING: MessageKey =
     MessageKey::new("personal-field.issue-work.status-pending");

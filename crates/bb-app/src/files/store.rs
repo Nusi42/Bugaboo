@@ -34,8 +34,9 @@ pub trait AttachmentStore: CommentStore + 'static {
         /// How many attachments an issue has, the ones in the trash too: they come back with
         /// *Undo* until the daily clean-up removes them, so they count toward the limit.
         fn attachment_count_of_issue(issue: IssueId) -> u64;
-        /// How many attachments `person` added from `since` on, the ones in the trash too.
-        fn attachments_added_since(person: UserId, since: Timestamp) -> u64;
+        /// How many files `person` added from `since` on, as attachments and as versions of files
+        /// of the documents, the ones in the trash too: the previews they wait for.
+        fn files_added_since(person: UserId, since: Timestamp) -> u64;
         /// The attachments with these IDs that exist, the ones in the trash too: read once for a
         /// page of the history.
         fn attachments_by_ids(ids: &[AttachmentId]) -> Vec<Attachment>;

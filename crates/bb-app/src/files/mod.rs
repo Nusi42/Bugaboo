@@ -26,10 +26,12 @@ mod upload;
 
 pub(crate) use attachments::is_listed;
 pub use attachments::{delete_attachment, file_rules, issue_files, restore_attachment};
-pub use download::download;
+pub use download::{download, download_document_file};
 pub use file_store::{
     ChunkReader, FileBody, FileHold, FileStore, Inspected, NoFileStore, PartError, Sniffed,
 };
+pub(crate) use jobs::preview_payload;
 pub use store::AttachmentStore;
 pub use types::*;
 pub use upload::{cancel_upload, finish_upload, send_part, start_upload, upload_state};
+pub(crate) use upload::{first_preview_status, stored_file_of};

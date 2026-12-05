@@ -116,6 +116,10 @@ pub const PERSONAL_FIELD_MANY_CHANGE_RUN_ITEMS: MessageKey =
 pub const PERSONAL_FIELD_SECURITY_LOG_ENTRY_ACTION: MessageKey =
     MessageKey::new("personal-field.security-log-entry.action");
 
+/// The message `personal-field.upload.document`.
+pub const PERSONAL_FIELD_UPLOAD_DOCUMENT: MessageKey =
+    MessageKey::new("personal-field.upload.document");
+
 /// The message `personal-field.work-break.end`.
 pub const PERSONAL_FIELD_WORK_BREAK_END: MessageKey =
     MessageKey::new("personal-field.work-break.end");

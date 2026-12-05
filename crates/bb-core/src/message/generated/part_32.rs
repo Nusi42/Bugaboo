@@ -132,6 +132,10 @@ pub const PERSONAL_FIELD_DASHBOARD_MAKER: MessageKey =
 pub const PERSONAL_FIELD_EDIT_NOTICE_AT: MessageKey =
     MessageKey::new("personal-field.edit-notice.at");
 
+/// The message `personal-field.folder.deleted-with`.
+pub const PERSONAL_FIELD_FOLDER_DELETED_WITH: MessageKey =
+    MessageKey::new("personal-field.folder.deleted-with");
+
 /// The message `personal-field.hand-over.accept-by-itself`.
 pub const PERSONAL_FIELD_HAND_OVER_ACCEPT_BY_ITSELF: MessageKey =
     MessageKey::new("personal-field.hand-over.accept-by-itself");

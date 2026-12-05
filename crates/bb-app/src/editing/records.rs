@@ -5,7 +5,8 @@
 //! (issues, comments, …) says what it is by implementing [`EditableRecords`] and handing it to
 //! the services (`AuthServices::with_records`). The kinds `bb-app` keeps itself (project, issue,
 //! comment, layout, …) are built in: a program plugs in no kind of them, and the editing code
-//! names them in one place (`facts_of` here, `version_now` in `conflict.rs`).
+//! names them in one place (`facts_of` here, `version_now` in `conflict.rs`). A page of the
+//! documents is one of them (ADR-0019, amendment 2026-12-04).
 
 use std::sync::Arc;
 
@@ -202,6 +203,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             self.theme_facts(actor, record).await?
         } else if record.kind == EntityKind::from(RecordKind::Comment) {
             self.comment_facts(actor.person.id, record).await?
+        } else if record.kind == EntityKind::from(RecordKind::Document) {
+            self.page_facts(actor, record).await?
         } else {
             self.services
                 .records

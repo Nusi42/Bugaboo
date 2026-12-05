@@ -34,14 +34,15 @@ pub(crate) fn is_listed(attachment: &Attachment, trashed: bool) -> bool {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// The signed link that opens `target` of `attachment` for `person` for five minutes.
+    /// The signed link that opens `target` of `file` (an attachment or a version of a document)
+    /// for `person` for five minutes.
     pub(crate) fn link_for(
         &self,
-        attachment: AttachmentId,
+        file: impl Into<bb_core::files::LinkedFile>,
         target: LinkTarget,
         person: UserId,
     ) -> Result<String, AppError> {
-        DownloadLink::new(attachment, target, person, self.now())
+        DownloadLink::new(file, target, person, self.now())
             .and_then(|link| self.services.links.sign(&link.to_bytes()))
             .ok_or_else(|| AppError::Internal("a link could not be signed".to_owned()))
     }

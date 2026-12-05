@@ -47,6 +47,7 @@ mod agent_requests;
 mod agent_work;
 mod corrections;
 mod data_exports;
+mod files;
 mod sign_in_capped;
 mod timer_job;
 mod work_days;
@@ -327,6 +328,9 @@ impl<S: AuthStore> Ctx<'_, S> {
             | RecordKind::Invitation
             | RecordKind::IssueType
             | RecordKind::Release
+            // Following documents and mentions in pages come later (ADR-0051, decision 12).
+            | RecordKind::DocumentFolder
+            | RecordKind::Document
             | RecordKind::Label
             | RecordKind::LabelGroup
             | RecordKind::Passkey
@@ -350,47 +354,6 @@ impl<S: AuthStore> Ctx<'_, S> {
             | RecordKind::StarterFields => Ok(()),
             RecordKind::Timer => self.timer_event(round, event).await,
         }
-    }
-
-    /// A file added to an issue: the people who follow the issue hear of it. A file added to a
-    /// comment is part of the comment, and one taken away or brought back tells nobody.
-    async fn file_event(&self, round: &mut Round, event: &DomainEvent) -> Result<(), AppError> {
-        let on_a_comment = event
-            .changes
-            .iter()
-            .any(|change| change.field == file_member::COMMENT);
-        let added = event
-            .changes
-            .iter()
-            .any(|change| change.field == file_member::FILE);
-        if on_a_comment || !added {
-            return Ok(());
-        }
-        let Some(issue_id) = issue_in(&event.changes, file_member::ISSUE, true) else {
-            return Ok(());
-        };
-        let failed = |error| internal::<S>(&error);
-        let Some(issue) = self.store().issue(issue_id).await.map_err(failed)? else {
-            return Ok(());
-        };
-        let followers = self.store().followers_of(issue_id).await.map_err(failed)?;
-        let hears = followers
-            .into_iter()
-            .filter(|found| found.since <= event.time)
-            .map(|found| Hears {
-                person: found.person,
-                kinds: vec![Some(NotificationKind::FollowedActivity)],
-                follows: true,
-                once: Once::Event(event.id),
-            })
-            .collect();
-        let subject = Subject {
-            event,
-            issue: Some(&issue),
-            record: Some(event.entity.id),
-            keeps: Keeps::File,
-        };
-        self.deliver(round, &subject, hears).await
     }
 
     /// The renewal of the issue IDs of a project gave up: the person who asked for the new mode is

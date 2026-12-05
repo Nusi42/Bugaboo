@@ -287,6 +287,7 @@ export const messages = {
   "permission-topic.settings": "Settings",
   "permission-topic.time": "Time",
   "permission-topic.agents": "Agents",
+  "permission-topic.documents": "Documents",
   "nav.access-keys": "Access keys",
   "access-keys.may": "What it may do",
   "access-keys.more": "More options",
@@ -321,6 +322,11 @@ export const messages = {
   "permission.manage-labels": "Manage labels and tags, also rename and combine them",
   "permission.manage-releases":
     "Create, rename, date, mark and retire the releases of the project, and delete one that no issue names",
+  "permission.see-documents": "See the project's folders, pages and files",
+  "permission.change-documents":
+    "Create and change folders, pages and files, and upload new versions",
+  "permission.delete-documents": "Delete folders, pages and files into the trash and restore them",
+  "permission.manage-versions": "Delete an older version of a document for good",
   "permission.create-projects": "Create projects at the top level",
   "permission.create-sub-projects": "Create sub-projects inside the project",
   "permission.move-projects": "Move sub-projects into or out of the project",
@@ -720,6 +726,14 @@ export const messages = {
     "An issue can name at most {most, number} releases in Found in release.",
   "error.dashboard.too-many-boxes":
     "A dashboard holds at most {most, number} boxes, and boxes you cannot see now count too: remove a box first.",
+  "error.document.name-taken":
+    "Something in this folder has that name already. Choose another name.",
+  "error.document.into-itself": "A folder cannot be moved into itself or into a folder inside it.",
+  "error.document.folder-in-trash": "Its folder is in the trash. Restore the folder first.",
+  "error.document.too-many":
+    "A project holds at most {most, number} documents outside the trash. Delete some first.",
+  "error.document.folder-full":
+    "A folder holds at most {most, number} folders and documents. Create a new folder for more.",
   "release-state.planned": "Planned",
   "release-state.released": "Released",
   "release-state.retired": "Retired",
@@ -852,8 +866,11 @@ export const messages = {
   "keep-kind.name.notifications": "Notifications",
   "keep-kind.why.notifications": "Not needed longer",
   "keep-kind.name.trash": "Trash",
+  "keep-kind.name.document-trash": "Trash of documents",
   "keep-kind.why.trash":
     "Time to bring back what was deleted by mistake; an issue whose time entries must still be kept stays, and so does a release an issue names",
+  "keep-kind.why.document-trash":
+    "Time to bring back a folder, page or file that was deleted by mistake",
   "keep-kind.name.uploads": "Unfinished uploads",
   "keep-kind.why.uploads": "Time to finish an upload",
   "keep-kind.name.dead-jobs": "Background work that failed",
@@ -887,6 +904,8 @@ export const messages = {
   "keep-kind.count.notifications": "{count, plural, one {# notification} other {# notifications}}",
   "keep-kind.count.trash":
     "{count, plural, one {# item in the trash} other {# items in the trash}}",
+  "keep-kind.count.document-trash":
+    "{count, plural, one {# folder or document in the trash} other {# folders and documents in the trash}}",
   "keep-kind.count.uploads":
     "{count, plural, one {# unfinished upload} other {# unfinished uploads}}",
   "keep-kind.count.dead-jobs":

@@ -10,3 +10,7 @@ reason = "Judged by Evaluation::may_change_issue inside the route that declares 
 [[engine-only]]
 permission = "create-agents"
 reason = "Judged by the use case create_agent, which asks whether the person holds it in at least one project (M7-Q1), and by the narrowing of an agent, which counts only where its person holds it. The route that makes an agent names no project, so it declares own-account. It stays here for good (M7-F30)."
+
+[[engine-only]]
+permission = "manage-versions"
+reason = "Deleting one older version of a document for good, the one thing it allows, comes with its route as the work on compare, restore and delete of versions (ADR-0051, decision 4). The permission is in the catalogue from the start so the starting roles get it on the upgrade that brings documents. The entry goes with that route."

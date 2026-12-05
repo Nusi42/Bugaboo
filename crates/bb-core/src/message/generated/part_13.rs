@@ -100,6 +100,10 @@ pub const PERSONAL_FIELD_AGENT_REQUEST_ASKED_AT: MessageKey =
 pub const PERSONAL_FIELD_DASHBOARD_DELETED_AT: MessageKey =
     MessageKey::new("personal-field.dashboard.deleted-at");
 
+/// The message `personal-field.document.address`.
+pub const PERSONAL_FIELD_DOCUMENT_ADDRESS: MessageKey =
+    MessageKey::new("personal-field.document.address");
+
 /// The message `personal-field.edit-lock.editor`.
 pub const PERSONAL_FIELD_EDIT_LOCK_EDITOR: MessageKey =
     MessageKey::new("personal-field.edit-lock.editor");
@@ -107,6 +111,10 @@ pub const PERSONAL_FIELD_EDIT_LOCK_EDITOR: MessageKey =
 /// The message `personal-field.edit-notice.from`.
 pub const PERSONAL_FIELD_EDIT_NOTICE_FROM: MessageKey =
     MessageKey::new("personal-field.edit-notice.from");
+
+/// The message `personal-field.folder.made-by`.
+pub const PERSONAL_FIELD_FOLDER_MADE_BY: MessageKey =
+    MessageKey::new("personal-field.folder.made-by");
 
 /// The message `personal-field.invitation.token-hash`.
 pub const PERSONAL_FIELD_INVITATION_TOKEN_HASH: MessageKey =

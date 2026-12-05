@@ -381,6 +381,21 @@ define_ordered_id! {
 }
 
 define_ordered_id! {
+    /// The ID of a folder of a project's documents (DOC-01, ADR-0051).
+    FolderId
+}
+
+define_ordered_id! {
+    /// The ID of a document of a project, a page or a file (DOC-01, ADR-0051).
+    DocumentId
+}
+
+define_ordered_id! {
+    /// The ID of a version of a document (DOC-02, ADR-0051).
+    DocumentVersionId
+}
+
+define_ordered_id! {
     /// The ID of a tag (TAG-01).
     TagId
 }
@@ -569,6 +584,9 @@ into_entity_id!(
     ToolCallId,
     AttachmentId,
     UploadId,
+    FolderId,
+    DocumentId,
+    DocumentVersionId,
     TagId,
     LabelId,
     LabelGroupId,

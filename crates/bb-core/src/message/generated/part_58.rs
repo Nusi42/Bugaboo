@@ -106,6 +106,14 @@ pub const PERSONAL_FIELD_ATTACHMENT_ID: MessageKey =
 pub const PERSONAL_FIELD_DASHBOARD_CREATED_AT: MessageKey =
     MessageKey::new("personal-field.dashboard.created-at");
 
+/// The message `personal-field.document-version.file-name`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_FILE_NAME: MessageKey =
+    MessageKey::new("personal-field.document-version.file-name");
+
+/// The message `personal-field.document.deleted-at`.
+pub const PERSONAL_FIELD_DOCUMENT_DELETED_AT: MessageKey =
+    MessageKey::new("personal-field.document.deleted-at");
+
 /// The message `personal-field.history-entry.record`.
 pub const PERSONAL_FIELD_HISTORY_ENTRY_RECORD: MessageKey =
     MessageKey::new("personal-field.history-entry.record");
