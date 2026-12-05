@@ -7,6 +7,7 @@ import { useLowWindow } from "@bugaboo/ui/layout";
  * button (UX §4.3, §6.5).
  */
 export function useLegendInTools(beside: boolean): boolean {
+  const layout = useLayout();
   const low = useLowWindow();
-  return useLayout() === "computer" && !low && !beside;
+  return !beside && !low && layout === "computer";
 }

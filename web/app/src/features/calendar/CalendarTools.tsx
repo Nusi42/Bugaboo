@@ -26,6 +26,8 @@ export interface CalendarToolsProps {
   readonly model: Pick<CalendarModel, "window" | "own" | "onStep" | "onToday">;
   /** A phone lists the days from a day on: it steps them, but has no month or week; *Show as* is in the sheet of the filters. */
   readonly phone: boolean;
+  /** In a project's list the legend stays in the row above, where it has the room (the head is as high as it was). */
+  readonly inProject: boolean;
 }
 
 /** The name of each span: *Month · Week*. */
@@ -48,7 +50,7 @@ function periodTitle(window: CalendarToolsProps["model"]["window"], span: SpanWo
  * *‹ October 2026 ›*, *Today* and *Month · Week* (UX §4.16). A phone has the steps and *Today* over its list,
  * which is named by its first and last day as a week is, and no *Month · Week*.
  */
-function Period({ view, onView, model, phone }: Omit<CalendarToolsProps, "fields">) {
+function Period({ view, onView, model, phone }: Omit<CalendarToolsProps, "fields" | "inProject">) {
   const { span } = view.calendar;
   return (
     <>
@@ -97,7 +99,7 @@ function Period({ view, onView, model, phone }: Omit<CalendarToolsProps, "fields
  * A phone has the steps but no month or week, and its *Show as* is in the sheet of the filters.
  */
 export function CalendarTools(props: CalendarToolsProps) {
-  const { view, onView, fields, model, phone } = props;
+  const { view, onView, fields, model, phone, inProject } = props;
   return (
     <div {...partOf(part.calendarTools)}>
       {phone ? null : (
@@ -105,7 +107,7 @@ export function CalendarTools(props: CalendarToolsProps) {
       )}
       <DatesFromChoice view={view} onView={onView} names={fields.names} own={model.own} />
       <Period view={view} onView={onView} model={model} phone={phone} />
-      {phone ? null : <LegendInTools />}
+      {phone || inProject ? null : <LegendInTools />}
     </div>
   );
 }

@@ -3,6 +3,7 @@ import { Button, buttonLook, part, partOf, useLayout } from "@bugaboo/ui";
 import { useEffect } from "react";
 
 import { drawsOwnLegend } from "../../shared/list-view.ts";
+import { IssueLegend } from "./IssueLegend.tsx";
 import { LegendButton } from "./LegendButton.tsx";
 import { useLegendInTools } from "./use-legend-in-tools.ts";
 import { openNewIssue, rememberProject } from "./new-issue-state.ts";
@@ -59,8 +60,16 @@ export function ProjectToolbar({ shortName, beside, shownAs }: ProjectToolbarPro
   return (
     <div {...partOf(part.listToolbar)}>
       <NewIssue shortName={shortName} />
-      {/* The timeline, the map and the board draw their own Legend; the list and the calendar have it in the row of their view options, and here only as a button where it has no room there. */}
-      {drawsOwnLegend(shownAs) || legendInTools ? null : <LegendButton />}
+      {/* The timeline, the map and the board draw their own Legend. The list has it in the row of its view options; the
+          calendar of a project keeps it here at the end of this row, so its head has no more lines and the month stands
+          whole in a window of 800. Where it has no room, a button. */}
+      {drawsOwnLegend(shownAs) ? null : legendInTools ? (
+        shownAs === "calendar" ? (
+          <IssueLegend />
+        ) : null
+      ) : (
+        <LegendButton />
+      )}
     </div>
   );
 }

@@ -4548,6 +4548,10 @@ textarea,
   gap: var(--space-3) var(--space-5);
 }
 
+[data-part="list-toolbar"] [data-part="legend"] {
+  margin-inline-start: var(--legend-start);
+}
+
 [data-part="list-options"] [data-part="legend"],
 [data-part="timeline-tools"] [data-part="legend"],
 [data-part="calendar-tools"] [data-part="legend"],

@@ -3,7 +3,10 @@ import type { Locator, Page } from "@playwright/test";
 
 import { ada, createAdmin } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
+import { boxOf } from "./support/geometry.ts";
 import { createIssue, createProjectWithIssue } from "./support/issues.ts";
+import { signIn } from "./support/flows.ts";
+import { projectIssuesAddress } from "../src/shared/paths.ts";
 import { chooseShowAs, openSearch, showAsGroup } from "./support/search-bar.ts";
 
 // The legend of the colors stands at the end of the row of the view options, under the search bar (UX §4.3): in the
@@ -160,3 +163,23 @@ test("ux_4_3 the page has one legend and no row of its own for it", async ({ pag
   await expect(legendOf(page)).toHaveCount(1);
   await expect(page.locator("[data-part~='list-toolbar']")).toHaveCount(0);
 });
+
+// The calendar of a project keeps its legend in the row above, at the end of the line of *New issue*: the head has the
+// lines it always had (the drop test of the calendar guards the month in a window of 800).
+for (const size of windows) {
+  test(`ux_4_3 the legend of a project's calendar stays in the toolbar row at ${size.width} by ${size.height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await signIn(page, ada);
+    await page.goto(projectIssuesAddress("WEB"));
+    await chooseShowAs(page, t("calendar.show-as-calendar"));
+    const legend = legendOf(page);
+    await expect(legend).toBeVisible();
+    await expect(page.locator("[data-part~='calendar-tools'] [data-part='legend']")).toHaveCount(0);
+    const newIssue = page.getByRole("button", { name: t("issues.new"), exact: true });
+    const box = await boxOf(legend);
+    const first = await boxOf(newIssue);
+    expect(Math.abs(box.y - first.y)).toBeLessThanOrEqual(20);
+  });
+}

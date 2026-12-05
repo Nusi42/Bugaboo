@@ -40,6 +40,7 @@ export function CalendarResults(props: CalendarResultsProps) {
               fields={props.fields}
               model={model}
               phone={phone}
+              inProject={props.within !== undefined}
             />
           </InPaneHead>
           <CalendarBody model={model} view={props.view} phone={phone} described={described} />

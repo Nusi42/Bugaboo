@@ -5868,6 +5868,11 @@ part "list-toolbar" {
     gap "$space-3" "$space-5"
 }
 
+// The calendar of a project keeps the Legend at the end of the row above it.
+part "list-toolbar legend" {
+    margin-inline-start "$legend-start"
+}
+
 // The Legend stands at the end of the row of the view options and wraps under them as a whole where the row is too
 // narrow, never over them and never cut (UX §4.3).
 part "list-options legend" "timeline-tools legend" "calendar-tools legend" "board-tools legend" {
