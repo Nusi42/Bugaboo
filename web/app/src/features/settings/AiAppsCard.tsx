@@ -4,6 +4,7 @@ import { Card, Link, partOf, part } from "@bugaboo/ui";
 import { aiAppsEnabledKey } from "../../shared/ai-kinds.ts";
 import type { Setting } from "../../shared/my-settings.ts";
 import { paths } from "../../shared/paths.ts";
+import { usePageTitle } from "../../shared/use-page.ts";
 import { useOrganizationSettings } from "./organization.ts";
 import { AiAppAddresses } from "./AiAppAddresses.tsx";
 import { OrganizationTopic } from "./OrganizationTopic.tsx";
@@ -24,13 +25,15 @@ const APP_HELPS = {
  * settings form draws like any other setting, and the web addresses an administrator allows.
  */
 export function AiAppsCard() {
+  usePageTitle(t("nav.ai-apps"));
   // The same read as the switch draws, so the offer follows the switch at once.
   const { settings } = useOrganizationSettings(APP_TOPICS);
   const on = settings?.settings.some(
     (each) => each.key === aiAppsEnabledKey && each.value === true,
   );
   return (
-    <Card heading={t("ai-setup.apps")} intro={t("ai-setup.apps-intro")}>
+    // The one card is the topic: its heading is the heading of the page.
+    <Card heading={t("ai-setup.apps")} level={1} intro={t("ai-setup.apps-intro")}>
       <OrganizationTopic topics={APP_TOPICS} searchable={false} helps={APP_HELPS} />
       {on === true ? (
         <div {...partOf(part.row)}>
