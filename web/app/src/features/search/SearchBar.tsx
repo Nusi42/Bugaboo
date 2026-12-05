@@ -17,7 +17,7 @@ import { PhoneFilters, type PhoneFiltersProps } from "./PhoneFilters.tsx";
 import { SearchBarBody } from "./SearchBarBody.tsx";
 import { useSearchKey } from "./use-search-key.ts";
 import { useSearchBar, type SearchBarInput } from "./use-search-bar.ts";
-import { WordsBox } from "./WordsBox.tsx";
+import { WaitingWordsBox, WordsBox } from "./WordsBox.tsx";
 
 export interface SearchBarProps {
   /** The canonical text the address holds. */
@@ -36,6 +36,16 @@ export interface SearchBarProps {
   readonly phoneStart?: ReactNode;
   /** What the bar searches is still read (the text of a project's own list): it waits, as for its language. */
   readonly waiting?: boolean;
+}
+
+/** What stands where the bar will be while it is read; on a phone the words box comes above the row of *Filters*, so its place is kept. */
+function WaitingBar({ phone }: { readonly phone: boolean }) {
+  return (
+    <>
+      {phone ? <WaitingWordsBox /> : null}
+      <DelayedSkeleton lines={1} />
+    </>
+  );
 }
 
 /**
@@ -65,7 +75,7 @@ export function SearchBar({
   const bar = fields.isError ? null : waiting ||
     language === undefined ||
     fields.data === undefined ? (
-    <DelayedSkeleton lines={1} />
+    <WaitingBar phone={phone} />
   ) : (
     <LoadedBar
       language={language}

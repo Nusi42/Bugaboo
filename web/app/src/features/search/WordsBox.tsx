@@ -1,10 +1,41 @@
 import { t } from "@bugaboo/messages";
-import { part, partOf, SearchField } from "@bugaboo/ui";
+import { doNothing, part, partOf, SearchField } from "@bugaboo/ui";
 import { useEffect, useRef, useState } from "react";
 
 import { withWords, wordsOfSearch } from "../../shared/title-search.ts";
 import { typingPauseMs, useLater } from "../../shared/use-later.ts";
 import type { SearchBarState } from "./use-search-bar.ts";
+
+/** The field of the words box, whose words and care for them come from where it stands. */
+function WordsField(props: {
+  readonly value: string;
+  readonly isDisabled: boolean;
+  readonly onChange: (next: string) => void;
+}) {
+  return (
+    <SearchField
+      label={t("search.bar.words")}
+      hideLabel
+      // The hint stays short, so no box cuts it; what the box finds is said whole to screen readers.
+      placeholder={t("search.bar.words")}
+      description={t("search.bar.words-description")}
+      clearLabel={t("search.bar.words-clear")}
+      {...props}
+    />
+  );
+}
+
+/** The words of a box that waits. */
+const noWords = "";
+
+/** The words box in its place while the bar is read, as high as the box that comes: nothing beside it moves then (UX §6.4). */
+export function WaitingWordsBox() {
+  return (
+    <div {...partOf(part.searchWords)}>
+      <WordsField value={noWords} isDisabled onChange={doNothing} />
+    </div>
+  );
+}
 
 export interface WordsBoxProps {
   readonly bar: SearchBarState;
@@ -39,13 +70,7 @@ export function WordsBox({ bar }: WordsBoxProps) {
   }, [read, later]);
   return (
     <div {...partOf(part.searchWords)}>
-      <SearchField
-        label={t("search.bar.words")}
-        hideLabel
-        // The hint stays short, so no box cuts it; what the box finds is said whole to screen readers.
-        placeholder={t("search.bar.words")}
-        description={t("search.bar.words-description")}
-        clearLabel={t("search.bar.words-clear")}
+      <WordsField
         value={words}
         isDisabled={search === null}
         onChange={(next) => {

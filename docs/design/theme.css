@@ -157,6 +157,7 @@
   --bp-computer: 1280px;
   --bp-assistant-dock: 1700px;
   --bp-sidebar-tall: 720px;
+  --bp-show-as-words: 800px;
   --size-sidebar: 264px;
   --size-sidebar-narrow: 72px;
   --size-panel: 420px;
@@ -170,7 +171,7 @@
   --size-palette: 640px;
   --size-palette-field: 48px;
   --size-palette-list: min(480px, calc(var(--size-viewport) - 240px));
-  --size-words-box-least: 160px;
+  --size-words-box-least: 200px;
   --size-words-box: 400px;
   --size-icon: 20px;
   --size-icon-small: 16px;

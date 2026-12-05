@@ -333,6 +333,8 @@ tokens {
     size "bp-assistant-dock" "1700px"
     // A window at least this high has room for the whole sidebar; a lower one folds its bottom group (M5-F150).
     size "bp-sidebar-tall" "720px"
+    // A computer window at least this high has room for the words of the choices of *Show as*; a lower one shows their icons only, so the tools of a view fit in fewer lines.
+    size "bp-show-as-words" "800px"
     size "size-sidebar" "264px"
     size "size-sidebar-narrow" "72px"
     size "size-panel" "420px"
@@ -350,7 +352,7 @@ tokens {
     size "size-palette-list" "min(480px, calc($size-viewport - 240px))"
     // The words box of a search bar (UX §4.3): it starts small, so the filters and the buttons of the bar stand on its row,
     // and takes the room left up to the width of its hint and a few words, never all of the bar.
-    size "size-words-box-least" "160px"
+    size "size-words-box-least" "200px"
     size "size-words-box" "400px"
     size "size-icon" "20px"
     size "size-icon-small" "16px"
@@ -2376,6 +2378,24 @@ part "show-as" {
     display contents
 }
 
+// In a low window on a computer a choice of *Show as* shows its icon only: its words stay for screen readers, and its name shows
+// under it as a tip while the pointer is over it and while it has the focus of the keys (see `show-as.tip` below).
+part "show-as.words" {
+    media "(min-width: $bp-computer) and (max-height: calc($bp-show-as-words - 1px))" {
+        use "hidden-text"
+    }
+}
+
+part "show-as.tip" {
+    display none
+    position absolute
+    inset-block-start "calc(100% + $space-1)"
+    inset-inline-start 0
+    z-index "$z-overlay"
+    white-space nowrap
+    pointer-events none
+}
+
 // The segmented look: a few short choices joined in one row, beside the name of the group (*Show as*, UX §4.3): the
 // name and the row stand on one line with a step of room between them, so the ring of a choice never touches the name.
 part "choice-group:has(choice-group.choices[variant=segmented])" {
@@ -3705,6 +3725,13 @@ part "timeline-tools" "calendar-tools" {
     gap "$space-2" "$space-4"
 }
 
+// *Earlier*, *Today* and *Later* stand close together, as one tool that steps through time, so the tools of a timeline need fewer lines.
+part "timeline-steps" {
+    display flex
+    align-items center
+    gap "$space-1"
+}
+
 // A narrow window puts the side column under the chart, where the list puts Customize.
 // Each row of the body (the chart, and the side under it where the window is narrow) is as high as what it holds and
 // never higher than its share of the room: the room is shared out evenly, and a row that needs less gives the rest to
@@ -4644,10 +4671,25 @@ part "timeline-release.diamond" {
 
 // The side column: the card of the selected bar over the tray.
 part "timeline-side" {
+    position relative
     display flex
     flex-direction column
     gap "$space-3"
     min-width 0
+}
+
+// The words of a timeline with no dates yet stand in its empty chart, under the scale, so they take no room of the head and
+// nothing moves when the first rows come.
+part "timeline-empty" {
+    font-size "$fs-base"
+    line-height "$lh-body"
+    position absolute
+    inset-block-start "calc($size-timeline-head + $space-3)"
+    inset-inline "$space-3"
+    z-index "$z-raised"
+    margin 0
+    color "$fg-muted"
+    pointer-events none
 }
 
 // The side of the chart on a computer shares its room evenly among what it shows (the list of plan warnings, the card,
@@ -7381,6 +7423,15 @@ part "app-layout[variant=phone] selected-bar[state=active]" {
     overflow-y auto
 }
 
+// On a computer and a tablet what it holds stands side by side as far as it fits (how many are ticked with the hand-over,
+// then the bar of changes), so the bar takes as few lines as it can; a phone keeps them under each other.
+part "app-layout:not(app-layout[variant=phone]) selected-bar[state=active]" {
+    flex-direction row
+    flex-wrap wrap
+    align-items center
+    gap "$space-2" "$space-3"
+}
+
 // What the bar offers for the issues ticked.
 part "many-change-bar" {
     display flex
@@ -8717,7 +8768,7 @@ part "nav-item.by" {
     color "$fg-muted"
 }
 
-part "nav-item.tooltip" {
+part "nav-item.tooltip" "show-as.tip" {
     padding "$space-1 $space-3"
     border "$border-width solid $border"
     border-radius "$r-ctl"
@@ -8726,6 +8777,13 @@ part "nav-item.tooltip" {
     color "$fg"
     font-size "$fs-base"
     font-weight "$weight-regular"
+}
+
+// The tip of a choice of *Show as* in a low window, drawn as the tip of the narrow sidebar above.
+part "choice-group.choice:hover show-as.tip" "choice-group.choice:has(choice-group.input:focus-visible) show-as.tip" {
+    media "(min-width: $bp-computer) and (max-height: calc($bp-show-as-words - 1px))" {
+        display block
+    }
 }
 
 // ───────────── Pinned (sidebar) ─────────────
@@ -18169,6 +18227,9 @@ part "search-bar.head" {
     flex-wrap wrap
     align-items flex-start
     gap "$space-2" "$space-3"
+    media "(min-width: $bp-tablet)" {
+        flex-wrap nowrap
+    }
 }
 
 // On a computer the words box, the filters, *+ Add filter* and *Any of* stand together in one box (UX §4.3).
@@ -18204,6 +18265,18 @@ part "search-bar.head > search-words" {
         flex "1 1 100%"
         order -1
         max-width none
+    }
+    // Where the bar has room for one row, the words box keeps its width, whatever the filters are: a filter that is added
+    // wraps its own chips and moves no other part of the bar (UX §6.4).
+    media "(min-width: $bp-tablet)" {
+        flex "0 0 $size-words-box-least"
+    }
+}
+
+// The buttons at the end keep their place in the first row while the filters grow: they never drop to a row of their own.
+part "search-bar.head > search-bar.actions" {
+    media "(min-width: $bp-tablet)" {
+        flex "0 0 auto"
     }
 }
 

@@ -56,7 +56,7 @@ export function TimelineMain(props: TimelineMainProps) {
   }
   return (
     <div {...partOf(part.timelineSide)}>
-      {lines.length === 0 ? <p {...partOf(part.muted)}>{t("timeline.empty")}</p> : null}
+      {lines.length === 0 ? <p {...partOf(part.timelineEmpty)}>{t("timeline.empty")}</p> : null}
       <TimelineChart
         lines={lines}
         arrows={props.arrows}

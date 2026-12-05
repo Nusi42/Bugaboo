@@ -3,6 +3,7 @@ import {
   Button,
   buttonLook,
   ChoiceGroup,
+  choiceGroupLook,
   Icon,
   iconName,
   iconSize,
@@ -46,7 +47,7 @@ const zoomNames = {
 /** *Earlier*, *Today* and *Later*: the steps through time. */
 function TimeSteps({ onStep, onToday }: Pick<TimelineToolsProps, "onStep" | "onToday">) {
   return (
-    <>
+    <div {...partOf(part.timelineSteps)}>
       <Button
         look={buttonLook.quiet}
         onPress={() => {
@@ -66,7 +67,7 @@ function TimeSteps({ onStep, onToday }: Pick<TimelineToolsProps, "onStep" | "onT
       >
         {t("timeline.later")}
       </Button>
-    </>
+    </div>
   );
 }
 
@@ -99,6 +100,7 @@ export function TimelineTools(props: TimelineToolsProps) {
         <>
           <ChoiceGroup
             legend={t("timeline.zoom")}
+            look={choiceGroupLook.segmented}
             choices={zoomWords.map((zoom) => ({ value: zoom, label: t(zoomNames[zoom]) }))}
             value={timeline.zoom}
             onChange={(zoom) => {

@@ -3,6 +3,7 @@ import {
   Button,
   buttonLook,
   ChoiceGroup,
+  choiceGroupLook,
   IconButton,
   iconName,
   live,
@@ -73,6 +74,7 @@ function Period({ view, onView, model, phone }: Omit<CalendarToolsProps, "fields
       {phone ? null : (
         <ChoiceGroup
           legend={t("calendar.span")}
+          look={choiceGroupLook.segmented}
           choices={spanWords.map((word) => ({ value: word, label: t(spanNames[word]) }))}
           value={span}
           onChange={(next) => {

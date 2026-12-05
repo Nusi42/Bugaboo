@@ -94,7 +94,11 @@ function ShownAsChoice({ view, onView, look }: ListViewControl & { readonly look
         renderLabel={(choice) => (
           <span {...partOf(part.choiceGroupLabel)}>
             <Icon name={shownAsIcon(choice.value)} size={iconSize.small} />
-            {choice.label}
+            {/* In a low window the words are not drawn beside the icon, and the name shows as a tip instead. */}
+            <span {...partOf(part.showAsWords)}>{choice.label}</span>
+            <span aria-hidden {...partOf(part.showAsTip)}>
+              {choice.label}
+            </span>
           </span>
         )}
       />
