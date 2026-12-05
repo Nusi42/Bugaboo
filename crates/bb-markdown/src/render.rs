@@ -10,11 +10,11 @@ use crate::urls;
 use crate::{MAX_NESTING_DEPTH, MAX_TEXT_BYTES, MAX_TOKENS, Options, Rendered};
 
 /// What an e-mail address in angle brackets gets in front, to be an address a browser can follow.
-const MAIL_SCHEME: &str = "mailto:";
+pub(crate) const MAIL_SCHEME: &str = "mailto:";
 
 /// What the parser understands besides plain `CommonMark`: tables, ~~strikethrough~~ and
 /// checklists (`- [x] done`).
-const PARSER_OPTIONS: ParserOptions = ParserOptions::ENABLE_TABLES
+pub(crate) const PARSER_OPTIONS: ParserOptions = ParserOptions::ENABLE_TABLES
     .union(ParserOptions::ENABLE_STRIKETHROUGH)
     .union(ParserOptions::ENABLE_TASKLISTS);
 
@@ -22,6 +22,30 @@ const PARSER_OPTIONS: ParserOptions = ParserOptions::ENABLE_TABLES
 /// for the steps; the same function runs on the server and, built for WebAssembly, in the browser.
 #[must_use]
 pub fn render(text: &str, options: &Options) -> Rendered {
+    let read = read(text, options);
+    Rendered {
+        html: html::write(read.items),
+        tokens: read.tokens,
+        truncated: read.truncated,
+    }
+}
+
+/// A text read by the pipeline, before anything is written from it: the HTML writer and the
+/// editor's document (`editor`) are both made from these items, so both see the same tokens and
+/// the same allow list.
+pub(crate) struct Read {
+    pub(crate) items: Vec<Item>,
+    pub(crate) tokens: Vec<Token>,
+    pub(crate) truncated: bool,
+    /// Something of the text was not kept as written: raw HTML became text, an image became a
+    /// link, a link that is not allowed lost its address, or blocks nested too deep were flattened.
+    pub(crate) changed: bool,
+    /// The text has raw HTML, which shows as text.
+    pub(crate) raw_html: bool,
+}
+
+/// Steps 1 to 3 of the crate documentation: the text, cut, parsed and made safe, as items.
+pub(crate) fn read(text: &str, options: &Options) -> Read {
     let truncated = text.len() > MAX_TEXT_BYTES;
     let text = if truncated {
         &text[..text.floor_char_boundary(MAX_TEXT_BYTES)]
@@ -39,10 +63,12 @@ pub fn render(text: &str, options: &Options) -> Rendered {
             &mut items,
         );
     }
-    Rendered {
-        html: html::write(items),
+    Read {
+        items,
         tokens: state.tokens,
         truncated,
+        changed: state.changed,
+        raw_html: state.raw_html,
     }
 }
 
@@ -75,6 +101,9 @@ struct State {
     inner_images: usize,
     inner_links: usize,
     tokens: Vec<Token>,
+    /// Something was not kept as written (see [`Read::changed`]).
+    changed: bool,
+    raw_html: bool,
 }
 
 impl State {
@@ -91,6 +120,8 @@ impl State {
             Event::End(tag) => self.end(tag, options, out),
             // Raw HTML is no HTML: it is text, and shows as text (SEC-13).
             Event::Html(html) | Event::InlineHtml(html) => {
+                self.changed = true;
+                self.raw_html = true;
                 self.mark_text();
                 out.push(Item::Event(Event::Text(html.into_string().into())));
             }
@@ -150,6 +181,7 @@ impl State {
                 id,
                 ..
             } if options.ai_answer || !urls::image_allowed(&dest_url, &options.image_hosts) => {
+                self.changed = true;
                 self.images.push(true);
                 dropped = !urls::link_allowed(&dest_url);
                 self.links.push(OpenLink {
@@ -184,6 +216,8 @@ impl State {
             }
             // A block of raw HTML is shown as a block of code: text and layout as written.
             Tag::HtmlBlock => {
+                self.changed = true;
+                self.raw_html = true;
                 self.in_code_block = true;
                 Tag::CodeBlock(CodeBlockKind::Indented)
             }
@@ -194,6 +228,7 @@ impl State {
             other => other,
         };
         let keep = self.kept.len() < MAX_NESTING_DEPTH && !dropped;
+        self.changed |= !keep;
         self.kept.push(keep);
         if keep {
             out.push(Item::Event(Event::Start(tag.into_static())));

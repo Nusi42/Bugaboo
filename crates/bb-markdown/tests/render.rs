@@ -1,4 +1,5 @@
-//! SEC-13: the sanitizer corpus, the attacks, the limits and the tokens (ISS-01).
+//! SEC-13: the sanitizer corpus, the attacks, the limits and the tokens (ISS-01); the corpus through
+//! the page editor and back (DOC-01).
 
 use std::cell::RefCell;
 
@@ -12,6 +13,7 @@ use proptest::prelude::*;
 
 // Used by the library only (`unused_crate_dependencies`).
 use pulldown_cmark as _;
+use serde as _;
 
 /// What the HTML may have, written again here on purpose: the test must fail if the writer grows.
 /// Each tag with the attributes it may have.
@@ -127,9 +129,21 @@ mod corpus {
     use std::fs;
     use std::path::{Path, PathBuf};
 
+    use bb_markdown::editor::{Opened, Unheld, markdown, open};
     use bb_markdown::{Options, render};
 
     use super::problems_in;
+
+    /// The cases that hold raw HTML, which the editor opens as text.
+    const RAW_HTML: [&str; 7] = [
+        "checklist",
+        "html-block",
+        "img-onerror",
+        "nested-mix",
+        "quotes-and-escapes",
+        "script-tag",
+        "svg",
+    ];
 
     /// Set it to write the expected HTML of a new corpus case; read the file before it is committed.
     const BLESS: &str = "BB_MARKDOWN_BLESS";
@@ -171,6 +185,46 @@ mod corpus {
             let expected = fs::read_to_string(&expected_path).unwrap();
             assert_eq!(html, expected, "{}", case.display());
         }
+    }
+
+    #[test]
+    fn sec_13_the_corpus_goes_through_the_editor_and_comes_back_the_same() {
+        let mut cases: Vec<PathBuf> = fs::read_dir(corpus_dir())
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .filter(|path| path.extension().is_some_and(|extension| extension == "md"))
+            .collect();
+        cases.sort();
+        assert!(cases.len() >= 10, "the corpus is there");
+        let mut held = 0;
+        for case in cases {
+            let name = case.file_stem().unwrap().to_string_lossy().into_owned();
+            let text = fs::read_to_string(&case).unwrap();
+            let hosts = options_of(&case).image_hosts;
+            match open(&text, &hosts) {
+                Opened::Document { document } => {
+                    held += 1;
+                    let written = markdown(&document, &hosts);
+                    assert_eq!(
+                        open(&written, &hosts),
+                        Opened::Document {
+                            document: document.clone()
+                        },
+                        "{name}: {written:?}"
+                    );
+                    assert_eq!(markdown(&document, &hosts), written, "{name}");
+                    assert!(!RAW_HTML.contains(&name.as_str()), "{name} holds raw HTML");
+                }
+                Opened::Unheld { unheld } => {
+                    if RAW_HTML.contains(&name.as_str()) {
+                        assert_eq!(unheld, Unheld::RawHtml, "{name}");
+                    } else {
+                        assert_eq!(unheld, Unheld::Other, "{name}");
+                    }
+                }
+            }
+        }
+        assert!(held >= 2, "the texts without attacks are held: {held}");
     }
 }
 

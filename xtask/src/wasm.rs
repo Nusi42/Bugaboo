@@ -30,7 +30,7 @@ pub(crate) struct Module {
 
 /// The modules, each loaded by its own package when its feature first opens. Every module has a
 /// budget of its own in `tools/checks/perf-bundle.toml`.
-pub(crate) const MODULES: [Module; 2] = [
+pub(crate) const MODULES: [Module; 3] = [
     Module {
         crate_name: "bb-wasm",
         out_dir: "web/packages/wasm/generated",
@@ -40,6 +40,11 @@ pub(crate) const MODULES: [Module; 2] = [
         crate_name: "bb-wasm-search",
         out_dir: "web/packages/wasm-search/generated",
         out_name: "bb_wasm_search",
+    },
+    Module {
+        crate_name: "bb-wasm-editor",
+        out_dir: "web/packages/editor/generated",
+        out_name: "bb_wasm_editor",
     },
 ];
 

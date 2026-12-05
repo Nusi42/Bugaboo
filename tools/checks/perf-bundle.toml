@@ -40,5 +40,9 @@ budget_bytes = 265000
 # raised to 170 KB, approved by the maintainer on 2026-11-15 for the day unit of lengths (M8-F210);
 # and with the order of emphasis of the text colors (a warning of the theme editor), under it.
 bb_wasm_bg = 170000
+# The page editor's conversion of Markdown to its document and back (`bb-markdown` with the reader
+# of the document; ADR-0011 amendment 2026-12-04), a module of its own that the editor fetches the
+# first time a page is edited, measured at 116.9 KB.
+bb_wasm_editor_bg = 120000
 # The search language, measured at 88.9 KB (M5 WP-02, with the Issue ID rules of bb-core) and at 90.3 KB with `contains` on its own (M5 WP-04), and at 71.5 KB since the standard library is built for size (M6-F68); ADR-0005 allows at most 100 KB.
 bb_wasm_search_bg = 73000

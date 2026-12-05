@@ -14,9 +14,13 @@
 //! 4. The HTML is *written* from what is left, by one writer that knows only the tags and
 //!    attributes of the `html` module, escapes every text and value, and is given only addresses
 //!    that `urls` allows. Nothing is parsed back and cleaned, so there is nothing to slip through.
+//!
+//! The page editor reads and writes Markdown here too ([`editor`]): the same pipeline gives its
+//! document, and one writer gives the Markdown of a document, so the browser has no second parser.
 
 #![forbid(unsafe_code)]
 
+pub mod editor;
 mod html;
 mod render;
 mod tokens;

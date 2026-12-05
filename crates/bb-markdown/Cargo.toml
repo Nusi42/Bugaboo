@@ -1,6 +1,6 @@
 [package]
 name = "bb-markdown"
-description = "Markdown to safe HTML and issue-ID chips. No I/O; also built for WebAssembly (ADR-0011)."
+description = "Markdown to safe HTML and issue-ID chips, and to the page editor's document and back. No I/O; also built for WebAssembly (ADR-0011)."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,6 +12,7 @@ workspace = true
 
 [dependencies]
 pulldown-cmark = { workspace = true }
+serde = { workspace = true }
 
 [dev-dependencies]
 html5ever = { workspace = true }

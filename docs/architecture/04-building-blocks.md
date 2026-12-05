@@ -10,7 +10,7 @@ bugaboo/
 │   ├── bb-macros/          derive macros (entities, personal-data marks, settings)
 │   ├── bb-policy/          authorization engine, permission catalogue, Authorized<T>
 │   ├── bb-searchlang/      search language: parse, print, check, suggest — no I/O, also WebAssembly
-│   ├── bb-markdown/        Markdown → safe HTML, issue-number chips — no I/O, also WebAssembly
+│   ├── bb-markdown/        Markdown → safe HTML, issue-number chips, and the page editor's document both ways — no I/O, also WebAssembly
 │   ├── bb-app/             use cases per feature (ports = traits for storage, files, mail, AI), the AI tool registry and context builder
 │   ├── bb-store/           database adapter: schema, migrations, repositories, search compiler
 │   ├── bb-files/           file adapter: content-addressed storage, type checks, previews (a virus scan is V1, ATT-05)
@@ -24,6 +24,7 @@ bugaboo/
 │   ├── bb-dev-words/       the words the developer tools, the tests and xtask share: databases, test variables, the sample layout
 │   ├── bb-wasm/            WebAssembly bindings for markdown, the wording of changes and notifications and the rule of the same name (bb-core); a module of its own
 │   ├── bb-wasm-search/     WebAssembly bindings for searchlang; a module of its own, fetched when a search bar first opens (ADR-0005, amendment M5)
+│   ├── bb-wasm-editor/     WebAssembly bindings for the page editor: Markdown to its document and back (bb-markdown's `editor`); a module of its own, fetched when a page is first edited (ADR-0011, amendment 2026-12-04)
 │   ├── bb-testing/         test harness: runs one test body on SQLite and PostgreSQL (dev dependency only)
 │   ├── bb-sample/          sample-organization generator, developer tool (not shipped before OPS-12)
 │   ├── bb-load-check/      the invariants after a run of many people at once, written once; developer tool and test support (never shipped)
@@ -69,6 +70,7 @@ flowchart TB
   jobs["bb-jobs"]
   wasm["bb-wasm"]
   wasmsearch["bb-wasm-search"]
+  wasmeditor["bb-wasm-editor"]
   testing["bb-testing<br/>database test harness"]
   sample["bb-sample<br/>sample organization"]
   loadcheck["bb-load-check<br/>invariants after a run"]
@@ -93,6 +95,7 @@ flowchart TB
   ai --> core
   wasm --> md & core
   wasmsearch --> search
+  wasmeditor --> md
   store -. tests only .-> testing
   server -. tests only .-> words
   testing --> devwords
@@ -136,9 +139,9 @@ Newtype IDs (`IssueId`, `ProjectId`, …, all UUIDv7 inside, readable keys like 
 
 Lexer, parser, syntax tree, canonical printer, checker and suggestions. Knows nothing about databases or permissions: the caller passes the **readable fields** (the fields this person may read, not to be mixed up with the field catalogue of `bb-core`), so a hidden field fails exactly like an unknown one. Simple search (filter buttons) edits the same syntax tree. The final grammar, the limits and the canonical text are in [§7, Search language](07-cross-cutting.md#search-language-adr-0005). It depends on `bb-core` for the rules of an Issue ID and of a short name. The tree and the readable fields cross into the browser module as JSON, which the feature `browser` (only the module turns it on) reads with a reader that is written from the Rust types (`cargo xtask gen search-reader`): deriving `Deserialize` made the module bigger than its budget, and a reader written by hand would be a second definition of the tree. The test vectors (`vectors.rs`) are what the browser's unit tests run the module on.
 
-### bb-wasm and bb-wasm-search
+### bb-wasm, bb-wasm-search and bb-wasm-editor
 
-Two modules, one way: each has its own crate (the bindings only pass calls through to the pure crates, they hold no rule), its own package in `web/packages/` that loads it when its feature first opens, and its own budget in `tools/checks/perf-bundle.toml` (PERF-BUNDLE, by the name of the file without the hash). A list should not fetch the module of Markdown, nor an editor the search language. `cargo xtask wasm` builds both (the list `MODULES` in `xtask/src/wasm.rs`).
+Three modules, one way: each has its own crate (the bindings only pass calls through to the pure crates, they hold no rule), its own package in `web/packages/` that loads it when its feature first opens, and its own budget in `tools/checks/perf-bundle.toml` (PERF-BUNDLE, by the name of the file without the hash). A list should not fetch the module of Markdown, nor an editor the search language, nor a preview the page editor's reader and writer. `cargo xtask wasm` builds all three (the list `MODULES` in `xtask/src/wasm.rs`).
 
 ### bb-app — use cases by feature
 

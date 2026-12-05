@@ -105,7 +105,7 @@ enum Command {
     /// Linux, the parts list, the notices, the VEX statements and the notes; `sign`, `check` and
     /// `keygen` sign it, check it and make the keys.
     Release(release::Arguments),
-    /// Build the WebAssembly modules of the browser (`bb-wasm` and `bb-wasm-search`, with `wasm-bindgen` and `wasm-opt`).
+    /// Build the WebAssembly modules of the browser (`bb-wasm`, `bb-wasm-search` and `bb-wasm-editor`, with `wasm-bindgen` and `wasm-opt`).
     Wasm,
     /// Everything CI runs: checks, tests, browser build, browser tests.
     Ci,

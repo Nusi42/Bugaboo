@@ -584,6 +584,7 @@ dependencies = [
  "html5ever",
  "proptest",
  "pulldown-cmark",
+ "serde",
 ]
 
 [[package]]
@@ -750,6 +751,15 @@ dependencies = [
  "bb-core",
  "bb-markdown",
  "serde",
+ "serde_json",
+ "wasm-bindgen",
+]
+
+[[package]]
+name = "bb-wasm-editor"
+version = "0.6.1"
+dependencies = [
+ "bb-markdown",
  "serde_json",
  "wasm-bindgen",
 ]

@@ -295,7 +295,7 @@ status = "active"
 
 [[check]]
 id = "ARCH-WASM"
-title = "The crates shared with the browser (bb-core, bb-searchlang, bb-markdown) and the crates of the modules (bb-wasm, bb-wasm-search) still build for WebAssembly, and the wasm-bindgen program is the version of the library"
+title = "The crates shared with the browser (bb-core, bb-searchlang, bb-markdown) and the crates of the modules (bb-wasm, bb-wasm-search, bb-wasm-editor) still build for WebAssembly, and the wasm-bindgen program is the version of the library"
 rule = "ADR-0001, ADR-0005, ADR-0011"
 tool = "xtask (cargo check --target wasm32-unknown-unknown; compares the wasm-bindgen version in tools/dev/tools.toml with Cargo.lock). The size of each module, PERF-04, is measured by PERF-BUNDLE"
 when = ["push", "ci"]
@@ -305,6 +305,7 @@ files = [
   "crates/bb-markdown/**",
   "crates/bb-wasm/**",
   "crates/bb-wasm-search/**",
+  "crates/bb-wasm-editor/**",
   "Cargo.toml",
 ]
 status = "active"

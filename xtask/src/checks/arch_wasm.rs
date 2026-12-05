@@ -3,7 +3,7 @@
 //!
 //! `bb-core`, `bb-searchlang` and `bb-markdown` do no I/O, so a clock, a random source or a file
 //! read that sneaks in breaks the build for `wasm32-unknown-unknown`. This check builds them, and
-//! the crates of the modules (`bb-wasm`, `bb-wasm-search`). It also holds the `wasm-bindgen` program of
+//! the crates of the modules (`bb-wasm`, `bb-wasm-search`, `bb-wasm-editor`). It also holds the `wasm-bindgen` program of
 //! `tools/dev/tools.toml` to the version of the `wasm-bindgen` library in `Cargo.lock`: the two
 //! must be the same, or the glue does not fit the module. The size of the module (PERF-04) is
 //! measured in the browser build by PERF-BUNDLE.

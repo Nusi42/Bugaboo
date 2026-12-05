@@ -8,6 +8,7 @@ use bb_markdown::{Options, render};
 use html5ever as _;
 use proptest as _;
 use pulldown_cmark as _;
+use serde as _;
 
 fn ai() -> Options {
     Options {
