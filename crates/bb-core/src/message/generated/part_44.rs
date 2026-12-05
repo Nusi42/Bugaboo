@@ -222,6 +222,9 @@ pub const TIME_TIMER_SWITCH_HERE: MessageKey = MessageKey::new("time.timer.switc
 /// The message `timeline.end-field`.
 pub const TIMELINE_END_FIELD: MessageKey = MessageKey::new("timeline.end-field");
 
+/// The message `virus-check.let-through`.
+pub const VIRUS_CHECK_LET_THROUGH: MessageKey = MessageKey::new("virus-check.let-through");
+
 /// The message `work-times.first-day`.
 pub const WORK_TIMES_FIRST_DAY: MessageKey = MessageKey::new("work-times.first-day");
 

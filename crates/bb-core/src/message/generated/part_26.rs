@@ -441,6 +441,27 @@ pub fn time_sheet_reason_title(day: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `virus-check.waiting`, by name.
+#[derive(Clone, Copy)]
+pub struct VirusCheckWaiting<'a> {
+    /// The value of `{count}`.
+    pub count: i64,
+    /// The value of `{why}`.
+    pub why: &'a dyn std::fmt::Display,
+}
+
+/// The message `virus-check.waiting`.
+#[must_use]
+pub fn virus_check_waiting(values: VirusCheckWaiting<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("virus-check.waiting"),
+        vec![
+            ("count", Value::Number(values.count)),
+            ("why", Value::Text(values.why.to_string())),
+        ],
+    )
+}
+
 /// The values of the message `working-time.warning.short-break`, by name.
 #[derive(Clone, Copy)]
 pub struct WorkingTimeWarningShortBreak<'a> {

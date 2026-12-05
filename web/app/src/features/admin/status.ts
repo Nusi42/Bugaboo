@@ -94,6 +94,14 @@ export function hasStoppedRemovals(state: State): boolean {
   return state.removals_stopped > 0;
 }
 
+/**
+ * Whether files wait for their virus check because the scanner gives no usable answer: a warning
+ * (ADR-0052, decision 4). Files that wait a moment for an answer that comes are no problem.
+ */
+export function filesWaitOnTheScanner(state: State): boolean {
+  return state.files_waiting.count > 0 && (state.files_waiting.problem ?? null) !== null;
+}
+
 /** How serious the state is at `nowMs`. */
 export function levelOf(state: State, nowMs: number): Level {
   const days = certificateDays(state, nowMs);
@@ -106,6 +114,7 @@ export function levelOf(state: State, nowMs: number): Level {
     hasWriteFailures(log) ||
     openParts(state.data_folder_open).length > 0 ||
     unknownParts(state.data_folder_open).length > 0 ||
+    filesWaitOnTheScanner(state) ||
     openHostParts(state.host_open).length > 0 ||
     unknownHostParts(state.host_open).length > 0 ||
     previewChildOpen(state.host_open) ||

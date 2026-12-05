@@ -14,9 +14,12 @@ export const PREVIEW_POLL_MS = 1500;
  */
 export const PREVIEW_POLL_ROUNDS_MAX = 40;
 
-/** Whether the preview of any of these files is still being made. */
+/**
+ * Whether the preview of any of these files is still being made, or a file waits for its virus
+ * check (its download and its preview come once the check finds it clean).
+ */
 export function hasPreviewComing(items: readonly FileItem[]): boolean {
-  return items.some((item) => item.preview === "pending");
+  return items.some((item) => item.preview === "pending" || item.check === "waiting");
 }
 
 /**

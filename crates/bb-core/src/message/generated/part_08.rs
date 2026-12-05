@@ -457,3 +457,12 @@ pub fn timeline_add_dependency_title(key: impl std::fmt::Display) -> Message {
         vec![("key", Value::Text(key.to_string()))],
     )
 }
+
+/// The message `virus-check.not-answered`.
+#[must_use]
+pub fn virus_check_not_answered(why: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("virus-check.not-answered"),
+        vec![("why", Value::Text(why.to_string()))],
+    )
+}

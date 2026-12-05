@@ -495,6 +495,15 @@ pub fn timeline_drag_issue(key: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `virus-check.answered`.
+#[must_use]
+pub fn virus_check_answered(version: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("virus-check.answered"),
+        vec![("version", Value::Text(version.to_string()))],
+    )
+}
+
 /// The message `work-times.shares-over`.
 #[must_use]
 pub fn work_times_shares_over(sum: impl std::fmt::Display) -> Message {

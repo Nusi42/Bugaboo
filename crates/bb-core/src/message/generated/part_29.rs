@@ -195,6 +195,10 @@ pub const TIME_DETAILS_BACK: MessageKey = MessageKey::new("time.details.back");
 /// The message `time.sheet.total`.
 pub const TIME_SHEET_TOTAL: MessageKey = MessageKey::new("time.sheet.total");
 
+/// The message `virus-check.problem.strange-answer`.
+pub const VIRUS_CHECK_PROBLEM_STRANGE_ANSWER: MessageKey =
+    MessageKey::new("virus-check.problem.strange-answer");
+
 /// The message `workflows.status-name`.
 pub const WORKFLOWS_STATUS_NAME: MessageKey = MessageKey::new("workflows.status-name");
 

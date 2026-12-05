@@ -45,6 +45,9 @@ pub const ERROR_ISSUE_PARENT_TOO_DEEP: MessageKey = MessageKey::new("error.issue
 /// The message `field.password`.
 pub const FIELD_PASSWORD: MessageKey = MessageKey::new("field.password");
 
+/// The message `files.waiting-for-check`.
+pub const FILES_WAITING_FOR_CHECK: MessageKey = MessageKey::new("files.waiting-for-check");
+
 /// The message `issue-field.labels`.
 pub const ISSUE_FIELD_LABELS: MessageKey = MessageKey::new("issue-field.labels");
 

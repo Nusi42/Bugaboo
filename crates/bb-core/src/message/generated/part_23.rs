@@ -197,6 +197,9 @@ pub const SIGN_UP_CHECK_TITLE: MessageKey = MessageKey::new("sign-up.check-title
 /// The message `time.sheet.previous-week`.
 pub const TIME_SHEET_PREVIOUS_WEEK: MessageKey = MessageKey::new("time.sheet.previous-week");
 
+/// The message `virus-check.waiting-plain`.
+pub const VIRUS_CHECK_WAITING_PLAIN: MessageKey = MessageKey::new("virus-check.waiting-plain");
+
 /// The message `workflows.status-name-taken`.
 pub const WORKFLOWS_STATUS_NAME_TAKEN: MessageKey = MessageKey::new("workflows.status-name-taken");
 

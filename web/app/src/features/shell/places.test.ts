@@ -131,6 +131,7 @@ describe("ux_01 the topics of a settings screen", () => {
       paths.organizationAgents,
       paths.keepRules,
       paths.organizationSecurity,
+      paths.virusCheck,
       paths.backups,
       paths.status,
     ]);

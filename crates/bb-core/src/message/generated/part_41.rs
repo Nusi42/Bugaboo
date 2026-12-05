@@ -618,3 +618,24 @@ pub fn timeline_warnings_of(count: i64) -> Message {
         vec![("count", Value::Number(count))],
     )
 }
+
+/// The values of the message `virus-check.waiting-why`, by name.
+#[derive(Clone, Copy)]
+pub struct VirusCheckWaitingWhy<'a> {
+    /// The value of `{when}`.
+    pub when: &'a dyn std::fmt::Display,
+    /// The value of `{why}`.
+    pub why: &'a dyn std::fmt::Display,
+}
+
+/// The message `virus-check.waiting-why`.
+#[must_use]
+pub fn virus_check_waiting_why(values: VirusCheckWaitingWhy<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("virus-check.waiting-why"),
+        vec![
+            ("when", Value::Text(values.when.to_string())),
+            ("why", Value::Text(values.why.to_string())),
+        ],
+    )
+}

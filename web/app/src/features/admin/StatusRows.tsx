@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { splitUptime } from "../../shared/clock.ts";
 import { daysUntil, formatDate, formatDateTime } from "../../shared/format.ts";
 import { LogStatus } from "./LogStatus.tsx";
+import { WaitingFilesNote } from "./WaitingFiles.tsx";
 import {
   CERTIFICATE_WARNING_DAYS,
   hasStoppedRemovals,
@@ -153,6 +154,15 @@ function Removals({ state }: { readonly state: State }) {
   );
 }
 
+/** Whether files wait for their virus check, how many and why (ADR-0052, decision 4). */
+function FilesWaiting({ waiting }: { readonly waiting: State["files_waiting"] }) {
+  return waiting.count === 0 ? (
+    <span>{t("server-status.virus-check.none-waiting")}</span>
+  ) : (
+    <WaitingFilesNote waiting={waiting} />
+  );
+}
+
 /** The facts of the server: version, running time, database, certificate and security log. */
 export function StatusRows({ state }: { readonly state: State }) {
   return (
@@ -197,6 +207,9 @@ export function StatusRows({ state }: { readonly state: State }) {
       </Fact>
       <Fact term={t("server-status.removals")}>
         <Removals state={state} />
+      </Fact>
+      <Fact term={t("server-status.virus-check")}>
+        <FilesWaiting waiting={state.files_waiting} />
       </Fact>
     </dl>
   );

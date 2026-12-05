@@ -215,6 +215,16 @@ const organizationTopics: readonly Place[] = [
     listed: true,
   },
   {
+    // *Virus check* (ATT-05, ADR-0052): the address of the ClamAV scanner and the files that wait.
+    path: paths.virusCheck,
+    name: "nav.virus-check",
+    icon: iconName.check,
+    parent: paths.organizationSettings,
+    anyOf: ["change-organization-settings"],
+    group: "nav.group.system",
+    listed: true,
+  },
+  {
     path: paths.backups,
     name: "nav.backups",
     icon: iconName.backups,

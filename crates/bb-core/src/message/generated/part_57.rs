@@ -192,6 +192,9 @@ pub const TIME_SHEET_BOOKED: MessageKey = MessageKey::new("time.sheet.booked");
 /// The message `time.work-day.timer-no`.
 pub const TIME_WORK_DAY_TIMER_NO: MessageKey = MessageKey::new("time.work-day.timer-no");
 
+/// The message `virus-check.problem.too-big`.
+pub const VIRUS_CHECK_PROBLEM_TOO_BIG: MessageKey = MessageKey::new("virus-check.problem.too-big");
+
 /// The message `work-times.save-change`.
 pub const WORK_TIMES_SAVE_CHANGE: MessageKey = MessageKey::new("work-times.save-change");
 

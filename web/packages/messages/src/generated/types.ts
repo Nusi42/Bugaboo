@@ -1224,6 +1224,11 @@ export interface MessageArguments {
   "timeline.warnings": { count: string | number };
   "timeline.warnings-of": { count: number };
   "timeline.work-share": { project: string | number; share: string | number };
+  "virus-check.answered": { version: string | number };
+  "virus-check.let-through-title": { count: number };
+  "virus-check.not-answered": { why: string | number };
+  "virus-check.waiting": { count: number; why: string | number };
+  "virus-check.waiting-why": { when: string | number; why: string | number };
   "work-times.away-added": { days: string | number };
   "work-times.away-change-name": { days: string | number };
   "work-times.away-changed": { days: string | number };

@@ -189,6 +189,10 @@ pub const TIME_ENTRY_LENGTH_EXAMPLE_COLON: MessageKey =
 /// The message `time.sheet.day-empty`.
 pub const TIME_SHEET_DAY_EMPTY: MessageKey = MessageKey::new("time.sheet.day-empty");
 
+/// The message `virus-check.problem.too-late`.
+pub const VIRUS_CHECK_PROBLEM_TOO_LATE: MessageKey =
+    MessageKey::new("virus-check.problem.too-late");
+
 /// The message `work-times.away-more`.
 pub const WORK_TIMES_AWAY_MORE: MessageKey = MessageKey::new("work-times.away-more");
 

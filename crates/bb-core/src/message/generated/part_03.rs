@@ -417,6 +417,15 @@ pub fn timeline_other_chosen(key: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `virus-check.let-through-title`.
+#[must_use]
+pub fn virus_check_let_through_title(count: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("virus-check.let-through-title"),
+        vec![("count", Value::Number(count))],
+    )
+}
+
 /// The message `work-times.changing-other`.
 #[must_use]
 pub fn work_times_changing_other(name: impl std::fmt::Display) -> Message {

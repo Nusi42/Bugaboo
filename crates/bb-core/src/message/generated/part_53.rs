@@ -183,6 +183,13 @@ pub const SEARCH_RESULTS: MessageKey = MessageKey::new("search.results");
 pub const SERVER_STATUS_DATABASE_FAILED: MessageKey =
     MessageKey::new("server-status.database.failed");
 
+/// The message `server-status.virus-check`.
+pub const SERVER_STATUS_VIRUS_CHECK: MessageKey = MessageKey::new("server-status.virus-check");
+
+/// The message `server-status.virus-check.none-waiting`.
+pub const SERVER_STATUS_VIRUS_CHECK_NONE_WAITING: MessageKey =
+    MessageKey::new("server-status.virus-check.none-waiting");
+
 /// The message `server.keys-missing`.
 pub const SERVER_KEYS_MISSING: MessageKey = MessageKey::new("server.keys-missing");
 

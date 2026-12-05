@@ -255,6 +255,10 @@ pub const TIMELINE_WORKED_OUT_START: MessageKey = MessageKey::new("timeline.work
 /// The message `validation.email`.
 pub const VALIDATION_EMAIL: MessageKey = MessageKey::new("validation.email");
 
+/// The message `virus-check.let-through-text`.
+pub const VIRUS_CHECK_LET_THROUGH_TEXT: MessageKey =
+    MessageKey::new("virus-check.let-through-text");
+
 /// The message `workflows.ask-for-help`.
 pub const WORKFLOWS_ASK_FOR_HELP: MessageKey = MessageKey::new("workflows.ask-for-help");
 

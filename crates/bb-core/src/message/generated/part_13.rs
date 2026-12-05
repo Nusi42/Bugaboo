@@ -204,6 +204,9 @@ pub const TIMELINE_GIVE_TO: MessageKey = MessageKey::new("timeline.give-to");
 /// The message `timeline.save-dates`.
 pub const TIMELINE_SAVE_DATES: MessageKey = MessageKey::new("timeline.save-dates");
 
+/// The message `virus-check.address`.
+pub const VIRUS_CHECK_ADDRESS: MessageKey = MessageKey::new("virus-check.address");
+
 /// The values of the message `board.announce-column`, by name.
 #[derive(Clone, Copy)]
 pub struct BoardAnnounceColumn<'a> {

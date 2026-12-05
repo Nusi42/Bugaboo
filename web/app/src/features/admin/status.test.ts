@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   certificateDays,
+  filesWaitOnTheScanner,
   hasStoppedRemovals,
   hasWriteFailures,
   isUnanchored,
@@ -168,5 +169,18 @@ describe("sec_16 the program, its settings and the link to the database", () => 
       database: { ...healthy().database, certificate_unchecked: true },
     };
     expect(levelOf(state, NOW)).toBe("warning");
+  });
+});
+
+describe("att_05 files that wait for their virus check", () => {
+  it("att_05 asks for a look while files wait on a scanner that gives no usable answer", () => {
+    const waiting: State = { ...healthy(), files_waiting: { count: 2 } };
+    expect(levelOf(waiting, NOW)).toBe("ok");
+    const failing: State = {
+      ...healthy(),
+      files_waiting: { count: 2, problem: "no-answer", failing_since: "2026-10-05T11:00:00Z" },
+    };
+    expect(filesWaitOnTheScanner(failing)).toBe(true);
+    expect(levelOf(failing, NOW)).toBe("warning");
   });
 });

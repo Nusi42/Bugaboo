@@ -285,3 +285,8 @@ export function refreshAccess(): void {
     reread({ queryKey: key });
   }
 }
+
+/** The virus check was changed: its page reads it again (ATT-05). */
+export function refreshVirusCheck(): void {
+  refreshReads(["/api/v1/admin/virus-check"]);
+}

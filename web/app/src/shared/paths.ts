@@ -59,6 +59,7 @@ export const paths = {
   dataExports: "/settings/data-exports",
   status: "/settings/status",
   backups: "/settings/backups",
+  virusCheck: "/settings/virus-check",
   about: "/me/about",
   mailServer: "/settings/email",
   ai: "/settings/ai",
@@ -190,10 +191,8 @@ export function issueTypeAddress(id: string): string {
   return `${paths.issueTypes}?open=${encodeURIComponent(id)}`;
 }
 
-/**
- * The address of an editor of a place (layouts, workflows): of a project, or of the whole organization without one,
- * with what is open in it as the search part (`?form=…&type=<ID>`); what is left out is not in the address.
- */
+/** The address of an editor of a place (layouts, workflows) of a project or the organization, with what is open in it
+ * as the search part (`?form=…&type=<ID>`); what is left out is not in the address. */
 function editorAddress(
   organization: Path,
   project: Extract<Path, `/p/${string}`>,

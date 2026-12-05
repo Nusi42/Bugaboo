@@ -83,6 +83,9 @@ pub const MANY_CHANGES_DIALOG_TEXT: MessageKey = MessageKey::new("many-changes.d
 /// The message `nav.my-settings`.
 pub const NAV_MY_SETTINGS: MessageKey = MessageKey::new("nav.my-settings");
 
+/// The message `nav.virus-check`.
+pub const NAV_VIRUS_CHECK: MessageKey = MessageKey::new("nav.virus-check");
+
 /// The message `page.not-found.title`.
 pub const PAGE_NOT_FOUND_TITLE: MessageKey = MessageKey::new("page.not-found.title");
 
@@ -193,6 +196,9 @@ pub const TIME_OTHERS_PICK_CLEAR: MessageKey = MessageKey::new("time.others.pick
 
 /// The message `time.throw-away.text`.
 pub const TIME_THROW_AWAY_TEXT: MessageKey = MessageKey::new("time.throw-away.text");
+
+/// The message `virus-check.check-now`.
+pub const VIRUS_CHECK_CHECK_NOW: MessageKey = MessageKey::new("virus-check.check-now");
 
 /// The message `work-times.usual-none`.
 pub const WORK_TIMES_USUAL_NONE: MessageKey = MessageKey::new("work-times.usual-none");

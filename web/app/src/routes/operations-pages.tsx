@@ -6,6 +6,10 @@ import { OnlyWith } from "./OnlyWith.tsx";
 import { loadsScreen } from "./preload.ts";
 
 const BackupsScreen = lazyRouteComponent(() => import("../features/admin/index.ts"), "BackupsPage");
+const VirusCheckScreen = lazyRouteComponent(
+  () => import("../features/admin/index.ts"),
+  "VirusCheckPage",
+);
 const AboutScreen = lazyRouteComponent(() => import("../features/about/index.ts"), "AboutPage");
 
 export const backupsRoute = createRoute({
@@ -16,6 +20,20 @@ export const backupsRoute = createRoute({
     return (
       <OnlyWith path={paths.backups}>
         <BackupsScreen />
+      </OnlyWith>
+    );
+  },
+});
+
+/** *Virus check* (ATT-05): the address of the scanner and the files that wait for it. */
+export const virusCheckRoute = createRoute({
+  getParentRoute: () => organizationSettingsRoute,
+  path: paths.virusCheck,
+  loader: loadsScreen(VirusCheckScreen),
+  component: function VirusCheck() {
+    return (
+      <OnlyWith path={paths.virusCheck}>
+        <VirusCheckScreen />
       </OnlyWith>
     );
   },

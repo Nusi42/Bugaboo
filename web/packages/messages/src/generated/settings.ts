@@ -237,7 +237,6 @@ export const messages = {
   "setting.files.pdf-previews.name": "Previews of PDF files",
   "setting.files.pdf-previews.help":
     "Whether Bugaboo shows a small picture of the first page of a PDF file. Reading PDFs takes the largest part of the code that reads the files people add; switch this off to show previews of pictures only. A PDF file can still be downloaded.",
-  "setting.files.virus-check.name": "Virus check",
   "setting.files.virus-check.help":
     "The address of the ClamAV scanner that checks every new file before anybody gets it, such as clamav.example.com:3310. Empty while the virus check is off.",
   "setting.issues.id-mode.name": "Issue IDs",

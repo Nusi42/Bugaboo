@@ -243,6 +243,9 @@ pub const THEME_EDITOR_HIDE: MessageKey = MessageKey::new("theme-editor.hide");
 /// The message `time.work-day.start`.
 pub const TIME_WORK_DAY_START: MessageKey = MessageKey::new("time.work-day.start");
 
+/// The message `virus-check.saved`.
+pub const VIRUS_CHECK_SAVED: MessageKey = MessageKey::new("virus-check.saved");
+
 /// The message `agent-work.amount`.
 #[must_use]
 pub fn agent_work_amount(amount: impl std::fmt::Display) -> Message {

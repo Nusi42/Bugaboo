@@ -11,6 +11,10 @@ export const messages = {
   "files.of-comment": "Files of this comment",
   "files.added": "{size} · Added by {who}, {when}",
   "files.download": "Download",
+  "files.waiting-for-check":
+    "Waiting for its check: nobody can download it until the virus check finds it clean.",
+  "files.held-back":
+    "Held back: the virus check found something harmful in this file. Nobody can download it. Your administrators were told.",
   "files.download-named": "Download {name}",
   "files.delete": "Delete",
   "files.delete-named": "Delete {name}",

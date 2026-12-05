@@ -38,7 +38,7 @@ const WorkingHoursScreen = lazyRouteComponent(
 );
 
 export { aiAppsRoute, assistantSettingsRoute, connectAiAppRoute } from "./assistant-pages.tsx";
-export { aboutRoute, backupsRoute } from "./operations-pages.tsx";
+export { aboutRoute, backupsRoute, virusCheckRoute } from "./operations-pages.tsx";
 export { myThemeRoute, themeRoute } from "./theme-pages.tsx";
 export { personWorkTimesRoute, projectMembersRoute, workTimesRoute } from "./work-times-pages.tsx";
 export { dataExportsRoute, keepRulesRoute, myDataRoute } from "./privacy-pages.tsx";

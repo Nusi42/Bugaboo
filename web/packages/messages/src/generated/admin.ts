@@ -44,6 +44,31 @@ export const messages = {
     "A backup is put back from the command line of the server, with Bugaboo stopped. Stop the service, then run the command below for the backup you chose. It replaces the data that is there now; Bugaboo keeps a backup of it first.",
   "backup-page.restore-command": 'bugaboo restore "{name}"',
   "backup-page.restore-docs": "Restoring step by step",
+  "virus-check.intro":
+    "Check every new file for viruses before anybody gets it. Every change here is written to the security log.",
+  "virus-check.address": "Address of the ClamAV scanner",
+  "virus-check.address-help":
+    "Like clamav.example.com:3310, or on Linux unix: and the path of its socket. Saved only when the scanner answers.",
+  "virus-check.check-now": "Check now",
+  "virus-check.answered": "Answered: {version}",
+  "virus-check.not-answered": "No answer: {why}.",
+  "virus-check.problem.no-answer": "the scanner does not answer",
+  "virus-check.problem.too-late": "the scanner answers too late",
+  "virus-check.problem.strange-answer": "the scanner gives answers Bugaboo does not understand",
+  "virus-check.problem.too-big":
+    "the scanner takes no file this big; raise its stream limit (StreamMaxLength)",
+  "virus-check.waiting":
+    "{count, plural, one {# file is waiting for its check.} other {# files are waiting for their check.}} {why}",
+  "virus-check.waiting-why":
+    "Since {when}, {why}. New files wait until it answers; nothing is let through unchecked.",
+  "virus-check.waiting-plain":
+    "New files wait until the scanner has checked them; nothing is let through unchecked.",
+  "virus-check.let-through-title":
+    "{count, plural, one {Let # waiting file through unchecked?} other {Let # waiting files through unchecked?}}",
+  "virus-check.let-through-text":
+    "Switching the virus check off lets the files that wait for it through without a check: whoever may see them can download them.",
+  "virus-check.let-through": "Let them through",
+  "virus-check.saved": "Saved",
   "server-status.title": "Server status",
   "server-status.intro": "How this Bugaboo server is doing.",
   "server-status.refresh": "Check again",
@@ -76,6 +101,8 @@ export const messages = {
   "server-status.removals.none-stopped": "No removal of a person stopped before it was finished.",
   "server-status.removals.stopped":
     "{count, plural, one {# removal of a person} other {# removals of people}} stopped before {count, plural, one {it was} other {they were}} finished: a name may still stand in the history and in notifications. Bugaboo tries again every day and at every start. If the number stays, look at the server log.",
+  "server-status.virus-check": "Virus check",
+  "server-status.virus-check.none-waiting": "No file waits for its virus check.",
   "server-status.log-failures":
     "{count, plural, one {# entry} other {# entries}} of the security log could not be written since the server started. Check that the disk is not full and that the account that runs Bugaboo can write in the data folder, then look at the server log.",
   "data-folder.part.folder": "The data folder",
@@ -100,6 +127,7 @@ export const messages = {
     "Other accounts on this computer can change or read these. Whoever can change the program or its settings can run code as Bugaboo. Give these rights only to the account that runs Bugaboo and the administrators, as the install guide shows.",
   "server-status.host.preview-child":
     "The kernel did not shut in the program that makes previews fully (Landlock is missing, older than Linux 6.10, or not allowed in this container). It still cannot start a program, write to a file or open a file or a connection, but code that a crafted file makes it run could delete or rename what the account of Bugaboo may change. Run Bugaboo on Linux 6.10 or later with Landlock, or switch previews of PDF files off.",
+  "setting.files.virus-check.name": "Virus check",
 } as const;
 
 register(messages);

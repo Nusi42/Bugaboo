@@ -81,6 +81,9 @@ pub const FIELDS_RULE_MAX: MessageKey = MessageKey::new("fields.rule-max");
 pub const FIELDS_TIME_DEFAULTS_PROJECT_INTRO: MessageKey =
     MessageKey::new("fields.time-defaults-project-intro");
 
+/// The message `files.held-back`.
+pub const FILES_HELD_BACK: MessageKey = MessageKey::new("files.held-back");
+
 /// The message `files.of-comment`.
 pub const FILES_OF_COMMENT: MessageKey = MessageKey::new("files.of-comment");
 

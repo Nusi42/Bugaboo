@@ -3417,6 +3417,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("files.empty", "{name} is empty, so it was not added."),
     ("files.for-comment", "Files that go with the comment"),
     (
+        "files.held-back",
+        "Held back: the virus check found something harmful in this file. Nobody can download it. Your administrators were told.",
+    ),
+    (
         "files.lost",
         "The connection was lost, and {name} was not sent.",
     ),
@@ -3434,6 +3438,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("files.too-big", "Too big: at most {limit} per file."),
     ("files.upload", "Upload"),
     ("files.waiting", "{name} is waiting for its turn."),
+    (
+        "files.waiting-for-check",
+        "Waiting for its check: nobody can download it until the virus check finds it clean.",
+    ),
     (
         "first-run.account.intro",
         "An administrator can invite people and look after the server. This account is the first one.",
@@ -5180,6 +5188,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("nav.status", "Server status"),
     ("nav.themes", "Themes"),
     ("nav.timesheet", "Timesheet"),
+    ("nav.virus-check", "Virus check"),
     ("nav.work-times", "Work times"),
     ("nav.working-hours", "Working hours"),
     ("notification.kind.agent-asks", "An agent asks you"),
@@ -8683,6 +8692,11 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "{days, plural, one {# day} other {# days}}, {hours, plural, one {# hour} other {# hours}}, {minutes, plural, one {# minute} other {# minutes}}",
     ),
     ("server-status.version", "Version"),
+    ("server-status.virus-check", "Virus check"),
+    (
+        "server-status.virus-check.none-waiting",
+        "No file waits for its virus check.",
+    ),
     ("server.about", "Bugaboo: the issue tracker in one file"),
     (
         "server.already-running",
@@ -10947,6 +10961,56 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "validation.email",
         "Type an e-mail address like name@example.com.",
+    ),
+    ("virus-check.address", "Address of the ClamAV scanner"),
+    (
+        "virus-check.address-help",
+        "Like clamav.example.com:3310, or on Linux unix: and the path of its socket. Saved only when the scanner answers.",
+    ),
+    ("virus-check.answered", "Answered: {version}"),
+    ("virus-check.check-now", "Check now"),
+    (
+        "virus-check.intro",
+        "Check every new file for viruses before anybody gets it. Every change here is written to the security log.",
+    ),
+    ("virus-check.let-through", "Let them through"),
+    (
+        "virus-check.let-through-text",
+        "Switching the virus check off lets the files that wait for it through without a check: whoever may see them can download them.",
+    ),
+    (
+        "virus-check.let-through-title",
+        "{count, plural, one {Let # waiting file through unchecked?} other {Let # waiting files through unchecked?}}",
+    ),
+    ("virus-check.not-answered", "No answer: {why}."),
+    (
+        "virus-check.problem.no-answer",
+        "the scanner does not answer",
+    ),
+    (
+        "virus-check.problem.strange-answer",
+        "the scanner gives answers Bugaboo does not understand",
+    ),
+    (
+        "virus-check.problem.too-big",
+        "the scanner takes no file this big; raise its stream limit (StreamMaxLength)",
+    ),
+    (
+        "virus-check.problem.too-late",
+        "the scanner answers too late",
+    ),
+    ("virus-check.saved", "Saved"),
+    (
+        "virus-check.waiting",
+        "{count, plural, one {# file is waiting for its check.} other {# files are waiting for their check.}} {why}",
+    ),
+    (
+        "virus-check.waiting-plain",
+        "New files wait until the scanner has checked them; nothing is let through unchecked.",
+    ),
+    (
+        "virus-check.waiting-why",
+        "Since {when}, {why}. New files wait until it answers; nothing is let through unchecked.",
     ),
     ("window.draft-kept", "Draft kept"),
     ("window.maximize", "Maximize"),

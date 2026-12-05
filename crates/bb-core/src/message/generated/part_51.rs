@@ -183,6 +183,9 @@ pub const THEME_EDITOR_MORE: MessageKey = MessageKey::new("theme-editor.more");
 /// The message `timeline.phone-list`.
 pub const TIMELINE_PHONE_LIST: MessageKey = MessageKey::new("timeline.phone-list");
 
+/// The message `virus-check.address-help`.
+pub const VIRUS_CHECK_ADDRESS_HELP: MessageKey = MessageKey::new("virus-check.address-help");
+
 /// The message `work-times.away-add`.
 pub const WORK_TIMES_AWAY_ADD: MessageKey = MessageKey::new("work-times.away-add");
 

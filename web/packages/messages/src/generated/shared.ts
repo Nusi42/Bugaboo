@@ -135,6 +135,7 @@ export const messages = {
   "nav.sessions": "Where you're signed in",
   "nav.status": "Server status",
   "nav.backups": "Backups",
+  "nav.virus-check": "Virus check",
   "nav.about": "About",
   "nav.sign-out": "Sign out",
   "passkeys.cancelled": "The passkey was not used. You can try again.",

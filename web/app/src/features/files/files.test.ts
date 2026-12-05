@@ -20,6 +20,11 @@ describe("att_04 a preview that is on its way", () => {
       ]),
     ).toBe(true);
   });
+
+  it("att_05 is waited for while a file waits for its virus check", () => {
+    expect(hasPreviewComing([{ ...done, check: "waiting", given: false }])).toBe(true);
+    expect(hasPreviewComing([{ ...done, check: "held-back", given: false }])).toBe(false);
+  });
 });
 
 describe("att_04 asking for a preview a bounded number of times", () => {

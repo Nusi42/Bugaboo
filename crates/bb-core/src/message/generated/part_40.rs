@@ -259,6 +259,10 @@ pub const TIME_SHEET_THIS_WEEK: MessageKey = MessageKey::new("time.sheet.this-we
 /// The message `time.start-time.day`.
 pub const TIME_START_TIME_DAY: MessageKey = MessageKey::new("time.start-time.day");
 
+/// The message `virus-check.problem.no-answer`.
+pub const VIRUS_CHECK_PROBLEM_NO_ANSWER: MessageKey =
+    MessageKey::new("virus-check.problem.no-answer");
+
 /// The message `work-times.away-change`.
 pub const WORK_TIMES_AWAY_CHANGE: MessageKey = MessageKey::new("work-times.away-change");
 

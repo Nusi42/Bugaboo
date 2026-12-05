@@ -208,6 +208,9 @@ pub const TIME_TIMER_BAR_STOP: MessageKey = MessageKey::new("time.timer.bar-stop
 /// The message `timeline.no-dates`.
 pub const TIMELINE_NO_DATES: MessageKey = MessageKey::new("timeline.no-dates");
 
+/// The message `virus-check.intro`.
+pub const VIRUS_CHECK_INTRO: MessageKey = MessageKey::new("virus-check.intro");
+
 /// The message `work-times.no-reason`.
 pub const WORK_TIMES_NO_REASON: MessageKey = MessageKey::new("work-times.no-reason");
 
