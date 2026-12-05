@@ -188,37 +188,37 @@ async fn documents_where(
 /// The values of a folder in the order of [`FOLDER_COLUMNS`].
 pub(crate) fn folder_values(folder: &Folder) -> [SimpleExpr; 12] {
     [
-        Expr::val(folder.id.stored()).into(),
-        Expr::val(folder.address.as_str()).into(),
-        Expr::val(folder.project.stored()).into(),
-        Expr::val(folder.parent.map(StoredId::stored)).into(),
-        Expr::val(folder.name.as_str()).into(),
-        Expr::val(folder.made_by.stored()).into(),
-        Expr::val(to_micros(folder.made_at)).into(),
-        Expr::val(folder.changed_by.stored()).into(),
-        Expr::val(to_micros(folder.changed_at)).into(),
-        Expr::val(folder.deleted_at.map(to_micros)).into(),
-        Expr::val(folder.deleted_with.map(StoredId::stored)).into(),
-        Expr::val(folder.version).into(),
+        Expr::val(folder.id.stored()),
+        Expr::val(folder.address.as_str()),
+        Expr::val(folder.project.stored()),
+        Expr::val(folder.parent.map(StoredId::stored)),
+        Expr::val(folder.name.as_str()),
+        Expr::val(folder.made_by.stored()),
+        Expr::val(to_micros(folder.made_at)),
+        Expr::val(folder.changed_by.stored()),
+        Expr::val(to_micros(folder.changed_at)),
+        Expr::val(folder.deleted_at.map(to_micros)),
+        Expr::val(folder.deleted_with.map(StoredId::stored)),
+        Expr::val(folder.version),
     ]
 }
 
 /// The values of a document in the order of [`DOCUMENT_COLUMNS`].
 pub(crate) fn document_values(document: &Document) -> [SimpleExpr; 13] {
     [
-        Expr::val(document.id.stored()).into(),
-        Expr::val(document.address.as_str()).into(),
-        Expr::val(document.project.stored()).into(),
-        Expr::val(document.folder.map(StoredId::stored)).into(),
-        Expr::val(document.kind.code()).into(),
-        Expr::val(document.name.as_str()).into(),
-        Expr::val(document.made_by.stored()).into(),
-        Expr::val(to_micros(document.made_at)).into(),
-        Expr::val(document.changed_by.stored()).into(),
-        Expr::val(to_micros(document.changed_at)).into(),
-        Expr::val(document.deleted_at.map(to_micros)).into(),
-        Expr::val(document.deleted_with.map(StoredId::stored)).into(),
-        Expr::val(document.version).into(),
+        Expr::val(document.id.stored()),
+        Expr::val(document.address.as_str()),
+        Expr::val(document.project.stored()),
+        Expr::val(document.folder.map(StoredId::stored)),
+        Expr::val(document.kind.code()),
+        Expr::val(document.name.as_str()),
+        Expr::val(document.made_by.stored()),
+        Expr::val(to_micros(document.made_at)),
+        Expr::val(document.changed_by.stored()),
+        Expr::val(to_micros(document.changed_at)),
+        Expr::val(document.deleted_at.map(to_micros)),
+        Expr::val(document.deleted_with.map(StoredId::stored)),
+        Expr::val(document.version),
     ]
 }
 
@@ -498,16 +498,16 @@ impl DocumentStore for AuthStorage {
             .into_table(DocumentVersionRow::Table)
             .columns(VERSION_COLUMNS)
             .values([
-                Expr::val(version.id.stored()).into(),
-                Expr::val(version.document.stored()).into(),
-                Expr::val(version.record_version).into(),
-                Expr::val(version.author.stored()).into(),
-                Expr::val(to_micros(version.saved_at)).into(),
-                Expr::val(version.note.as_deref()).into(),
-                Expr::val(version.text.as_deref()).into(),
-                Expr::val(version.file.map(|hash| hash.as_bytes().to_vec())).into(),
-                Expr::val(version.file_name.as_deref()).into(),
-                Expr::val(version.preview.code()).into(),
+                Expr::val(version.id.stored()),
+                Expr::val(version.document.stored()),
+                Expr::val(version.record_version),
+                Expr::val(version.author.stored()),
+                Expr::val(to_micros(version.saved_at)),
+                Expr::val(version.note.as_deref()),
+                Expr::val(version.text.as_deref()),
+                Expr::val(version.file.map(|hash| hash.as_bytes().to_vec())),
+                Expr::val(version.file_name.as_deref()),
+                Expr::val(version.preview.code()),
             ])
             .map_err(|_| StoreError::Corrupt("a version of a document"))?;
         transaction.execute(&insert).await?;

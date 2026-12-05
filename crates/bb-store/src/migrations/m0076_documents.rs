@@ -47,7 +47,7 @@ where
     for column in columns {
         index.col(*column);
     }
-    Step::Index(index.to_owned())
+    Step::Index(index)
 }
 
 /// The unique index of the addresses of a project, of `table`.
