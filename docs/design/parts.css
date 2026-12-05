@@ -6599,10 +6599,10 @@ textarea,
 
 @media (max-width: calc(768px - 1px)) {
   [data-part="theme-editor.verdict"] {
-    top: calc(-1 * var(--size-page-gutter));
-    margin-block-start: calc(-1 * var(--size-page-gutter));
+    top: calc(-1 * var(--size-page-gutter-block));
+    margin-block-start: calc(-1 * var(--size-page-gutter-block));
     margin-inline: calc(-1 * var(--space-5));
-    padding-block-start: var(--size-page-gutter);
+    padding-block-start: var(--size-page-gutter-block);
     padding-inline: var(--space-2);
   }
 }
@@ -7089,7 +7089,7 @@ textarea,
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--size-page-gutter);
+  padding: var(--size-page-gutter-block) var(--size-page-gutter);
 }
 
 @media print {
@@ -7111,12 +7111,12 @@ textarea,
 }
 
 [data-part="app-layout.main"]:has([data-part="sheet-page"]) {
-  padding-block-end: calc(var(--size-page-gutter) + var(--floating-note-block));
+  padding-block-end: calc(var(--size-page-gutter-block) + var(--floating-note-block));
 }
 
 [data-part="app-layout"]:has([data-part="window-dock"]) [data-part="app-layout.main"] {
   padding-block-end: calc(
-    var(--size-page-gutter) + max(var(--size-dock-strip), var(--floating-note-block))
+    var(--size-page-gutter-block) + max(var(--size-dock-strip), var(--floating-note-block))
   );
 }
 
@@ -7160,7 +7160,7 @@ textarea,
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--size-page-gutter);
+  gap: var(--size-page-gutter-block);
 }
 
 [data-part="app-layout.inner"][data-variant~="wide"] {
@@ -7187,7 +7187,7 @@ textarea,
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: var(--size-page-gutter);
+  gap: var(--size-page-gutter-block);
 }
 
 [data-part="sheet-page"] {
@@ -8339,7 +8339,7 @@ textarea,
 
 [data-part="list-editor"] [data-part="side-panel"] {
   position: sticky;
-  top: calc(var(--size-page-gutter) + var(--sticky-lift));
+  top: calc(var(--size-page-gutter-block) + var(--sticky-lift));
   max-height: 100%;
 }
 
@@ -9239,7 +9239,7 @@ textarea,
     animation-timeline: scroll(nearest block);
     animation-name: cue-out;
     animation-range: calc(100% - var(--space-3)) 100%;
-    bottom: calc(-1 * var(--size-page-gutter));
+    bottom: calc(-1 * var(--size-page-gutter-block));
     margin-inline: calc(-1 * var(--size-page-gutter));
   }
 }
@@ -11667,6 +11667,16 @@ textarea,
 @media screen and (max-height: calc(800px - 1px)) {
   [data-part="list-editor.list"]
     [data-part="pane"][data-variant~="folds"]
+    [data-part="pane-head.slot"]
+    > [data-part="search-bar"] {
+    box-sizing: border-box;
+    padding-inline-end: var(--size-unfold-room);
+  }
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
     [data-part="list-options"] {
     flex: 0 1 auto;
   }
@@ -11675,11 +11685,10 @@ textarea,
 @media screen and (max-height: calc(800px - 1px)) {
   [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"] [data-part="list-info"] {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: flex-end;
-    flex: 1 1 0;
-    gap: 0 var(--space-4);
+    flex-direction: column;
+    align-items: flex-end;
+    justify-content: center;
+    flex: 1 1 auto;
   }
 }
 
@@ -11689,6 +11698,7 @@ textarea,
     [data-part="list-info"]
     > [data-part="muted"] {
     white-space: nowrap;
+    line-height: var(--lh-tight);
   }
 }
 
@@ -11701,7 +11711,7 @@ textarea,
     [data-part="app-layout.main"]:has(
       [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"]
     ) {
-    padding-block: var(--space-4);
+    padding-block: var(--space-3);
   }
 }
 
@@ -11714,7 +11724,7 @@ textarea,
     [data-part="card"]:has(
       [data-part="list-editor.list"] [data-part="pane"][data-variant~="folds"]
     ) {
-    padding: var(--space-4);
+    padding: var(--space-3) var(--space-4);
   }
 }
 
@@ -11925,6 +11935,16 @@ textarea,
   [data-part="pane-head.content"] {
   gap: var(--space-3);
   padding-block-end: var(--space-3);
+}
+
+@media screen and (max-height: calc(800px - 1px)) {
+  [data-part="list-editor.list"]
+    [data-part="pane"][data-variant~="folds"]
+    [data-part="pane-head.content"] {
+    row-gap: var(--space-2);
+    padding-block-end: var(--space-2);
+    padding-inline-end: var(--ring-room);
+  }
 }
 
 [data-part="pane"][data-variant~="folds"]

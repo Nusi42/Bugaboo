@@ -212,6 +212,7 @@
   --size-option-gap: var(--space-2);
   --size-body-gap: var(--space-4);
   --size-page-gutter: var(--space-4);
+  --size-page-gutter-block: var(--space-4);
   --size-dock-gap: var(--space-3);
   --size-dock-strip: calc(var(--size-control) + 2 * var(--size-dock-gap));
   --size-list-tall: calc(var(--size-list) * 2);

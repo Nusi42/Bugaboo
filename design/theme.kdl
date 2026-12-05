@@ -435,6 +435,9 @@ tokens {
     // The room between the edge of the screen or of a column and what stands in the page: the same for the page, and for
     // the strip of a minimized window, so the strip starts where the page column starts.
     size "size-page-gutter" "$space-4" computer="clamp($space-4, 2vw, $space-6)"
+    // Above and below the page and between its parts the room stays 16 in every window: the width of a window gives more
+    // room at the sides, never less height to the page (UX §3.1).
+    size "size-page-gutter-block" "$space-4"
     // The room above and below the bar of a minimized window inside its strip, and the strip: bar and room.
     size "size-dock-gap" "$space-3"
     size "size-dock-strip" "calc($size-control + 2 * $size-dock-gap)"
@@ -1254,7 +1257,7 @@ mixin "page-body" {
     use "page-column"
     display flex
     flex-direction column
-    gap "$size-page-gutter"
+    gap "$size-page-gutter-block"
 }
 
 // A box between a pane and its one scroll box (UX §6.5): it gives the box below it the room that is left. On paper
@@ -7854,10 +7857,10 @@ part "theme-editor.verdict" {
     margin-block "calc(-1 * $space-2)"
     background "$bg-raised"
     media "(max-width: calc($bp-tablet - 1px))" {
-        top "calc(-1 * $size-page-gutter)"
-        margin-block-start "calc(-1 * $size-page-gutter)"
+        top "calc(-1 * $size-page-gutter-block)"
+        margin-block-start "calc(-1 * $size-page-gutter-block)"
         margin-inline "calc(-1 * $space-5)"
-        padding-block-start "$size-page-gutter"
+        padding-block-start "$size-page-gutter-block"
         padding-inline "$space-2"
     }
 }
@@ -8340,7 +8343,7 @@ part "app-layout.main" {
     min-width 0
     min-height 0
     overflow-y auto
-    padding "$size-page-gutter"
+    padding "$size-page-gutter-block $size-page-gutter"
 }
 
 // On paper the frame is as long as what it holds: nothing is cut at the height of the window.
@@ -8365,7 +8368,7 @@ part "app-layout.main:focus" {
 // While the note of the timer floats over the bottom of the page, the timesheet keeps its room under the end of the
 // grid, so the note covers no row once the page is scrolled to its end (UX §4.9).
 part "app-layout.main:has(sheet-page)" {
-    padding-block-end "calc($size-page-gutter + $floating-note-block)"
+    padding-block-end "calc($size-page-gutter-block + $floating-note-block)"
 }
 
 // While a window is minimized to its strip at the bottom of the page, the page has room for the strip under its end, so
@@ -8373,7 +8376,7 @@ part "app-layout.main:has(sheet-page)" {
 // box of the rows takes the rest of the window, so this is the one place the strip's room is taken off.
 part "app-layout:has(window-dock) app-layout.main" {
     // A floating note of the timer is at least as high as the strip, so its room is kept instead where it shows.
-    padding-block-end "calc($size-page-gutter + max($size-dock-strip, $floating-note-block))"
+    padding-block-end "calc($size-page-gutter-block + max($size-dock-strip, $floating-note-block))"
 }
 
 // The focus view takes the whole width, so the strip has the gutter only.
@@ -9448,7 +9451,7 @@ part "side-panel.body::after" {
 // §6.5).
 part "list-editor side-panel" {
     position sticky
-    top "calc($size-page-gutter + $sticky-lift)"
+    top "calc($size-page-gutter-block + $sticky-lift)"
     max-height "100%"
 }
 
@@ -10322,7 +10325,7 @@ part "app-layout.column:has(issue-bar) app-layout.main::after" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
         use "edge-from-end"
-        bottom "calc(-1 * $size-page-gutter)"
+        bottom "calc(-1 * $size-page-gutter-block)"
         margin-inline "calc(-1 * $size-page-gutter)"
     }
 }
@@ -19038,7 +19041,7 @@ part "list-info" {
 
 // A low window of a computer (`bp-window-low`) gives the room over a list to its rows (UX §6.5): the tools of the list
 // stand at the end of the line of the heading (the page puts them there), the count and the time stand at the end of the
-// line of *Show as*, and the page and its card keep the smaller gutter in the height. A tablet and a phone keep their
+// line of *Show as*, and the page and its card keep less room in the height. A tablet and a phone keep their
 // lines: only a computer folds the head.
 part "list-editor.list pane[variant=folds] pane-head.content" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
@@ -19056,6 +19059,15 @@ part "list-editor.list pane[variant=folds] pane-head.slot > search-bar" "list-ed
     }
 }
 
+// In a low window the search bar is the first line of the head, the one the button of a folded head stands on: it
+// keeps that room at its end, and the lines under it take the whole width.
+part "list-editor.list pane[variant=folds] pane-head.slot > search-bar" {
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        box-sizing border-box
+        padding-inline-end "$size-unfold-room"
+    }
+}
+
 part "list-editor.list pane[variant=folds] list-options" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
         flex "0 1 auto"
@@ -19064,30 +19076,33 @@ part "list-editor.list pane[variant=folds] list-options" {
 
 part "list-editor.list pane[variant=folds] list-info" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
+        // The count over the time, at the end of the line: always two lines, as high as the options beside them, so the
+        // head keeps one height whatever the width.
         display flex
-        flex-wrap wrap
-        align-items center
-        justify-content flex-end
-        flex "1 1 0"
-        gap "0 $space-4"
+        flex-direction column
+        align-items flex-end
+        justify-content center
+        flex "1 1 auto"
     }
 }
 
+// Its two lines close together, so they are no higher than the options beside them.
 part "list-editor.list pane[variant=folds] list-info > muted" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
         white-space nowrap
+        line-height "$lh-tight"
     }
 }
 
 part "app-layout[variant=side] app-layout.main:has(list-editor.list pane[variant=folds])" "app-layout[variant=side-narrow] app-layout.main:has(list-editor.list pane[variant=folds])" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
-        padding-block "$space-4"
+        padding-block "$space-3"
     }
 }
 
 part "app-layout[variant=side] card:has(list-editor.list pane[variant=folds])" "app-layout[variant=side-narrow] card:has(list-editor.list pane[variant=folds])" {
     media "screen and (max-height: calc($bp-window-low - 1px))" {
-        padding "$space-4"
+        padding "$space-3 $space-4"
     }
 }
 
@@ -19219,6 +19234,13 @@ part "pane-head.slot" {
 part "list-editor.list pane[variant=folds] pane-head.content" {
     gap "$space-3"
     padding-block-end "$space-3"
+    // A low window of a computer gives that room to the rows (UX §6.5); there the search bar keeps the room of the
+    // button of a folded head (above).
+    media "screen and (max-height: calc($bp-window-low - 1px))" {
+        row-gap "$space-2"
+        padding-block-end "$space-2"
+        padding-inline-end "$ring-room"
+    }
 }
 
 // The boxes that drive the head, and the room each keeps for the whole head over its start.

@@ -415,6 +415,7 @@ export const tokenNames = [
   "size-option-gap",
   "size-body-gap",
   "size-page-gutter",
+  "size-page-gutter-block",
   "size-dock-gap",
   "size-dock-strip",
   "size-list-tall",
