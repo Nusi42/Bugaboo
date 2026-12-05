@@ -393,3 +393,7 @@ reason = "The pins are the person's own list and have no version to read before:
 [[exempt]]
 routes = ["POST /api/v1/admin/virus-check/check-now"]
 reason = "*Check now* asks the virus scanner for its version and changes nothing: there is no record whose version it could carry (ADR-0052, decision 1)."
+
+[[exempt]]
+routes = ["POST /api/v1/admin/file-storage/check-now"]
+reason = "*Check now* of the file storage writes, reads and deletes a small object of its own and changes nothing else: there is no record whose version it could carry (ADR-0052, decision 10)."
