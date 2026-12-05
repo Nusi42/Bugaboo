@@ -21,6 +21,7 @@ use wasm_bindgen::prelude::wasm_bindgen;
 /// The answer cannot be written as JSON, a defect.
 #[wasm_bindgen]
 pub fn open_page(text: &str, image_hosts: Vec<String>) -> Result<String, JsError> {
+    let image_hosts = hosts(image_hosts);
     serde_json::to_string(&editor::open(text, &image_hosts))
         .map_err(|error| JsError::new(&format!("unwritable answer: {error}")))
 }
@@ -34,7 +35,7 @@ pub fn open_page(text: &str, image_hosts: Vec<String>) -> Result<String, JsError
 pub fn page_markdown(document: &str, image_hosts: Vec<String>) -> Result<String, JsError> {
     let document: Node = serde_json::from_str(document)
         .map_err(|error| JsError::new(&format!("unreadable document: {error}")))?;
-    Ok(editor::markdown(&document, &image_hosts))
+    Ok(editor::markdown(&document, &hosts(image_hosts)))
 }
 
 /// The issue IDs of a line of text: the first and the last byte of each, one after the other.
@@ -59,5 +60,11 @@ pub fn link_allowed(address: &str) -> bool {
 #[must_use]
 #[wasm_bindgen]
 pub fn image_allowed(address: &str, image_hosts: Vec<String>) -> bool {
-    editor::image_allowed(address, &image_hosts)
+    editor::image_allowed(address, &hosts(image_hosts))
+}
+
+/// The image hosts as the editor reads them. The browser can only hand over an owned list, and
+/// the editor only reads it.
+fn hosts(image_hosts: Vec<String>) -> Box<[String]> {
+    image_hosts.into_boxed_slice()
 }
