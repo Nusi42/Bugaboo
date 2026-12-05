@@ -187,6 +187,7 @@
 │       ├── api-client/     types generated from OpenAPI (never edited by hand) and the thin client on top
 │       ├── ui/             shared components on React Aria + the generated style sheet; depends on api-client for the generated choices and defaults of the settings (the look of a person), and loads `wasm` when a Markdown preview opens
 │       ├── wasm/           loads the module of bb-wasm (Markdown preview; the wording of changes; the rule of the same name for the draft of a workflow) (`cargo xtask wasm` writes it and its glue into `generated/`, never committed)
+│       ├── editor/         the page editor (Tiptap with the schema generated from bb-markdown, `cargo xtask gen editor-schema`; the toolbar, the chips, the clipboard as Markdown); loads the module of bb-wasm-editor; a chunk of its own, loaded the first time a page is edited (ADR-0009, amendment 2026-12-04)
 │       ├── wasm-search/    loads the module of bb-wasm-search (the search bar: parse, print, check and suggest; places counted in the units of the string; the types are generated from the Rust types, `cargo xtask gen search-types`)
 │       └── messages/       generated, typed message keys
 ├── docs/                   development docs (this)

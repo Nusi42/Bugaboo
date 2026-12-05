@@ -5,6 +5,7 @@
   "type": "module",
   "dependencies": {
     "@bugaboo/api-client": "*",
+    "@bugaboo/editor": "*",
     "@bugaboo/messages": "*",
     "@bugaboo/ui": "*",
     "@bugaboo/wasm": "*",

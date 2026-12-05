@@ -9,7 +9,8 @@
     "web/packages/messages",
     "web/packages/api-client",
     "web/packages/wasm",
-    "web/packages/wasm-search"
+    "web/packages/wasm-search",
+    "web/packages/editor"
   ],
   "type": "module",
   "scripts": {

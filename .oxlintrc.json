@@ -170,6 +170,24 @@
               "TestResult"
             ]
           },
+          // ProseMirror and Tiptap hand the page editor their own objects: the document and its
+          // nodes and marks, a step, a transaction, the state, the view and the editor. They change
+          // only through their own methods, which the editor calls (DOC-01).
+          {
+            "from": "package",
+            "package": "prosemirror-model",
+            "name": ["Node", "Mark", "Slice", "Fragment", "Schema", "ResolvedPos"]
+          },
+          {
+            "from": "package",
+            "package": "prosemirror-state",
+            "name": ["Transaction", "EditorState", "Plugin", "Selection"]
+          },
+          { "from": "package", "package": "prosemirror-transform", "name": ["Step", "StepMap"] },
+          { "from": "package", "package": "prosemirror-view", "name": ["EditorView"] },
+          { "from": "package", "package": "@tiptap/core", "name": ["Editor"] },
+          // What the editor is handed when text is pasted or dropped into it.
+          { "from": "lib", "name": ["DragEvent"] },
           {
             "from": "package",
             "package": "playwright-core",

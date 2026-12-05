@@ -10773,6 +10773,69 @@ part "markdown.preview" {
     padding "$space-3"
 }
 
+// ───────────── The page editor (DOC-01, ADR-0011 and ADR-0009 amendments 2026-12-04) ─────────────
+//
+// A page is edited where it is read: the editor has the width of the page, its text the look of the
+// rendered page (the rules of `markdown` above), and a row of word buttons above it (UX §4.8). The
+// editor and its row of buttons are the parts of the editor of Markdown (`markdown.editor`,
+// `markdown.toolbar`), and so is a page the editor cannot hold: its sentence above its text box.
+
+// A word button of the toolbar of a page is a quiet button; it is pressed where the cursor stands in
+// what it makes.
+part "markdown.toolbar button[selected]" {
+    border-color "$accent"
+    background "$bg-selected"
+    color "$fg"
+    forced {
+        border-color Highlight
+    }
+}
+
+// The text of a page in its editor stands in the box of the preview of Markdown, and keeps every
+// space and line break the person typed, as Markdown keeps them (ProseMirror needs `pre-wrap`).
+base "[data-part=markdown] [contenteditable]" {
+    white-space pre-wrap
+}
+
+part "markdown.preview:focus-visible" {
+    use "ring-line"
+    outline-offset 0
+    border-color "$accent"
+}
+
+// In the editor every item of a list and every cell of a table holds a paragraph; it stands as close
+// as in the page as read.
+base "[data-part=markdown] [contenteditable] th > p" "[data-part=markdown] [contenteditable] td > p" "[data-part=markdown] [contenteditable] li > p" "[data-part=markdown] [contenteditable] li > div > p" {
+    margin 0
+}
+
+// An item of a checklist in the editor: its box where the bullet is, then its text, which may wrap.
+base "[data-part=markdown] [contenteditable] li:has(> label > input[type=checkbox])" {
+    display flex
+    align-items baseline
+    gap "$space-2"
+    list-style none
+}
+
+base "[data-part=markdown] [contenteditable] li:has(> label > input[type=checkbox]) > div" {
+    flex "1 1 auto"
+    min-width 0
+}
+
+base "[data-part=markdown] [contenteditable] input[type=checkbox]" {
+    margin 0
+    accent-color "$accent"
+}
+
+// An issue ID in the editor is drawn as every ID at once; its status and title follow it when the
+// server has answered, so nothing before them moves, and an ID the reader may not see stays the ID.
+base "[data-part=markdown] [contenteditable] [data-part=issue-id] + span:not(:empty)" {
+    display inline-flex
+    align-items baseline
+    gap "$space-1"
+    margin-inline-start "$space-1"
+}
+
 // ───────────── Sub-issues, related issues, history and followers (M3 WP-07) ─────────────
 //
 // The blocks of the issue page that WP-07 adds: a line for an issue with its status, how far the

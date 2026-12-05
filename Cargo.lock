@@ -5922,6 +5922,7 @@ dependencies = [
  "bb-api-words",
  "bb-core",
  "bb-dev-words",
+ "bb-markdown",
  "bb-policy",
  "bb-searchlang",
  "brotli 9.0.0",

@@ -13,8 +13,8 @@
 //! - `Option<T>` is `T | null`; with `#[serde(default)]` the key may be missing too (`?:`), and
 //!   with `skip_serializing_if` it is never written as `null`;
 //! - a struct is an `interface` with `readonly` keys, `#[serde(rename = "…")]` names the key;
-//! - an enum of plain variants is a union of strings, `#[serde(rename_all = "snake_case")]` and
-//!   `#[serde(rename = "…")]` name the words;
+//! - an enum of plain variants is a union of strings, `#[serde(rename_all = "snake_case")]` (or
+//!   `kebab-case`, `camelCase`) and `#[serde(rename = "…")]` name the words;
 //! - `&str` and `MessageKey` are `string`, `serde_json::Value` is `unknown`, a `BTreeMap` or
 //!   `HashMap` is a `Readonly<Record<string, ...>>`;
 //! - a non-`Option` field with `#[serde(default)]` may be missing (`?:`);
@@ -187,6 +187,14 @@ fn ts_type(ty: &Type, known: &mut Vec<String>) -> anyhow::Result<(String, bool)>
     })
 }
 
+/// `CodeBlock` as `codeBlock`.
+fn camel_case(name: &str) -> String {
+    let mut chars = name.chars();
+    chars.next().map_or_else(String::new, |first| {
+        first.to_lowercase().chain(chars).collect()
+    })
+}
+
 /// `DraftEnd` as `draft_end`.
 pub(crate) fn snake_case(name: &str) -> String {
     let mut out = String::new();
@@ -260,13 +268,14 @@ pub(crate) fn variant_word(item: &syn::ItemEnum, variant: &syn::Variant) -> anyh
     let rule = serde_of(&item.attrs)?.rename_all;
     if rule
         .as_deref()
-        .is_some_and(|rule| rule != "snake_case" && rule != "kebab-case")
+        .is_some_and(|rule| !["snake_case", "kebab-case", "camelCase"].contains(&rule))
     {
-        bail!("`{name}`: only `rename_all` = snake_case and kebab-case are understood");
+        bail!("`{name}`: only `rename_all` = snake_case, kebab-case and camelCase are understood");
     }
     Ok(match (serde_of(&variant.attrs)?.rename, rule.as_deref()) {
         (Some(own), _) => own,
         (None, Some("snake_case")) => snake_case(&variant.ident.to_string()),
+        (None, Some("camelCase")) => camel_case(&variant.ident.to_string()),
         (None, Some(_)) => snake_case(&variant.ident.to_string()).replace('_', "-"),
         (None, None) => variant.ident.to_string(),
     })
@@ -479,7 +488,7 @@ mod tests {
             "#[derive(Serialize)] pub struct Row { pub a: Other }",
             "#[derive(Serialize)] pub struct Row(u8);",
             "#[derive(Serialize)] #[serde(rename_all = \"camelCase\")] pub struct Row { pub a: u8 }",
-            "#[derive(Serialize)] #[serde(rename_all = \"camelCase\")] pub enum End { A }",
+            "#[derive(Serialize)] #[serde(rename_all = \"SCREAMING_SNAKE_CASE\")] pub enum End { A }",
             "#[derive(Serialize)] pub enum End { A(u8) }",
             "#[derive(Serialize)] pub struct Row { #[serde(flatten)] pub a: u8 }",
             "pub struct Row { pub a: u8 }",

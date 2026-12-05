@@ -8,6 +8,7 @@ pub(crate) mod bench_budgets;
 pub(crate) mod bold_spec;
 pub(crate) mod clippy;
 pub(crate) mod contrast_spec;
+pub(crate) mod editor_schema;
 pub(crate) mod favicon;
 pub(crate) mod icu;
 pub(crate) mod kdl_reader;
@@ -124,7 +125,7 @@ pub(crate) const DOCS: &str = "docs";
 /// Every generator, once. A generated file in the repository is written by one of these;
 /// DOC-GENERATED compares all of them with the disk, `cargo xtask gen <name>` writes one, and
 /// META-COVERAGE counts their paths as generated.
-pub(crate) const GENERATORS: [Generator; 17] = [
+pub(crate) const GENERATORS: [Generator; 18] = [
     Generator {
         name: DOCS,
         help: "The commentable HTML pages from the Markdown sources and the check catalogue.",
@@ -196,6 +197,12 @@ pub(crate) const GENERATORS: [Generator; 17] = [
         help: "The test vectors of the worked-out Time left (tools/testdata/time-left.json), from the code of bb-core that the server runs.",
         paths: || vec![time_vectors::OUTPUT],
         generate: |_, _| time_vectors::generate(),
+    },
+    Generator {
+        name: "editor-schema",
+        help: "The schema of the page editor and the types of its document, from the one list of nodes and marks in bb-markdown.",
+        paths: || vec![editor_schema::OUTPUT],
+        generate: |repo, _| editor_schema::generate(repo),
     },
     Generator {
         name: "search-types",

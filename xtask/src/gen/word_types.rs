@@ -56,7 +56,7 @@ pub(crate) fn generate(repo: &Repo) -> anyhow::Result<Vec<Generated>> {
 
 /// Several sources read as one: the inner doc comments of each file are left out, so they can
 /// follow each other.
-fn read_as_one(repo: &Repo, paths: &[&str]) -> anyhow::Result<String> {
+pub(crate) fn read_as_one(repo: &Repo, paths: &[&str]) -> anyhow::Result<String> {
     let mut source = String::new();
     for path in paths {
         for line in read_text(repo, path)?.lines() {

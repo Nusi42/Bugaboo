@@ -11025,6 +11025,59 @@ textarea,
   padding: var(--space-3);
 }
 
+[data-part="markdown.toolbar"] [data-part="button"][data-selected] {
+  border-color: var(--accent);
+  background: var(--bg-selected);
+  color: var(--fg);
+}
+
+@media (forced-colors: active) {
+  [data-part="markdown.toolbar"] [data-part="button"][data-selected] {
+    border-color: Highlight;
+  }
+}
+
+[data-part="markdown"] [contenteditable] {
+  white-space: pre-wrap;
+}
+
+[data-part="markdown.preview"]:focus-visible {
+  outline: var(--ring-width) solid var(--accent);
+  outline-offset: 0;
+  border-color: var(--accent);
+}
+
+[data-part="markdown"] [contenteditable] th > p,
+[data-part="markdown"] [contenteditable] td > p,
+[data-part="markdown"] [contenteditable] li > p,
+[data-part="markdown"] [contenteditable] li > div > p {
+  margin: 0;
+}
+
+[data-part="markdown"] [contenteditable] li:has(> label > input[type="checkbox"]) {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  list-style: none;
+}
+
+[data-part="markdown"] [contenteditable] li:has(> label > input[type="checkbox"]) > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+[data-part="markdown"] [contenteditable] input[type="checkbox"] {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+[data-part="markdown"] [contenteditable] [data-part="issue-id"] + span:not(:empty) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-1);
+}
+
 [data-part="issue-ref"] {
   display: flex;
   flex-wrap: wrap;

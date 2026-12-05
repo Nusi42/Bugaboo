@@ -1,0 +1,25 @@
+{
+  "name": "@bugaboo/editor",
+  "private": true,
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "dependencies": {
+    "@bugaboo/ui": "*",
+    "@bugaboo/wasm-search": "*",
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-code": "3.35.1",
+    "@tiptap/extension-list": "3.35.1",
+    "@tiptap/extension-table": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1",
+    "react-aria-components": "1.21.1"
+  },
+  "peerDependencies": {
+    "react": "19.3.0",
+    "react-dom": "19.3.0"
+  }
+}
