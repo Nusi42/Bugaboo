@@ -9,7 +9,13 @@
 //!   a `[dev-dependencies]` of its tests, as the oracle that reads the HTML the writer made);
 //!   `xtask` turns the Markdown docs into pages and is not the product;
 //! - the browser app has no Markdown or HTML library either (no second renderer): the names are
-//!   matched as families (`remark`, `remark-gfm`, `@types/dompurify`, …);
+//!   matched as families (`remark`, `remark-gfm`, `@types/dompurify`, …), in every `package.json`
+//!   and in every package of the npm lockfile, so none comes in under another package either (the
+//!   page editor converts with `bb-markdown`, never with `@tiptap/markdown` or
+//!   `prosemirror-markdown`);
+//! - the page editor is set only from the document `bb-markdown` makes: `setContent`,
+//!   `insertContent` and `insertContentAt` are called only in the editor's package, and never with a
+//!   string (which Tiptap would read as HTML);
 //! - HTML is set from a string in one file only, `markdown/policy.ts` of the UI package, which
 //!   `MarkdownView` uses: no `innerHTML`, `outerHTML`, `insertAdjacentHTML`, `setHTMLUnsafe`,
 //!   `parseHTMLUnsafe`, `srcdoc`, `createContextualFragment`, `DOMParser` or
@@ -53,8 +59,10 @@ const RUST_LIBRARIES: [&str; 14] = [
     "tl",
     "select",
 ];
-/// The same for the browser app.
-const WEB_LIBRARIES: [&str; 22] = [
+/// The same for the browser app. `markdown` is the family of `@tiptap/markdown` and of every
+/// package called `markdown-…`.
+const WEB_LIBRARIES: [&str; 23] = [
+    "markdown",
     "marked",
     "markdown-it",
     "showdown",
@@ -88,6 +96,17 @@ const PACKAGE_TABLES: [&str; 4] = [
     "optionalDependencies",
 ];
 
+/// The npm lockfile: every package the browser app or a tool could bring in, by its folder.
+const LOCKFILE: &str = "package-lock.json";
+/// What the folder of a package in the lockfile starts with.
+const PACKAGE_FOLDER: &str = "node_modules/";
+
+/// The calls that set the content of the page editor, and the one package that may make them.
+const EDITOR_CONTENT_SETTERS: [&str; 3] = ["setContent(", "insertContent(", "insertContentAt("];
+const EDITOR_PACKAGE: &str = "web/packages/editor/src/";
+/// What the path of a test of the browser holds: these drive Playwright, not the editor.
+const BROWSER_TEST_MARKS: [&str; 3] = ["/e2e/", ".test.", ".spec."];
+
 /// The one file that sets HTML from a string.
 const POLICY_FILE: &str = "web/packages/ui/src/markdown/policy.ts";
 /// What sets HTML from a string, or runs it.
@@ -119,7 +138,7 @@ const TRUSTED_TYPES_ALLOWED: &str = "trusted-types \"";
 const POLICY_MACRO_CALL: &str = "bb_api_words::trusted_types_policy!()";
 
 /// What must be in a file: the corpus tests, and the folder of the corpus they read.
-const MUST_HAVE: [(&str, &str, &str); 5] = [
+const MUST_HAVE: [(&str, &str, &str); 7] = [
     (
         "crates/bb-api/src/headers.rs",
         "fn sec_13_the_csp_allows_exactly_the_one_trusted_types_policy",
@@ -145,6 +164,16 @@ const MUST_HAVE: [(&str, &str, &str); 5] = [
         "crates/bb-markdown/tests/corpus",
         "the folder of the same corpus",
     ),
+    (
+        "crates/bb-markdown/tests/render.rs",
+        "fn sec_13_the_corpus_goes_through_the_editor_and_comes_back_the_same",
+        "the test that proves the corpus goes through the page editor and comes back the same",
+    ),
+    (
+        "web/tooling/page-editor-schema.test.ts",
+        "doc_01_the_editor_schema_is_the_generated_one",
+        "the test that proves the editor's schema is the one bb-markdown writes",
+    ),
 ];
 
 pub(crate) struct SecRichtext;
@@ -159,7 +188,9 @@ impl Check for SecRichtext {
         let web = context.everything().sources(self.id(), Kind::Web)?;
         let mut findings = rust_dependency_findings(&metadata::load(repo.root())?);
         findings.extend(web_dependency_findings(&package_manifests(context)?));
+        findings.extend(lockfile_findings(&read_text(repo, LOCKFILE)?));
         findings.extend(html_setter_findings(&web));
+        findings.extend(editor_content_findings(&web));
         findings.extend(safe_html_findings(&web));
         findings.extend(policy_findings(
             &read_text(repo, POLICY_FILE)?,
@@ -242,6 +273,66 @@ fn web_dependency_findings(manifests: &[Source]) -> Vec<Finding> {
                         "uses `{name}`. There is no other renderer in the browser: the preview is `bb-markdown` in WebAssembly (SEC-RICHTEXT, ADR-0011)."
                     ),
                 ));
+            }
+        }
+    }
+    findings
+}
+
+/// Every package in the lockfile, also the ones that only come with another: none of them may be a
+/// Markdown or HTML library.
+fn lockfile_findings(lockfile: &str) -> Vec<Finding> {
+    let Ok(lock) = serde_json::from_str::<Value>(lockfile) else {
+        return vec![Finding::at(LOCKFILE, "is not JSON")];
+    };
+    let Some(packages) = lock.get("packages").and_then(Value::as_object) else {
+        return Vec::new();
+    };
+    packages
+        .keys()
+        .filter_map(|folder| folder.rsplit(PACKAGE_FOLDER).next().filter(|_| folder.contains(PACKAGE_FOLDER)))
+        .filter(|name| {
+            in_family(name, &WEB_LIBRARIES)
+                || WEB_LIBRARY_WORDS.iter().any(|word| name.contains(word))
+        })
+        .map(|name| {
+            Finding::at(
+                LOCKFILE,
+                format!(
+                    "brings in `{name}`. The browser has no Markdown or HTML library, also not one that comes with another package: the page editor converts with `bb-markdown` in WebAssembly (SEC-RICHTEXT, ADR-0011)."
+                ),
+            )
+        })
+        .collect()
+}
+
+/// The page editor is set from the document of `bb-markdown`, in its own package: a string would be
+/// read as HTML by Tiptap.
+fn editor_content_findings(sources: &[Source]) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    // The browser tests drive Playwright, whose `page.setContent` is not the editor's.
+    for (path, text) in sources
+        .iter()
+        .filter(|(path, _)| !BROWSER_TEST_MARKS.iter().any(|mark| path.contains(mark)))
+    {
+        let in_editor = path.starts_with(EDITOR_PACKAGE);
+        for (number, line) in text.lines().enumerate() {
+            let code = code_of(line);
+            for setter in EDITOR_CONTENT_SETTERS {
+                let Some(at) = code.find(setter) else {
+                    continue;
+                };
+                let argument = code[at + setter.len()..].trim_start();
+                let with_string = argument.starts_with(['"', '\'', '`']);
+                if !in_editor || with_string {
+                    findings.push(Finding::at(
+                        format!("{path}:{}", number + 1),
+                        format!(
+                            "`{setter}` sets the page editor from {}. The editor is set only from the document of `bb-markdown`, in {EDITOR_PACKAGE} (SEC-RICHTEXT, ADR-0011 amendment 2026-12-04).",
+                            if with_string { "a string, which Tiptap reads as HTML" } else { "outside its package" }
+                        ),
+                    ));
+                }
             }
         }
     }
@@ -488,6 +579,49 @@ mod tests {
             assert_eq!(policy_findings(POLICY, header).len(), 1, "{header}");
         }
         assert_eq!(policy_findings(POLICY, "default-src 'self'").len(), 2);
+    }
+
+    #[test]
+    fn good_example_the_editor_set_from_the_converted_document() {
+        assert!(
+            editor_content_findings(&source(
+                "web/packages/editor/src/a.ts",
+                "editor.commands.setContent(contentOf(opened.document));"
+            ))
+            .is_empty()
+        );
+        let lockfile = "{\"packages\": {\"\": {}, \"node_modules/@tiptap/core\": {}, \"node_modules/prosemirror-model\": {}}}";
+        assert!(lockfile_findings(lockfile).is_empty());
+    }
+
+    #[test]
+    fn bad_example_an_editor_set_from_an_html_string() {
+        for (path, line) in [
+            (
+                "web/packages/editor/src/a.ts",
+                "editor.commands.setContent(\"<p>hi</p>\");",
+            ),
+            (
+                "web/packages/editor/src/a.ts",
+                "editor.chain().insertContent(`<b>${x}</b>`).run();",
+            ),
+            (
+                "web/app/src/a.tsx",
+                "editor.commands.insertContentAt(0, node);",
+            ),
+        ] {
+            assert_eq!(
+                editor_content_findings(&source(path, line)).len(),
+                1,
+                "{line}"
+            );
+        }
+    }
+
+    #[test]
+    fn bad_example_a_markdown_library_that_comes_with_another_package() {
+        let lockfile = "{\"packages\": {\"node_modules/@tiptap/markdown\": {}, \"node_modules/x/node_modules/markdown-it\": {}, \"node_modules/prosemirror-markdown\": {}, \"node_modules/marked\": {}}}";
+        assert_eq!(lockfile_findings(lockfile).len(), 4);
     }
 
     #[test]

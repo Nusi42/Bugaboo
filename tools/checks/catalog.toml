@@ -638,7 +638,7 @@ status = "active"
 id = "SEC-RICHTEXT"
 title = "Text written by people is rendered only by bb-markdown: no second Markdown or HTML library, HTML is set from a string in one file only and only SafeHtml reaches it, the corpus tests exist, and the CSP allows exactly the one policy, whose name is written once"
 rule = "coding-standards §4, ADR-0011, SEC-13"
-tool = "xtask (reads Cargo manifests and the browser code) + the corpus tests `sec_13_the_sanitizer_corpus_renders_every_attack_as_text` and `sec_13_server_and_browser_render_the_same_html`"
+tool = "xtask (reads Cargo manifests, the npm lockfile and the browser code: no Markdown or HTML library, and the page editor set only from the document of bb-markdown) + the corpus tests `sec_13_the_sanitizer_corpus_renders_every_attack_as_text`, `sec_13_server_and_browser_render_the_same_html` and `sec_13_the_corpus_goes_through_the_editor_and_comes_back_the_same`"
 when = ["edit", "commit", "ci"]
 files = [
   "crates/**/Cargo.toml",
@@ -647,6 +647,7 @@ files = [
   "web/**/*.{ts,tsx}",
   "web/**/package.json",
   "package.json",
+  "package-lock.json",
 ]
 status = "active"
 
