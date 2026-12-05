@@ -86,10 +86,12 @@ test("m7_wp15 the page of the assistant says each kind is a switch of its own an
   await signIn(page, ada);
   await page.goto(paths.aiApps);
   await expect(page.getByRole("heading", { name: t("ai-setup.apps"), exact: true })).toBeVisible();
-  // AI apps come before the assistant: their topic stands before *Set up the assistant* in the menu.
-  const menu = page.getByRole("navigation").or(page.locator("[data-part~='settings-frame.menu']"));
-  const apps = menu.getByRole("link", { name: t("nav.ai-apps"), exact: true }).first();
-  const setUp = menu.getByRole("link", { name: t("nav.ai"), exact: true }).first();
+  // AI apps come before the assistant: their topic stands before *Set up the assistant* in the menu of the settings
+  // (on a phone the menu is the page of the settings itself).
+  await page.goto(paths.organizationSettings);
+  const apps = page.getByRole("link", { name: t("nav.ai-apps"), exact: true }).first();
+  const setUp = page.getByRole("link", { name: t("nav.ai"), exact: true }).first();
+  await expect(setUp).toBeVisible();
   const before = await comesBefore(apps, setUp);
   expect(before).toBe(true);
   await page.goto(paths.ai);

@@ -97,10 +97,12 @@ async function sticksUnderTheHead(page: Page, panel: string): Promise<void> {
   expect(folding, "it moves with the box while the head folds").toEqual(
     folding.map(({ by }) => ({ by, moved: by })),
   );
-  // Past the fold, where it sticks: two places of the scroll show it at the same height. Not at the end of the box,
-  // where the end of what holds it takes it along.
-  const stuck = await placesAt(page, panel, fold + 50);
-  const further = await placesAt(page, panel, fold + 100);
+  // Where it sticks: two places of the scroll just after it reached the folded head show it at the same height. Not
+  // at the end of the box, where the end of what holds it takes it along. It reaches the folded head after the scroll
+  // of its distance to the whole head and the length of the fold.
+  const sticksFrom = Math.ceil(start.panel - start.head) + fold;
+  const stuck = await placesAt(page, panel, sticksFrom + 20);
+  const further = await placesAt(page, panel, sticksFrom + 70);
   expect(further.panel, "it sticks").toBeCloseTo(stuck.panel, 0);
   expect(stuck.panel, "it sticks under the folded head").toBeGreaterThanOrEqual(stuck.head - 0.5);
   expect(stuck.onTop, "nothing covers its top").toBe(true);
