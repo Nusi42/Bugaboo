@@ -2,7 +2,7 @@
 //! events the call added. `events.rs` names each use case once and runs them.
 
 use bb_core::files::PART_BYTES;
-use bb_core::id::{AttachmentId, IssueId};
+use bb_core::id::{AttachmentId, IssueId, UploadId};
 
 use super::scenarios::{Added, a_project, measured, text, token};
 use super::scenarios_issues::an_issue;
@@ -24,7 +24,7 @@ pub(crate) async fn an_upload(
     issue: IssueId,
     name: &str,
     bytes: &[u8],
-) -> Result<bb_core::id::UploadId, String> {
+) -> Result<UploadId, String> {
     let started = start_upload(
         &world.ctx(),
         StartUploadQuery {
@@ -38,12 +38,22 @@ pub(crate) async fn an_upload(
     .await
     .map_err(text)?
     .into_value();
+    all_parts(world, started.id, bytes).await
+}
+
+/// Sends all of `bytes` to the upload, part after part; the ID of the upload. Every upload, of an
+/// issue or of the documents, is sent so.
+pub(crate) async fn all_parts(
+    world: &World,
+    upload: UploadId,
+    bytes: &[u8],
+) -> Result<UploadId, String> {
     for (at, part) in bytes.chunks(PART_BYTES).enumerate() {
         send_part(
             &world.ctx(),
             SendPartQuery {
                 session_token: token(world),
-                upload: started.id,
+                upload,
                 offset: (at * PART_BYTES) as u64,
                 bytes: part.to_vec(),
             },
@@ -51,7 +61,7 @@ pub(crate) async fn an_upload(
         .await
         .map_err(text)?;
     }
-    Ok(started.id)
+    Ok(upload)
 }
 
 /// A file on the issue.

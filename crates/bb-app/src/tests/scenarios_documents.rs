@@ -4,12 +4,11 @@
 use bb_core::document::{EntryKind, PAGE_PART};
 use bb_core::edit::EditWhat;
 use bb_core::event::RecordKind;
-use bb_core::files::PART_BYTES;
 use bb_core::id::{EditorId, ProjectId, UploadId};
 use bb_core::technical::TechnicalName;
 
 use super::scenarios::{Added, a_project, measured, text, token};
-use super::scenarios_files::A_FILE;
+use super::scenarios_files::{A_FILE, all_parts};
 use super::world::World;
 use crate::auth::entity;
 use crate::documents::{
@@ -18,7 +17,6 @@ use crate::documents::{
     finish_document_upload, restore_document, save_page, start_document_upload,
 };
 use crate::editing::{LockOutcome, TakeLockQuery, take_lock};
-use crate::files::{SendPartQuery, send_part};
 
 /// A folder or a page of `kind` called `name` at the top of the project's documents.
 pub(crate) async fn an_entry(
@@ -65,20 +63,7 @@ pub(crate) async fn a_document_upload(
     .await
     .map_err(text)?
     .into_value();
-    for (at, part) in bytes.chunks(PART_BYTES).enumerate() {
-        send_part(
-            &world.ctx(),
-            SendPartQuery {
-                session_token: token(world),
-                upload: started.id,
-                offset: (at * PART_BYTES) as u64,
-                bytes: part.to_vec(),
-            },
-        )
-        .await
-        .map_err(text)?;
-    }
-    Ok(started.id)
+    all_parts(world, started.id, bytes).await
 }
 
 pub(crate) async fn create_document_scenario(world: &World) -> Added {
