@@ -15,7 +15,7 @@ use bb_core::document::{
 use bb_core::event::FieldChange;
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
-use bb_core::id::{DocumentId, DocumentVersionId, FolderId};
+use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::version::{FIRST_VERSION, Version, counted_up, next};
 use bb_policy::{Authorized, Permission, Place};
 use jiff::Timestamp;
@@ -91,7 +91,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// A random address that no folder or document of the project has.
     pub(crate) async fn free_address(
         &self,
-        project: bb_core::id::ProjectId,
+        project: ProjectId,
     ) -> Result<DocumentAddress, AppError> {
         for _ in 0..ADDRESS_TRIES {
             let address =
@@ -112,9 +112,136 @@ impl<S: AuthStore> Ctx<'_, S> {
 }
 
 /// The new folder or page, with the first version of a page.
+#[derive(Clone)]
 struct Made {
     entry: Entry,
     version: Option<DocumentVersion>,
+}
+
+/// Where a new folder or page goes, what it is called, and who makes it when.
+struct Origin {
+    project: ProjectId,
+    folder: Option<FolderId>,
+    address: DocumentAddress,
+    name: String,
+    person: UserId,
+    now: Timestamp,
+}
+
+impl Made {
+    /// The folder, or the page with its first version, that `input` asks for at `origin`.
+    fn of(
+        input: &CreateDocument,
+        origin: Origin,
+        ids: &mut impl bb_core::id::IdSource,
+    ) -> Result<Self, AppError> {
+        let failed = |error: bb_core::id::IdError| AppError::Internal(error.to_string());
+        let Origin {
+            project,
+            folder,
+            address,
+            name,
+            person,
+            now,
+        } = origin;
+        match input.kind {
+            EntryKind::Folder => {
+                if input.text.is_some() || input.note.is_some() {
+                    return Err(ErrorCode::InvalidRequest.into());
+                }
+                Ok(Self {
+                    entry: Entry::Folder(Folder {
+                        id: FolderId::generate(ids).map_err(failed)?,
+                        address,
+                        project,
+                        parent: folder,
+                        name,
+                        made_by: person,
+                        made_at: now,
+                        changed_by: person,
+                        changed_at: now,
+                        deleted_at: None,
+                        deleted_with: None,
+                        version: FIRST_VERSION,
+                    }),
+                    version: None,
+                })
+            }
+            EntryKind::Page => {
+                let text = super::page::page_text(input.text.as_deref().unwrap_or_default())?;
+                let document = Document {
+                    id: DocumentId::generate(ids).map_err(failed)?,
+                    address,
+                    project,
+                    folder,
+                    kind: EntryKind::Page,
+                    name,
+                    made_by: person,
+                    made_at: now,
+                    changed_by: person,
+                    changed_at: now,
+                    deleted_at: None,
+                    deleted_with: None,
+                    version: FIRST_VERSION,
+                };
+                let version = DocumentVersion {
+                    id: DocumentVersionId::generate(ids).map_err(failed)?,
+                    document: document.id,
+                    record_version: FIRST_VERSION,
+                    author: person,
+                    saved_at: now,
+                    note: note_of(input.note.as_deref())?,
+                    text: Some(text),
+                    file: None,
+                    file_name: None,
+                    preview: PreviewStatus::Without,
+                };
+                Ok(Self {
+                    entry: Entry::Document(document),
+                    version: Some(version),
+                })
+            }
+            EntryKind::File => Err(ErrorCode::InvalidRequest.into()),
+        }
+    }
+
+    /// The members of its event: what and where it is, and the first version of a page.
+    fn changes(&self) -> Vec<FieldChange> {
+        let mut changes = vec![
+            set_to(member::PROJECT, json!(self.entry.project().to_string())),
+            set_to(member::ADDRESS, json!(made_address(&self.entry))),
+            set_to(member::KIND, json!(kind_of(&self.entry).code())),
+            set_to(member::NAME, json!(self.entry.name())),
+            set_to(member::FOLDER, folder_value(self.entry.parent())),
+        ];
+        changes.extend(
+            self.version
+                .iter()
+                .flat_map(|first| version_changes(first, None)),
+        );
+        changes
+    }
+
+    /// Writes it inside its change, after its place was judged: a page only while the project has
+    /// room for one more document.
+    async fn insert<S: AuthStore>(
+        &self,
+        transaction: &mut S::Transaction,
+        project: ProjectId,
+        stopped: &Why,
+    ) -> Result<(), S::Error> {
+        match &self.entry {
+            Entry::Folder(folder) => S::insert_folder(transaction, folder).await,
+            Entry::Document(document) => {
+                room_for_a_document::<S>(transaction, project, stopped).await?;
+                S::insert_document(transaction, document).await?;
+                match &self.version {
+                    Some(first) => S::insert_document_version(transaction, first).await,
+                    None => Ok(()),
+                }
+            }
+        }
+    }
 }
 
 /// Makes a folder or a page in a folder of a project or at its top. A page may start with a text,
@@ -140,80 +267,16 @@ pub async fn create_document<S: AuthStore>(
         .map(|folder| folder.id);
     let address = ctx.free_address(project.id).await?;
     let now = ctx.now();
-    let mut ids = ctx.ids();
-    let failed = |error: bb_core::id::IdError| AppError::Internal(error.to_string());
-    let made = match input.kind {
-        EntryKind::Folder => {
-            if input.text.is_some() || input.note.is_some() {
-                return Err(ErrorCode::InvalidRequest.into());
-            }
-            Made {
-                entry: Entry::Folder(Folder {
-                    id: FolderId::generate(&mut ids).map_err(failed)?,
-                    address,
-                    project: project.id,
-                    parent: folder,
-                    name,
-                    made_by: actor.person.id,
-                    made_at: now,
-                    changed_by: actor.person.id,
-                    changed_at: now,
-                    deleted_at: None,
-                    deleted_with: None,
-                    version: FIRST_VERSION,
-                }),
-                version: None,
-            }
-        }
-        EntryKind::Page => {
-            let text = super::page::page_text(input.text.as_deref().unwrap_or_default())?;
-            let document = Document {
-                id: DocumentId::generate(&mut ids).map_err(failed)?,
-                address,
-                project: project.id,
-                folder,
-                kind: EntryKind::Page,
-                name,
-                made_by: actor.person.id,
-                made_at: now,
-                changed_by: actor.person.id,
-                changed_at: now,
-                deleted_at: None,
-                deleted_with: None,
-                version: FIRST_VERSION,
-            };
-            let version = DocumentVersion {
-                id: DocumentVersionId::generate(&mut ids).map_err(failed)?,
-                document: document.id,
-                record_version: FIRST_VERSION,
-                author: actor.person.id,
-                saved_at: now,
-                note: note_of(input.note.as_deref())?,
-                text: Some(text),
-                file: None,
-                file_name: None,
-                preview: PreviewStatus::Without,
-            };
-            Made {
-                entry: Entry::Document(document),
-                version: Some(version),
-            }
-        }
-        EntryKind::File => return Err(ErrorCode::InvalidRequest.into()),
+    let origin = Origin {
+        project: project.id,
+        folder,
+        address,
+        name,
+        person: actor.person.id,
+        now,
     };
-    drop(ids);
-    let mut changes = vec![
-        set_to(member::PROJECT, json!(project.id.to_string())),
-        set_to(member::ADDRESS, json!(made_address(&made.entry))),
-        set_to(member::KIND, json!(kind_of(&made.entry).code())),
-        set_to(member::NAME, json!(made.entry.name())),
-        set_to(member::FOLDER, folder_value(made.entry.parent())),
-    ];
-    changes.extend(
-        made.version
-            .iter()
-            .flat_map(|first| version_changes(first, None)),
-    );
+    let made = Made::of(&input, origin, &mut ctx.ids())?;
+    let changes = made.changes();
     let event = ctx.event(by(actor.person.id), made.entry.record(), changes)?;
     let spot = Spot {
         project: project.id,
@@ -222,24 +285,16 @@ pub async fn create_document<S: AuthStore>(
         own: None,
         joins: true,
     };
-    let (why, stored) = (Why::default(), (made.entry.clone(), made.version.clone()));
+    let (why, stored) = (Why::default(), made.clone());
     let stopped = why.clone();
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 S::lock_documents(transaction, spot.project).await?;
                 spot.judge::<S>(transaction, &stopped).await?;
-                match &stored.0 {
-                    Entry::Folder(folder) => S::insert_folder(transaction, folder).await,
-                    Entry::Document(document) => {
-                        room_for_a_document::<S>(transaction, spot.project, &stopped).await?;
-                        S::insert_document(transaction, document).await?;
-                        match &stored.1 {
-                            Some(first) => S::insert_document_version(transaction, first).await,
-                            None => Ok(()),
-                        }
-                    }
-                }
+                stored
+                    .insert::<S>(transaction, spot.project, &stopped)
+                    .await
             })
         })
         .await

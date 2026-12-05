@@ -327,25 +327,12 @@ impl<S: AuthStore> Ctx<'_, S> {
             }
             // A release is told to whoever sees its project (ADR-0049, decision 5); one in the
             // trash is not there.
-            RecordKind::Release => self.release_version(stale, bytes).await?,
-            // A folder or a document is told to whoever sees the documents of its project
-            // (ADR-0051, decision 7); one in the trash is not there.
-            RecordKind::DocumentFolder | RecordKind::Document => {
-                self.document_version_now(stale.viewer, record).await?
+            RecordKind::Release | RecordKind::DocumentFolder | RecordKind::Document => {
+                self.version_in_a_project(stale, kind).await?
             }
-            // A timer and a time entry are their person's own: nobody else is told their version.
-            RecordKind::Timer => found(UserId::from_bytes(bytes).ok(), |id| store.timer(id))
-                .await
-                .map_err(failed)?
-                .filter(|timer| timer.person == stale.viewer)
-                .map(|timer| timer.version),
-            RecordKind::TimeEntry => found(TimeEntryId::from_bytes(bytes).ok(), |id| {
-                store.time_entry(id)
-            })
-            .await
-            .map_err(failed)?
-            .filter(|entry| entry.person == stale.viewer)
-            .map(|entry| entry.version),
+            RecordKind::Timer | RecordKind::TimeEntry => {
+                self.own_time_version(stale, kind, bytes).await?
+            }
             RecordKind::AwayTime | RecordKind::WorkTimes => {
                 self.work_times_version(kind, bytes).await?
             }
@@ -368,6 +355,33 @@ impl<S: AuthStore> Ctx<'_, S> {
             _ => return self.version_by_kind(stale).await,
         };
         Ok(version)
+    }
+
+    /// The version of a timer or of a time entry. A timer and a time entry are their person's own:
+    /// nobody else is told their version.
+    async fn own_time_version(
+        &self,
+        stale: &Stale,
+        kind: RecordKind,
+        bytes: [u8; 16],
+    ) -> Result<Option<i64>, AppError> {
+        let store = self.store();
+        let failed = |error| internal::<S>(&error);
+        Ok(if kind == RecordKind::Timer {
+            found(UserId::from_bytes(bytes).ok(), |id| store.timer(id))
+                .await
+                .map_err(failed)?
+                .filter(|timer| timer.person == stale.viewer)
+                .map(|timer| timer.version)
+        } else {
+            found(TimeEntryId::from_bytes(bytes).ok(), |id| {
+                store.time_entry(id)
+            })
+            .await
+            .map_err(failed)?
+            .filter(|entry| entry.person == stale.viewer)
+            .map(|entry| entry.version)
+        })
     }
 
     /// The version of an away time, or of the usual work days of a person: only a person who may
@@ -447,6 +461,22 @@ impl<S: AuthStore> Ctx<'_, S> {
                 .then_some(release.version),
             None => None,
         })
+    }
+
+    /// The version of a record that is told to whoever sees it in its project: a release to whoever
+    /// sees the project, a folder or a document to whoever sees the documents of the project
+    /// (ADR-0051, decision 7). One in the trash is not there.
+    async fn version_in_a_project(
+        &self,
+        stale: &Stale,
+        kind: RecordKind,
+    ) -> Result<Option<i64>, AppError> {
+        if kind == RecordKind::Release {
+            self.release_version(stale, stale.record.id.to_bytes())
+                .await
+        } else {
+            self.document_version_now(stale.viewer, &stale.record).await
+        }
     }
 
     /// The version of a field, a kind of relation, a layout, a group of labels, a label or a tag.

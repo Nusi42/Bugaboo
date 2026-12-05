@@ -127,7 +127,7 @@ impl<S: AuthStore> Ctx<'_, S> {
 ///
 /// # Errors
 /// `resource.not-found` for a project the person does not see or an address that names no page
-/// outside the trash, `access.forbidden` without *See documents* and *Change documents`,
+/// outside the trash, `access.forbidden` without *See documents* and *Change documents*,
 /// `request.invalid` for a text or a note that cannot be one, `edit.lock-lost`, `edit.taken-over`
 /// and `edit.version-changed` as for every long text.
 pub async fn save_page<S: AuthStore>(

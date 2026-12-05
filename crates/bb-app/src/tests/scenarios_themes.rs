@@ -105,10 +105,10 @@ pub(crate) async fn create_theme_scenario(world: &World) -> Added {
 
 pub(crate) async fn save_theme_scenario(world: &World) -> Added {
     let view = a_theme(world, &token(world), ThemeKind::ForEveryone, "dusk").await?;
-    measured(
+    Box::pin(measured(
         &world.store,
         save_values(world, &token(world), admin_id(world), &view, an_accent()),
-    )
+    ))
     .await
 }
 

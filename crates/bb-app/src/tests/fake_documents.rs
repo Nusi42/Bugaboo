@@ -148,7 +148,7 @@ impl DocumentStore for FakeStore {
                 })
                 .cloned()
                 .collect();
-            found.sort_by(|one, other| other.record_version.cmp(&one.record_version));
+            found.sort_by_key(|each| std::cmp::Reverse(each.record_version));
             found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
             found
         }))
