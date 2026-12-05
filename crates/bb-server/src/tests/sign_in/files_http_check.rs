@@ -36,7 +36,8 @@ async fn set_check(
     address: &str,
     let_through: Option<u64>,
 ) -> Result<Reply, Failure> {
-    let mut body = json!({ "address": address });
+    let read = browser.send("GET", VIRUS_CHECK, None).await?;
+    let mut body = json!({ "address": address, "version": ok(&read)?["version"] });
     if let Some(count) = let_through {
         body["let_through"] = json!(count);
     }
@@ -508,6 +509,33 @@ async fn att_05_a_file_of_the_documents_is_given_to_nobody_before_its_check() ->
             .filter(|entry| entry.action.as_str() == SecurityAction::FileHeldBack.code())
             .count();
         assert_eq!(logged, 1);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn att_05_a_change_of_the_virus_check_made_on_an_old_version_is_refused() -> TestResult {
+    each_database("att_05_virus_check_version", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (_site, mut ada) = Site::start(&rig, &app).await?;
+        let fake = FakeClamd::start().await?;
+        let read = ok(&ada.send("GET", VIRUS_CHECK, None).await?)?.clone();
+        check_on(&mut ada, &fake).await?;
+        // Another administrator still has the page as it was before: their change is refused, and
+        // the answer names the version the check has now.
+        let stale = ada
+            .send(
+                "PUT",
+                VIRUS_CHECK,
+                Some(json!({"address": "", "version": read["version"]})),
+            )
+            .await?;
+        assert_eq!(stale.status, StatusCode::CONFLICT, "{}", stale.body);
+        assert_eq!(code_of(&stale), "edit.version-changed");
+        let now = ok(&ada.send("GET", VIRUS_CHECK, None).await?)?.clone();
+        assert_eq!(stale.body["conflict"]["version"], now["version"]);
+        assert_eq!(now["address"], fake.address());
         Ok(())
     })
     .await

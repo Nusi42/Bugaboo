@@ -17,7 +17,8 @@ use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
 use super::auth::{
-    AuthHandle, ForbiddenAnswer, Info, InvalidAnswer, NotSignedInAnswer, Session, answer_authorized,
+    AuthHandle, ConflictAnswer, ForbiddenAnswer, Info, InvalidAnswer, NotSignedInAnswer, Session,
+    answer_authorized,
 };
 use crate::errors::{ApiError, ApiJson};
 
@@ -52,6 +53,8 @@ pub(crate) struct VirusCheckBody {
     address: Option<String>,
     /// The files that wait for their check.
     waiting: WaitingFilesBody,
+    /// Counts up with every change; a change sends back the version it read.
+    version: i64,
 }
 
 impl Masked for VirusCheckBody {}
@@ -61,6 +64,7 @@ impl From<&VirusCheckView> for VirusCheckBody {
         Self {
             address: view.address.clone(),
             waiting: view.waiting.into(),
+            version: view.version,
         }
     }
 }
@@ -109,6 +113,8 @@ pub(crate) struct ChangeVirusCheckBody {
     /// unchecked.
     #[serde(default)]
     let_through: Option<u64>,
+    /// The version of the virus check that was read.
+    version: i64,
 }
 
 /// The virus check of the organization: the address of its scanner and the files that wait.
@@ -161,7 +167,8 @@ async fn check_now(
 
 /// Switches the virus check on with the address of its scanner, changes the address, or switches
 /// it off. A new address is saved only when the scanner there answered; switching off while files
-/// wait needs their number in `let_through`.
+/// wait needs their number in `let_through` (else `virus-check.files-waiting`), and a change made
+/// on another version than the one read is refused (`edit.version-changed`).
 #[utoipa::path(
     put,
     path = "/api/v1/admin/virus-check",
@@ -170,11 +177,11 @@ async fn check_now(
     request_body = ChangeVirusCheckBody,
     responses(
         (status = 200, description = "The virus check after the change.", body = VirusCheckBody),
-        (status = 409, description = "Files wait for their check and their number was not confirmed (virus-check.files-waiting).", body = bb_core::Problem, content_type = "application/problem+json"),
         (status = 502, description = "The scanner at the address did not answer (virus-check.no-answer).", body = bb_core::Problem, content_type = "application/problem+json"),
         InvalidAnswer,
         NotSignedInAnswer,
-        ForbiddenAnswer
+        ForbiddenAnswer,
+        ConflictAnswer
     )
 )]
 async fn change_virus_check(
@@ -191,6 +198,7 @@ async fn change_virus_check(
                 session_token,
                 address: body.address,
                 let_through: body.let_through,
+                version: body.version,
             },
         )
         .await?;

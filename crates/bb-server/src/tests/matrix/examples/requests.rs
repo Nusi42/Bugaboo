@@ -314,7 +314,7 @@ pub(super) async fn organization_request(
         "changeVirusCheck" => (
             "PUT",
             "/api/v1/admin/virus-check".into(),
-            Some(json!({"address": ""})),
+            Some(json!({"address": "", "version": 0})),
         ),
         "checkVirusScanner" => (
             "POST",

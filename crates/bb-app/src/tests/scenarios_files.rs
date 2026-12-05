@@ -148,14 +148,24 @@ pub(crate) async fn restore_attachment_scenario(world: &World) -> Added {
 /// The address the scenarios give the virus check; the fake scanner answers at any address.
 pub(crate) const SCANNER_ADDRESS: &str = "clamav.example:3310";
 
-/// Switches the virus check on.
+/// Switches the virus check on, from the version it has now.
 pub(crate) async fn the_check_on(world: &World) -> Result<(), String> {
+    let now = crate::files::virus_check(
+        &world.ctx(),
+        crate::files::VirusCheckQuery {
+            session_token: token(world),
+        },
+    )
+    .await
+    .map_err(text)?
+    .into_value();
     crate::files::change_virus_check(
         &world.ctx(),
         crate::files::ChangeVirusCheck {
             session_token: token(world),
             address: SCANNER_ADDRESS.to_owned(),
             let_through: None,
+            version: now.version,
         },
     )
     .await

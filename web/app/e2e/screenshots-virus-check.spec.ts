@@ -23,6 +23,7 @@ const MILESTONE = "M11/virus-check";
 const PAGE = {
   address: "clamav.example.com:3310",
   waiting: { count: 3, problem: "no-answer", failing_since: "2027-01-15T08:00:00Z" },
+  version: 2,
 } as const;
 
 /** The state of a file by its name in the list: the first waits, the second is held back. */

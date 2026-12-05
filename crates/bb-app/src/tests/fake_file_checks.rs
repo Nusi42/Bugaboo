@@ -4,6 +4,7 @@ use bb_core::document::DocumentVersion;
 use bb_core::file_check::{CheckState, FileCheck, WaitingFiles};
 use bb_core::files::Attachment;
 use bb_core::security_log::Digest;
+use bb_core::version::Version;
 
 use super::fake::{FakeError, FakeStore, Tx};
 use crate::files::FileCheckStore;
@@ -17,6 +18,18 @@ fn put(checks: &mut Vec<FileCheck>, check: &FileCheck) {
 }
 
 impl FileCheckStore for FakeStore {
+    async fn virus_check_version(&self) -> Result<i64, FakeError> {
+        Ok(self.read(|state| state.virus_check_version))
+    }
+
+    async fn count_virus_check_up(tx: &mut Tx, version: Version) -> Result<bool, FakeError> {
+        if tx.state.virus_check_version != version.get() {
+            return Ok(false);
+        }
+        tx.state.virus_check_version += 1;
+        Ok(true)
+    }
+
     async fn file_check_in(tx: &mut Tx, hash: Digest) -> Result<Option<FileCheck>, FakeError> {
         Ok(tx
             .state

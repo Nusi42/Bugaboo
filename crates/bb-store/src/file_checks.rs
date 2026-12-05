@@ -16,6 +16,9 @@ use crate::documents::{read_version, version_select};
 use crate::error::StoreError;
 use crate::files::{attachment_select, read_attachment};
 use crate::schema::{AttachmentRow, Computed, DocumentVersionRow, FileCheckRow, StoredFileRow};
+use crate::settings::{count_policy_version_up, policy_version};
+use bb_core::settings::FILES_VIRUS_CHECK;
+use bb_core::version::Version;
 
 fn bytes_of(hash: Digest) -> Vec<u8> {
     hash.as_bytes().to_vec()
@@ -148,6 +151,22 @@ impl Database {
 }
 
 impl FileCheckStore for AuthStorage {
+    async fn virus_check_version(&self) -> Result<i64, StoreError> {
+        policy_version(self.database(), FILES_VIRUS_CHECK.definition().key()).await
+    }
+
+    async fn count_virus_check_up(
+        transaction: &mut Transaction,
+        version: Version,
+    ) -> Result<bool, StoreError> {
+        count_policy_version_up(
+            transaction,
+            FILES_VIRUS_CHECK.definition().key(),
+            version.get(),
+        )
+        .await
+    }
+
     async fn file_check_in(
         transaction: &mut Transaction,
         hash: Digest,

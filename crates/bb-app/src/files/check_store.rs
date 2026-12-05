@@ -13,6 +13,7 @@ use bb_core::document::DocumentVersion;
 use bb_core::file_check::{FileCheck, WaitingFiles};
 use bb_core::files::Attachment;
 use bb_core::security_log::Digest;
+use bb_core::version::Version;
 
 use super::store::AttachmentStore;
 use crate::store_macros::{queries, reads, writes};
@@ -25,6 +26,8 @@ pub trait FileCheckStore: AttachmentStore + 'static {
     }
 
     reads! {
+        /// The version of the virus check: `0` until it is changed the first time.
+        fn virus_check_version() -> i64;
         /// The checks of these contents that have a row.
         fn file_checks(hashes: &[Digest]) -> Vec<FileCheck>;
         /// Writes the check of a content, whatever it was before: an answer of the scanner that
@@ -49,6 +52,9 @@ pub trait FileCheckStore: AttachmentStore + 'static {
         /// Writes the check of a content inside a change: the content is held back, and the events
         /// that tell of it are written with it.
         fn hold_back_file(check: &FileCheck) -> ();
+        /// Counts the version of the virus check up, after its value was written, and says whether
+        /// it was still at `version`.
+        fn count_virus_check_up(version: Version) -> bool;
         /// Lets every file that waits for its check through, unchecked, when the check is switched
         /// off; says how many.
         fn let_waiting_files_through() -> u64;

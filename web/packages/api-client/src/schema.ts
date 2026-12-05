@@ -322,7 +322,8 @@ export interface paths {
     /**
      * Switches the virus check on with the address of its scanner, changes the address, or switches
      *     it off. A new address is saved only when the scanner there answered; switching off while files
-     *     wait needs their number in `let_through`.
+     *     wait needs their number in `let_through` (else `virus-check.files-waiting`), and a change made
+     *     on another version than the one read is refused (`edit.version-changed`).
      */
     put: operations["changeVirusCheck"];
     post?: never;
@@ -8321,6 +8322,11 @@ export interface components {
        *     unchecked.
        */
       let_through?: number | null;
+      /**
+       * Format: int64
+       * @description The version of the virus check that was read.
+       */
+      version: number;
     };
     /** @description New times of a work day. */
     ChangeWorkDayBody: {
@@ -15717,6 +15723,11 @@ export interface components {
     VirusCheckBody: {
       /** @description The address of the ClamAV scanner; missing while the check is off. */
       address?: string | null;
+      /**
+       * Format: int64
+       * @description Counts up with every change; a change sends back the version it read.
+       */
+      version: number;
       /** @description The files that wait for their check. */
       waiting: components["schemas"]["WaitingFilesBody"];
     };
@@ -16180,6 +16191,15 @@ export interface components {
         "application/problem+json": components["schemas"]["Problem"];
       };
     };
+    /** @description Something stands in the way of the change: a name that is taken, a change somebody made first, or a rule about moving projects (name.taken, edit.version-changed, project.move-lifts-no-access, project.move-into-itself, project.too-deep, project.preview-changed). */
+    Conflict: {
+      headers: {
+        [name: string]: unknown;
+      };
+      content: {
+        "application/problem+json": components["schemas"]["ConflictProblem"];
+      };
+    };
     /** @description Not saved yet: someone changed this after you started. Your text is still here. (edit.version-changed) */
     Conflict2: {
       headers: {
@@ -16196,15 +16216,6 @@ export interface components {
       };
       content: {
         "application/problem+json": components["schemas"]["Problem"];
-      };
-    };
-    /** @description Something stands in the way of the change: a name that is taken, a change somebody made first, or a rule about moving projects (name.taken, edit.version-changed, project.move-lifts-no-access, project.move-into-itself, project.too-deep, project.preview-changed). */
-    Conflict: {
-      headers: {
-        [name: string]: unknown;
-      };
-      content: {
-        "application/problem+json": components["schemas"]["ConflictProblem"];
       };
     };
     /** @description The password is wrong (auth.wrong-credentials, auth.not-signed-in). */
@@ -16878,15 +16889,7 @@ export interface operations {
       400: components["responses"]["BadRequest"];
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
-      /** @description Files wait for their check and their number was not confirmed (virus-check.files-waiting). */
-      409: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content: {
-          "application/problem+json": components["schemas"]["ConflictProblem"];
-        };
-      };
+      409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];

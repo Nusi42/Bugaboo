@@ -144,6 +144,8 @@ pub(crate) struct State {
     pub(crate) comments: Vec<Comment>,
     pub(crate) stored_files: Vec<bb_core::files::StoredFile>,
     pub(crate) file_checks: Vec<bb_core::file_check::FileCheck>,
+    /// The version of the virus check, as its policy row would hold it.
+    pub(crate) virus_check_version: i64,
     pub(crate) attachments: Vec<bb_core::files::Attachment>,
     pub(crate) uploads: Vec<bb_core::files::Upload>,
     pub(crate) folders: Vec<bb_core::document::Folder>,

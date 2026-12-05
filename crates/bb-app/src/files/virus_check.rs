@@ -15,8 +15,10 @@ use bb_core::sign_in::SecurityAction;
 use bb_policy::{Authorized, Masked, Permission, Place};
 use serde_json::json;
 
-use crate::auth::{AppError, AuthStore, Ctx, Stops, by, change_failed, fixed_entity, internal};
+use crate::auth::{AppError, AuthStore, Ctx, by, fixed_entity, internal};
+use crate::projects::Why;
 use crate::settings::field_of;
+use bb_core::version::{Version, counted_up};
 
 /// Read the virus check of the organization.
 pub struct VirusCheckQuery {
@@ -42,6 +44,9 @@ pub struct ChangeVirusCheck {
     /// When the check is switched off while files wait: how many the person agreed to let through
     /// unchecked. Switching off is refused unless it is the number that waits.
     pub let_through: Option<u64>,
+    /// The version of the virus check the person read; the change is refused when it is at another
+    /// one now (ADR-0019).
+    pub version: i64,
 }
 
 /// The virus check of the organization as its page shows it.
@@ -51,6 +56,8 @@ pub struct VirusCheckView {
     pub address: Option<String>,
     /// The files that wait for their check, and why.
     pub waiting: WaitingFiles,
+    /// Counts up with every change, for the check that nobody changed it meanwhile (ADR-0019).
+    pub version: i64,
 }
 
 impl Masked for VirusCheckView {}
@@ -73,13 +80,71 @@ impl<S: AuthStore> Ctx<'_, S> {
             .waiting_files()
             .await
             .map_err(|error| internal::<S>(&error))?;
+        let version = self
+            .store()
+            .virus_check_version()
+            .await
+            .map_err(|error| internal::<S>(&error))?;
         Ok(VirusCheckView {
             address: self
                 .scanner_address()
                 .await?
                 .map(|address| address.to_string()),
             waiting,
+            version,
         })
+    }
+}
+
+impl<S: AuthStore> Ctx<'_, S> {
+    /// Refuses a change made on another version of the virus check than the one it has now.
+    async fn ensure_virus_check_at(
+        &self,
+        version: i64,
+        subject: &bb_core::event::EntityRef,
+        person: bb_core::id::UserId,
+    ) -> Result<(), AppError> {
+        let current = self
+            .store()
+            .virus_check_version()
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        if current == version {
+            Ok(())
+        } else {
+            Err(AppError::stale(
+                subject.clone(),
+                Place::Organization,
+                person,
+            ))
+        }
+    }
+
+    /// The address a change asks for: none (off), or a good one whose scanner answered.
+    async fn answering_address(&self, text: &str) -> Result<Option<ScannerAddress>, AppError> {
+        if text.trim().is_empty() {
+            return Ok(None);
+        }
+        let address = address_of(text)?;
+        if self.scanner().version(&address).await.is_err() {
+            return Err(ErrorCode::VirusCheckNoAnswer.into());
+        }
+        Ok(Some(address))
+    }
+
+    /// How many files wait for their check, when the person confirmed that number to let them
+    /// through (switching the check off); the refusal when files wait and they did not.
+    async fn confirmed_waiting(&self, let_through: Option<u64>) -> Result<u64, AppError> {
+        let count = self
+            .store()
+            .waiting_files()
+            .await
+            .map_err(|error| internal::<S>(&error))?
+            .count;
+        if count > 0 && let_through != Some(count) {
+            return Err(ErrorCode::VirusCheckFilesWaiting.into());
+        }
+        Ok(count)
     }
 }
 
@@ -165,30 +230,17 @@ pub async fn change_virus_check<S: AuthStore>(
             Place::Organization,
         )
         .await?;
+    let subject = fixed_entity(RecordKind::Setting, FILES_VIRUS_CHECK.definition().key())?;
+    let version = input.version;
+    ctx.ensure_virus_check_at(version, &subject, actor.person.id)
+        .await?;
     let before = ctx.scanner_address().await?;
-    let after = if input.address.trim().is_empty() {
-        None
-    } else {
-        let address = address_of(&input.address)?;
-        if ctx.scanner().version(&address).await.is_err() {
-            return Err(ErrorCode::VirusCheckNoAnswer.into());
-        }
-        Some(address)
-    };
+    let after = ctx.answering_address(&input.address).await?;
     if after == before {
         return Ok(access.authorize(ctx.virus_check_now().await?));
     }
     let waiting = if after.is_none() {
-        let count = ctx
-            .store()
-            .waiting_files()
-            .await
-            .map_err(|error| internal::<S>(&error))?
-            .count;
-        if count > 0 && input.let_through != Some(count) {
-            return Err(ErrorCode::VirusCheckFilesWaiting.into());
-        }
-        Some(count)
+        Some(ctx.confirmed_waiting(input.let_through).await?)
     } else {
         None
     };
@@ -199,21 +251,24 @@ pub async fn change_virus_check<S: AuthStore>(
                 .map_or_else(String::new, ToString::to_string)
         )
     };
-    let subject = fixed_entity(RecordKind::Setting, FILES_VIRUS_CHECK.definition().key())?;
     let event = ctx.event(
         by(actor.person.id),
         subject.clone(),
-        vec![FieldChange {
-            field: field_of(FILES_VIRUS_CHECK.definition().key()),
-            before: Some(text(&before)),
-            after: Some(text(&after)),
-        }],
+        vec![
+            FieldChange {
+                field: field_of(FILES_VIRUS_CHECK.definition().key()),
+                before: Some(text(&before)),
+                after: Some(text(&after)),
+            },
+            counted_up(version),
+        ],
     )?;
     let (now, value) = (
         ctx.now(),
         SettingValue::Text(after.as_ref().map_or_else(String::new, ToString::to_string)),
     );
-    let stops = Stops::aborted_as(ErrorCode::VirusCheckFilesWaiting);
+    let why = Why::default();
+    let stopped = why.clone();
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
@@ -225,7 +280,7 @@ pub async fn change_virus_check<S: AuthStore>(
                         S::clear_setting_value(transaction, Scope::Organization, definition)
                             .await?;
                         if S::let_waiting_files_through(transaction).await? != count {
-                            return Err(S::aborted());
+                            return Err(stopped.stop::<S>(ErrorCode::VirusCheckFilesWaiting));
                         }
                     }
                     None => {
@@ -240,11 +295,22 @@ pub async fn change_virus_check<S: AuthStore>(
                         .await?;
                     }
                 }
-                Ok(())
+                // Somebody changed the virus check between the check above and this change.
+                if S::count_virus_check_up(transaction, Version::new(version)).await? {
+                    Ok(())
+                } else {
+                    Err(stopped.stop::<S>(ErrorCode::VersionChanged))
+                }
             })
         })
         .await
-        .map_err(|error| change_failed::<S>(&error, stops))?;
+        .map_err(|error| {
+            why.answer::<S>(&error, ErrorCode::InvalidRequest).about(
+                &subject,
+                Place::Organization,
+                actor.person.id,
+            )
+        })?;
     ctx.note(
         SecurityAction::VirusCheckChanged,
         Some(actor.person.id),

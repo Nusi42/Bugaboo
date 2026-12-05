@@ -1024,7 +1024,7 @@
       },
       "put": {
         "tags": ["admin"],
-        "summary": "Switches the virus check on with the address of its scanner, changes the address, or switches\nit off. A new address is saved only when the scanner there answered; switching off while files\nwait needs their number in `let_through`.",
+        "summary": "Switches the virus check on with the address of its scanner, changes the address, or switches\nit off. A new address is saved only when the scanner there answered; switching off while files\nwait needs their number in `let_through` (else `virus-check.files-waiting`), and a change made\non another version than the one read is refused (`edit.version-changed`).",
         "operationId": "changeVirusCheck",
         "requestBody": {
           "content": {
@@ -1057,14 +1057,7 @@
             "$ref": "#/components/responses/Forbidden"
           },
           "409": {
-            "description": "Files wait for their check and their number was not confirmed (virus-check.files-waiting).",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConflictProblem"
-                }
-              }
-            }
+            "$ref": "#/components/responses/Conflict"
           },
           "413": {
             "$ref": "#/components/responses/TooLarge"
@@ -27535,6 +27528,7 @@
       "ChangeVirusCheckBody": {
         "type": "object",
         "description": "A change of the virus check.",
+        "required": ["version"],
         "properties": {
           "address": {
             "type": "string",
@@ -27545,6 +27539,11 @@
             "format": "int64",
             "description": "When the check is switched off while files wait: how many the person agreed to let through\nunchecked.",
             "minimum": 0
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the virus check that was read."
           }
         }
       },
@@ -41823,11 +41822,16 @@
       "VirusCheckBody": {
         "type": "object",
         "description": "The virus check of the organization.",
-        "required": ["waiting"],
+        "required": ["waiting", "version"],
         "properties": {
           "address": {
             "type": ["string", "null"],
             "description": "The address of the ClamAV scanner; missing while the check is off."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Counts up with every change; a change sends back the version it read."
           },
           "waiting": {
             "$ref": "#/components/schemas/WaitingFilesBody",
@@ -42795,6 +42799,16 @@
           }
         }
       },
+      "Conflict": {
+        "description": "Something stands in the way of the change: a name that is taken, a change somebody made first, or a rule about moving projects (name.taken, edit.version-changed, project.move-lifts-no-access, project.move-into-itself, project.too-deep, project.preview-changed).",
+        "content": {
+          "application/problem+json": {
+            "schema": {
+              "$ref": "#/components/schemas/ConflictProblem"
+            }
+          }
+        }
+      },
       "Conflict2": {
         "description": "Not saved yet: someone changed this after you started. Your text is still here. (edit.version-changed)",
         "content": {
@@ -42811,16 +42825,6 @@
           "application/problem+json": {
             "schema": {
               "$ref": "#/components/schemas/Problem"
-            }
-          }
-        }
-      },
-      "Conflict": {
-        "description": "Something stands in the way of the change: a name that is taken, a change somebody made first, or a rule about moving projects (name.taken, edit.version-changed, project.move-lifts-no-access, project.move-into-itself, project.too-deep, project.preview-changed).",
-        "content": {
-          "application/problem+json": {
-            "schema": {
-              "$ref": "#/components/schemas/ConflictProblem"
             }
           }
         }

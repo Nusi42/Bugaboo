@@ -33,7 +33,7 @@ use serde_json::Value;
 
 use super::records::Shown;
 use crate::auth::{AppError, AuthStore, Ctx, fixed_entity, internal};
-use bb_core::settings::SIGN_UP_POLICY;
+use bb_core::settings::{FILES_VIRUS_CHECK, SIGN_UP_POLICY};
 
 use crate::fields::member as fields_member;
 use crate::issues::member as issue_member;
@@ -272,6 +272,10 @@ impl<S: AuthStore> Ctx<'_, S> {
                 // The setting records with a version: the sign-up policy and the marks Never sent to AI.
                 if *record == fixed_entity(RecordKind::Setting, SIGN_UP_POLICY)? {
                     Some(store.sign_up_policy_version().await.map_err(failed)?)
+                } else if *record
+                    == fixed_entity(RecordKind::Setting, FILES_VIRUS_CHECK.definition().key())?
+                {
+                    Some(store.virus_check_version().await.map_err(failed)?)
                 } else {
                     // The marks Never sent to AI are settings with a version of their own.
                     self.never_sent_version(record).await?

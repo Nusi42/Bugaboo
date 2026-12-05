@@ -121,7 +121,11 @@ function CheckForm({ check }: { readonly check: VirusCheck }) {
           pending={change.isPending}
           onSave={(letThrough) => {
             change.mutate({
-              body: { address: on ? address : "", let_through: letThrough ?? null },
+              body: {
+                address: on ? address : "",
+                let_through: letThrough ?? null,
+                version: check.version,
+              },
             });
           }}
         />
