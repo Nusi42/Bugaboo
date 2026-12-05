@@ -10715,6 +10715,18 @@ base "[data-part=markdown] hr" {
     border-top "$border-width solid $divider"
 }
 
+// An item of a checklist shows its box where a list shows its bullet; the box is not a control: it
+// shows what was written and changes nothing (a page is changed in its editor).
+base "[data-part=markdown] li:has(> input[type=checkbox])" "[data-part=markdown] li:has(> p > input[type=checkbox])" {
+    list-style none
+}
+
+base "[data-part=markdown] input[type=checkbox]" {
+    margin 0 "$space-2" 0 0
+    vertical-align middle
+    accent-color "$accent"
+}
+
 base "[data-part=markdown] img" {
     max-width "100%"
     height auto

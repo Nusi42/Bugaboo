@@ -9673,6 +9673,17 @@ textarea,
   border-top: var(--border-width) solid var(--divider);
 }
 
+[data-part="markdown"] li:has(> input[type="checkbox"]),
+[data-part="markdown"] li:has(> p > input[type="checkbox"]) {
+  list-style: none;
+}
+
+[data-part="markdown"] input[type="checkbox"] {
+  margin: 0 var(--space-2) 0 0;
+  vertical-align: middle;
+  accent-color: var(--accent);
+}
+
 [data-part="markdown"] img {
   max-width: 100%;
   height: auto;

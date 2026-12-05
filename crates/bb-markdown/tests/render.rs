@@ -15,7 +15,7 @@ use pulldown_cmark as _;
 
 /// What the HTML may have, written again here on purpose: the test must fail if the writer grows.
 /// Each tag with the attributes it may have.
-const ALLOWED: [(&str, &[&str]); 27] = [
+const ALLOWED: [(&str, &[&str]); 28] = [
     ("p", &[]),
     ("br", &[]),
     ("hr", &[]),
@@ -43,6 +43,7 @@ const ALLOWED: [(&str, &[&str]); 27] = [
     ("th", &[]),
     ("td", &[]),
     ("span", &["data-token", "data-kind"]),
+    ("input", &["type", "disabled", "checked"]),
 ];
 /// The schemes an address with a scheme may have.
 const SCHEMES: [&str; 3] = ["http", "https", "mailto"];

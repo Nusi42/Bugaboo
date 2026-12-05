@@ -12,9 +12,11 @@ use crate::{MAX_NESTING_DEPTH, MAX_TEXT_BYTES, MAX_TOKENS, Options, Rendered};
 /// What an e-mail address in angle brackets gets in front, to be an address a browser can follow.
 const MAIL_SCHEME: &str = "mailto:";
 
-/// What the parser understands besides plain `CommonMark`: tables and ~~strikethrough~~.
-const PARSER_OPTIONS: ParserOptions =
-    ParserOptions::ENABLE_TABLES.union(ParserOptions::ENABLE_STRIKETHROUGH);
+/// What the parser understands besides plain `CommonMark`: tables, ~~strikethrough~~ and
+/// checklists (`- [x] done`).
+const PARSER_OPTIONS: ParserOptions = ParserOptions::ENABLE_TABLES
+    .union(ParserOptions::ENABLE_STRIKETHROUGH)
+    .union(ParserOptions::ENABLE_TASKLISTS);
 
 /// Turns `text` into safe HTML and finds its issue IDs and mentions. See the crate documentation
 /// for the steps; the same function runs on the server and, built for WebAssembly, in the browser.
@@ -292,7 +294,9 @@ mod tests {
     fn sec_13_the_parser_has_only_the_extensions_the_writer_and_the_corpus_cover() {
         assert_eq!(
             PARSER_OPTIONS,
-            ParserOptions::ENABLE_TABLES | ParserOptions::ENABLE_STRIKETHROUGH
+            ParserOptions::ENABLE_TABLES
+                | ParserOptions::ENABLE_STRIKETHROUGH
+                | ParserOptions::ENABLE_TASKLISTS
         );
     }
 }

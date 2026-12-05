@@ -30,6 +30,10 @@ const TOKEN_KIND: &str = "data-kind";
 const LINK_REL: &str = "noopener noreferrer";
 /// Where links open: outside the app.
 const LINK_TARGET: &str = "_blank";
+/// The box of an item of a checklist: shown, never changed by a click on the rendered text.
+const CHECKBOX: &str = "<input type=\"checkbox\" disabled>";
+/// The box of an item of a checklist that is done.
+const CHECKBOX_DONE: &str = "<input type=\"checkbox\" disabled checked>";
 
 /// An image while its description (the `alt` text) is being collected.
 struct OpenImage {
@@ -93,6 +97,7 @@ impl Writer {
             Event::SoftBreak => self.text("\n"),
             Event::HardBreak => self.raw("<br>\n"),
             Event::Rule => self.raw("<hr>\n"),
+            Event::TaskListMarker(done) => self.raw(if done { CHECKBOX_DONE } else { CHECKBOX }),
             // Raw HTML was turned into text before; the rest is not enabled.
             _ => {}
         }
