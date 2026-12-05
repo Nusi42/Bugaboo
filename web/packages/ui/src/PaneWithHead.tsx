@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { doNothing } from "./do-nothing.ts";
+import { firstReachable, TAKES_FOCUS } from "./focusable.ts";
 import { useScrollUnderHead } from "./drag-under-head.ts";
 import { useSizesOn, type RunTimeSize } from "./height-variable.ts";
 import { IconButton } from "./IconButton.tsx";
@@ -145,12 +146,9 @@ function watchFolding(
  */
 function keepFocusInHead(head: HTMLElement, content: HTMLElement | null): void {
   const unfold = head.querySelector(`[data-part='${part.paneHeadUnfold}']`);
-  if (unfold === null || !unfold.contains(document.activeElement)) {
-    return;
+  if (content !== null && unfold?.contains(document.activeElement) === true) {
+    firstReachable(content, TAKES_FOCUS)?.focus();
   }
-  content
-    ?.querySelector<HTMLElement>("button:not(:disabled), a[href], input, select, textarea")
-    ?.focus();
 }
 
 /**
