@@ -225,6 +225,9 @@ pub(super) async fn file_request(
             };
             ("GET", link, None)
         }
+        // The file storage: *Check now* leaves nothing behind in the files of the rig.
+        "getFileStorage" => ("GET", "/api/v1/admin/file-storage".into(), None),
+        "checkFileStorage" => ("POST", "/api/v1/admin/file-storage/check-now".into(), None),
         _ => return Ok(None),
     }))
 }
