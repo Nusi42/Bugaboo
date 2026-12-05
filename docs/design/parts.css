@@ -2373,6 +2373,7 @@ textarea,
 
 [data-part="list-options"] {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2) var(--space-5);
 }
@@ -5228,6 +5229,10 @@ textarea,
 [data-part="wrap"] {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+
+[data-part="list-row.cell"][data-variant~="action"] [data-part="button"][data-variant~="quiet"] {
+  margin-inline-start: 0;
 }
 
 [data-part="card"] {
@@ -10974,6 +10979,7 @@ textarea,
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
+  container-type: inline-size;
 }
 
 [data-part="search-bar.head"] {
@@ -10986,6 +10992,12 @@ textarea,
 @media (min-width: 768px) {
   [data-part="search-bar.head"] {
     flex-wrap: nowrap;
+  }
+}
+
+@container (max-width: 720px) {
+  [data-part="search-bar.head"] {
+    flex-wrap: wrap;
   }
 }
 

@@ -245,6 +245,9 @@ tokens {
     // columns, and the list takes the rest. It is size-list-main + space-4 (the gap of list-body) + size-list, written out
     // because a container query cannot read tokens; a test of the theme file (theme_file/tests.rs) holds them together.
     size "bp-list-beside" "876px"
+    // Narrower than this the search bar has no room for the words box, *+ Add filter*, *Any of* and its buttons in one row
+    // (a list with an issue open beside it): the buttons go to a row of their own instead of over the filters.
+    size "bp-search-bar-one-row" "720px"
     size "bp-window-wide" "1200px"
     // The width of one day on the timeline at each zoom (UX §4.7): Days, Weeks, Months and Quarters. The screen gives
     // the chart the one of its zoom as `timeline-day`, and works out where a drag ends from the same width.
@@ -3730,6 +3733,9 @@ part "list-nothing" {
 // beside it (UX §6.4).
 part "list-options" {
     display flex
+    // Beside an open issue the buttons of *Show as* need a line of their own: *Group by* and *Customize* go to the next
+    // line together, never under the issue.
+    flex-wrap wrap
     align-items center
     gap "$space-2" "$space-5"
 }
@@ -6564,6 +6570,12 @@ part "wrap" {
 }
 
 // ───────────── Card, Form, Icon, OrDivider, SaveStatus, Skeleton (packages/ui) ─────────────
+
+// A text button of a row does not hang back into the title before it: the link of the title and the button keep the
+// room of a target between them (WCAG 2.5.8).
+part "list-row.cell[variant=action] button[variant=quiet]" {
+    margin-inline-start 0
+}
 
 part "card" {
     use "floating-box"
@@ -18375,6 +18387,7 @@ part "search-bar" {
     flex-direction column
     gap "$space-3"
     min-width 0
+    container-type inline-size
 }
 
 // The buttons at the end stand level with the first row of the filters, not centered against a
@@ -18386,6 +18399,9 @@ part "search-bar.head" {
     gap "$space-2" "$space-3"
     media "(min-width: $bp-tablet)" {
         flex-wrap nowrap
+    }
+    container "(max-width: $bp-search-bar-one-row)" {
+        flex-wrap wrap
     }
 }
 
