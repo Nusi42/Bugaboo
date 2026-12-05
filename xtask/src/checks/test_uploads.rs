@@ -27,7 +27,7 @@ const CHECK: &str = "crates/bb-server/src/tests/sign_in/files_http_check.rs";
 
 /// What the work packages and the security chapter name as proof, and where each test lives. The
 /// server part runs on both databases.
-pub(super) const REQUIRED: [Required; 35] = [
+pub(super) const REQUIRED: [Required; 36] = [
     Required::both(
         "att_02_a_file_is_stored_once_by_its_content_and_deleted_when_nothing_points_to_it",
     )
@@ -80,6 +80,8 @@ pub(super) const REQUIRED: [Required; 35] = [
     // for good and its people are told, a scanner that does not answer holds files back, switching
     // it off asks first, and the files stored before are checked once; on both databases.
     Required::both("att_05_a_file_is_given_to_nobody_before_its_check").within(CHECK),
+    Required::both("att_05_a_file_of_the_documents_is_given_to_nobody_before_its_check")
+        .within(CHECK),
     Required::both(
         "att_05_the_eicar_test_string_is_held_back_and_its_person_and_the_administrators_are_told",
     )

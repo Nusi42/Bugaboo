@@ -1,14 +1,16 @@
 //! The notifications of files (ATT-01, ATT-05, ADR-0032, ADR-0052): a part of the reader of the
 //! outbox, kept apart so the reader stays small.
 //!
-//! A file added to an issue tells the people who follow it. A file held back tells the person who added it, on its issue, and the administrators, who are
-//! told only that it happened (the issue may be hidden from them; the security log says where).
+//! A file added to an issue tells the people who follow it. A file held back tells the person who
+//! added it (on its issue, for an attachment) and the administrators, who are told only that it
+//! happened (the issue may be hidden from them; the security log says where).
 //! Files that wait because the scanner gives no usable answer tell the administrators. Nobody can
 //! switch these off.
 
 use bb_core::event::DomainEvent;
 use bb_core::file_check::CheckState;
-use bb_core::id::AttachmentId;
+use bb_core::id::{AttachmentId, DocumentVersionId, UserId};
+use bb_core::issue::Issue;
 use bb_core::notification::{NotificationKind, Once};
 use bb_policy::Permission;
 use bb_policy::guards::people_holding;
@@ -91,36 +93,57 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
     }
 
-    /// A file held back: the person who added it hears of it on its issue, the administrators
-    /// without it.
+    /// A file held back: the person who added it hears of it (on its issue, for an attachment; a
+    /// version of a document tells only that it happened), the administrators without either.
     async fn tell_held_back(&self, round: &mut Round, event: &DomainEvent) -> Result<(), AppError> {
-        let failed = |error| internal::<S>(&error);
-        let Ok(id) = AttachmentId::from_bytes(event.entity.id.to_bytes()) else {
-            return Ok(());
-        };
+        // The person who added it first: an administrator who added it hears of it as theirs.
+        if let Some((person, issue)) = self.who_added(event).await? {
+            let subject = Subject {
+                event,
+                issue: issue.as_ref(),
+                record: Some(event.entity.id),
+                keeps: Keeps::Nothing,
+            };
+            let hears = vec![Hears {
+                person,
+                kinds: vec![Some(NotificationKind::FileHeldBack)],
+                follows: false,
+                once: Once::Event(event.id),
+            }];
+            self.deliver(round, &subject, hears).await?;
+        }
         let administrators = self
             .administrators_hear(NotificationKind::VirusFound, event)
             .await?;
-        self.deliver(round, &plain(event), administrators).await?;
+        self.deliver(round, &plain(event), administrators).await
+    }
+
+    /// Who added the held-back file of an event, with the issue of an attachment; none when the
+    /// record is gone.
+    async fn who_added(
+        &self,
+        event: &DomainEvent,
+    ) -> Result<Option<(UserId, Option<Issue>)>, AppError> {
+        let failed = |error| internal::<S>(&error);
+        let of_a_version = event
+            .changes
+            .iter()
+            .any(|change| change.field == check_member::DOCUMENT);
+        if of_a_version {
+            let Ok(id) = DocumentVersionId::from_bytes(event.entity.id.to_bytes()) else {
+                return Ok(None);
+            };
+            let version = self.store().document_version(id).await.map_err(failed)?;
+            return Ok(version.map(|version| (version.author, None)));
+        }
+        let Ok(id) = AttachmentId::from_bytes(event.entity.id.to_bytes()) else {
+            return Ok(None);
+        };
         let Some(attachment) = self.store().attachment(id).await.map_err(failed)? else {
-            return Ok(());
+            return Ok(None);
         };
-        let Some(issue) = self.store().issue(attachment.issue).await.map_err(failed)? else {
-            return Ok(());
-        };
-        let subject = Subject {
-            event,
-            issue: Some(&issue),
-            record: Some(event.entity.id),
-            keeps: Keeps::Nothing,
-        };
-        let hears = vec![Hears {
-            person: attachment.added_by,
-            kinds: vec![Some(NotificationKind::FileHeldBack)],
-            follows: false,
-            once: Once::Event(event.id),
-        }];
-        self.deliver(round, &subject, hears).await
+        let issue = self.store().issue(attachment.issue).await.map_err(failed)?;
+        Ok(issue.map(|issue| (attachment.added_by, Some(issue))))
     }
 
     /// The administrators, who hold *Change organization settings* for the whole organization,

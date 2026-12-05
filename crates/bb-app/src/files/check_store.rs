@@ -9,6 +9,7 @@
 
 use std::future::Future;
 
+use bb_core::document::DocumentVersion;
 use bb_core::file_check::{FileCheck, WaitingFiles};
 use bb_core::files::Attachment;
 use bb_core::security_log::Digest;
@@ -37,6 +38,8 @@ pub trait FileCheckStore: AttachmentStore + 'static {
         fn files_to_check(limit: u64) -> Vec<Digest>;
         /// The attachments of a content, the ones in the trash too.
         fn attachments_of_file(hash: Digest) -> Vec<Attachment>;
+        /// The versions of documents whose file is this content, the ones in the trash too.
+        fn versions_of_file(hash: Digest) -> Vec<DocumentVersion>;
     }
 
     writes! {

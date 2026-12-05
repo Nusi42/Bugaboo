@@ -4,6 +4,7 @@
 //! check was ever on.
 
 use bb_app::files::FileCheckStore;
+use bb_core::document::DocumentVersion;
 use bb_core::file_check::{CheckProblem, CheckState, FileCheck, ScannerText, WaitingFiles};
 use bb_core::files::Attachment;
 use bb_core::security_log::Digest;
@@ -11,9 +12,10 @@ use sea_query::{Expr, ExprTrait as _, InsertStatement, OnConflict, Order, Query,
 
 use crate::auth::AuthStorage;
 use crate::db::{Database, Row, Transaction, to_micros};
+use crate::documents::{read_version, version_select};
 use crate::error::StoreError;
 use crate::files::{attachment_select, read_attachment};
-use crate::schema::{AttachmentRow, Computed, FileCheckRow, StoredFileRow};
+use crate::schema::{AttachmentRow, Computed, DocumentVersionRow, FileCheckRow, StoredFileRow};
 
 fn bytes_of(hash: Digest) -> Vec<u8> {
     hash.as_bytes().to_vec()
@@ -229,6 +231,19 @@ impl FileCheckStore for AuthStorage {
             .await?
             .iter()
             .map(read_attachment)
+            .collect()
+    }
+
+    async fn versions_of_file(&self, hash: Digest) -> Result<Vec<DocumentVersion>, StoreError> {
+        let mut select = version_select();
+        select
+            .and_where(Expr::col(DocumentVersionRow::File).eq(bytes_of(hash)))
+            .order_by(DocumentVersionRow::Id, Order::Asc);
+        self.database()
+            .fetch_all(&select)
+            .await?
+            .iter()
+            .map(read_version)
             .collect()
     }
 

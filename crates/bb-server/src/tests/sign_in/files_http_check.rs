@@ -428,3 +428,87 @@ async fn att_05_files_stored_before_are_checked_once_when_the_check_is_switched_
     })
     .await
 }
+
+/// The file of a document as its page has it now: the link of the download and the preview.
+async fn document_file(ada: &mut Browser, project: &str, id: &str) -> Result<Value, Failure> {
+    let seen = super::documents_http::get(ada, project, id).await?;
+    Ok(ok(&seen)?["file"].clone())
+}
+
+#[tokio::test]
+async fn att_05_a_file_of_the_documents_is_given_to_nobody_before_its_check() -> TestResult {
+    each_database("att_05_document_files", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = site.acme.clone();
+        let fake = FakeClamd::start().await?;
+        check_on(&mut ada, &fake).await?;
+        fake.behave(Behaviour::Hang);
+        let png = picture(30, 30, Format::Png);
+        let first = super::documents_http::upload(
+            &mut ada,
+            &acme,
+            ("folder", None),
+            "plan.png",
+            &png,
+            None,
+        )
+        .await?;
+        let id = super::issues_site::text_in(ok(&first)?, "id")?;
+        run(&rig).await?;
+        // The file waits: no download, and no preview is made while it does.
+        let waiting = document_file(&mut ada, &acme, &id).await?;
+        assert_eq!(waiting["preview"], "pending");
+        assert!(waiting["preview_url"].is_null());
+        assert_eq!(
+            opened(&mut ada, &waiting, "download_url").await?,
+            StatusCode::CONFLICT
+        );
+        // The scanner answers: the file is clean, and its preview comes after it.
+        fake.behave(Behaviour::Answer);
+        rig.clock.advance(60);
+        run(&rig).await?;
+        run(&rig).await?;
+        let clean = document_file(&mut ada, &acme, &id).await?;
+        assert_eq!(
+            opened(&mut ada, &clean, "download_url").await?,
+            StatusCode::OK
+        );
+        assert_eq!(clean["preview"], "ready");
+        assert_eq!(
+            opened(&mut ada, &clean, "preview_url").await?,
+            StatusCode::OK
+        );
+        // A new version with harmful content is held back, and its author is told.
+        super::documents_http::upload(
+            &mut ada,
+            &acme,
+            ("document", Some(&id)),
+            "plan.png",
+            TEST_HARMFUL.as_bytes(),
+            Some("A new plan"),
+        )
+        .await?;
+        run(&rig).await?;
+        let held = document_file(&mut ada, &acme, &id).await?;
+        assert_eq!(
+            opened(&mut ada, &held, "download_url").await?,
+            StatusCode::CONFLICT
+        );
+        assert!(
+            heard(&mut ada)
+                .await?
+                .contains(&"file-held-back".to_owned())
+        );
+        let logged = rig
+            .database
+            .security_log_entries(0, 1000)
+            .await?
+            .iter()
+            .filter(|entry| entry.action.as_str() == SecurityAction::FileHeldBack.code())
+            .count();
+        assert_eq!(logged, 1);
+        Ok(())
+    })
+    .await
+}

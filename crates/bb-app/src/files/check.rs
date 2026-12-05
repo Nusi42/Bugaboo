@@ -9,12 +9,13 @@
 //! are on the status page and the page of the setting.
 
 use bb_core::ErrorCode;
+use bb_core::document::DocumentVersion;
 use bb_core::event::{Actor, DomainEvent, RecordKind};
 use bb_core::file_check::{
     CheckProblem, CheckState, FileCheck, STORED_BEFORE_STEP_FILES, ScannerAddress, ScannerText,
     next_wait,
 };
-use bb_core::files::{Attachment, LinkTarget, PreviewStatus};
+use bb_core::files::{Attachment, LinkTarget, LinkedFile, PreviewStatus};
 use bb_core::id::JobId;
 use bb_core::keeping::Step;
 use bb_core::security_log::Digest;
@@ -41,6 +42,8 @@ pub(crate) mod member {
     pub(crate) const STATE: &str = "state";
     /// The name the scanner gave what it found.
     pub(crate) const FINDING: &str = "finding";
+    /// The document of a version whose content is held back.
+    pub(crate) const DOCUMENT: &str = "document";
     /// How many files wait for their check, in the notice to the administrators.
     pub(crate) const WAITING: &str = "waiting";
     /// Why they wait.
@@ -374,19 +377,14 @@ impl<S: AuthStore> Ctx<'_, S> {
             .map_err(|error| internal::<S>(&error))
     }
 
-    /// Holds content back for good: its check, with an event for each attachment of it that tells
-    /// the person who added it and the administrators, a line of the security log for each, and
-    /// no preview for any of them.
+    /// Holds content back for good: its check, with an event for each attachment and each version
+    /// of a document of it that tells the person who added it and the administrators, a line of
+    /// the security log for each, and no preview for any of them.
     async fn hold_back(&self, check: &FileCheck) -> Result<(), AppError> {
-        let failed = |error| internal::<S>(&error);
-        let attachments = self
-            .store()
-            .attachments_of_file(check.hash)
-            .await
-            .map_err(failed)?;
-        let events = attachments
+        let files = self.files_of(check.hash).await?;
+        let events = files
             .iter()
-            .map(|attachment| self.held_back_event(attachment, check))
+            .map(|file| self.held_back_event(file.as_ref(), check))
             .collect::<Result<Vec<_>, _>>()?;
         let stored = check.clone();
         self.store()
@@ -394,77 +392,143 @@ impl<S: AuthStore> Ctx<'_, S> {
                 Box::pin(async move { S::hold_back_file(transaction, &stored).await })
             })
             .await
-            .map_err(failed)?;
-        for attachment in &attachments {
-            self.after_held_back(attachment).await?;
+            .map_err(|error| internal::<S>(&error))?;
+        for file in &files {
+            self.after_held_back(file.as_ref()).await?;
         }
         Ok(())
     }
 
-    /// The event that an attachment's content is held back.
-    pub(crate) fn held_back_event(
-        &self,
-        attachment: &Attachment,
-        check: &FileCheck,
-    ) -> Result<DomainEvent, AppError> {
-        self.event(
-            Actor::System,
-            entity(RecordKind::FileCheck, attachment.id),
-            vec![
-                set_to(member::STATE, json!(CheckState::HeldBack.code())),
-                set_to(
-                    member::FINDING,
-                    json!(check.finding.as_ref().map(ScannerText::as_str)),
-                ),
-            ],
-        )
-    }
-
-    /// What follows for one attachment of held-back content once its event is written: it gets no
-    /// preview, and the security log names it and the person who added it.
-    pub(crate) async fn after_held_back(&self, attachment: &Attachment) -> Result<(), AppError> {
-        if attachment.preview == PreviewStatus::Pending {
-            self.store()
-                .set_attachment_preview(attachment.id, PreviewStatus::Without)
-                .await
-                .map_err(|error| internal::<S>(&error))?;
-        }
-        self.note(
-            SecurityAction::FileHeldBack,
-            Some(attachment.added_by),
-            Some(entity(RecordKind::Attachment, attachment.id)),
-        )
-        .await;
-        Ok(())
-    }
-
-    /// Queues the previews the attachments of a content waited for while it waited for its check.
-    async fn queue_waiting_previews(&self, hash: Digest) -> Result<(), AppError> {
+    /// The attachments and the versions of documents whose file is this content.
+    async fn files_of(&self, hash: Digest) -> Result<Vec<HeldFile>, AppError> {
         let failed = |error| internal::<S>(&error);
         let attachments = self
             .store()
             .attachments_of_file(hash)
             .await
             .map_err(failed)?;
+        let versions = self.store().versions_of_file(hash).await.map_err(failed)?;
+        Ok(attachments
+            .into_iter()
+            .map(HeldFile::Attachment)
+            .chain(versions.into_iter().map(HeldFile::Version))
+            .collect())
+    }
+
+    /// The event that the content of an attachment or of a version of a document is held back.
+    pub(crate) fn held_back_event(
+        &self,
+        file: FileOf<'_>,
+        check: &FileCheck,
+    ) -> Result<DomainEvent, AppError> {
+        let mut changes = vec![
+            set_to(member::STATE, json!(CheckState::HeldBack.code())),
+            set_to(
+                member::FINDING,
+                json!(check.finding.as_ref().map(ScannerText::as_str)),
+            ),
+        ];
+        let record = match file {
+            FileOf::Attachment(attachment) => entity(RecordKind::FileCheck, attachment.id),
+            FileOf::Version(version) => {
+                changes.push(set_to(
+                    member::DOCUMENT,
+                    json!(version.document.to_string()),
+                ));
+                entity(RecordKind::FileCheck, version.id)
+            }
+        };
+        self.event(Actor::System, record, changes)
+    }
+
+    /// What follows for an attachment or a version of held-back content once its event is
+    /// written: it gets no preview, and the security log names it (the attachment, or the document)
+    /// and the person who added it.
+    pub(crate) async fn after_held_back(&self, file: FileOf<'_>) -> Result<(), AppError> {
+        if file.preview() == PreviewStatus::Pending {
+            self.set_previewed(file.linked(), PreviewStatus::Without)
+                .await?;
+        }
+        let (person, subject) = match file {
+            FileOf::Attachment(attachment) => (
+                attachment.added_by,
+                entity(RecordKind::Attachment, attachment.id),
+            ),
+            FileOf::Version(version) => (
+                version.author,
+                entity(RecordKind::Document, version.document),
+            ),
+        };
+        self.note(SecurityAction::FileHeldBack, Some(person), Some(subject))
+            .await;
+        Ok(())
+    }
+
+    /// Queues the previews the attachments and the versions of a content waited for while it
+    /// waited for its check.
+    async fn queue_waiting_previews(&self, hash: Digest) -> Result<(), AppError> {
         let kind = JobKind::PreviewFile.name()?;
-        for attachment in attachments
-            .iter()
-            .filter(|attachment| attachment.preview == PreviewStatus::Pending)
-        {
+        for file in self.files_of(hash).await? {
+            let file = file.as_ref();
+            if file.preview() != PreviewStatus::Pending {
+                continue;
+            }
             let id = JobId::generate(&mut self.ids())
                 .map_err(|error| AppError::Internal(error.to_string()))?;
             self.store()
                 .queue_job(
                     id,
                     &kind,
-                    &super::jobs::preview_payload(attachment.id),
+                    &super::jobs::preview_payload(file.linked()),
                     self.now(),
                     self.now(),
                 )
                 .await
-                .map_err(failed)?;
+                .map_err(|error| internal::<S>(&error))?;
         }
         Ok(())
+    }
+}
+
+/// A record whose file is a stored content, as the check reads it.
+enum HeldFile {
+    Attachment(Attachment),
+    Version(DocumentVersion),
+}
+
+impl HeldFile {
+    const fn as_ref(&self) -> FileOf<'_> {
+        match self {
+            Self::Attachment(attachment) => FileOf::Attachment(attachment),
+            Self::Version(version) => FileOf::Version(version),
+        }
+    }
+}
+
+/// An attachment or a version of a document whose file is a stored content.
+#[derive(Clone, Copy)]
+pub(crate) enum FileOf<'a> {
+    /// A file of an issue or a comment.
+    Attachment(&'a Attachment),
+    /// A file of the documents.
+    Version(&'a DocumentVersion),
+}
+
+impl FileOf<'_> {
+    /// The record a link and a preview job name.
+    fn linked(self) -> LinkedFile {
+        match self {
+            Self::Attachment(attachment) => attachment.id.into(),
+            Self::Version(version) => version.id.into(),
+        }
+    }
+
+    /// Where its own preview is.
+    const fn preview(self) -> PreviewStatus {
+        match self {
+            Self::Attachment(attachment) => attachment.preview,
+            Self::Version(version) => version.preview,
+        }
     }
 }
 

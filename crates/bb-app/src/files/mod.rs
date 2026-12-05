@@ -30,7 +30,7 @@ mod virus_check;
 
 pub(crate) use attachments::is_listed;
 pub use attachments::{delete_attachment, file_rules, issue_files, restore_attachment};
-pub(crate) use check::{member as check_member, refusal};
+pub(crate) use check::{FileOf, member as check_member, refusal};
 pub use check_store::FileCheckStore;
 pub use download::{download, download_document_file};
 pub use file_store::{

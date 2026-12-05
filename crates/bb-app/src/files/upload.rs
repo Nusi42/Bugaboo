@@ -19,6 +19,7 @@ use bb_core::version::FIRST_VERSION;
 use bb_policy::{Authorized, Evaluation};
 use jiff::Timestamp;
 
+use super::check::FileOf;
 use super::file_store::{Inspected, PartError};
 use super::rights::may_add;
 use super::types::{
@@ -521,7 +522,7 @@ pub async fn finish_upload<S: AuthStore>(
         crate::event_members::attachment_added(&attachment, &file),
     )?];
     if let Some(known) = check.held_back() {
-        events.push(ctx.held_back_event(&attachment, known)?);
+        events.push(ctx.held_back_event(FileOf::Attachment(&attachment), known)?);
     }
     let (stored_attachment, stored_file) = (attachment.clone(), file.clone());
     let (upload_id, issue_id) = (upload.id, issue.id);
@@ -569,7 +570,7 @@ pub async fn finish_upload<S: AuthStore>(
         return Err(error);
     }
     if held_back {
-        ctx.after_held_back(&attachment).await?;
+        ctx.after_held_back(FileOf::Attachment(&attachment)).await?;
     }
     let stored = ctx
         .store()

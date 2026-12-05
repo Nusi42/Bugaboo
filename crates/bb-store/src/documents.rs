@@ -78,7 +78,7 @@ fn document_select() -> SelectStatement {
     select
 }
 
-fn version_select() -> SelectStatement {
+pub(crate) fn version_select() -> SelectStatement {
     let mut select = Query::select();
     select
         .columns(VERSION_COLUMNS)
@@ -130,7 +130,7 @@ fn read_document(row: &Row) -> Result<Document, StoreError> {
     })
 }
 
-fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
+pub(crate) fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
     let file = row
         .get::<Option<Vec<u8>>>(DocumentVersionRow::File)?
         .map(|bytes| Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("a file hash")))

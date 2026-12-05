@@ -285,8 +285,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | NotificationKind::PlanWaits
             | NotificationKind::ReadyForReview
             | NotificationKind::AgentGaveUp
-            | NotificationKind::TimeFactorChanged
-            | NotificationKind::FileHeldBack => Ok(issue.map(|_| NotificationWhat::Plain)),
+            | NotificationKind::TimeFactorChanged => Ok(issue.map(|_| NotificationWhat::Plain)),
             // About an agent, a rule or the file of the person's data, not about an issue: the kind
             // says it all.
             NotificationKind::RuleRunsOutSoon
@@ -294,6 +293,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | NotificationKind::AgentsAskedFor
             | NotificationKind::SignInCapped
             | NotificationKind::VirusFound
+            | NotificationKind::FileHeldBack
             | NotificationKind::FilesWaitForCheck
             | NotificationKind::ExportReady => Ok(Some(NotificationWhat::Plain)),
             NotificationKind::ExportByAdministrator | NotificationKind::DetailsCorrected => {

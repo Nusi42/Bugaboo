@@ -1,5 +1,6 @@
 //! The virus check in the in-memory store: one check for each stored content, by its hash.
 
+use bb_core::document::DocumentVersion;
 use bb_core::file_check::{CheckState, FileCheck, WaitingFiles};
 use bb_core::files::Attachment;
 use bb_core::security_log::Digest;
@@ -104,6 +105,19 @@ impl FileCheckStore for FakeStore {
                 .cloned()
                 .collect();
             found.sort_by_key(|attachment| attachment.id);
+            found
+        }))
+    }
+
+    async fn versions_of_file(&self, hash: Digest) -> Result<Vec<DocumentVersion>, FakeError> {
+        Ok(self.read(|state| {
+            let mut found: Vec<_> = state
+                .document_versions
+                .iter()
+                .filter(|version| version.file == Some(hash))
+                .cloned()
+                .collect();
+            found.sort_by_key(|version| version.id);
             found
         }))
     }

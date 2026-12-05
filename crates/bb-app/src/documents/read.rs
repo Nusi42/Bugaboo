@@ -89,7 +89,10 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| internal::<S>(&error))?
             .ok_or_else(|| AppError::Internal("a version without its file".to_owned()))?;
-        let preview_link = if version.preview == PreviewStatus::Ready {
+        // A file that may not be given shows no preview (ADR-0052, decision 3).
+        let given =
+            bb_core::file_check::CheckState::of(self.check_of(hash).await?.as_ref()).is_given();
+        let preview_link = if version.preview == PreviewStatus::Ready && given {
             Some(self.link_for(version.id, LinkTarget::Preview, actor.person.id)?)
         } else {
             None

@@ -9,7 +9,7 @@ use std::sync::Arc;
 use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentVersion, EntryKind, clean_document_name};
 use bb_core::event::RecordKind;
-use bb_core::files::{PreviewStatus, UploadTarget};
+use bb_core::files::UploadTarget;
 use bb_core::id::{DocumentId, DocumentVersionId, JobId, ProjectId};
 use bb_core::version::{FIRST_VERSION, Version, counted_up, next};
 use bb_policy::{Authorized, Evaluation, Permission};
@@ -22,7 +22,7 @@ use super::write::{member, note_of, version_changes};
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, by, entity, internal, set_to};
 use crate::files::UploadView;
-use crate::files::{first_preview_status, preview_payload, stored_file_of};
+use crate::files::{FileOf, first_preview_status, preview_payload, stored_file_of};
 use crate::jobs::JobKind;
 use crate::projects::Why;
 
@@ -191,6 +191,10 @@ pub async fn finish_document_upload<S: AuthStore>(
         .keep_upload(upload.id, inspected.hash)
         .await
         .map_err(|error| AppError::Internal(error.to_string()))?;
+    // While the virus check is on the file waits for it, with its preview; content that was held
+    // back is held back at once (ADR-0052, decision 2).
+    let check = ctx.check_of_new(inspected.hash).await?;
+    let held_back = check.held_back().cloned();
     let now = ctx.now();
     let finished = match target {
         UploadTarget::NewVersion { document, .. } => {
@@ -244,13 +248,14 @@ pub async fn finish_document_upload<S: AuthStore>(
         text: None,
         file: Some(inspected.hash),
         file_name: Some(upload.name.clone()),
-        preview: ctx
-            .preview_allowed(
+        preview: check.preview_of(
+            ctx.preview_allowed(
                 actor.person.id,
                 first_preview_status(&inspected.sniffed.media_type),
                 now,
             )
             .await?,
+        ),
     };
     let file = stored_file_of(inspected, now);
     let mut changes = match &finished {
@@ -270,11 +275,14 @@ pub async fn finish_document_upload<S: AuthStore>(
     if let Finished::Version(_, base) = &finished {
         changes.push(counted_up(*base));
     }
-    let event = ctx.event(
+    let mut events = vec![ctx.event(
         by(actor.person.id),
         entity(RecordKind::Document, document_id),
         changes,
-    )?;
+    )?];
+    if let Some(known) = &held_back {
+        events.push(ctx.held_back_event(FileOf::Version(&version), known)?);
+    }
     let (queue, payload) = (JobKind::PreviewFile.name()?, preview_payload(version.id));
     let (why, upload_id) = (Why::default(), upload.id);
     let stopped = why.clone();
@@ -282,7 +290,7 @@ pub async fn finish_document_upload<S: AuthStore>(
     let person = actor.person.id;
     let written = ctx
         .store()
-        .record_change(&event, move |transaction| {
+        .record_changes(&events, move |transaction| {
             Box::pin(async move {
                 if !S::delete_upload(transaction, upload_id).await? {
                     return Err(stopped.stop::<S>(ErrorCode::NotFound));
@@ -324,6 +332,7 @@ pub async fn finish_document_upload<S: AuthStore>(
                         after
                     }
                 };
+                check.start::<S>(transaction, now).await?;
                 let stored_version = DocumentVersion {
                     record_version: document.version,
                     ..stored_version
@@ -331,7 +340,7 @@ pub async fn finish_document_upload<S: AuthStore>(
                 S::insert_document_version(transaction, &stored_version).await?;
                 // Every version of a file has a job of its own, also one of a file that is stored
                 // already, so the answer is the same for a new file and for one that exists.
-                if stored_version.preview == PreviewStatus::Pending {
+                if check.previews_now(stored_version.preview) {
                     S::enqueue_job(transaction, job, &queue, &payload, now, now).await?;
                 }
                 Ok(document)
@@ -350,6 +359,9 @@ pub async fn finish_document_upload<S: AuthStore>(
             return Err(error);
         }
     };
+    if held_back.is_some() {
+        ctx.after_held_back(FileOf::Version(&version)).await?;
+    }
     let view = ctx
         .document_view(&actor, &held, &project, &Entry::Document(document))
         .await?;

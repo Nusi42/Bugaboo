@@ -99,7 +99,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// Sets the preview state of the attachment or version itself.
-    async fn set_previewed(
+    pub(super) async fn set_previewed(
         &self,
         target: LinkedFile,
         state: PreviewStatus,
