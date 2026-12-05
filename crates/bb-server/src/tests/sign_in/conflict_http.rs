@@ -11,6 +11,7 @@ use serde_json::{Value, json};
 
 mod agent_work;
 mod agents;
+mod documents;
 mod issues;
 mod labels;
 mod themes;
@@ -25,7 +26,7 @@ use super::layouts_http::{AN_EDITOR, LAYOUTS, LOCKS, customize};
 const AHEAD: i64 = 50;
 
 /// The routes of the API description that take a `version`, by operation ID: the rows of the table.
-const VERSIONED: [&str; 62] = [
+const VERSIONED: [&str; 64] = [
     "deleteIssue",
     "acceptWarning",
     "setTimeFactor",
@@ -78,6 +79,8 @@ const VERSIONED: [&str; 62] = [
     "changeProject",
     "changeRelationKind",
     "changeRelease",
+    "changeDocument",
+    "savePage",
     "changeRole",
     "resetRole",
     "changeTag",
@@ -167,6 +170,7 @@ async fn prepare(id: &str, site: &Site<'_>, ada: &mut Browser) -> Result<Save, F
         | "combineLabels"
         | "changeTag"
         | "combineTags" => labels::prepare(id, site, ada).await,
+        "changeDocument" | "savePage" => documents::prepare(id, site, ada).await,
         "saveLayout" | "deleteLayout" => prepare_layout(id, ada).await,
         "saveTheme" | "deleteTheme" => themes::prepare(id, ada).await,
         "publishWorkflow" | "deleteWorkflow" => prepare_workflow(id, ada).await,

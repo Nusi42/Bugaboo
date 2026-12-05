@@ -635,7 +635,10 @@ mod tests {
 
     #[test]
     fn a_key_never_keeps_what_stays_in_the_app() {
-        // `Everything I can do` would still not manage roles; the see-only key keeps four.
+        // `Everything I can do` would still not manage roles; the see-only key keeps five. *See
+        // documents* is of kind *See* and not among what no key holds (ADR-0025, amendment
+        // 2026-12-04): a key reads documents with its person's rights, as the tools do (ADR-0051,
+        // decision 13).
         let seen = standing(Actor::KeySeeOnly, Where::Organization).permissions;
         assert_eq!(
             seen,
@@ -643,7 +646,8 @@ mod tests {
                 Permission::SeeProjects,
                 Permission::SeeIssues,
                 Permission::CheckAccess,
-                Permission::SeeStatus
+                Permission::SeeStatus,
+                Permission::SeeDocuments
             ])
         );
         assert!(

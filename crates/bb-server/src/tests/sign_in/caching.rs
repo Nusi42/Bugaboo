@@ -28,6 +28,10 @@ use super::status::app_with_probe;
 /// the records, and what it may be kept as is proven with the downloads (`files_http`).
 const SIGNED_DOWNLOAD: &str = "/api/v1/files/{file}";
 
+/// The download of a file of the documents by its signed link: the same, proven where a file of the
+/// documents is downloaded (`documents_http`).
+const DOCUMENT_DOWNLOAD: &str = "/api/v1/document-files/{file}";
+
 /// The download of the file of a person's data by its signed address: like the download of a file,
 /// its answer is the bytes of the file, and that no cache keeps it is proven where it is downloaded
 /// (`data_exports_http`).
@@ -46,6 +50,7 @@ fn get_routes() -> Vec<String> {
         .filter(|operation| {
             operation.method == Method::GET
                 && operation.path != SIGNED_DOWNLOAD
+                && operation.path != DOCUMENT_DOWNLOAD
                 && operation.path != EXPORT_DOWNLOAD
                 && operation.path != BUILD_FILE_DOWNLOAD
                 && operation.path.starts_with(bb_api::VERSION_PATH)
@@ -278,6 +283,46 @@ async fn own_records(
     ])
 }
 
+/// A project for the routes that name one (EXAMPLE), a group and the person themselves, for the
+/// routes of people and groups: their IDs.
+async fn a_group_a_project_and_the_person(
+    ada: &mut Browser,
+) -> Result<(String, String, String), Failure> {
+    let made = ada
+        .send(
+            "POST",
+            "/api/v1/projects",
+            Some(json!({"short_name": "EXAMPLE", "name": "Example"})),
+        )
+        .await?;
+    assert_eq!(made.status, StatusCode::OK);
+    let group = ada
+        .send("POST", "/api/v1/groups", Some(json!({"name": "Checkers"})))
+        .await?;
+    assert_eq!(group.status, StatusCode::OK);
+    Ok((
+        group.body["id"].as_str().ok_or("no group")?.to_owned(),
+        made.body["id"].as_str().ok_or("no project")?.to_owned(),
+        ada.send("GET", "/api/v1/auth/me", None).await?.body["id"]
+            .as_str()
+            .ok_or("no person")?
+            .to_owned(),
+    ))
+}
+
+/// A page of the documents of the project EXAMPLE, for the routes that name a document: its
+/// address.
+async fn a_page_in_example(ada: &mut Browser) -> Result<String, Failure> {
+    id_of(
+        &ada.send(
+            "POST",
+            "/api/v1/projects/EXAMPLE/documents",
+            Some(json!({"kind": "page", "name": "Runbook", "text": "Restart it."})),
+        )
+        .await?,
+    )
+}
+
 /// A dashboard of the person with one box: its ID and the ID of the box.
 async fn a_dashboard_with_a_box(ada: &mut Browser) -> Result<(String, String), Failure> {
     let timer = json!({"kind": "my-timer", "title": "Timer", "column": 0, "row": 0, "width": 3, "height": 2});
@@ -366,30 +411,10 @@ async fn perf_03_every_get_answers_an_etag_and_304_on_a_match() -> TestResult {
         let app = app_with_probe(&rig, None);
         let mut ada = ada_with_hr(&rig, &app).await?;
 
-        // A role and a project for the routes that name one.
         let role = a_role(&rig).await?;
-        let made = ada
-            .send(
-                "POST",
-                "/api/v1/projects",
-                Some(json!({"short_name": "EXAMPLE", "name": "Example"})),
-            )
-            .await?;
-        assert_eq!(made.status, StatusCode::OK);
-        // A group and the person themselves, for the routes of people and groups.
-        let group = ada
-            .send("POST", "/api/v1/groups", Some(json!({"name": "Checkers"})))
-            .await?;
-        assert_eq!(group.status, StatusCode::OK);
-        let (group_id, project_id, person_id) = (
-            group.body["id"].as_str().ok_or("no group")?.to_owned(),
-            made.body["id"].as_str().ok_or("no project")?.to_owned(),
-            ada.send("GET", "/api/v1/auth/me", None).await?.body["id"]
-                .as_str()
-                .ok_or("no person")?
-                .to_owned(),
-        );
+        let (group_id, project_id, person_id) = a_group_a_project_and_the_person(&mut ada).await?;
         let readable_id = an_issue_in_example(&mut ada).await?;
+        let document_id = a_page_in_example(&mut ada).await?;
         // A comment and an own field, for the routes that name one.
         let (comment_id, field_id) = a_comment_and_a_field(&mut ada, &readable_id).await?;
         let (issue_type_id, label_group_id) = a_type_and_a_label_group(&mut ada).await?;
@@ -434,6 +459,7 @@ async fn perf_03_every_get_answers_an_etag_and_304_on_a_match() -> TestResult {
                 .replace("{export}", &export_id)
                 .replace("{dashboard}", &dashboard_id)
                 .replace("{box}", &box_id)
+                .replace("{document}", &document_id)
                 .replace("{date}", "2027-01-14")
                 .replace("{kind}", "time-entries")
                 .replace("{project}", project);
