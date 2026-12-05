@@ -23,7 +23,7 @@ tracing = { workspace = true }
 zeroize = { workspace = true }
 # The one client for calls that leave the server (ARCH-HTTP-EDGE): rustls with the ring provider,
 # like the rest of the server, and nothing else switched on.
-ureq = { version = "3.5.1", default-features = false, features = ["rustls"] }
+ureq = { workspace = true }
 
 [dev-dependencies]
 tokio = { workspace = true, features = ["io-util", "macros", "net", "rt", "time"] }

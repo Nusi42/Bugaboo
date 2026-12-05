@@ -120,6 +120,9 @@ toml = "1.1.6"
 tower = "0.5.3"
 tower-http = "0.7.1"
 trybuild = "1.0.121"
+# The one client for calls that leave the server (ARCH-HTTP-EDGE): the AI provider (bb-ai) and
+# S3-compatible storage (bb-files); `rustls` is the `ring` provider and the public roots.
+ureq = { version = "3.5.1", default-features = false, features = ["rustls"] }
 unicode-normalization = { version = "0.1.25", default-features = false }
 zeroize = "1.9.0"
 zip = { version = "9.3.0", default-features = false, features = ["deflate"] }

@@ -6,8 +6,8 @@
 //! one, and the connection kept for the next request. Addresses are path style
 //! (`/<bucket>/<key>`). It does not check signatures, only that every request carries one.
 //!
-//! The calls: `PUT` an object, `GET` it (all of it or a `Range`), `HEAD`, `DELETE` (one, or several
-//! by `POST ?delete`), and the four calls of an upload in parts (start, part, finish, give up).
+//! The calls: `PUT` an object, `GET` it (all of it or a `Range`), `HEAD`, `DELETE`, and the four
+//! calls of an upload in parts (start, part, finish, give up).
 
 use std::collections::{BTreeMap, HashMap};
 use std::fmt::Write as _;
@@ -18,6 +18,9 @@ use tokio::net::{TcpListener, TcpStream};
 
 /// The bucket the tests use.
 pub const BUCKET: &str = "bugaboo-test";
+
+/// The namespace of the answers in XML, as S3 writes it.
+const NAMESPACE: &str = "http://s3.amazonaws.com/doc/2006-03-01/";
 
 /// What the fake holds.
 #[derive(Default)]
@@ -222,10 +225,12 @@ async fn read_request(stream: &mut BufReader<TcpStream>) -> Option<Request> {
         match name.to_ascii_lowercase().as_str() {
             "content-length" => length = value.parse().ok()?,
             "range" => range = parse_range(value),
-            "authorization" => signed = !value.is_empty(),
+            "authorization" => signed |= !value.is_empty(),
             _ => {}
         }
     }
+    // A request signed in its address (`X-Amz-Signature`) is signed too.
+    signed |= target.contains("X-Amz-Signature=");
     let mut body = vec![0_u8; length];
     stream.read_exact(&mut body).await.ok()?;
     let (path, query) = target.split_once('?').unwrap_or((&target, ""));
@@ -289,27 +294,8 @@ fn answer(state: &mut State, request: Request) -> Answer {
             Answer::with_body(
                 200,
                 format!(
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><InitiateMultipartUploadResult><Bucket>{BUCKET}</Bucket><Key>{}</Key><UploadId>{id}</UploadId></InitiateMultipartUploadResult>",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><InitiateMultipartUploadResult xmlns=\"{NAMESPACE}\"><Bucket>{BUCKET}</Bucket><Key>{}</Key><UploadId>{id}</UploadId></InitiateMultipartUploadResult>",
                     request.key
-                )
-                .into_bytes(),
-            )
-        }
-        ("POST", None) if request.query.contains_key("delete") => {
-            let body = String::from_utf8_lossy(&request.body);
-            let mut deleted = String::new();
-            for key in body
-                .split("<Key>")
-                .skip(1)
-                .filter_map(|rest| rest.split_once("</Key>"))
-            {
-                state.objects.remove(key.0);
-                let _ = write!(deleted, "<Deleted><Key>{}</Key></Deleted>", key.0);
-            }
-            Answer::with_body(
-                200,
-                format!(
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><DeleteResult>{deleted}</DeleteResult>"
                 )
                 .into_bytes(),
             )
@@ -341,7 +327,7 @@ fn answer(state: &mut State, request: Request) -> Answer {
             Answer::with_body(
                 200,
                 format!(
-                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><CompleteMultipartUploadResult><Bucket>{BUCKET}</Bucket><Key>{}</Key><ETag>{}</ETag></CompleteMultipartUploadResult>",
+                    "<?xml version=\"1.0\" encoding=\"UTF-8\"?><CompleteMultipartUploadResult xmlns=\"{NAMESPACE}\"><Bucket>{BUCKET}</Bucket><Key>{}</Key><ETag>{}</ETag></CompleteMultipartUploadResult>",
                     request.key,
                     tag.replace('"', "&quot;")
                 )

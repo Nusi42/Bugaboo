@@ -25,12 +25,15 @@ fs4 = { version = "1.1.0", default-features = false, features = ["sync"] }
 hayro = "0.8.0"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
 infer = { version = "0.22.0", default-features = false, features = ["std"] }
-# The second store, S3-compatible storage (ATT-06, ADR-0052 decision 8): only its S3 part, without
-# its local file store.
-object_store = { version = "0.14.2", default-features = false, features = ["aws"] }
+# The second store, S3-compatible storage (ATT-06, ADR-0052 as amended on 2026-12-05): signs the
+# requests and reads the answers in XML; it sends nothing itself. The requests go through `ureq`.
+rusty-s3 = "0.12.0"
 sha2 = { workspace = true }
 tokio = { workspace = true, features = ["fs", "io-util", "net", "process", "rt", "sync", "time"] }
 tracing = { workspace = true }
+ureq = { workspace = true }
+# The address of the storage, as `rusty-s3` takes it.
+url = "2.5.9"
 zeroize = { workspace = true }
 
 # The child process of a preview limits its own memory (ADR-0032 section 4): the allocator `cap` on

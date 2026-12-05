@@ -48,7 +48,7 @@ Latest stable versions, checked against crates.io and npm on **2026-10-04**. Loc
 | PDF previews | hayro | 0.8.0 | MIT/Apache-2.0 (the fonts it embeds: BSD-3-Clause, notice in the register) |
 | Free room on the disk | fs4 | 1.1.0 | MIT/Apache-2.0 |
 | Memory limit of the preview child | cap (every system), rlimit (Linux) | 0.1.2 / 0.11.0 | MIT/Apache-2.0 |
-| File storage (S3) | object_store | 0.14.2 | MIT/Apache-2.0 |
+| File storage (S3) | rusty-s3 (signs; `ureq` sends) | 0.12.0 | BSD-2-Clause |
 | E-mail | lettre | 0.11.23 | MIT |
 | MCP | none (the few messages of the protocol are written in `bb-mcp`, ADR-0042 amendment) | | |
 | WebAssembly | wasm-bindgen | 0.2.129 | MIT/Apache-2.0 |

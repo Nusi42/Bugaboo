@@ -1,12 +1,15 @@
-//! The objects in S3-compatible storage (ATT-06, ADR-0052 decision 8), on the library
-//! `object_store`: the files and previews of an installation as objects of one bucket, under a
-//! prefix. Uploads, holds, previews and the check of every read are the ones of
+//! The objects in S3-compatible storage (ATT-06; ADR-0052 decision 8, as amended on 2026-12-05):
+//! the files and previews of an installation as objects of one bucket, under a prefix. Uploads,
+//! holds, previews and the check of every read are the ones of
 //! [`StoredFiles`](crate::StoredFiles); this is only where the finished objects lie.
 //!
-//! An object is written in one request up to [`PART_BYTES`], in parts above it; it is read in
-//! ranges of [`RANGE_BYTES`], so a big file never sits in memory as a whole. No redirect is
-//! followed, so a signed request never goes to another address. The address of the store never
-//! leaves the server: a browser gets a file through Bugaboo's signed links only.
+//! `rusty-s3` signs each request (an address signed for a short time) and reads the answers in
+//! XML; it sends nothing itself. The requests go through `ureq` (`request.rs`). An object is written
+//! in one request up to [`PART_BYTES`], in parts above it; it is read in ranges of [`RANGE_BYTES`],
+//! so a big file never sits in memory as a whole. A signed address is made, used and forgotten on
+//! the server: a browser gets a file through Bugaboo's signed links only.
+
+mod request;
 
 use std::io;
 use std::path::{Path, PathBuf};
@@ -15,12 +18,13 @@ use std::time::Duration;
 
 use bb_app::files::{ChunkReader, FileBody};
 use bb_app::ports::BoxFuture;
-use object_store::aws::{AmazonS3, AmazonS3Builder};
-use object_store::path::Path as ObjectPath;
-use object_store::{ClientOptions, ObjectStoreExt as _, PutPayload, RetryConfig, WriteMultipart};
+use rusty_s3::actions::CreateMultipartUpload;
+use rusty_s3::{Bucket, Credentials, Method, S3Action, UrlStyle};
 use tokio::io::AsyncReadExt as _;
+use url::Url;
 use zeroize::Zeroizing;
 
+use self::request::{Answer, Client};
 use crate::objects::{Objects, StorePlace};
 use crate::preview::PreviewCommand;
 use crate::stored::{StoredFiles, remove};
@@ -32,16 +36,9 @@ pub(crate) const PART_BYTES: usize = 8 * 1024 * 1024;
 /// How many bytes one request reads of an object.
 const RANGE_BYTES: u64 = 1024 * 1024;
 
-/// How many parts of one object are on their way at once.
-const PARTS_AT_ONCE: usize = 2;
-
-/// How often a request that failed on the way is tried again, and for how long at most.
-const RETRIES: usize = 3;
-const RETRY_TIME: Duration = Duration::from_secs(30);
-
-/// How long a connection may take to open, and a whole request (a part at most).
-const CONNECT_TIMEOUT: Duration = Duration::from_secs(10);
-const REQUEST_TIMEOUT: Duration = Duration::from_mins(2);
+/// How long a signed address holds: long enough for one request, which has a shorter time limit
+/// of its own.
+const SIGNED_FOR: Duration = Duration::from_mins(5);
 
 /// The settings of S3-compatible storage (ADR-0052, decision 10): start-up settings, and the
 /// secret, which is kept encrypted with the master key and never shown.
@@ -78,7 +75,7 @@ impl StoredFiles {
     ///
     /// # Errors
     ///
-    /// Settings that the library refuses (an address that is not one).
+    /// An address that is not one, or a bucket name that cannot be part of it.
     pub fn in_s3(
         root: impl Into<PathBuf>,
         settings: &S3Settings,
@@ -94,36 +91,47 @@ impl StoredFiles {
 
 /// The objects of one bucket under one prefix.
 struct S3Objects {
-    store: Arc<AmazonS3>,
+    bucket: Arc<Bucket>,
+    credentials: Arc<Credentials>,
+    client: Client,
     prefix: String,
     place: StorePlace,
 }
 
+fn invalid(what: &'static str) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidInput, what)
+}
+
+/// An answer that is a success, or the error of the store.
+fn accepted(answer: Answer, method: Method) -> io::Result<Answer> {
+    if answer.ok() {
+        Ok(answer)
+    } else {
+        Err(answer.refused(method))
+    }
+}
+
 impl S3Objects {
     fn new(settings: &S3Settings) -> io::Result<Self> {
-        let store = AmazonS3Builder::new()
-            .with_endpoint(&settings.address)
-            .with_bucket_name(&settings.bucket)
-            .with_region(&settings.region)
-            .with_access_key_id(&settings.key_id)
-            .with_secret_access_key(settings.secret.as_str())
-            .with_virtual_hosted_style_request(false)
-            .with_retry(RetryConfig {
-                max_retries: RETRIES,
-                retry_timeout: RETRY_TIME,
-                ..RetryConfig::default()
-            })
-            .with_client_options(
-                ClientOptions::new()
-                    .with_allow_http(settings.address.starts_with("http://"))
-                    .with_connect_timeout(CONNECT_TIMEOUT)
-                    .with_timeout(REQUEST_TIMEOUT),
-            )
-            .build()
-            .map_err(store_error)?;
+        let address: Url = settings
+            .address
+            .parse()
+            .map_err(|_| invalid("the address of the file storage is not an address"))?;
+        let bucket = Bucket::new(
+            address,
+            UrlStyle::Path,
+            settings.bucket.clone(),
+            settings.region.clone(),
+        )
+        .map_err(|_| invalid("the address or the bucket of the file storage is not usable"))?;
         let prefix = settings.prefix.trim_matches('/').to_owned();
         Ok(Self {
-            store: Arc::new(store),
+            bucket: Arc::new(bucket),
+            credentials: Arc::new(Credentials::new(
+                settings.key_id.clone(),
+                settings.secret.as_str(),
+            )),
+            client: Client::new(),
             place: StorePlace::S3 {
                 address: settings.address.clone(),
                 bucket: settings.bucket.clone(),
@@ -133,79 +141,126 @@ impl S3Objects {
         })
     }
 
-    fn path(&self, key: &str) -> ObjectPath {
+    fn name(&self, key: &str) -> String {
         if self.prefix.is_empty() {
-            ObjectPath::from(key)
+            key.to_owned()
         } else {
-            ObjectPath::from(format!("{}/{key}", self.prefix))
+            format!("{}/{key}", self.prefix)
         }
     }
 
-    async fn put_parts(&self, path: &ObjectPath, mut file: tokio::fs::File) -> io::Result<()> {
-        let upload = self.store.put_multipart(path).await.map_err(store_error)?;
-        let mut writer = WriteMultipart::new_with_chunk_size(upload, PART_BYTES);
-        let mut buffer = vec![0_u8; PART_BYTES];
-        let written = async {
-            loop {
-                let read = file.read(&mut buffer).await?;
-                if read == 0 {
-                    return Ok(());
-                }
-                writer
-                    .wait_for_capacity(PARTS_AT_ONCE)
+    /// Sends a request with `body` and no headers of its own.
+    async fn send(&self, method: Method, url: Url, body: Vec<u8>) -> io::Result<Answer> {
+        self.client.send(method, url, Vec::new(), body).await
+    }
+
+    /// The size of the object `name`, or `None` when it is not there.
+    async fn head(&self, name: &str) -> io::Result<Option<u64>> {
+        let url = self
+            .bucket
+            .head_object(Some(&self.credentials), name)
+            .sign(SIGNED_FOR);
+        let answer = self.send(Method::Head, url, Vec::new()).await?;
+        if answer.status == 404 {
+            return Ok(None);
+        }
+        Ok(Some(
+            accepted(answer, Method::Head)?.length.unwrap_or_default(),
+        ))
+    }
+
+    /// Writes the file in parts; an upload that fails half way is given up, so the store keeps no
+    /// part of it.
+    async fn put_parts(&self, name: &str, file: tokio::fs::File) -> io::Result<()> {
+        let url = self
+            .bucket
+            .create_multipart_upload(Some(&self.credentials), name)
+            .sign(SIGNED_FOR);
+        let answer = accepted(
+            self.send(Method::Post, url, Vec::new()).await?,
+            Method::Post,
+        )?;
+        let started = CreateMultipartUpload::parse_response(&String::from_utf8_lossy(&answer.body))
+            .map_err(|_| invalid("the file storage answered with something else"))?;
+        let upload = started.upload_id();
+        let finished = match self.put_each_part(name, upload, file).await {
+            Ok(tags) => {
+                let action = self.bucket.complete_multipart_upload(
+                    Some(&self.credentials),
+                    name,
+                    upload,
+                    tags.iter().map(String::as_str),
+                );
+                let url = action.sign(SIGNED_FOR);
+                let body = action.body().into_bytes();
+                self.send(Method::Post, url, body)
                     .await
-                    .map_err(store_error)?;
-                writer.write(&buffer[..read]);
+                    .and_then(|answer| accepted(answer, Method::Post))
+                    .map(|_| ())
             }
+            Err(error) => Err(error),
+        };
+        if finished.is_err() {
+            let url = self
+                .bucket
+                .abort_multipart_upload(Some(&self.credentials), name, upload)
+                .sign(SIGNED_FOR);
+            let _ = self.send(Method::Delete, url, Vec::new()).await;
         }
-        .await;
-        match written {
-            Ok(()) => writer.finish().await.map(|_| ()).map_err(store_error),
-            Err(error) => {
-                let _ = writer.abort().await;
-                Err(error)
+        finished
+    }
+
+    /// Sends the parts of `file` one after the other: the tag of each, in order.
+    async fn put_each_part(
+        &self,
+        name: &str,
+        upload: &str,
+        mut file: tokio::fs::File,
+    ) -> io::Result<Vec<String>> {
+        let mut tags = Vec::new();
+        loop {
+            let mut part = Vec::with_capacity(PART_BYTES);
+            (&mut file)
+                .take(PART_BYTES as u64)
+                .read_to_end(&mut part)
+                .await?;
+            if part.is_empty() {
+                return Ok(tags);
             }
+            let number = u16::try_from(tags.len() + 1)
+                .map_err(|_| invalid("a file has too many parts for the file storage"))?;
+            let url = self
+                .bucket
+                .upload_part(Some(&self.credentials), name, number, upload)
+                .sign(SIGNED_FOR);
+            let answer = accepted(self.send(Method::Put, url, part).await?, Method::Put)?;
+            tags.push(
+                answer
+                    .etag
+                    .ok_or_else(|| invalid("the file storage named no tag of a part"))?,
+            );
         }
-    }
-}
-
-/// An error of the library as an error of the store; a missing object is `NotFound`. The text
-/// names the object and the kind of failure, never a key.
-fn store_error(error: object_store::Error) -> io::Error {
-    match error {
-        object_store::Error::NotFound { .. } => io::Error::from(io::ErrorKind::NotFound),
-        other => io::Error::other(other),
-    }
-}
-
-/// `None` for an object that is not there.
-fn found<T>(result: object_store::Result<T>) -> io::Result<Option<T>> {
-    match result {
-        Ok(value) => Ok(Some(value)),
-        Err(object_store::Error::NotFound { .. }) => Ok(None),
-        Err(error) => Err(store_error(error)),
     }
 }
 
 impl Objects for S3Objects {
     fn size<'a>(&'a self, key: &'a str) -> BoxFuture<'a, io::Result<Option<u64>>> {
-        Box::pin(
-            async move { Ok(found(self.store.head(&self.path(key)).await)?.map(|meta| meta.size)) },
-        )
+        Box::pin(async move { self.head(&self.name(key)).await })
     }
 
     fn put_file<'a>(&'a self, key: &'a str, from: &'a Path) -> BoxFuture<'a, io::Result<()>> {
         Box::pin(async move {
-            let path = self.path(key);
+            let name = self.name(key);
             let size = tokio::fs::metadata(from).await?.len();
             if size <= PART_BYTES as u64 {
+                let url = self
+                    .bucket
+                    .put_object(Some(&self.credentials), &name)
+                    .sign(SIGNED_FOR);
                 let bytes = tokio::fs::read(from).await?;
-                self.store
-                    .put(&path, PutPayload::from(bytes))
-                    .await
-                    .map_err(store_error)?;
+                accepted(self.send(Method::Put, url, bytes).await?, Method::Put)?;
             } else {
-                self.put_parts(&path, tokio::fs::File::open(from).await?)
+                self.put_parts(&name, tokio::fs::File::open(from).await?)
                     .await?;
             }
             remove(from).await
@@ -214,16 +269,18 @@ impl Objects for S3Objects {
 
     fn open<'a>(&'a self, key: &'a str) -> BoxFuture<'a, io::Result<Option<FileBody>>> {
         Box::pin(async move {
-            let path = self.path(key);
-            let Some(meta) = found(self.store.head(&path).await)? else {
+            let name = self.name(key);
+            let Some(size) = self.head(&name).await? else {
                 return Ok(None);
             };
             Ok(Some(FileBody {
-                size: meta.size,
+                size,
                 reader: Box::new(RangeReader {
-                    store: Arc::clone(&self.store),
-                    path,
-                    size: meta.size,
+                    bucket: Arc::clone(&self.bucket),
+                    credentials: Arc::clone(&self.credentials),
+                    client: self.client.clone(),
+                    name,
+                    size,
                     at: 0,
                 }),
             }))
@@ -236,8 +293,15 @@ impl Objects for S3Objects {
 
     fn delete<'a>(&'a self, key: &'a str) -> BoxFuture<'a, io::Result<()>> {
         Box::pin(async move {
-            found(self.store.delete(&self.path(key)).await)?;
-            Ok(())
+            let url = self
+                .bucket
+                .delete_object(Some(&self.credentials), &self.name(key))
+                .sign(SIGNED_FOR);
+            let answer = self.send(Method::Delete, url, Vec::new()).await?;
+            if answer.status == 404 {
+                return Ok(());
+            }
+            accepted(answer, Method::Delete).map(|_| ())
         })
     }
 
@@ -248,8 +312,10 @@ impl Objects for S3Objects {
 
 /// Reads an object range by range.
 struct RangeReader {
-    store: Arc<AmazonS3>,
-    path: ObjectPath,
+    bucket: Arc<Bucket>,
+    credentials: Arc<Credentials>,
+    client: Client,
+    name: String,
     size: u64,
     at: u64,
 }
@@ -260,17 +326,22 @@ impl ChunkReader for RangeReader {
             if self.at >= self.size {
                 return Ok(None);
             }
-            let end = self.size.min(self.at + RANGE_BYTES);
-            let bytes = self
-                .store
-                .get_range(&self.path, self.at..end)
-                .await
-                .map_err(store_error)?;
-            if bytes.is_empty() {
+            let last = self.size.min(self.at + RANGE_BYTES) - 1;
+            let url = self
+                .bucket
+                .get_object(Some(&self.credentials), &self.name)
+                .sign(SIGNED_FOR);
+            let range = vec![("range", format!("bytes={}-{last}", self.at))];
+            let answer = self
+                .client
+                .send(Method::Get, url, range, Vec::new())
+                .await?;
+            let body = accepted(answer, Method::Get)?.body;
+            if body.is_empty() {
                 return Err(io::Error::from(io::ErrorKind::UnexpectedEof));
             }
-            self.at += bytes.len() as u64;
-            Ok(Some(bytes.to_vec()))
+            self.at += body.len() as u64;
+            Ok(Some(body))
         })
     }
 }
