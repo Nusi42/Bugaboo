@@ -126,7 +126,12 @@ title = "Hand-written HTML pages are valid and accessible"
 rule = "coding-standards §7"
 tool = "html-validate (recommended and a11y presets)"
 when = ["edit", "commit", "ci"]
-files = ["docs/02-ux-design.html", "docs/mockups/*.html", "web/app/index.html"]
+files = [
+  "docs/02-ux-design.html",
+  "docs/mockups/*.html",
+  "web/app/index.html",
+  "web/app/e2e/editor-bench/index.html",
+]
 status = "active"
 
 [[check]]
