@@ -48,6 +48,7 @@ export function ListMain({
             fields={fields}
             customizing={customizing}
             beside={props.open !== undefined}
+            inProject={props.within !== undefined}
             onView={onView}
             onCustomize={onCustomize}
           />

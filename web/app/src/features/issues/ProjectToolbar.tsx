@@ -60,16 +60,10 @@ export function ProjectToolbar({ shortName, beside, shownAs }: ProjectToolbarPro
   return (
     <div {...partOf(part.listToolbar)}>
       <NewIssue shortName={shortName} />
-      {/* The timeline, the map and the board draw their own Legend. The list has it in the row of its view options; the
-          calendar of a project keeps it here at the end of this row, so its head has no more lines and the month stands
-          whole in a window of 800. Where it has no room, a button. */}
-      {drawsOwnLegend(shownAs) ? null : legendInTools ? (
-        shownAs === "calendar" ? (
-          <IssueLegend />
-        ) : null
-      ) : (
-        <LegendButton />
-      )}
+      {/* The timeline, the map and the board draw their own Legend. A list or a calendar of a project keeps it here at
+          the end of this row, so its head has no more lines and the month, or the rows, stand whole in a window of
+          800. Where it has no room, a button. */}
+      {drawsOwnLegend(shownAs) ? null : legendInTools ? <IssueLegend /> : <LegendButton />}
     </div>
   );
 }

@@ -21,6 +21,8 @@ export interface ListOptionsProps {
   readonly customizing: boolean;
   /** An issue is open beside the list, which leaves the row no room for the legend. */
   readonly beside: boolean;
+  /** In a project the legend stays in the row above the options (the head is as high as it was). */
+  readonly inProject: boolean;
   readonly onView: (view: ListView) => void;
   readonly onCustomize: () => void;
 }
@@ -37,6 +39,7 @@ export function ListOptions({
   fields,
   customizing,
   beside,
+  inProject,
   onView,
   onCustomize,
 }: ListOptionsProps) {
@@ -57,7 +60,7 @@ export function ListOptions({
           </Button>
         }
       />
-      <LegendInTools beside={beside} />
+      {inProject ? null : <LegendInTools beside={beside} />}
     </div>
   );
 }
