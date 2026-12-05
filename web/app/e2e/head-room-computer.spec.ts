@@ -64,6 +64,9 @@ async function ownSize(): Promise<void> {
 async function headsFit(page: Page, scale: (page: Page) => Promise<void>): Promise<void> {
   await signIn(page, ada);
   await page.goto(projectIssuesAddress("WEB"));
+  // The low window itself, as high as the theme says: low enough to show the choices of Show as with icons only.
+  const low = await tokenOf(page, "size-low-window");
+  await page.setViewportSize({ width: page.viewportSize()?.width ?? 0, height: low });
   await scale(page);
   const rows = page.locator("[data-part~='list-scroll']");
   await expect(rows).toBeVisible();
@@ -94,7 +97,6 @@ async function headsFit(page: Page, scale: (page: Page) => Promise<void>): Promi
   const timeline = await topOf(page.locator("[data-part~='timeline-scroll']"));
 
   const least = await tokenOf(page, "size-list-scroll-least");
-  const low = await tokenOf(page, "size-low-window");
   for (const [pane, head] of Object.entries({ list, issue, timeline })) {
     expect
       .soft(head + least + barLine, `the head of ${pane}, the least box and the bar`)

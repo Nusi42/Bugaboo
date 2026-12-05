@@ -13,6 +13,10 @@ import { paths, projectIssuesAddress } from "../src/shared/paths.ts";
 
 test.use({ sample: true });
 
+/** Where on the screen of the phone the finger scrolls the rows, and how far it goes each time. */
+const SCROLL_AT = { x: 180, y: 500 } as const;
+const SCROLL_STEP = 150;
+
 test("ux_5 a row with only its name is one line in the middle of the row", async ({ page }) => {
   await signIn(page, sampleAdministrator());
   await inOrder(
@@ -41,8 +45,17 @@ test("ux_4_2 the people of a row on a phone are written out on more lines, never
   const rows = page.locator("[data-part='list-row'][data-variant~='phone']");
   await expect(rows.first()).toBeVisible();
   const people = rows.locator("[data-part='list-row.cell'][data-variant~='person']");
+  // The rows are drawn as they come into view: a person scrolls down to the row of two people, which is not among the first.
+  const pair = people.filter({ hasText: /\sand\s/u });
+  await page.mouse.move(SCROLL_AT.x, SCROLL_AT.y);
+  await expect
+    .poll(async () => {
+      await page.mouse.wheel(0, SCROLL_STEP);
+      return pair.count();
+    })
+    .toBeGreaterThan(0);
   // Every line of people that is drawn shows all of its words, and the rows still stand one under the other.
-  await expect(people.filter({ hasText: /\sand\s/u }).first()).toBeVisible();
+  await expect(pair.first()).toBeVisible();
   const cut = await cutWords(people);
   expect(cut).toEqual([]);
   await expectNoOverlap(page);

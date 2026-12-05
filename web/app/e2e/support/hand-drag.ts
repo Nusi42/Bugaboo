@@ -53,6 +53,7 @@ export async function carryOverHead(page: Page, handle: Locator): Promise<void> 
 
 /** Takes `handle` with the mouse and starts the drag; where the hand took it. */
 export async function takeUp(page: Page, handle: Locator): Promise<{ x: number; y: number }> {
+  await handle.scrollIntoViewIfNeeded();
   const from = await middleOf(handle);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -77,6 +78,8 @@ export async function letGoAt(
 
 /** Drags the middle of `what` across by `pixels`, with the pointer. */
 export async function dragAcross(page: Page, what: Locator, pixels: number): Promise<void> {
+  // A person scrolls what is out of sight into view before taking it.
+  await what.scrollIntoViewIfNeeded();
   const { x, y } = await middleOf(what);
   await page.mouse.move(x, y);
   await page.mouse.down();

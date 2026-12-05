@@ -69,7 +69,10 @@ export async function aHiddenFieldIsAnUnknownField(page: Page, server: Instance)
   await box(page).fill(CUSTOMER_SEARCH);
   const hidden = await mistakeIn(page);
   expect(hidden).toBe(textByKey("search.mistake.unknown-field", { field: "customer" }));
+  // The note of the last search waits while the cursor is at the end of the text (UX §4.3): it comes once the cursor moves away.
+  await expect(page.getByText(t("search.found-stale"))).toHaveCount(0);
   await box(page).press("Escape");
+  await box(page).press("Home");
   await expect(page.getByText(t("search.found-stale"))).toBeVisible();
   await page.waitForLoadState("networkidle");
   await good(page, "03-a-field-that-is-not-there");

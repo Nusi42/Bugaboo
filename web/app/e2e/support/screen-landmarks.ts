@@ -36,10 +36,25 @@ export function listViewLandmarks(page: Page, filterAdded = false): ScreenLandma
     name: "the sheet of the filters",
     selector: "[role='dialog'] [data-part='search-bar']",
   };
+  // On a computer the filters stand in the head of the pane with the options and the counts under them: a filter that
+  // takes a second row grows the head, and what stands under the filters in it goes down with that, once.
+  const head = partLandmark("the head of the pane", "pane-head.content");
+  const results = partLandmark("the results", "search-results");
+  const headGrows = filterAdded && layoutOf(page) !== "phone";
   return {
-    all: [HEADING, toolbar, ...(filterAdded ? [filters, sheet] : []), ROWS_BOX],
-    grows: [ROWS_BOX.name, ...(filterAdded ? [toolbar.name, filters.name, sheet.name] : [])],
-    follows: filterAdded ? [ROWS_BOX.name] : [],
+    all: [
+      HEADING,
+      toolbar,
+      ...(filterAdded ? [filters, sheet] : []),
+      ...(headGrows ? [head, results] : []),
+      ROWS_BOX,
+    ],
+    grows: [
+      ROWS_BOX.name,
+      ...(filterAdded ? [toolbar.name, filters.name, sheet.name] : []),
+      ...(headGrows ? [head.name, results.name] : []),
+    ],
+    follows: filterAdded ? [ROWS_BOX.name, ...(headGrows ? [results.name] : [])] : [],
     scrolls: filterAdded && layoutOf(page) === "phone" ? ["search-panel"] : [],
   };
 }
