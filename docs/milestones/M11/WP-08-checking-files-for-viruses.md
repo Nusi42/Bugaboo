@@ -25,7 +25,7 @@ An organization that runs ClamAV can have every new file checked before anybody 
 ## Tasks
 
 1. Write the acceptance tests below.
-2. Migration 76 on both databases; the state of a stored file.
+2. Migration 77 on both databases; the state of a stored file.
 3. The scan step in the port and every path that gives a file (download, preview, text for search later).
 4. The daemon's client and the fake; the job and its retries.
 5. The setting, *Check now*, the status page, notifications, the security log; the states on the *Files* block of an issue.

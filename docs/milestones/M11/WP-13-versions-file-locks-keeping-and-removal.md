@@ -25,7 +25,7 @@ Two versions of a page can be compared word by word, two versions of a file side
 ## Tasks
 
 1. Write the acceptance tests below.
-2. Migration 81 on both databases; marks and person links.
+2. Migration 82 on both databases; marks and person links.
 3. Compare and restore; *Delete this version*.
 4. File locks and their job.
 5. The keep rows, the project setting, the purge that skips what is inside the keep period, *Delete them* for documents.

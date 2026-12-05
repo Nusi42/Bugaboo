@@ -24,7 +24,7 @@ Six points of M10 that need more than a small fix are finished: an accepted plan
 ## Tasks
 
 1. Write the acceptance tests below.
-2. Migration 74 on both databases, with the upgrade test of the accepted warnings.
+2. Migration 75 on both databases, with the upgrade test of the accepted warnings.
 3. The six points, one commit each; user docs where people see a change.
 4. TXT-TERMS: the new bracket, its table, its bad and good examples in `tools/checks/fixtures/TXT-TERMS/`, the exemptions removed.
 

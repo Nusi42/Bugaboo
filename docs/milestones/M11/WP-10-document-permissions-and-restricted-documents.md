@@ -24,7 +24,7 @@ Documents follow the permissions of their project, and a folder or a document ca
 ## Tasks
 
 1. Write the acceptance tests below, the property tests first.
-2. The rule in `bb-policy` and its condition in `bb-store`; migration 78 on both databases.
+2. The rule in `bb-policy` and its condition in `bb-store`; migration 79 on both databases.
 3. Every read of documents through it (WP-06's routes; WP-11 and WP-12 rebase on it).
 4. The route of *Restricted*; the events and the security log.
 5. SEC-MATRIX: the document rows, the outsider and the member of a restricted folder; M10-F206.

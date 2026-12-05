@@ -25,7 +25,7 @@ A page that names `WEB-142` is linked to that issue, and anybody who may change 
 ## Tasks
 
 1. Write the acceptance tests below.
-2. Migration 79 on both databases; marks and person links.
+2. Migration 80 on both databases; marks and person links.
 3. Links: *Mentioned in* on save; links by hand; the reads of both blocks.
 4. Chips of a page; mentions and following through the code that exists for issues.
 5. Own fields on documents.

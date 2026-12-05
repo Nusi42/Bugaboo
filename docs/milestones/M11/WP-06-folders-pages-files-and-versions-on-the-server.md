@@ -28,7 +28,7 @@ Each project has *Documents*: folders nested to any depth, pages written in Buga
 ## Tasks
 
 1. Write the acceptance tests below.
-2. The record and its rules in `bb-core`; migration 75 on both databases; marks and person links.
+2. The record and its rules in `bb-core`; migration 76 on both databases; marks and person links.
 3. The use cases and routes; the page in the editing code; files through `bb-files`.
 4. The four permissions with their sentences and starting roles; the generated tables.
 5. The trash; the keep row; the walk of a person's data.

@@ -20,13 +20,13 @@
 - **Sight:** the search adds WP-10's condition of documents to the same statement as the words, as issues do; a hit never comes from a hidden or restricted document, a document in the trash or a project kept from the reader. No total, only pages with `next_cursor`.
 - **Order:** names that hold the words first, then the newest change, then the ID. A hit says where it was found (*in the name*, *in the page*, *in the file*) and shows a short piece of text around the first word, cut from the stored words of a source the reader sees.
 - **Quick search** finds documents by the words of their names, among its other sources, with the same sight.
-- **The index grows** with every page and file; its rebuild after migration 80 is the one store function of ADR-0016, decision 6.
+- **The index grows** with every page and file; its rebuild after migration 81 is the one store function of ADR-0016, decision 6.
 
 ## Tasks
 
 1. Ask for a register entry if `hayro` cannot give the text of a PDF and another library is needed.
 2. Write the acceptance tests below.
-3. Migration 80 on both databases; the sources; the reader of the outbox.
+3. Migration 81 on both databases; the sources; the reader of the outbox.
 4. The child's work *text* and the job.
 5. The read and its route; Quick search.
 6. ADR-0016 *Enforced by* lines; architecture §7 and §12; the rebuild marker.
