@@ -249,8 +249,8 @@ async fn doc_04_an_issues_documents_list_only_documents_the_reader_may_see_and_c
         assert_eq!(
             body.as_object()
                 .map(|members| members.keys().cloned().collect::<Vec<_>>()),
-            Some(vec!["items".to_owned()]),
-            "nothing but the items: no count of what is left out"
+            Some(vec!["items".to_owned(), "next_cursor".to_owned()]),
+            "nothing but the items and the cursor: no count of what is left out"
         );
         assert_eq!(
             linked_documents(&mut member, &issue).await?,
@@ -312,7 +312,7 @@ async fn doc_04_an_issues_documents_go_past_hidden_ones_and_never_name_one() -> 
             [seen.as_str()],
             "the walk goes past the hidden pages"
         );
-        assert!(body.get("next_cursor").is_none(), "no cursor: {body}");
+        assert_eq!(body["next_cursor"], Value::Null, "no cursor: {body}");
         let text = body.to_string();
         for page in &hidden {
             assert!(!text.contains(page.as_str()), "{page} is named");

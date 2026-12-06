@@ -278,7 +278,7 @@ at = [
   "api:operation saveReadyMadePage",
   "api:operation deleteReadyMadePage",
   "api:schema ReadyMadePageItem",
-  "api:schema ReadyMadePagesBody",
+  "api:schema Page_ReadyMadePageItem",
   "api:schema NewReadyMadePageBody",
   "api:schema ChangeReadyMadePageBody",
   "api:schema SaveReadyMadePageBody",

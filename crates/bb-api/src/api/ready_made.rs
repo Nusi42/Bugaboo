@@ -17,10 +17,25 @@ use utoipa_axum::routes;
 
 use super::auth::{
     AuthHandle, ConflictAnswer, ForbiddenAnswer, Info, InvalidAnswer, NotFoundAnswer,
-    NotSignedInAnswer, Session, answer_authorized, done,
+    NotSignedInAnswer, Session, answer, answer_authorized, done,
 };
 use super::{body_id, path_id};
 use crate::errors::{ApiError, ApiJson, ApiPath, ApiQuery};
+use crate::lean::{FieldSpec, ListParams, Listed, Page};
+
+/// The name of the list of the ready-made pages, so its cursors are their own.
+const READY_MADE_LIST: &str = "ready-made-pages";
+
+/// The fields of a ready-made page in the list: all of them by default, *New page* needs the text.
+const READY_MADE_FIELDS: [FieldSpec; 7] = [
+    FieldSpec::by_default("id"),
+    FieldSpec::by_default("record_id"),
+    FieldSpec::by_default("name"),
+    FieldSpec::by_default("text"),
+    FieldSpec::by_default("position"),
+    FieldSpec::by_default("may_change"),
+    FieldSpec::by_default("version"),
+];
 
 /// A ready-made page.
 #[derive(Serialize, ToSchema)]
@@ -58,15 +73,6 @@ impl From<&ReadyMadePageView> for ReadyMadePageItem {
         }
     }
 }
-
-/// The ready-made pages of the organization, in their order.
-#[derive(Serialize, ToSchema)]
-pub(crate) struct ReadyMadePagesBody {
-    /// The pages, each with its text.
-    items: Vec<ReadyMadePageItem>,
-}
-
-impl Masked for ReadyMadePagesBody {}
 
 /// A ready-made page to add at the end of the list.
 #[derive(Deserialize, ToSchema)]
@@ -115,26 +121,42 @@ fn page_answer(view: Authorized<ReadyMadePageView>) -> Result<Response, ApiError
     answer_authorized(&view.map(|view| ReadyMadePageItem::from(&view)))
 }
 
-/// The ready-made pages of the organization, in their order, each with its text. Needs a session.
+/// The ready-made pages of the organization, in their order, each with its text, a page at a
+/// time. Needs a session.
 #[utoipa::path(
     get,
     path = "/api/v1/ready-made-pages",
     operation_id = "listReadyMadePages",
     tag = "documents",
-    responses((status = 200, description = "The ready-made pages.", body = ReadyMadePagesBody), NotSignedInAnswer)
+    params(ListParams),
+    responses((status = 200, description = "The ready-made pages.", body = Page<ReadyMadePageItem>), InvalidAnswer, NotSignedInAnswer)
 )]
 async fn list_ready_made_pages(
     State(auth): State<AuthHandle>,
     Info(info): Info,
     Session(session_token): Session,
+    ApiQuery(params): ApiQuery<ListParams>,
 ) -> Result<Response, ApiError> {
+    let (cursor, bad_cursor) = params.start(READY_MADE_LIST);
     let pages = auth
         .api()?
         .ready_made_pages(info, ReadyMadePagesQuery { session_token })
         .await?;
-    answer_authorized(&pages.map(|pages| ReadyMadePagesBody {
-        items: pages.items.iter().map(ReadyMadePageItem::from).collect(),
-    }))
+    bad_cursor?;
+    let limit = usize::try_from(params.limit()).unwrap_or(usize::MAX);
+    let list = pages.map(|pages| {
+        Listed::cut(
+            pages.items.iter().map(ReadyMadePageItem::from).collect(),
+            cursor.as_deref(),
+            limit,
+        )
+    });
+    let fields = params.fields_readable(&READY_MADE_FIELDS, &list.hidden_properties())?;
+    Ok(answer(Page::of_authorized(
+        READY_MADE_LIST,
+        &list,
+        &fields,
+    )?))
 }
 
 /// Adds a ready-made page at the end of the list. Needs *Change organization settings*.
@@ -325,4 +347,23 @@ where
             delete_ready_made_page
         ))
         .routes(routes!(save_ready_made_page))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_06_the_field_table_of_the_ready_made_pages_names_the_fields_of_their_items() {
+        let item = ReadyMadePageItem {
+            id: String::new(),
+            record_id: String::new(),
+            name: String::new(),
+            text: String::new(),
+            position: 0,
+            may_change: false,
+            version: 1,
+        };
+        crate::lean::assert_fields_are_the_keys_of(&READY_MADE_FIELDS, &item);
+    }
 }

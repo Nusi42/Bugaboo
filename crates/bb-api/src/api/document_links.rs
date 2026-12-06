@@ -6,34 +6,47 @@
 use axum::extract::State;
 use axum::response::Response;
 use bb_app::documents::{
-    DocumentIssuesQuery, FollowDocument, IssueDocuments, IssueDocumentsQuery, LinkDocument,
-    RelatedIssues,
+    DocumentIssuesQuery, FollowDocument, IssueDocumentsQuery, LinkDocument, LinkedDocument,
+    RelatedIssue,
 };
 use bb_core::document::EntryKind;
 use bb_core::document::links::LinkKind;
 use bb_policy::Masked;
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
+use super::access_bodies::cursor_error;
 use super::auth::{
     AuthHandle, ForbiddenAnswer, Info, InvalidAnswer, NotFoundAnswer, NotSignedInAnswer, Session,
-    answer_authorized, done,
+    answer, done,
 };
 use super::projects::ProjectRef;
 use super::relations::IssueRef;
 use crate::errors::{ApiError, ApiPath, ApiQuery};
+use crate::lean::{FieldSpec, ListParams, Listed, Page};
 
-/// Where a page of an issue's *Documents* starts, and how many it holds at most.
-#[derive(Deserialize, utoipa::IntoParams)]
-#[into_params(parameter_in = Query)]
-pub(crate) struct PageParams {
-    /// The `next_cursor` of the page before; left out for the first page.
-    cursor: Option<String>,
-    /// How many documents the page holds at most; the usual size when left out.
-    limit: Option<u32>,
-}
+/// The name of the list of a document's *Related issues*, so its cursors are its own.
+const RELATED_ISSUES_LIST: &str = "document-issues";
+
+/// The name of the list of an issue's *Documents*, so its cursors are its own.
+const ISSUE_DOCUMENTS_LIST: &str = "issue-documents";
+
+/// The fields of a related issue: both by default.
+const RELATED_ISSUE_FIELDS: [FieldSpec; 2] = [
+    FieldSpec::by_default("issue"),
+    FieldSpec::by_default("kinds"),
+];
+
+/// The fields of a document of an issue: all of them by default, an item is small.
+const ISSUE_DOCUMENT_FIELDS: [FieldSpec; 5] = [
+    FieldSpec::by_default("project"),
+    FieldSpec::by_default("id"),
+    FieldSpec::by_default("kind"),
+    FieldSpec::by_default("name"),
+    FieldSpec::by_default("kinds"),
+];
 
 /// One issue a document is linked to.
 #[derive(Serialize, ToSchema)]
@@ -44,26 +57,13 @@ pub(crate) struct RelatedIssueItem {
     kinds: Vec<LinkKind>,
 }
 
-/// The issues a document is linked to that the reader sees, with no count of the others.
-#[derive(Serialize, ToSchema)]
-pub(crate) struct RelatedIssuesBody {
-    /// The issues, in the order they were linked.
-    items: Vec<RelatedIssueItem>,
-}
+impl Masked for RelatedIssueItem {}
 
-impl Masked for RelatedIssuesBody {}
-
-impl From<&RelatedIssues> for RelatedIssuesBody {
-    fn from(found: &RelatedIssues) -> Self {
+impl From<&RelatedIssue> for RelatedIssueItem {
+    fn from(item: &RelatedIssue) -> Self {
         Self {
-            items: found
-                .items
-                .iter()
-                .map(|item| RelatedIssueItem {
-                    issue: IssueRef::from(&item.issue),
-                    kinds: item.kinds.clone(),
-                })
-                .collect(),
+            issue: IssueRef::from(&item.issue),
+            kinds: item.kinds.clone(),
         }
     }
 }
@@ -83,41 +83,23 @@ pub(crate) struct IssueDocumentItem {
     kinds: Vec<LinkKind>,
 }
 
-/// A page of the documents an issue is linked to that the reader may see, newest first, with no
-/// count of the others.
-#[derive(Serialize, ToSchema)]
-pub(crate) struct IssueDocumentsBody {
-    /// The documents, newest first.
-    items: Vec<IssueDocumentItem>,
-    /// The cursor of the next page; left out on the last page.
-    #[serde(skip_serializing_if = "Option::is_none")]
-    next_cursor: Option<String>,
-}
+impl Masked for IssueDocumentItem {}
 
-impl Masked for IssueDocumentsBody {}
-
-impl From<&IssueDocuments> for IssueDocumentsBody {
-    fn from(found: &IssueDocuments) -> Self {
+impl From<&LinkedDocument> for IssueDocumentItem {
+    fn from(item: &LinkedDocument) -> Self {
         Self {
-            items: found
-                .items
-                .iter()
-                .map(|item| IssueDocumentItem {
-                    project: ProjectRef::from(&item.document.project),
-                    id: item.document.id.to_string(),
-                    kind: item.document.kind,
-                    name: item.document.name.clone(),
-                    kinds: item.kinds.clone(),
-                })
-                .collect(),
-            next_cursor: found.next_cursor.clone(),
+            project: ProjectRef::from(&item.document.project),
+            id: item.document.id.to_string(),
+            kind: item.document.kind,
+            name: item.document.name.clone(),
+            kinds: item.kinds.clone(),
         }
     }
 }
 
 /// The issues the document is linked to (*Related issues*): the issues its newest version names
 /// and the ones linked by hand, each only when the reader sees it. A document in the trash shows
-/// none. Needs *See documents*.
+/// none. The list is read whole (it is capped) and cut into pages. Needs *See documents*.
 #[utoipa::path(
     get,
     path = "/api/v1/projects/{project}/documents/{document}/issues",
@@ -125,16 +107,19 @@ impl From<&IssueDocuments> for IssueDocumentsBody {
     tag = "documents",
     params(
         ("project" = String, Path, description = "The ID or the short name of the project."),
-        ("document" = String, Path, description = "The address of the document.")
+        ("document" = String, Path, description = "The address of the document."),
+        ListParams
     ),
-    responses((status = 200, description = "The issues.", body = RelatedIssuesBody), NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
+    responses((status = 200, description = "The issues.", body = Page<RelatedIssueItem>), InvalidAnswer, NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
 )]
 async fn list_document_issues(
     State(auth): State<AuthHandle>,
     Info(info): Info,
     Session(session_token): Session,
     ApiPath((project, document)): ApiPath<(String, String)>,
+    ApiQuery(params): ApiQuery<ListParams>,
 ) -> Result<Response, ApiError> {
+    let (cursor, bad_cursor) = params.start(RELATED_ISSUES_LIST);
     let found = auth
         .api()?
         .document_issues(
@@ -146,7 +131,21 @@ async fn list_document_issues(
             },
         )
         .await?;
-    answer_authorized(&found.map(|found| RelatedIssuesBody::from(&found)))
+    bad_cursor?;
+    let limit = usize::try_from(params.limit()).unwrap_or(usize::MAX);
+    let list = found.map(|found| {
+        Listed::cut(
+            found.items.iter().map(RelatedIssueItem::from).collect(),
+            cursor.as_deref(),
+            limit,
+        )
+    });
+    let fields = params.fields_readable(&RELATED_ISSUE_FIELDS, &list.hidden_properties())?;
+    Ok(answer(Page::of_authorized(
+        RELATED_ISSUES_LIST,
+        &list,
+        &fields,
+    )?))
 }
 
 /// The documents the issue is linked to (its *Documents*): the pages that name it and the
@@ -157,16 +156,17 @@ async fn list_document_issues(
     path = "/api/v1/issues/{issue}/documents",
     operation_id = "listIssueDocuments",
     tag = "documents",
-    params(("issue" = String, Path, description = "The readable ID (WEB-142) or the internal ID of the issue."), PageParams),
-    responses((status = 200, description = "The documents.", body = IssueDocumentsBody), InvalidAnswer, NotSignedInAnswer, NotFoundAnswer)
+    params(("issue" = String, Path, description = "The readable ID (WEB-142) or the internal ID of the issue."), ListParams),
+    responses((status = 200, description = "The documents.", body = Page<IssueDocumentItem>), InvalidAnswer, NotSignedInAnswer, NotFoundAnswer)
 )]
 async fn list_issue_documents(
     State(auth): State<AuthHandle>,
     Info(info): Info,
     Session(session_token): Session,
     ApiPath(issue): ApiPath<String>,
-    ApiQuery(page): ApiQuery<PageParams>,
+    ApiQuery(params): ApiQuery<ListParams>,
 ) -> Result<Response, ApiError> {
+    let (cursor, bad_cursor) = params.start(ISSUE_DOCUMENTS_LIST);
     let found = auth
         .api()?
         .issue_documents(
@@ -174,12 +174,23 @@ async fn list_issue_documents(
             IssueDocumentsQuery {
                 session_token,
                 issue,
-                cursor: page.cursor,
-                limit: page.limit,
+                cursor,
+                limit: Some(params.limit()),
             },
         )
-        .await?;
-    answer_authorized(&found.map(|found| IssueDocumentsBody::from(&found)))
+        .await
+        .map_err(cursor_error)?;
+    bad_cursor?;
+    let list = found.map(|found| Listed {
+        items: found.items.iter().map(IssueDocumentItem::from).collect(),
+        next: found.next_cursor,
+    });
+    let fields = params.fields_readable(&ISSUE_DOCUMENT_FIELDS, &list.hidden_properties())?;
+    Ok(answer(Page::of_authorized(
+        ISSUE_DOCUMENTS_LIST,
+        &list,
+        &fields,
+    )?))
 }
 
 /// Links the document and the issue by hand (*Link a document*, *Link an issue*). Needs sight of
@@ -324,4 +335,25 @@ where
         .routes(routes!(list_issue_documents))
         .routes(routes!(link_document_issue, unlink_document_issue))
         .routes(routes!(follow_document, unfollow_document))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_04_the_field_table_of_an_issues_documents_names_the_fields_of_its_items() {
+        let item = IssueDocumentItem {
+            project: ProjectRef {
+                id: String::new(),
+                short_name: String::new(),
+                name: String::new(),
+            },
+            id: String::new(),
+            kind: EntryKind::Page,
+            name: String::new(),
+            kinds: Vec::new(),
+        };
+        crate::lean::assert_fields_are_the_keys_of(&ISSUE_DOCUMENT_FIELDS, &item);
+    }
 }

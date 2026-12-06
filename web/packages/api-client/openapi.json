@@ -110,13 +110,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -179,13 +173,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -305,13 +293,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -645,13 +627,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -1501,13 +1477,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -2101,13 +2071,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -2378,13 +2342,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -2744,13 +2702,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -2837,13 +2789,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -3322,13 +3268,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -4943,13 +4883,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -5293,13 +5227,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -5406,13 +5334,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -5704,13 +5626,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -6309,13 +6225,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -7351,13 +7261,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -7997,13 +7901,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -8298,13 +8196,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -8392,13 +8284,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -8665,13 +8551,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -8875,13 +8755,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -9442,23 +9316,21 @@
             }
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "The `next_cursor` of the page before; left out for the first page.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
             "in": "query",
-            "description": "How many documents the page holds at most; the usual size when left out.",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
             "required": false,
             "schema": {
               "type": "integer",
-              "format": "int32",
-              "minimum": 0
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
             }
           }
         ],
@@ -9473,7 +9345,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/IssueDocumentsBody"
+                  "$ref": "#/components/schemas/Page_IssueDocumentItem"
                 }
               }
             }
@@ -9655,13 +9527,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -9866,13 +9732,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -9948,13 +9808,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -10307,13 +10161,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -10537,13 +10385,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -10859,13 +10701,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -11122,13 +10958,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -11445,13 +11275,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -11655,13 +11479,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -11793,13 +11611,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -13690,13 +13502,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -14985,13 +14791,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -15146,13 +14946,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -15482,13 +15276,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -15681,13 +15469,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -15802,13 +15584,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -16989,13 +16765,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -17401,13 +17171,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -17522,13 +17286,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -17627,13 +17385,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -17787,13 +17539,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -18290,7 +18036,7 @@
     "/api/v1/projects/{project}/documents/{document}/issues": {
       "get": {
         "tags": ["documents"],
-        "summary": "The issues the document is linked to (*Related issues*): the issues its newest version names\nand the ones linked by hand, each only when the reader sees it. A document in the trash shows\nnone. Needs *See documents*.",
+        "summary": "The issues the document is linked to (*Related issues*): the issues its newest version names\nand the ones linked by hand, each only when the reader sees it. A document in the trash shows\nnone. The list is read whole (it is capped) and cut into pages. Needs *See documents*.",
         "operationId": "listDocumentIssues",
         "parameters": [
           {
@@ -18310,6 +18056,24 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
+            }
           }
         ],
         "responses": {
@@ -18323,13 +18087,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RelatedIssuesBody"
+                  "$ref": "#/components/schemas/Page_RelatedIssueItem"
                 }
               }
             }
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/NotSignedIn"
@@ -18715,13 +18482,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -18800,13 +18561,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -19202,13 +18957,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -19756,13 +19505,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -20283,8 +20026,28 @@
     "/api/v1/ready-made-pages": {
       "get": {
         "tags": ["documents"],
-        "summary": "The ready-made pages of the organization, in their order, each with its text. Needs a session.",
+        "summary": "The ready-made pages of the organization, in their order, each with its text, a page at a\ntime. Needs a session.",
         "operationId": "listReadyMadePages",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "The ready-made pages.",
@@ -20296,13 +20059,16 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ReadyMadePagesBody"
+                  "$ref": "#/components/schemas/Page_ReadyMadePageItem"
                 }
               }
             }
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/NotSignedIn"
@@ -20626,13 +20392,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -20857,13 +20617,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -21428,13 +21182,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -21622,13 +21370,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -21747,13 +21489,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -22397,13 +22133,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -22558,13 +22288,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -23332,13 +23056,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -24624,13 +24342,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -24715,13 +24427,7 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "name": "cursor",
-            "in": "query",
-            "description": "Where the page starts: the `next_cursor` of the page before.",
-            "required": false,
-            "schema": {
-              "type": "string"
-            }
+            "$ref": "#/components/parameters/Cursor"
           },
           {
             "name": "limit",
@@ -32481,24 +32187,6 @@
           }
         }
       },
-      "IssueDocumentsBody": {
-        "type": "object",
-        "description": "A page of the documents an issue is linked to that the reader may see, newest first, with no\ncount of the others.",
-        "required": ["items"],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/IssueDocumentItem"
-            },
-            "description": "The documents, newest first."
-          },
-          "next_cursor": {
-            "type": ["string", "null"],
-            "description": "The cursor of the next page; left out on the last page."
-          }
-        }
-      },
       "IssueIcon": {
         "type": "string",
         "description": "The icon of an issue type, by its name in Lucide.",
@@ -36528,6 +36216,24 @@
           }
         }
       },
+      "Page_IssueDocumentItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/IssueDocumentItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
       "Page_IssueItem": {
         "type": "object",
         "description": "One page of a list: its items, and where the next page starts.",
@@ -36825,6 +36531,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ProjectItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
+      "Page_ReadyMadePageItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadyMadePageItem"
             },
             "description": "The items of this page."
           },
@@ -38832,20 +38556,6 @@
           }
         }
       },
-      "ReadyMadePagesBody": {
-        "type": "object",
-        "description": "The ready-made pages of the organization, in their order.",
-        "required": ["items"],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/ReadyMadePageItem"
-            },
-            "description": "The pages, each with its text."
-          }
-        }
-      },
       "ReasonBody": {
         "oneOf": [
           {
@@ -39184,20 +38894,6 @@
           "relation_kind": {
             "type": "string",
             "description": "What it means (the ID of its kind)."
-          }
-        }
-      },
-      "RelatedIssuesBody": {
-        "type": "object",
-        "description": "The issues a document is linked to that the reader sees, with no count of the others.",
-        "required": ["items"],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/RelatedIssueItem"
-            },
-            "description": "The issues, in the order they were linked."
           }
         }
       },
@@ -44431,6 +44127,15 @@
         "name": "fields",
         "in": "query",
         "description": "The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used.",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "description": "Where the page starts: the `next_cursor` of the page before.",
         "required": false,
         "schema": {
           "type": "string"
