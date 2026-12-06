@@ -94,6 +94,106 @@ const DELETED: &[(EntityMarks, &[Link])] = &[
     deleted::<crate::job::Job>(SUBJECT),
 ];
 
+words! {
+    /// The module that deletes the records of a kind a removal deletes together with their parts
+    /// (M10-F213): a part names nobody itself, so the links of the removal never find it, and only
+    /// the module of its record takes it along. The change of a removal calls each of them once.
+    pub enum RecordModule {
+        /// The access keys, with their permissions and projects.
+        AccessKeys => "access-keys",
+        /// The grants of AI apps, with their projects, codes and tokens.
+        ConnectedApps => "connected-apps",
+        /// The standing rules of agents, with what they found and their open proposals.
+        StandingRules => "standing-rules",
+        /// The private saved searches, with their columns, limits, shares and pins.
+        SavedSearches => "saved-searches",
+        /// The private dashboards and *Home*, with their boxes, shares and pins.
+        Dashboards => "dashboards",
+    }
+}
+
+/// What a removal does with a part of a record it deletes (M10-F213, M10-F215).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PartAtRemoval {
+    /// It goes with its record, deleted by the module of the record.
+    GoesWith(RecordModule),
+    /// It goes with its record while it is open, and stays as history of its issue once it is
+    /// decided: the plan of the removal names it among what stays of a record it deletes.
+    StaysWhenDecided(RecordModule),
+}
+
+impl PartAtRemoval {
+    /// The module that deletes the record of the part.
+    #[must_use]
+    pub const fn module(self) -> RecordModule {
+        match self {
+            Self::GoesWith(module) | Self::StaysWhenDecided(module) => module,
+        }
+    }
+}
+
+/// Every part of a record of a kind the removal deletes, with what becomes of it: the one place
+/// that joins the deleted kinds of [`DELETED`], the parts of a record (`#[person_for(part_of)]`)
+/// and the module that deletes them (M10-F213). A part of a deleted kind that is missing here
+/// fails `priv_04_every_part_of_a_deleted_kind_goes_with_it`.
+const PARTS: &[(EntityMarks, PartAtRemoval)] = &[
+    (
+        marks::<crate::access_key::AccessKeyPermission>(),
+        PartAtRemoval::GoesWith(RecordModule::AccessKeys),
+    ),
+    (
+        marks::<crate::access_key::AccessKeyProject>(),
+        PartAtRemoval::GoesWith(RecordModule::AccessKeys),
+    ),
+    (
+        marks::<crate::oauth::OAuthGrantProject>(),
+        PartAtRemoval::GoesWith(RecordModule::ConnectedApps),
+    ),
+    (
+        marks::<crate::agent_records::RuleMatch>(),
+        PartAtRemoval::GoesWith(RecordModule::StandingRules),
+    ),
+    (
+        marks::<crate::agent_records::Proposal>(),
+        PartAtRemoval::StaysWhenDecided(RecordModule::StandingRules),
+    ),
+    (
+        marks::<crate::saved_search::SearchColumn>(),
+        PartAtRemoval::GoesWith(RecordModule::SavedSearches),
+    ),
+    (
+        marks::<crate::saved_search::SearchCardLimit>(),
+        PartAtRemoval::GoesWith(RecordModule::SavedSearches),
+    ),
+    (
+        marks::<crate::saved_search::SearchShare>(),
+        PartAtRemoval::GoesWith(RecordModule::SavedSearches),
+    ),
+    (
+        marks::<crate::dashboard::DashboardBox>(),
+        PartAtRemoval::GoesWith(RecordModule::Dashboards),
+    ),
+    (
+        marks::<crate::dashboard::DashboardShare>(),
+        PartAtRemoval::GoesWith(RecordModule::Dashboards),
+    ),
+];
+
+/// Every part of a record of a kind the removal deletes, with what becomes of it.
+pub fn parts_of_deleted() -> impl Iterator<Item = (EntityMarks, PartAtRemoval)> {
+    PARTS.iter().copied()
+}
+
+/// What a removal does with the part of the entity of `kind`; none when it is no part of a record
+/// the removal deletes.
+#[must_use]
+pub fn part_at_removal(kind: &EntityMarks) -> Option<PartAtRemoval> {
+    PARTS
+        .iter()
+        .find(|(part, _)| part.name() == kind.name())
+        .map(|(_, fate)| *fate)
+}
+
 /// A removal that is not finished yet (ADR-0044, decision 6): the change of the removal writes it
 /// and the job `privacy.finish-removal` deletes it with its last step, so a person is being removed
 /// exactly while this row exists. The name, the address and the handles the job still scrubs from
@@ -283,6 +383,44 @@ mod tests {
         assert!(
             undecided.is_empty(),
             "say whether a removal deletes these or keeps them as Former user: {undecided:?}"
+        );
+    }
+
+    #[test]
+    fn priv_04_every_part_of_a_deleted_kind_goes_with_it() {
+        use crate::personal::LinkScope;
+        // Every entity that is a part of a record a removal deletes is named with the module
+        // that deletes it, and nothing else is.
+        let mut parts: Vec<&str> = crate::entities::ALL
+            .iter()
+            .filter(|entity| {
+                entity
+                    .person_links()
+                    .links()
+                    .iter()
+                    .any(|link| match link.scope() {
+                        LinkScope::PartOf { of } => {
+                            matches!(at_removal(&of.marks), AtRemoval::Deleted { .. })
+                        }
+                        _ => false,
+                    })
+            })
+            .map(EntityMarks::name)
+            .collect();
+        parts.sort_unstable();
+        let mut named: Vec<&str> = PARTS.iter().map(|(part, _)| part.name()).collect();
+        named.sort_unstable();
+        assert_eq!(parts, named, "a part of a deleted kind without its module");
+        // Every module is the module of a deleted kind with parts.
+        for module in RecordModule::ALL {
+            assert!(
+                PARTS.iter().any(|(_, fate)| fate.module() == *module),
+                "{module:?} deletes no part"
+            );
+        }
+        assert_eq!(
+            part_at_removal(&marks::<crate::agent_records::Proposal>()),
+            Some(PartAtRemoval::StaysWhenDecided(RecordModule::StandingRules))
         );
     }
 

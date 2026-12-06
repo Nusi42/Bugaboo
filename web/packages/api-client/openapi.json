@@ -39618,7 +39618,14 @@
       "RemovalPlanBody": {
         "type": "object",
         "description": "The plan of the removal of a person.",
-        "required": ["person", "deleted_now", "kept_as_former_user", "comments", "kept_by_law"],
+        "required": [
+          "person",
+          "deleted_now",
+          "kept_as_former_user",
+          "kept_of_deleted",
+          "comments",
+          "kept_by_law"
+        ],
         "properties": {
           "comments": {
             "$ref": "#/components/schemas/RemovedTexts",
@@ -39644,6 +39651,13 @@
               "$ref": "#/components/schemas/KeptByLawBody"
             },
             "description": "Kept for their keep period, and until when."
+          },
+          "kept_of_deleted": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PlanKindBody"
+            },
+            "description": "What stays of a record the removal deletes: the decided proposals of the person's standing\nrules, which stay as the history of their issues."
           },
           "person": {
             "$ref": "#/components/schemas/PersonRef",

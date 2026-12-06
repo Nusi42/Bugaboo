@@ -153,6 +153,9 @@ pub(crate) struct RemovalPlanBody {
     deleted_now: Vec<PlanKindBody>,
     /// Kept as records of the organization, shown as *Former user*.
     kept_as_former_user: Vec<PlanKindBody>,
+    /// What stays of a record the removal deletes: the decided proposals of the person's standing
+    /// rules, which stay as the history of their issues.
+    kept_of_deleted: Vec<PlanKindBody>,
     /// What the window offers first for the person's comments.
     comments: RemovedTexts,
     /// Kept for their keep period, and until when.
@@ -168,6 +171,11 @@ impl From<&RemovalPlan> for RemovalPlanBody {
             deleted_now: plan.deleted_now.iter().map(PlanKindBody::from).collect(),
             kept_as_former_user: plan
                 .kept_as_former_user
+                .iter()
+                .map(PlanKindBody::from)
+                .collect(),
+            kept_of_deleted: plan
+                .kept_of_deleted
                 .iter()
                 .map(PlanKindBody::from)
                 .collect(),

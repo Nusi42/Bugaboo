@@ -11,7 +11,9 @@ use bb_core::keeping::{KeepKind, KeptUntil};
 use bb_core::message::{self, Message};
 use bb_core::people_kinds::PeopleKind;
 use bb_core::personal::Link;
-use bb_core::removal::{AtRemoval, at_removal, is_data_export, kept_when_shared};
+use bb_core::removal::{
+    AtRemoval, PartAtRemoval, at_removal, is_data_export, kept_when_shared, parts_of_deleted,
+};
 
 use bb_core::settings::privacy::{PRIVACY_REMOVED_TEXTS, RemovedTexts};
 use bb_core::time::day::date_of;
@@ -67,6 +69,10 @@ pub struct RemovalPlan {
     pub deleted_now: Vec<PlanKind>,
     /// Kept as records of the organization, shown as *Former user*.
     pub kept_as_former_user: Vec<PlanKind>,
+    /// What stays of a record the removal deletes (M10-F215): the decided proposals of the
+    /// person's standing rules stay as the history of their issues and can name the person in
+    /// their values.
+    pub kept_of_deleted: Vec<PlanKind>,
     /// What the window offers first for the person's comments (`privacy.removed-texts`).
     pub comments: RemovedTexts,
     /// Kept for their keep period, and until when; the name stays in the legal-hold field as long
@@ -113,6 +119,28 @@ impl<S: AuthStore> Ctx<'_, S> {
             store.count_shared_searches_of(person).await
         };
         shared.map_err(|error| internal::<S>(&error))
+    }
+
+    /// What stays of the records of `person` the removal deletes (M10-F215): the parts that stay
+    /// as history once they are decided, by kind.
+    async fn kept_of_deleted(&self, person: UserId) -> Result<Vec<PlanKind>, AppError> {
+        let mut kept = Vec::new();
+        for (part, fate) in parts_of_deleted() {
+            if let PartAtRemoval::StaysWhenDecided(module) = fate {
+                let rows = self
+                    .store()
+                    .decided_parts_of(person, module)
+                    .await
+                    .map_err(|error| internal::<S>(&error))?;
+                if rows > 0 {
+                    kept.push(PlanKind {
+                        title: title_of(&part),
+                        rows,
+                    });
+                }
+            }
+        }
+        Ok(kept)
     }
 
     /// The rows of `kind` the plan counts. A part of a record (a box of a dashboard) goes and
@@ -199,6 +227,7 @@ pub async fn removal_plan<S: AuthStore>(
             kept_as_former_user.push(shown(stays));
         }
     }
+    let kept_of_deleted = ctx.kept_of_deleted(input.person).await?;
     let mut kept_by_law = Vec::new();
     for (kind, rows) in by_law {
         // The newest record of the kind is kept longest: the last work day, today's entry of the
@@ -237,6 +266,7 @@ pub async fn removal_plan<S: AuthStore>(
         person,
         deleted_now,
         kept_as_former_user,
+        kept_of_deleted,
         comments,
         kept_by_law,
     }))

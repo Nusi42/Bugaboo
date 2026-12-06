@@ -3,11 +3,12 @@
 //! nothing else.
 
 use bb_app::privacy::removal::{PersonWords, RemovalStore, Scrub, ScrubPlace, ScrubbedTable};
+use bb_core::agent_records::ProposalState;
 use bb_core::event::DomainEvent;
 use bb_core::id::{CommentId, IssueId, JobId, UserId};
 use bb_core::job::JobState;
 use bb_core::personal::{Entity as _, EntityMarks, Link, LinkScope};
-use bb_core::removal::PendingRemoval;
+use bb_core::removal::{PendingRemoval, RecordModule};
 use bb_core::secret::StoredSecret;
 use bb_core::technical::TechnicalName;
 use bb_core::whose::MADE_ONLY_BY_THEIR_OWNER;
@@ -24,7 +25,10 @@ use crate::db::{Database, Dialect, Row, StoredId as _, Transaction, to_micros};
 use crate::error::{SecretProblem, StoreError};
 use crate::events::ACTOR_PERSON;
 use crate::like;
-use crate::schema::{Event, Job, PersonHandleRow, PersonRow, RemovalPendingRow, tables};
+use crate::schema::{
+    Computed, Event, Job, PersonHandleRow, PersonRow, ProposalRow, RemovalPendingRow,
+    StandingRuleRow, tables,
+};
 use crate::secrets::{sealed_secret, write_secret};
 use crate::text_index::{compact_text_index, forget_comments, reindex_issues};
 use crate::walk_index::{KeyPart, after_key};
@@ -77,6 +81,37 @@ impl RemovalStore for AuthStorage {
             Ok(value) => Ok(Some(serde_json::from_slice(&value)?)),
             Err(StoreError::Secret(SecretProblem::Missing)) => Ok(None),
             Err(error) => Err(error),
+        }
+    }
+
+    async fn decided_parts_of(
+        &self,
+        person: UserId,
+        module: RecordModule,
+    ) -> Result<u64, StoreError> {
+        match module {
+            RecordModule::StandingRules => {
+                let mut rules = Query::select();
+                rules
+                    .column(StandingRuleRow::Id)
+                    .from(StandingRuleRow::Table)
+                    .and_where(Expr::col(StandingRuleRow::Person).eq(person.stored()));
+                let mut select = Query::select();
+                select
+                    .expr_as(Expr::col(ProposalRow::Id).count(), Computed::Total)
+                    .from(ProposalRow::Table)
+                    .and_where(Expr::col(ProposalRow::Rule).in_subquery(rules))
+                    .and_where(Expr::col(ProposalRow::State).ne(ProposalState::Open.code()));
+                match self.database().fetch_optional(&select).await? {
+                    Some(row) => u64::try_from(row.get::<i64>(Computed::Total)?)
+                        .map_err(|_| StoreError::Corrupt("a count")),
+                    None => Ok(0),
+                }
+            }
+            RecordModule::AccessKeys
+            | RecordModule::ConnectedApps
+            | RecordModule::SavedSearches
+            | RecordModule::Dashboards => Ok(0),
         }
     }
 

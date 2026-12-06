@@ -303,6 +303,27 @@ pub fn error_document_too_many(most: i64) -> Message {
     )
 }
 
+/// The values of the message `export.page.column`, by name.
+#[derive(Clone, Copy)]
+pub struct ExportPageColumn<'a> {
+    /// The value of `{column}`.
+    pub column: &'a dyn std::fmt::Display,
+    /// The value of `{field}`.
+    pub field: &'a dyn std::fmt::Display,
+}
+
+/// The message `export.page.column`.
+#[must_use]
+pub fn export_page_column(values: ExportPageColumn<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("export.page.column"),
+        vec![
+            ("column", Value::Text(values.column.to_string())),
+            ("field", Value::Text(values.field.to_string())),
+        ],
+    )
+}
+
 /// The message `fields.combine-title`.
 #[must_use]
 pub fn fields_combine_title(name: impl std::fmt::Display) -> Message {

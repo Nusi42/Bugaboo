@@ -114,19 +114,36 @@ pub(super) fn kind_page(kind: &ShapedKind, region: &Region) -> String {
         escape_text(title),
         escape_text(&words(message::EXPORT_PAGE_WHAT_YOU_ARE)),
     );
-    let fields: Vec<&str> = kind
+    let columns: Vec<(&str, &str)> = kind
         .rows
         .first()
-        .map(|row| row.cells.iter().map(|cell| cell.field).collect())
+        .map(|row| {
+            row.cells
+                .iter()
+                .map(|cell| (cell.field, cell.column.as_str()))
+                .collect()
+        })
         .unwrap_or_default();
-    for field in &fields {
+    for (field, column) in &columns {
         let label = kind
             .marks
             .fields()
             .iter()
             .find(|mark| mark.name() == *field)
             .map_or_else(|| (*field).to_owned(), label_of);
-        let _ = write!(body, "<th>{}</th>", escape_text(&label));
+        // A field stored in several columns heads each with its column (M10-F212), as the JSON
+        // names each column.
+        let several = columns.iter().filter(|(other, _)| other == field).count() > 1;
+        let header = if several {
+            message::export_page_column(message::ExportPageColumn {
+                field: &label,
+                column: &column.replace('_', " "),
+            })
+            .render()
+        } else {
+            label
+        };
+        let _ = write!(body, "<th>{}</th>", escape_text(&header));
     }
     body.push_str("</tr>");
     for row in &kind.rows {
@@ -175,4 +192,45 @@ pub(super) fn index_page(lines: &[IndexLine]) -> String {
     }
     body.push_str("</table>");
     page(&title, &body)
+}
+
+#[cfg(test)]
+mod tests {
+    use bb_core::personal::{Entity as _, Link};
+
+    use super::*;
+    use crate::privacy::export::shape::{ShapedCell, ShapedRow};
+
+    #[test]
+    fn priv_03_a_field_stored_in_several_columns_heads_each_column_with_its_own_title() {
+        let marks = bb_core::dashboard::DashboardBox::MARKS;
+        let cell = |column: &str| ShapedCell {
+            field: "spec",
+            column: column.to_owned(),
+            value: Shown::Number(1),
+        };
+        let kind = ShapedKind {
+            kind: "dashboard_box".to_owned(),
+            marks,
+            rows: vec![ShapedRow {
+                links: vec![Link::Author],
+                cells: vec![cell("grid_column"), cell("grid_row")],
+            }],
+        };
+        let page = kind_page(&kind, &Region::of(&bb_core::settings::Layers::default()));
+        let field = marks
+            .fields()
+            .iter()
+            .find(|mark| mark.name() == "spec")
+            .map(label_of)
+            .unwrap_or_default();
+        for column in ["grid column", "grid row"] {
+            let header = message::export_page_column(message::ExportPageColumn {
+                field: &field,
+                column: &column,
+            })
+            .render();
+            assert!(page.contains(&escape_text(&header)), "{page}");
+        }
+    }
 }

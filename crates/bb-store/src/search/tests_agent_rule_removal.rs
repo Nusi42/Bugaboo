@@ -5,9 +5,11 @@
 use bb_app::agent_work::GrantStore as _;
 use bb_app::auth::AccountStore as _;
 use bb_app::ports::{ChangeStore as _, PersonData as _};
+use bb_app::privacy::removal::RemovalStore as _;
 use bb_core::agent_records::{Proposal, ProposalState, StandingRule};
 use bb_core::agent_work::RuleField;
 use bb_core::id::{AgentNoteId, IssueId, UserId};
+use bb_core::removal::RecordModule;
 use bb_testing::{TestResult, each_database};
 
 use super::tests_agent::an_agent;
@@ -50,69 +52,103 @@ async fn walked(
         .map_or(0, |found| found.rows))
 }
 
+/// What the tests of the rules of a removed person start from: the person's rule, which found one
+/// issue and has an open and a decided proposal, and another person's rule with an open one.
+struct Rules {
+    fixture: crate::test_support::Fixture,
+    made: Made,
+    owner: UserId,
+    issue: IssueId,
+    rule: StandingRule,
+    theirs: StandingRule,
+    other: UserId,
+}
+
+async fn rules_with_proposals(db: &bb_testing::TestDatabase) -> Result<Rules, bb_testing::Failure> {
+    let Given {
+        fixture,
+        data,
+        owner,
+        fixer,
+    } = given(db).await?;
+    let storage = &fixture.storage;
+    let mut made = Made::new();
+    let issue = data.issues[0].id;
+    let rule = rule_that_found(
+        storage,
+        &mut made,
+        (owner, fixer),
+        &data,
+        &[issue],
+        at(ENDS),
+    )
+    .await?;
+    let other = bb_core::person::Person {
+        // An ID of its own: the sequence of the test began where the one of `given` did.
+        id: UserId::from_random([0x5a; 16]),
+        ..person(&mut made.source, "other@example.test")
+    };
+    let stored_other = other.clone();
+    storage
+        .record_change(&event(&mut made.source, 77), move |tx| {
+            Box::pin(
+                async move { AuthStorage::insert_person(tx, &stored_other, "hash", at(0)).await },
+            )
+        })
+        .await?;
+    let helper = an_agent(storage, other.id, "Helper", 9).await?;
+    let theirs = rule_that_found(
+        storage,
+        &mut made,
+        (other.id, helper),
+        &data,
+        &[issue],
+        at(ENDS),
+    )
+    .await?;
+    let proposals = [
+        proposal(&mut made, &rule, issue, ProposalState::Open),
+        proposal(&mut made, &rule, issue, ProposalState::Discarded),
+        proposal(&mut made, &theirs, issue, ProposalState::Open),
+    ];
+    made.step += 1;
+    let step = made.step;
+    let kept = proposals.to_vec();
+    storage
+        .record_change(&event(&mut made.source, step), move |tx| {
+            Box::pin(async move {
+                for each in &kept {
+                    AuthStorage::insert_proposal(tx, each).await?;
+                }
+                Ok(())
+            })
+        })
+        .await?;
+    Ok(Rules {
+        fixture,
+        made,
+        owner,
+        issue,
+        rule,
+        theirs,
+        other: other.id,
+    })
+}
+
 #[tokio::test]
 async fn priv_04_the_rules_of_a_removed_person_go_with_their_finds_and_open_proposals() -> TestResult
 {
     each_database("priv_04_rules_and_their_parts", async |db| {
-        let Given {
+        let Rules {
             fixture,
-            data,
+            mut made,
             owner,
-            fixer,
-        } = given(db).await?;
+            issue,
+            rule,
+            theirs,
+            ..
+        } = rules_with_proposals(db).await?;
         let storage = &fixture.storage;
-        let mut made = Made::new();
-        let issue = data.issues[0].id;
-        let rule = rule_that_found(
-            storage,
-            &mut made,
-            (owner, fixer),
-            &data,
-            &[issue],
-            at(ENDS),
-        )
-        .await?;
-        let other = bb_core::person::Person {
-            // An ID of its own: the sequence of the test began where the one of `given` did.
-            id: UserId::from_random([0x5a; 16]),
-            ..person(&mut made.source, "other@example.test")
-        };
-        let stored_other = other.clone();
-        storage
-            .record_change(&event(&mut made.source, 77), move |tx| {
-                Box::pin(async move {
-                    AuthStorage::insert_person(tx, &stored_other, "hash", at(0)).await
-                })
-            })
-            .await?;
-        let helper = an_agent(storage, other.id, "Helper", 9).await?;
-        let theirs = rule_that_found(
-            storage,
-            &mut made,
-            (other.id, helper),
-            &data,
-            &[issue],
-            at(ENDS),
-        )
-        .await?;
-        let proposals = [
-            proposal(&mut made, &rule, issue, ProposalState::Open),
-            proposal(&mut made, &rule, issue, ProposalState::Discarded),
-            proposal(&mut made, &theirs, issue, ProposalState::Open),
-        ];
-        made.step += 1;
-        let step = made.step;
-        let kept = proposals.to_vec();
-        storage
-            .record_change(&event(&mut made.source, step), move |tx| {
-                Box::pin(async move {
-                    for each in &kept {
-                        AuthStorage::insert_proposal(tx, each).await?;
-                    }
-                    Ok(())
-                })
-            })
-            .await?;
         // The walk finds the finds and the proposals of the rule as the person's.
         assert_eq!(walked(storage, owner, "rule_match").await?, 1);
         assert_eq!(walked(storage, owner, "agent_proposal").await?, 2);
@@ -182,6 +218,40 @@ async fn priv_04_a_find_of_a_rule_that_is_gone_or_ended_is_not_written() -> Test
         assert_eq!(written, (false, true));
         assert!(storage.matches_of(gone, None, 10).await?.is_empty());
         assert_eq!(storage.matches_of(rule.id, None, 10).await?.len(), 1);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn priv_04_the_removal_plan_names_what_stays_of_a_record_it_deletes() -> TestResult {
+    each_database("priv_04_plan_kept_parts", async |db| {
+        let Rules {
+            fixture,
+            owner,
+            other,
+            ..
+        } = rules_with_proposals(db).await?;
+        let storage = &fixture.storage;
+        // The decided proposal of the person's rule stays when the rule goes: the plan names it.
+        assert_eq!(
+            storage
+                .decided_parts_of(owner, RecordModule::StandingRules)
+                .await?,
+            1
+        );
+        assert_eq!(
+            storage
+                .decided_parts_of(other, RecordModule::StandingRules)
+                .await?,
+            0
+        );
+        assert_eq!(
+            storage
+                .decided_parts_of(owner, RecordModule::SavedSearches)
+                .await?,
+            0
+        );
         Ok(())
     })
     .await

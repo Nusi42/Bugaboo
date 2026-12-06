@@ -13,7 +13,7 @@ use bb_core::event::{EntityRef, RecordKind};
 use bb_core::id::{CommentId, IssueId, JobId, UserId};
 use bb_core::names::name_key;
 use bb_core::personal::{EntityMarks, Link};
-use bb_core::removal::PendingRemoval;
+use bb_core::removal::{PendingRemoval, RecordModule};
 use bb_core::secret::StoredSecret;
 use bb_markdown::{MENTION_MARK, MENTION_TRAILING, is_in_mention};
 use jiff::Timestamp;
@@ -213,6 +213,11 @@ pub trait RemovalStore: ChangeStore + 'static {
         /// The words of the removal of `person` that is not finished, opened; none when no secret
         /// of it is stored.
         fn removal_words(person: UserId) -> Option<PersonWords>;
+        /// How many parts of the records of `person` that `module` deletes stay as history when
+        /// they are decided (`bb_core::removal::PartAtRemoval::StaysWhenDecided`): the decided
+        /// proposals of the person's standing rules. What the plan names among what stays of a
+        /// record it deletes (M10-F215).
+        fn decided_parts_of(person: UserId, module: RecordModule) -> u64;
         /// The removals that stopped: their job gave up (it is on the dead-letter list) or is gone.
         /// `privacy.resume-removals` gives each a new job, and the status page counts them.
         fn stopped_removals() -> Vec<PendingRemoval>;

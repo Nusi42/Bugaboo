@@ -23,7 +23,7 @@ use bb_core::keeping::{KeepKind, KeptUntil};
 use bb_core::oauth::GrantEnd;
 use bb_core::person::{HoldReason, PersonStanding, Standing, cleared_address};
 use bb_core::pin::PinTarget;
-use bb_core::removal::{AtRemoval, at_removal, deleted_kinds, kept_when_shared};
+use bb_core::removal::{AtRemoval, RecordModule, at_removal, deleted_kinds, kept_when_shared};
 use bb_core::secret::StoredSecret;
 use bb_core::settings::privacy::{PRIVACY_REMOVED_TEXTS, RemovedTexts};
 use bb_core::settings::{Layers, Level, Scope, registry};
@@ -280,6 +280,27 @@ async fn delete_private_searches_in<S: AuthStore>(
         .map(|_| ())
 }
 
+/// Deletes the records of `person` that the module `module` deletes, with their parts (the list of
+/// `bb_core::removal`, M10-F213): the access keys (taken back already by `end_ways_in`, so this
+/// finds none left), the grants of AI apps, the standing rules with what they found and their open
+/// proposals (a decided one stays as history of its issue), and the private searches and
+/// dashboards with their pins.
+async fn delete_with_parts_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    person: UserId,
+    module: RecordModule,
+) -> Result<(), S::Error> {
+    match module {
+        RecordModule::AccessKeys => S::delete_access_keys_of(transaction, person)
+            .await
+            .map(|_| ()),
+        RecordModule::ConnectedApps => S::delete_grants_of(transaction, person).await.map(|_| ()),
+        RecordModule::StandingRules => S::delete_rules_of(transaction, person).await.map(|_| ()),
+        RecordModule::SavedSearches => delete_private_searches_in::<S>(transaction, person).await,
+        RecordModule::Dashboards => delete_private_dashboards_in::<S>(transaction, person).await,
+    }
+}
+
 /// Removes a person inside a change that is open (ADR-0044, decision 6): the one function the use
 /// case and the replay call.
 ///
@@ -324,18 +345,18 @@ pub async fn remove_in<S: AuthStore, K: KeepPeriods>(
     stop_agents_in::<S>(transaction, person).await?;
     // Stopping leaves the proposals of the agents open; nobody could decide them once they go.
     S::delete_open_proposals_of_agents_of(transaction, person).await?;
-    // The rules go with what they found and their open proposals, which name nobody themselves.
-    S::delete_rules_of(transaction, person).await?;
+    // The records that have parts go through their modules, which take the parts along: the one
+    // list of `bb_core::removal` names each (M10-F213).
+    for module in RecordModule::ALL {
+        delete_with_parts_in::<S>(transaction, person, *module).await?;
+    }
     // Deleting the agents deletes their keys and says which.
     let keys = S::delete_agents_of(transaction, person).await?;
     taken_back_in::<S, _>(transaction, removal.at, ReplayKind::AccessKey, &keys).await?;
     delete_work_times_in::<S>(transaction, person).await?;
     // A change of the address that waits for its link goes with the account.
     S::drop_e_mail_change(transaction, person).await?;
-    delete_private_searches_in::<S>(transaction, person).await?;
-    delete_private_dashboards_in::<S>(transaction, person).await?;
     S::delete_two_step(transaction, person).await?;
-    S::delete_grants_of(transaction, person).await?;
     // The rows that give the person roles go too, under the lock of every change of roles. Only a
     // switched-off person is removed, who counts as nobody among those who decide roles already.
     S::lock_policy(transaction).await?;

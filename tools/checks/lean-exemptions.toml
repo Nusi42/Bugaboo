@@ -510,6 +510,12 @@ reason = "One row for each kind of record that names the person and stays as a r
 
 [[exempt]]
 route = "GET /api/v1/people/{person}/removal-plan"
+property = "kept_of_deleted"
+whole_value = true
+reason = "One row for each kind of part that stays of a record the removal deletes (`bb_core::removal::PARTS`, a part that stays when decided): a list fixed by the kinds of record in the code, not one that grows with data, and shown whole before a removal (ADR-0044, decision 6; M9-F50)."
+
+[[exempt]]
+route = "GET /api/v1/people/{person}/removal-plan"
 property = "kept_by_law"
 whole_value = true
 reason = "One row for each row of the keep rules that keeps the person's records (work days, the security log, backups): a list fixed by `KEEP_KINDS`, not one that grows with data, and shown whole before a removal (ADR-0044, decision 6; M9-F50)."

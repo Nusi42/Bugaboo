@@ -5401,6 +5401,7 @@
   "export.page.kinds": "Kinds of records",
   "export.page.rows": "Rows",
   "export.page.what-you-are": "What you are to it",
+  "export.page.column": "{field} ({column})",
   "export.page.all-kinds": "All kinds of records",
   "export.page.yes": "Yes",
   "export.page.no": "No",

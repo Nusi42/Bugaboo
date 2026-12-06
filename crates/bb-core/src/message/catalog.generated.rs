@@ -3114,6 +3114,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Only the week totals of other people are shown, so their work days cannot be changed. An administrator can turn Totals only off.",
     ),
     ("export.page.all-kinds", "All kinds of records"),
+    ("export.page.column", "{field} ({column})"),
     ("export.page.former", "Former user {code}"),
     (
         "export.page.intro",

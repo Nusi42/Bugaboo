@@ -14082,6 +14082,11 @@ export interface components {
       kept_as_former_user: components["schemas"]["PlanKindBody"][];
       /** @description Kept for their keep period, and until when. */
       kept_by_law: components["schemas"]["KeptByLawBody"][];
+      /**
+       * @description What stays of a record the removal deletes: the decided proposals of the person's standing
+       *     rules, which stay as the history of their issues.
+       */
+      kept_of_deleted: components["schemas"]["PlanKindBody"][];
       /** @description The person, as the viewer sees them. */
       person: components["schemas"]["PersonRef"];
     };

@@ -207,6 +207,15 @@ impl crate::privacy::removal::RemovalStore for FakeStore {
         })
     }
 
+    async fn decided_parts_of(
+        &self,
+        _person: UserId,
+        _module: bb_core::removal::RecordModule,
+    ) -> Result<u64, FakeError> {
+        // The fake keeps no proposals of standing rules.
+        Ok(0)
+    }
+
     async fn stopped_removals(&self) -> Result<Vec<bb_core::removal::PendingRemoval>, FakeError> {
         Ok(self.read(|state| {
             state
