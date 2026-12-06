@@ -4,18 +4,24 @@
 //! reader may not see; the same hits in the same order on both databases; Quick search by names;
 //! and a page of forty hits that runs as many statements as a page of five (PERF-N1).
 
+use std::collections::BTreeSet;
+
 use bb_app::context::Clock as _;
+use bb_core::settings::AGENTS_ENABLED;
 use bb_files::fixtures::text_pdf;
 use bb_policy::StartingRole;
 use bb_testing::clamd::{FakeClamd, TEST_HARMFUL};
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::Value;
 
+use super::ai_mcp_rig::an_agent_with_a_key;
 use super::documents_http::{ADA_EDITOR, created, documents, lock, save, token_of, upload};
+use super::documents_restricted_http::restrict;
+use super::documents_restricted_property::{Forest, rig_for_many_requests, seen};
 use super::files_http::run_jobs;
 use super::files_http_check::{AFTER_THE_START, check_on, set_check};
-use super::http::{Browser, rig_and_app};
-use super::issues_site::{Site, ok, text_in};
+use super::http::{Browser, called, rig_and_app};
+use super::issues_site::{Site, key_of, ok, text_in};
 use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
 
 /// The route of the search.
@@ -498,6 +504,102 @@ async fn doc_05_quick_search_finds_a_document_by_its_name() -> TestResult {
 
 #[tokio::test]
 async fn doc_05_a_hit_never_comes_from_a_restricted_or_hidden_document() -> TestResult {
+    each_database("doc_05_restricted_property", async |db| {
+        let (rig, app) = rig_for_many_requests(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let mut forest = Forest::start(&site).await?;
+        for round in 0..forest.cases.len() {
+            let (project, nodes, ids) = forest.grow((&site, &mut ada), round).await?;
+            run_jobs(&rig).await?;
+            let within = format!("&project={project}&limit=100");
+            // Every node is called `Node <number>`: Ada, who sees everything, finds them all.
+            let everything = hits(&mut ada, "node", &within).await?;
+            assert_eq!(everything.len(), nodes.len(), "{everything:?}");
+            for reader in &mut forest.readers {
+                let hidden: BTreeSet<&str> = ids
+                    .iter()
+                    .enumerate()
+                    .filter(|(at, _)| !seen(&nodes, *at, &reader.groups))
+                    .map(|(_, id)| id.as_str())
+                    .collect();
+                // The answer for the tree with the hidden nodes taken out: the same hits in the same
+                // order with the same paths, and none of a hidden one.
+                let expected: Vec<Value> = everything
+                    .iter()
+                    .filter(|hit| !hit["id"].as_str().is_some_and(|id| hidden.contains(id)))
+                    .cloned()
+                    .collect();
+                for words in ["node", "node 1", "txt"] {
+                    let wanted: Vec<Value> = if words == "node" {
+                        expected.clone()
+                    } else {
+                        hits(&mut ada, words, &within)
+                            .await?
+                            .into_iter()
+                            .filter(|hit| !hit["id"].as_str().is_some_and(|id| hidden.contains(id)))
+                            .collect()
+                    };
+                    assert_eq!(
+                        hits(&mut reader.browser, words, &within).await?,
+                        wanted,
+                        "{words:?} for {:?} in {nodes:?}",
+                        reader.groups
+                    );
+                }
+                let quick =
+                    hits(&mut reader.browser, "node", &format!("{within}&names=true")).await?;
+                assert_eq!(
+                    quick.len(),
+                    expected.len(),
+                    "Quick search for {:?}",
+                    reader.groups
+                );
+            }
+        }
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_an_agent_never_finds_a_folder_kept_from_ai() -> TestResult {
+    each_database("doc_05_kept_from_ai", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        rig.set_organization_switch(AGENTS_ENABLED.definition().key(), true)
+            .await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let handbook = created(&mut ada, acme, "folder", "Handbook", None).await?;
+        let handbook_id = text_in(&handbook, "id")?;
+        created(&mut ada, acme, "page", "Handbook pages", Some(&handbook_id)).await?;
+        created(&mut ada, acme, "page", "Open handbook", None).await?;
+        let version = handbook["version"].as_i64().ok_or("no version")?;
+        ok(&restrict(&mut ada, acme, &handbook_id, version, &[design], true).await?)?;
+        run_jobs(&rig).await?;
+        assert_eq!(
+            sorted_names(&mut ada, "handbook", "").await?,
+            ["Handbook", "Handbook pages", "Open handbook"]
+        );
+        // An agent of Ada's reads with her rights, and never what a folder kept from AI holds.
+        let issue = key_of(&site.create(&mut ada, "Write the handbook").await?)?;
+        let (_, secret) = an_agent_with_a_key(&mut ada, "Reader", Some(&issue)).await?;
+        let mut agent = Browser::new(&app, &called());
+        agent.set_header("authorization", &format!("Bearer {secret}"));
+        assert_eq!(names(&mut agent, "handbook", "").await?, ["Open handbook"]);
+        let within = format!("&project={acme}");
+        assert_eq!(
+            names(&mut agent, "handbook", &within).await?,
+            ["Open handbook"]
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_a_hit_never_comes_from_the_trash_or_a_project_kept_from_the_reader() -> TestResult {
     each_database("doc_05_hidden", async |db| {
         let (rig, app) = rig_and_app(db).await?;
         let (site, mut ada) = Site::start(&rig, &app).await?;

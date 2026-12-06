@@ -54,7 +54,7 @@ const READERS: [&[usize]; 4] = [&[], &[0], &[1], &[0, 2]];
 
 /// What a node of a random tree is.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Kind {
+pub(super) enum Kind {
     Folder,
     Page,
     File,
@@ -63,15 +63,15 @@ enum Kind {
 /// One node: what it is, the earlier node it sits in (a folder, or the top), and the groups it is
 /// restricted to (none: not restricted).
 #[derive(Clone, Debug)]
-struct Node {
-    kind: Kind,
-    parent: Option<usize>,
-    groups: BTreeSet<usize>,
+pub(super) struct Node {
+    pub(super) kind: Kind,
+    pub(super) parent: Option<usize>,
+    pub(super) groups: BTreeSet<usize>,
 }
 
 /// A step that changes the tree after it was made, by the administrator unless it says otherwise.
 #[derive(Clone, Debug)]
-enum Step {
+pub(super) enum Step {
     /// The node moves into the folder (none: the top); skipped where a folder would go into itself.
     Move(usize, Option<usize>),
     /// The folder goes into the trash and comes back.
@@ -85,7 +85,7 @@ enum Step {
 
 /// A random tree and the steps that change it.
 #[derive(Clone, Debug)]
-struct Case {
+pub(super) struct Case {
     nodes: Vec<Node>,
     steps: Vec<Step>,
 }
@@ -185,7 +185,7 @@ fn allowed_at(nodes: &[Node], parent: Option<usize>) -> Option<BTreeSet<usize>> 
 }
 
 /// Whether a reader in `groups` sees node `at`: the rule written plainly, walking up.
-fn seen(nodes: &[Node], at: usize, groups: &BTreeSet<usize>) -> bool {
+pub(super) fn seen(nodes: &[Node], at: usize, groups: &BTreeSet<usize>) -> bool {
     let mut walk = Some(at);
     while let Some(here) = walk {
         if !nodes[here].groups.is_empty() && nodes[here].groups.is_disjoint(groups) {
@@ -306,10 +306,10 @@ async fn create_tree(
 }
 
 /// A reader: their browser, who they are, and the groups they are in, by number.
-struct Reader {
-    browser: Browser,
+pub(super) struct Reader {
+    pub(super) browser: Browser,
     id: UserId,
-    groups: BTreeSet<usize>,
+    pub(super) groups: BTreeSet<usize>,
 }
 
 /// The version of a folder or document now, as the administrator reads it.
@@ -445,17 +445,18 @@ async fn compare(
     Ok(())
 }
 
-#[tokio::test]
-async fn doc_03_nothing_tells_of_a_restricted_document() -> TestResult {
-    each_database("doc_03_property", async |db| {
-        // Many requests in a minute from one network: the limit of a network is not what is tried.
-        let rig = Rig::start_with(db, Tries::Default).await?;
-        let limits = LimitsConfig {
-            requests_per_minute: u32::MAX,
-            ..LimitsConfig::default()
-        };
-        let app = app_with_probe_and_limits(&rig, None, limits);
-        let (site, mut ada) = Site::start(&rig, &app).await?;
+/// The organization of the property tests of restricted documents, with Ada signed in: the groups
+/// the trees choose from, the readers in their groups, and the random trees with their steps, the
+/// deterministic ones and as many fresh ones as `BB_DOC_03_FRESH_CASES` says.
+pub(super) struct Forest {
+    pub(super) groups: Vec<GroupId>,
+    pub(super) readers: Vec<Reader>,
+    pub(super) cases: Vec<Case>,
+}
+
+impl Forest {
+    /// The groups, the readers and the cases, made in the organization of `site`.
+    pub(super) async fn start(site: &Site<'_>) -> Result<Self, Failure> {
         let mut groups = Vec::new();
         for number in 0..GROUPS {
             let group = site.org.group(&format!("Group {number}")).await?;
@@ -494,20 +495,60 @@ async fn doc_03_nothing_tells_of_a_restricted_document() -> TestResult {
                     .current(),
             );
         }
-        for (round, case) in cases.into_iter().enumerate() {
-            let Case { mut nodes, steps } = case;
-            let (project, ids) = create_tree(&mut ada, &groups, (&nodes, round)).await?;
-            for step in &steps {
-                take_step(
-                    (&site, &mut ada, &groups),
-                    (&project, &mut nodes, &ids),
-                    &mut readers,
-                    step,
-                )
-                .await
-                .map_err(|failure| format!("{failure} at {step:?} in {nodes:?}"))?;
-            }
-            for reader in &mut readers {
+        Ok(Self {
+            groups,
+            readers,
+            cases,
+        })
+    }
+
+    /// The tree of case `round` made in a new project as Ada, with its steps taken: the project,
+    /// the nodes as the server now has them, and each node's address (named `Node <number>`).
+    pub(super) async fn grow(
+        &mut self,
+        (site, ada): (&Site<'_>, &mut Browser),
+        round: usize,
+    ) -> Result<(String, Vec<Node>, Vec<String>), Failure> {
+        let Case { mut nodes, steps } = self.cases[round].clone();
+        let (project, ids) = create_tree(ada, &self.groups, (&nodes, round)).await?;
+        for step in &steps {
+            take_step(
+                (site, ada, &self.groups),
+                (&project, &mut nodes, &ids),
+                &mut self.readers,
+                step,
+            )
+            .await
+            .map_err(|failure| format!("{failure} at {step:?} in {nodes:?}"))?;
+        }
+        Ok((project, nodes, ids))
+    }
+}
+
+/// A rig and an app that take many requests in a minute from one network: the limit of a network
+/// is not what the property tests try.
+pub(super) async fn rig_for_many_requests(
+    db: &bb_testing::TestDatabase,
+) -> Result<(Rig, axum::Router), Failure> {
+    let rig = Rig::start_with(db, Tries::Default).await?;
+    let limits = LimitsConfig {
+        requests_per_minute: u32::MAX,
+        ..LimitsConfig::default()
+    };
+    let app = app_with_probe_and_limits(&rig, None, limits);
+    Ok((rig, app))
+}
+
+#[tokio::test]
+async fn doc_03_nothing_tells_of_a_restricted_document() -> TestResult {
+    each_database("doc_03_property", async |db| {
+        let (rig, app) = rig_for_many_requests(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let mut forest = Forest::start(&site).await?;
+        for round in 0..forest.cases.len() {
+            let (project, nodes, ids) = forest.grow((&site, &mut ada), round).await?;
+            let steps = forest.cases[round].steps.clone();
+            for reader in &mut forest.readers {
                 compare(
                     (&mut ada, &mut reader.browser),
                     &reader.groups,
