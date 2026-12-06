@@ -33,7 +33,7 @@ use serde_json::json;
 use super::place::not_found;
 use super::types::{DocumentLine, PageView};
 use crate::access::Actor;
-use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, by, change_failed, entity, internal};
+use crate::auth::{AppError, AuthStore, Ctx, Done, by, entity, internal};
 use crate::projects::{ProjectRef, Why};
 use crate::relations::IssueLine;
 use crate::walk::{Walk, fill_past_hidden};
@@ -472,18 +472,6 @@ pub async fn link_document<S: AuthStore>(
 ) -> Result<Done, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let (document, issue) = ctx.link_ends(&actor, &input).await?;
-    let links = ctx
-        .store()
-        .links_of_document(document.id)
-        .await
-        .map_err(|error| internal::<S>(&error))?;
-    let by_hand = || links.iter().filter(|link| link.kind == LinkKind::ByHand);
-    if by_hand().any(|link| link.issue == issue.id) {
-        return Ok(Done);
-    }
-    if by_hand().count() >= LINKS_BY_HAND_MAX {
-        return Err(ErrorCode::LimitReached.into());
-    }
     let link = DocumentIssueLink {
         document: document.id,
         issue: issue.id,
@@ -491,20 +479,38 @@ pub async fn link_document<S: AuthStore>(
         made_by: Some(actor.person.id),
         made_at: ctx.now(),
     };
-    let event = ctx.event(
-        by(actor.person.id),
-        entity(RecordKind::Document, document.id),
-        vec![crate::auth::set_to(
-            member::LINKED_ISSUE,
-            json!(issue.id.to_string()),
-        )],
-    )?;
+    let (project, maker) = (document.project, ctx.event_maker(by(actor.person.id)));
+    let why = Why::default();
+    let stopped = why.clone();
     ctx.store()
-        .record_change(&event, move |transaction| {
-            Box::pin(async move { S::insert_document_link(transaction, &link).await })
+        .record_changes(&[], move |transaction| {
+            Box::pin(async move {
+                // Judged after the lock of the project's documents, on what is stored: two links
+                // at once neither pass the limit together nor make the same link twice.
+                S::lock_documents(transaction, project).await?;
+                let links = S::links_of_document_in(transaction, link.document).await?;
+                let by_hand = || links.iter().filter(|known| known.kind == LinkKind::ByHand);
+                if by_hand().any(|known| known.issue == link.issue) {
+                    return Ok(());
+                }
+                if by_hand().count() >= LINKS_BY_HAND_MAX {
+                    return Err(stopped.stop::<S>(ErrorCode::LimitReached));
+                }
+                let event = maker
+                    .create(
+                        entity(RecordKind::Document, link.document),
+                        vec![crate::auth::set_to(
+                            member::LINKED_ISSUE,
+                            json!(link.issue.to_string()),
+                        )],
+                    )
+                    .map_err(|_| S::aborted())?;
+                S::insert_document_link(transaction, &link).await?;
+                S::append_follow_up_event(transaction, &event).await
+            })
         })
         .await
-        .map_err(|error| change_failed::<S>(&error, Stops::NONE))?;
+        .map_err(|error| why.said_or_failed::<S>(&error))?;
     Ok(Done)
 }
 
