@@ -16,6 +16,7 @@ mod links_store;
 mod page;
 mod place;
 mod read;
+mod ready_made;
 mod restrict;
 mod restriction_store;
 mod search;
@@ -35,6 +36,13 @@ pub use links_store::DocumentLinkStore;
 pub use page::save_page;
 pub(crate) use place::Entry;
 pub use read::{document, document_versions, documents};
+pub(crate) use ready_made::member as ready_made_member;
+pub use ready_made::{
+    ChangeReadyMadePage, CreateReadyMadePage, CreateReadyMadePages, DeleteReadyMadePage,
+    ReadyMadePageQuery, ReadyMadePageView, ReadyMadePages, ReadyMadePagesQuery, SaveReadyMadePage,
+    change_ready_made_page, create_ready_made_page, create_ready_made_pages,
+    delete_ready_made_page, ready_made_page, ready_made_pages, save_ready_made_page,
+};
 pub use restrict::restrict_document;
 pub use restriction_store::RestrictionStore;
 pub use search::search_documents;

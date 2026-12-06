@@ -338,6 +338,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | RecordKind::Release
             | RecordKind::DocumentFolder
             | RecordKind::DocumentFollower
+            | RecordKind::ReadyMadePage
             | RecordKind::Label
             | RecordKind::LabelGroup
             | RecordKind::Passkey

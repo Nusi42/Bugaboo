@@ -168,6 +168,12 @@ fn shown_by_us(kind: &EntityKind, field: &str) -> Shown {
             crate::documents::member::NAME,
             crate::documents::member::FOLDER,
         ]
+    } else if *kind == EntityKind::from(RecordKind::ReadyMadePage) {
+        // The text is what a person wrote: *Compare and save* reads it from the page.
+        &[
+            crate::documents::ready_made_member::NAME,
+            crate::documents::ready_made_member::POSITION,
+        ]
     } else if *kind == EntityKind::from(RecordKind::Theme) {
         &[member::theme::NAME, member::theme::VALUES]
     } else if *kind == EntityKind::from(RecordKind::Setting) {
@@ -558,6 +564,13 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// The version of a kind of record the program adds to the services (`EditableRecords`).
     async fn version_by_kind(&self, stale: &Stale) -> Result<Option<i64>, AppError> {
+        // A ready-made page is read by everybody signed in.
+        if stale.record.kind == EntityKind::from(RecordKind::ReadyMadePage) {
+            return Ok(self
+                .ready_made_facts(&stale.record)
+                .await?
+                .map(|facts| facts.version));
+        }
         Ok(self
             .services
             .records

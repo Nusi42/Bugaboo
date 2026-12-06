@@ -67,6 +67,9 @@ pub struct CreateDocument {
     pub text: Option<String>,
     /// The *Change note* of the first version of a page.
     pub note: Option<String>,
+    /// The ready-made page a new page starts from, by its ID: its text is copied (DOC-06). A page
+    /// that also gives a text takes its own.
+    pub ready_made: Option<bb_core::id::ReadyMadePageId>,
 }
 
 /// Rename a folder or a document, or move it to another folder of its project: what is `Some` is

@@ -1,21 +1,24 @@
-//! Chips and own fields of documents over HTTP on SQLite and PostgreSQL (DOC-04, CF-08; ADR-0051,
-//! decisions 8 and 12).
+//! Chips, own fields and ready-made pages of documents over HTTP on SQLite and PostgreSQL (DOC-04,
+//! CF-08, DOC-06; ADR-0051, decisions 8, 9 and 12).
 
 use axum::http::StatusCode;
 use bb_app::access::{Permission, StartingRole};
 use bb_core::access::FieldLevel;
 use bb_core::id::{ProjectId, RoleId};
 use bb_testing::{Failure, TestResult, each_database};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use super::document_links_http::page_with;
-use super::documents_http::{change, get};
+use super::documents_http::{change, documents, get};
 use super::fields_http::{create_field, reader_of};
 use super::http::{Browser, rig_and_app};
 use super::issues_site::{PROJECTS, Site, key_of, ok, text_in};
 
 /// More issue IDs than a text has looked up (`bb_markdown::MAX_RESOLVED_ISSUE_IDS` is far below).
 const FAR_PAST_THE_CAP: usize = 1_000;
+
+/// The address of the ready-made pages.
+const READY_MADE: &str = "/api/v1/ready-made-pages";
 
 /// The readable IDs of the chips of a page as `browser` sees it, and how many chips its HTML has.
 async fn chips_of(
@@ -92,39 +95,6 @@ async fn doc_04_a_chip_shows_only_an_issue_the_reader_sees() -> TestResult {
             assert_eq!(keys, expected, "the reader who sees {seen:b}");
             assert_eq!(in_html, expected.len(), "the HTML of {seen:b}");
         }
-        Ok(())
-    })
-    .await
-}
-
-#[tokio::test]
-async fn doc_04_past_the_cap_an_issue_id_stays_text_in_a_page_and_in_a_comment() -> TestResult {
-    each_database("doc_04_chips_cap", async |db| {
-        let (rig, app) = rig_and_app(db).await?;
-        let (site, mut ada) = Site::start(&rig, &app).await?;
-        let acme = site.acme.clone();
-        let first = key_of(&site.create(&mut ada, "Seen first").await?)?;
-        let late = key_of(&site.create(&mut ada, "Named too late").await?)?;
-        // The cap counts the issue IDs of a text: one after a thousand others is past it, and
-        // is not looked up.
-        let filler = vec!["NOPE-1"; FAR_PAST_THE_CAP].join(" ");
-        let text = format!("{first} {filler} {late}");
-        let page = text_in(&page_with(&mut ada, &acme, "Many", &text).await?, "id")?;
-        let (keys, in_html) = chips_of(&mut ada, &acme, &page).await?;
-        assert_eq!(keys, vec![first.clone()]);
-        assert_eq!(in_html, 1);
-        let written = ada
-            .send(
-                "POST",
-                &format!("/api/v1/issues/{first}/comments"),
-                Some(json!({"text": text})),
-            )
-            .await?;
-        let html = ok(&written)?["html"]
-            .as_str()
-            .unwrap_or_default()
-            .to_owned();
-        assert_eq!(html.matches("data-kind=\"issue-id\"").count(), 1, "{html}");
         Ok(())
     })
     .await
@@ -213,6 +183,209 @@ async fn cf_08_own_fields_on_documents_follow_field_permissions() -> TestResult 
         )
         .await?;
         assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.body);
+        Ok(())
+    })
+    .await
+}
+
+/// The ready-made pages as `browser` reads them.
+async fn ready_made(browser: &mut Browser) -> Result<Vec<Value>, Failure> {
+    let listed = browser.send("GET", READY_MADE, None).await?;
+    Ok(ok(&listed)?["items"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default())
+}
+
+#[tokio::test]
+async fn doc_06_the_four_ready_made_pages_are_there_after_the_upgrade_and_can_be_changed_by_an_administrator()
+-> TestResult {
+    each_database("doc_06_ready_made", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let names = |pages: &[Value]| -> Vec<String> {
+            pages
+                .iter()
+                .filter_map(|page| page["name"].as_str().map(str::to_owned))
+                .collect()
+        };
+        let pages = ready_made(&mut ada).await?;
+        assert_eq!(
+            names(&pages),
+            [
+                "Specification",
+                "Runbook",
+                "Meeting notes",
+                "Release checklist"
+            ]
+        );
+        assert!(
+            pages
+                .iter()
+                .all(|page| !page["text"].as_str().unwrap_or_default().is_empty())
+        );
+        // A team member reads them and changes none.
+        let (mut tom, _) = site.person(StartingRole::TeamMember, "tom").await?;
+        assert_eq!(names(&ready_made(&mut tom).await?).len(), 4);
+        let refused = tom
+            .send("POST", READY_MADE, Some(json!({"name": "Mine"})))
+            .await?;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.body);
+        // The administrator renames, adds and removes.
+        let first = &pages[0];
+        let id = text_in(first, "id")?;
+        ok(&ada
+            .send(
+                "PATCH",
+                &format!("{READY_MADE}/{id}"),
+                Some(json!({"version": first["version"], "name": "Product specification"})),
+            )
+            .await?)?;
+        ok(&ada
+            .send(
+                "POST",
+                READY_MADE,
+                Some(json!({"name": "Retrospective", "text": "## Went well"})),
+            )
+            .await?)?;
+        let last = text_in(&pages[3], "id")?;
+        let gone = ada
+            .send(
+                "DELETE",
+                &format!("{READY_MADE}/{last}?version={}", pages[3]["version"]),
+                None,
+            )
+            .await?;
+        assert_eq!(gone.status, StatusCode::NO_CONTENT, "{}", gone.body);
+        assert_eq!(
+            names(&ready_made(&mut ada).await?),
+            [
+                "Product specification",
+                "Runbook",
+                "Meeting notes",
+                "Retrospective"
+            ]
+        );
+        // A page moved to the top pushes the others down: each place is held once.
+        let retro = ready_made(&mut ada)
+            .await?
+            .into_iter()
+            .find(|page| page["name"] == "Retrospective")
+            .ok_or("the new ready-made page")?;
+        ok(&ada
+            .send(
+                "PATCH",
+                &format!("{READY_MADE}/{}", text_in(&retro, "id")?),
+                Some(json!({"version": retro["version"], "position": 0})),
+            )
+            .await?)?;
+        let now = ready_made(&mut ada).await?;
+        assert_eq!(
+            names(&now),
+            [
+                "Retrospective",
+                "Product specification",
+                "Runbook",
+                "Meeting notes"
+            ]
+        );
+        let mut places: Vec<i64> = now
+            .iter()
+            .filter_map(|page| page["position"].as_i64())
+            .collect();
+        places.dedup();
+        assert_eq!(places, [0, 1, 2, 3]);
+        // A second start copies nothing again: what was removed stays removed.
+        bb_app::first_start::first_start(&rig.services).await?;
+        assert_eq!(names(&ready_made(&mut ada).await?).len(), 4);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_06_a_page_made_from_a_ready_made_page_is_a_copy() -> TestResult {
+    each_database("doc_06_copy", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = site.acme.clone();
+        let runbook = ready_made(&mut ada)
+            .await?
+            .into_iter()
+            .find(|page| page["name"] == "Runbook")
+            .ok_or("the ready-made page Runbook")?;
+        let made = ada
+            .send(
+                "POST",
+                &documents(&acme),
+                Some(json!({"kind": "page", "name": "Printer", "ready_made": runbook["id"]})),
+            )
+            .await?;
+        let page = ok(&made)?.clone();
+        assert_eq!(page["page"]["text"], runbook["text"]);
+        // A text of its own and a ready-made page at once is no request.
+        let both = ada
+            .send(
+                "POST",
+                &documents(&acme),
+                Some(json!({"kind": "page", "name": "Both", "text": "Mine", "ready_made": runbook["id"]})),
+            )
+            .await?;
+        assert_eq!(both.status, StatusCode::BAD_REQUEST, "{}", both.body);
+        let id = text_in(&runbook, "id")?;
+        ok(&ada
+            .send(
+                "PATCH",
+                &format!("{READY_MADE}/{id}"),
+                Some(json!({"version": runbook["version"], "name": "Old runbook"})),
+            )
+            .await?)?;
+        let renamed_version =
+            ok(&ada.send("GET", &format!("{READY_MADE}/{id}"), None).await?)?["version"].clone();
+        let gone = ada
+            .send(
+                "DELETE",
+                &format!("{READY_MADE}/{id}?version={renamed_version}"),
+                None,
+            )
+            .await?;
+        assert_eq!(gone.status, StatusCode::NO_CONTENT, "{}", gone.body);
+        let still = ok(&get(&mut ada, &acme, &text_in(&page, "id")?).await?)?.clone();
+        assert_eq!(still["page"]["text"], runbook["text"]);
+        assert_eq!(still["name"], json!("Printer"));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_04_past_the_cap_an_issue_id_stays_text_in_a_page_and_in_a_comment() -> TestResult {
+    each_database("doc_04_chips_cap", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = site.acme.clone();
+        let first = key_of(&site.create(&mut ada, "Seen first").await?)?;
+        let late = key_of(&site.create(&mut ada, "Named too late").await?)?;
+        // The cap counts the issue IDs of a text: one after a thousand others is past it, and
+        // is not looked up.
+        let filler = vec!["NOPE-1"; FAR_PAST_THE_CAP].join(" ");
+        let text = format!("{first} {filler} {late}");
+        let page = text_in(&page_with(&mut ada, &acme, "Many", &text).await?, "id")?;
+        let (keys, in_html) = chips_of(&mut ada, &acme, &page).await?;
+        assert_eq!(keys, vec![first.clone()]);
+        assert_eq!(in_html, 1);
+        let written = ada
+            .send(
+                "POST",
+                &format!("/api/v1/issues/{first}/comments"),
+                Some(json!({"text": text})),
+            )
+            .await?;
+        let html = ok(&written)?["html"]
+            .as_str()
+            .unwrap_or_default()
+            .to_owned();
+        assert_eq!(html.matches("data-kind=\"issue-id\"").count(), 1, "{html}");
         Ok(())
     })
     .await

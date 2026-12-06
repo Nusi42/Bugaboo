@@ -18,7 +18,7 @@ use tower::ServiceExt as _;
 
 use super::files_http::run_jobs;
 use super::http::{ADA_EMAIL, Browser, Reply, called, never_stored_reads, totp};
-use super::issues_site::id_of;
+use super::issues_site::{id_of, text_in};
 use super::policy_rig::Org;
 use super::rig::{PASSWORD, Rig};
 use super::runs_http::store_run;
@@ -415,6 +415,12 @@ async fn perf_03_every_get_answers_an_etag_and_304_on_a_match() -> TestResult {
         let (group_id, project_id, person_id) = a_group_a_project_and_the_person(&mut ada).await?;
         let readable_id = an_issue_in_example(&mut ada).await?;
         let document_id = a_page_in_example(&mut ada).await?;
+        let ready_made_id = text_in(
+            &ada.send("GET", "/api/v1/ready-made-pages", None)
+                .await?
+                .body["items"][0],
+            "id",
+        )?;
         // A comment and an own field, for the routes that name one.
         let (comment_id, field_id) = a_comment_and_a_field(&mut ada, &readable_id).await?;
         let (issue_type_id, label_group_id) = a_type_and_a_label_group(&mut ada).await?;
@@ -460,6 +466,7 @@ async fn perf_03_every_get_answers_an_etag_and_304_on_a_match() -> TestResult {
                 .replace("{dashboard}", &dashboard_id)
                 .replace("{box}", &box_id)
                 .replace("{document}", &document_id)
+                .replace("{page}", &ready_made_id)
                 .replace("{date}", "2027-01-14")
                 .replace("{kind}", "time-entries")
                 .replace("{project}", project);

@@ -45,7 +45,7 @@ use crate::auth::USE_CASES;
 type Scenario = for<'a> fn(&'a World) -> Pin<Box<dyn Future<Output = Added> + 'a>>;
 
 /// The use cases the server calls itself, at every start, and not through `AuthApi`.
-const SYSTEM_USE_CASES: [&str; 10] = [
+const SYSTEM_USE_CASES: [&str; 11] = [
     "clean_old_grants",
     "issue_setup_code",
     "create_starting_roles",
@@ -54,6 +54,7 @@ const SYSTEM_USE_CASES: [&str; 10] = [
     "create_starting_workflows",
     "create_missing_handles",
     "create_starter_time_fields",
+    "create_ready_made_pages",
     "delete_old_away_times",
     "delete_work_times_of_person",
 ];
@@ -262,6 +263,11 @@ table! {
     "unlink_document" => sdl::unlink_document_scenario,
     "follow_document" => sdl::follow_document_scenario,
     "unfollow_document" => sdl::unfollow_document_scenario,
+    "create_ready_made_pages" => sdl::create_ready_made_pages_scenario,
+    "create_ready_made_page" => sdl::create_ready_made_page_scenario,
+    "change_ready_made_page" => sdl::change_ready_made_page_scenario,
+    "save_ready_made_page" => sdl::save_ready_made_page_scenario,
+    "delete_ready_made_page" => sdl::delete_ready_made_page_scenario,
     "finish_document_upload" => sdo::finish_document_upload_scenario,
     "save_copy" => ss::save_copy_scenario,
     "set_project_list" => ss::set_project_list_scenario,

@@ -51,6 +51,9 @@ pub(crate) mod member {
     pub(crate) const RESTRICTED_TO: &str = "restricted-to";
     /// Whether a restricted folder is also kept from AI.
     pub(crate) const KEPT_FROM_AI: &str = "kept-from-ai";
+    /// The ready-made page a new page was copied from: its mentions are the ready-made page's,
+    /// and tell nobody when the page is made.
+    pub(crate) const READY_MADE: &str = "ready-made";
     /// What happened to a document, in a notification about it (`DocumentNews`).
     pub(crate) const NEWS: &str = "document-news";
 }
@@ -125,6 +128,8 @@ struct Made {
     entry: Entry,
     version: Option<DocumentVersion>,
     mentioned: Vec<bb_core::id::IssueId>,
+    /// The ready-made page it was copied from.
+    copied_from: Option<bb_core::id::ReadyMadePageId>,
 }
 
 /// Where a new folder or page goes, what it is called, and who makes it when.
@@ -138,9 +143,11 @@ struct Origin {
 }
 
 impl Made {
-    /// The folder, or the page with its first version, that `input` asks for at `origin`.
+    /// The folder, or the page with its first version, that `input` asks for at `origin`; a page
+    /// starts with `text`.
     fn of(
         input: &CreateDocument,
+        text: Option<&str>,
         origin: Origin,
         ids: &mut impl bb_core::id::IdSource,
     ) -> Result<Self, AppError> {
@@ -155,7 +162,7 @@ impl Made {
         } = origin;
         match input.kind {
             EntryKind::Folder => {
-                if input.text.is_some() || input.note.is_some() {
+                if text.is_some() || input.note.is_some() {
                     return Err(ErrorCode::InvalidRequest.into());
                 }
                 Ok(Self {
@@ -175,10 +182,11 @@ impl Made {
                     }),
                     version: None,
                     mentioned: Vec::new(),
+                    copied_from: None,
                 })
             }
             EntryKind::Page => {
-                let text = super::page::page_text(input.text.as_deref().unwrap_or_default())?;
+                let text = super::page::page_text(text.unwrap_or_default())?;
                 let document = Document {
                     id: DocumentId::generate(ids).map_err(failed)?,
                     address,
@@ -210,6 +218,7 @@ impl Made {
                     entry: Entry::Document(document),
                     version: Some(version),
                     mentioned: Vec::new(),
+                    copied_from: None,
                 })
             }
             EntryKind::File => Err(ErrorCode::InvalidRequest.into()),
@@ -229,6 +238,10 @@ impl Made {
             self.version
                 .iter()
                 .flat_map(|first| version_changes(first, None)),
+        );
+        changes.extend(
+            self.copied_from
+                .map(|id| set_to(member::READY_MADE, json!(id.to_string()))),
         );
         changes
     }
@@ -307,7 +320,24 @@ pub async fn create_document<S: AuthStore>(
         person: actor.person.id,
         now,
     };
-    let mut made = Made::of(&input, origin, &mut ctx.ids())?;
+    let ready_made = match (&input.text, input.ready_made) {
+        // A page starts from its own text or from a ready-made page, not from both; only a page
+        // starts from one, and only with a session, as the routes of ready-made pages are.
+        (Some(_), Some(_)) => return Err(ErrorCode::InvalidRequest.into()),
+        (None, Some(_)) if input.kind != EntryKind::Page => {
+            return Err(ErrorCode::InvalidRequest.into());
+        }
+        (None, Some(_)) if actor.key.is_some() => {
+            return Err(ErrorCode::AccessKeyNotAllowed.into());
+        }
+        (None, Some(id)) => Some(ctx.ready_made_page(id).await?.text),
+        _ => None,
+    };
+    let text = input.text.as_deref().or(ready_made.as_deref());
+    let mut made = Made::of(&input, text, origin, &mut ctx.ids())?;
+    if ready_made.is_some() {
+        made.copied_from = input.ready_made;
+    }
     if let Some(first) = made
         .version
         .as_ref()

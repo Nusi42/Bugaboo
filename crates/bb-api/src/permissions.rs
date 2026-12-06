@@ -642,12 +642,13 @@ pub const ROUTES: &[Route] = &[
 /// The routes that save long text, by operation ID: each takes the token of an edit lock besides the
 /// version (ADR-0019), and ARCH-VERSIONED holds the description to it through the mark `x-long-text`:
 /// the description of an issue, the long text of an own field, the text of a comment and a page of
-/// the documents (ADR-0019, amendment 2026-12-04).
+/// the documents and of a ready-made page (ADR-0019, amendment 2026-12-04).
 pub const LONG_TEXT_ROUTES: &[&str] = &[
     "saveIssueDescription",
     "saveIssueFieldText",
     "saveComment",
     "savePage",
+    "saveReadyMadePage",
 ];
 
 mod about;

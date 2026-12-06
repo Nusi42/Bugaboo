@@ -20,6 +20,18 @@ macro_rules! each_document_use_case {
             follow_document(FollowDocument) -> Done;
             /// Stops following a document.
             unfollow_document(FollowDocument) -> Done;
+            /// The ready-made pages of the organization.
+            ready_made_pages(ReadyMadePagesQuery) -> Authorized<ReadyMadePages>;
+            /// One ready-made page with its text.
+            ready_made_page(ReadyMadePageQuery) -> Authorized<ReadyMadePageView>;
+            /// Adds a ready-made page.
+            create_ready_made_page(CreateReadyMadePage) -> Authorized<ReadyMadePageView>;
+            /// Renames a ready-made page or moves it in the list.
+            change_ready_made_page(ChangeReadyMadePage) -> Authorized<ReadyMadePageView>;
+            /// Saves the text of a ready-made page under its edit lock.
+            save_ready_made_page(SaveReadyMadePage) -> Authorized<ReadyMadePageView>;
+            /// Removes a ready-made page.
+            delete_ready_made_page(DeleteReadyMadePage) -> Done;
         }
     };
 }

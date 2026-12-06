@@ -205,6 +205,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             self.comment_facts(actor.person.id, record).await?
         } else if record.kind == EntityKind::from(RecordKind::Document) {
             self.page_facts(actor, record).await?
+        } else if record.kind == EntityKind::from(RecordKind::ReadyMadePage) {
+            self.ready_made_facts(record).await?
         } else {
             self.services
                 .records

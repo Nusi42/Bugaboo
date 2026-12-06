@@ -100,4 +100,32 @@ pub(super) const ROUTES: &[Route] = &[
         Declared::Permission(Permission::SeeDocuments),
         Answer::Ordinary,
     ),
+    // The ready-made pages (DOC-06): read by everybody signed in, changed with *Change organization
+    // settings*.
+    route(
+        "listReadyMadePages",
+        Declared::SignedIn,
+        Answer::NeverStored,
+    ),
+    route("getReadyMadePage", Declared::SignedIn, Answer::NeverStored),
+    route(
+        "createReadyMadePage",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
+    route(
+        "changeReadyMadePage",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
+    route(
+        "saveReadyMadePage",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
+    route(
+        "deleteReadyMadePage",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
 ];

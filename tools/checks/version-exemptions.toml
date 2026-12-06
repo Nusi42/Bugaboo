@@ -92,6 +92,10 @@ routes = ["DELETE /api/v1/me/time-entries/{entry}"]
 reason = "A DELETE has no body: the deletion of one's own time entry takes the version it read in the query (`?version=`), and a stale one is refused with the conflict (ADR-0035)."
 
 [[exempt]]
+routes = ["DELETE /api/v1/ready-made-pages/{page}"]
+reason = "A DELETE has no body: the deletion of a ready-made page takes the version it read in the query (`?version=`), and a stale one is refused with the conflict (ADR-0051)."
+
+[[exempt]]
 routes = ["POST /api/v1/me/timer", "POST /api/v1/me/time-entries"]
 reason = "Starting a timer and booking time by hand make a new run or a new entry: there is nothing earlier that could be stale. A timer that runs already, also one another device started a moment before, is refused on its own (timer.running, ADR-0035 decision 3)."
 
@@ -116,11 +120,12 @@ routes = [
   "DELETE /api/v1/projects/{project}/documents/{document}/follow",
   "PUT /api/v1/projects/{project}/documents/{document}/issues/{issue}",
   "DELETE /api/v1/projects/{project}/documents/{document}/issues/{issue}",
+  "POST /api/v1/ready-made-pages",
   "DELETE /api/v1/roles/{role}",
   "PUT /api/v1/groups/{group}/members/{person}",
   "DELETE /api/v1/groups/{group}/members/{person}",
 ]
-reason = "Taking one row away (or putting one in) is the same however often it is asked and holds no text to lose: a second removal answers resource.not-found, and a row that is there already is there. An issue, a comment, a release, a folder or a document goes to the trash and comes back whole with its text, so the trash and its undo hold nothing to overwrite. A relation is one fact between two issues, a link of a document and an issue one fact between them, and following an issue or a document is a mark of one person: none has text to lose."
+reason = "Taking one row away (or putting one in) is the same however often it is asked and holds no text to lose: a second removal answers resource.not-found, and a row that is there already is there. An issue, a comment, a release, a folder or a document goes to the trash and comes back whole with its text, so the trash and its undo hold nothing to overwrite. A relation is one fact between two issues, a link of a document and an issue one fact between them, and following an issue or a document is a mark of one person: none has text to lose. A new ready-made page is made with nothing to overwrite."
 
 [[exempt]]
 routes = ["POST /api/v1/projects/{project}/move"]

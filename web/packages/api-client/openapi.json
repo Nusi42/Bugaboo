@@ -20280,6 +20280,342 @@
         "x-permission": "own-account"
       }
     },
+    "/api/v1/ready-made-pages": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "The ready-made pages of the organization, in their order, each with its text. Needs a session.",
+        "operationId": "listReadyMadePages",
+        "responses": {
+          "200": {
+            "description": "The ready-made pages.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyMadePagesBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "signed-in"
+      },
+      "post": {
+        "tags": ["documents"],
+        "summary": "Adds a ready-made page at the end of the list. Needs *Change organization settings*.",
+        "operationId": "createReadyMadePage",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReadyMadePageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The ready-made page.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyMadePageItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
+    "/api/v1/ready-made-pages/{page}": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "One ready-made page with its text. Needs a session.",
+        "operationId": "getReadyMadePage",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "description": "The ID of the ready-made page.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The ready-made page.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyMadePageItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "signed-in"
+      },
+      "delete": {
+        "tags": ["documents"],
+        "summary": "Removes a ready-made page; the pages made from it stay as they are. Needs *Change organization\nsettings*.",
+        "operationId": "deleteReadyMadePage",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "description": "The ID of the ready-made page.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "version",
+            "in": "query",
+            "description": "The version the person looked at.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "It is removed."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      },
+      "patch": {
+        "tags": ["documents"],
+        "summary": "Renames a ready-made page or moves it in the list. Needs *Change organization settings*.",
+        "operationId": "changeReadyMadePage",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "description": "The ID of the ready-made page.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeReadyMadePageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The ready-made page as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyMadePageItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
+    "/api/v1/ready-made-pages/{page}/text": {
+      "put": {
+        "tags": ["documents"],
+        "summary": "Saves the text of a ready-made page under its edit lock, as the text of a page is saved. Needs\n*Change organization settings*.",
+        "operationId": "saveReadyMadePage",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "path",
+            "description": "The ID of the ready-made page.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveReadyMadePageBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The ready-made page as it is now.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReadyMadePageItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-long-text": true,
+        "x-permission": "change-organization-settings"
+      }
+    },
     "/api/v1/relation-kinds": {
       "get": {
         "tags": ["relations"],
@@ -28133,6 +28469,28 @@
           }
         }
       },
+      "ChangeReadyMadePageBody": {
+        "type": "object",
+        "description": "What to change about a ready-made page: what is left out stays as it is.",
+        "required": ["version"],
+        "properties": {
+          "name": {
+            "type": ["string", "null"],
+            "description": "A new name."
+          },
+          "position": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "A new place in the list, from 0."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version the person looked at."
+          }
+        },
+        "additionalProperties": false
+      },
       "ChangeRelationKindBody": {
         "type": "object",
         "description": "What to change about a kind of relation: what is left out stays as it is.",
@@ -34593,6 +34951,10 @@
             "type": ["string", "null"],
             "description": "The *Change note* of the first version of a page, at most 500 characters."
           },
+          "ready_made": {
+            "type": ["string", "null"],
+            "description": "The ID of the ready-made page a new page starts from: its text is copied, and changing the\nready-made page later changes no page. Only for a page without a `text`."
+          },
           "text": {
             "type": ["string", "null"],
             "description": "The Markdown a new page starts with; left out for an empty page. Not for a folder."
@@ -34982,6 +35344,22 @@
             "description": "Whom the row is for."
           }
         }
+      },
+      "NewReadyMadePageBody": {
+        "type": "object",
+        "description": "A ready-made page to add at the end of the list.",
+        "required": ["name"],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "What it is called, unique among the ready-made pages."
+          },
+          "text": {
+            "type": ["string", "null"],
+            "description": "Its Markdown; left out for an empty page."
+          }
+        },
+        "additionalProperties": false
       },
       "NewRecordTargetBody": {
         "type": "object",
@@ -38426,6 +38804,57 @@
           }
         }
       },
+      "ReadyMadePageItem": {
+        "type": "object",
+        "description": "A ready-made page.",
+        "required": ["id", "record_id", "name", "text", "position", "may_change", "version"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its ID: *New page* names it as `ready_made`."
+          },
+          "may_change": {
+            "type": "boolean",
+            "description": "Whether the reader may change, add and remove ready-made pages (*Change organization\nsettings*)."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called."
+          },
+          "position": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Where it stands in the list, from 0."
+          },
+          "record_id": {
+            "type": "string",
+            "description": "The ID of the ready-made page as its edit lock and drafts name it, with the kind of record\n`ready_made_page`."
+          },
+          "text": {
+            "type": "string",
+            "description": "Its Markdown: what a page made from it starts with."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Counts up with every change. A change is made on the version that was looked at."
+          }
+        }
+      },
+      "ReadyMadePagesBody": {
+        "type": "object",
+        "description": "The ready-made pages of the organization, in their order.",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ReadyMadePageItem"
+            },
+            "description": "The pages, each with its text."
+          }
+        }
+      },
       "ReasonBody": {
         "oneOf": [
           {
@@ -38666,6 +39095,7 @@
           "document-folder",
           "document",
           "document-follower",
+          "ready-made-page",
           "layout",
           "relation-kind",
           "workflow",
@@ -39656,6 +40086,27 @@
             "type": "integer",
             "format": "int64",
             "description": "The version of the page the person started from."
+          }
+        },
+        "additionalProperties": false
+      },
+      "SaveReadyMadePageBody": {
+        "type": "object",
+        "description": "The text of a ready-made page to save under its edit lock.",
+        "required": ["version", "lock_token", "text"],
+        "properties": {
+          "lock_token": {
+            "type": "string",
+            "description": "The token the edit lock was taken with."
+          },
+          "text": {
+            "type": "string",
+            "description": "The new text, in Markdown."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version the person started from."
           }
         },
         "additionalProperties": false

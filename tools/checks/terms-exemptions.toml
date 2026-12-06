@@ -157,6 +157,7 @@ at = [
   "api:property PublishWorkflowBody.lock_token",
   "api:property SaveThemeBody.lock_token",
   "api:property SavePageBody.lock_token",
+  "api:property SaveReadyMadePageBody.lock_token",
 ]
 reason = "The lock token of ADR-0019 proves that a save or a heartbeat comes from the editor that holds an edit lock. It is not the token of a sign-in session, which the glossary entry Session rules out."
 
@@ -266,14 +267,31 @@ at = [
 reason = "Ready-made is the glossary's own term (Ready-made box): a box Bugaboo offers ready to use. It does not mean creating something, which the glossary calls Create."
 
 [[allow]]
+term = "made"
+at = [
+  "api:path /api/v1/ready-made-pages",
+  "api:path /api/v1/ready-made-pages/*",
+  "api:operation listReadyMadePages",
+  "api:operation createReadyMadePage",
+  "api:operation getReadyMadePage",
+  "api:operation changeReadyMadePage",
+  "api:operation saveReadyMadePage",
+  "api:operation deleteReadyMadePage",
+  "api:schema ReadyMadePageItem",
+  "api:schema ReadyMadePagesBody",
+  "api:schema NewReadyMadePageBody",
+  "api:schema ChangeReadyMadePageBody",
+  "api:schema SaveReadyMadePageBody",
+  "api:property NewDocumentBody.ready_made",
+  "api:enum RecordKind ready-made-page",
+  "messages/en.json#personal-kind.ready-made-page",
+]
+reason = "Ready-made page is the glossary's own term (Ready-made page): a page Bugaboo offers to start a new page from. It does not mean creating something, which the glossary calls Create."
+
+[[allow]]
 term = "link"
 at = ["api:operation linkDocumentIssue", "api:schema LinkKind"]
 reason = "Link a document and Link an issue are the glossary's own terms (ADR-0051, decision 8): a document and an issue connected by hand or by a page that names the issue. Not the connection between two issues, which is a Relation."
-
-[[allow]]
-term = "made"
-at = ["messages/en.json#personal-kind.ready-made-page"]
-reason = "Ready-made page is the glossary's own term (Ready-made page): a page Bugaboo offers to start a new page from. It does not mean creating something, which the glossary calls Create."
 
 [[allow]]
 term = "space"

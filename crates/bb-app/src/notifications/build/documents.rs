@@ -85,6 +85,15 @@ impl<S: AuthStore> Ctx<'_, S> {
         else {
             return Ok(Vec::new());
         };
+        // A page copied from a ready-made page has the mentions of the ready-made page: they tell
+        // nobody when it is made, only the mentions new in a later version do.
+        if event
+            .changes
+            .iter()
+            .any(|change| change.field == member::READY_MADE)
+        {
+            return Ok(Vec::new());
+        }
         // What the writer may name follows what they see of people of the kind *Mentions* where
         // the page is, as for a comment.
         let level = self

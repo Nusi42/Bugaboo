@@ -2,7 +2,7 @@
 //!
 //! Each kind of record lists its valid parts: an issue has its `description` and the long text of
 //! an own field (`field-<id>`) that the role of the person lets them see (to read a lock) or change
-//! (to take one or keep a draft); a comment has its `text`, a layout the `layout`, a workflow the `workflow`, an own theme the `theme`, a page of the documents its `page`, a project its
+//! (to take one or keep a draft); a comment has its `text`, a layout the `layout`, a workflow the `workflow`, an own theme the `theme`, a page of the documents and a ready-made page its `page`, a project its
 //! `description`. A part that is not valid, or that the person may not see, is refused like a record
 //! that is not there, so a lock or a draft cannot be used to find a hidden field or to fill the disk.
 
@@ -67,7 +67,9 @@ impl<S: AuthStore> Ctx<'_, S> {
             part == THEME_PART
         } else if *kind == EntityKind::from(RecordKind::Comment) {
             part == TEXT_PART
-        } else if *kind == EntityKind::from(RecordKind::Document) {
+        } else if *kind == EntityKind::from(RecordKind::Document)
+            || *kind == EntityKind::from(RecordKind::ReadyMadePage)
+        {
             part == PAGE_PART
         } else if *kind == EntityKind::from(RecordKind::Project) {
             // The one long text a project can have so far (M3-F49); no screen edits it yet.

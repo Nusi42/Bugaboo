@@ -92,14 +92,17 @@ use crate::comments::{
     delete_comment, mention_choices, restore_comment, save_comment,
 };
 use crate::documents::{
-    ChangeDocument, CreateDocument, DeleteDocument, DocumentHitPage, DocumentIssuesQuery,
-    DocumentQuery, DocumentSearchQuery, DocumentVersionsQuery, DocumentView, DocumentsPage,
-    DocumentsQuery, FinishDocumentUpload, FollowDocument, IssueDocuments, IssueDocumentsQuery,
-    LinkDocument, RelatedIssues, RestrictDocument, SavePage, StartDocumentUploadQuery, VersionPage,
-    change_document, create_document, delete_document, document, document_issues,
-    document_versions, documents, finish_document_upload, follow_document, issue_documents,
-    link_document, restore_document, restrict_document, save_page, search_documents,
-    start_document_upload, unfollow_document, unlink_document,
+    ChangeDocument, ChangeReadyMadePage, CreateDocument, CreateReadyMadePage, DeleteDocument,
+    DeleteReadyMadePage, DocumentHitPage, DocumentIssuesQuery, DocumentQuery, DocumentSearchQuery,
+    DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload,
+    FollowDocument, IssueDocuments, IssueDocumentsQuery, LinkDocument, ReadyMadePageQuery,
+    ReadyMadePageView, ReadyMadePages, ReadyMadePagesQuery, RelatedIssues, RestrictDocument,
+    SavePage, SaveReadyMadePage, StartDocumentUploadQuery, VersionPage, change_document,
+    change_ready_made_page, create_document, create_ready_made_page, delete_document,
+    delete_ready_made_page, document, document_issues, document_versions, documents,
+    finish_document_upload, follow_document, issue_documents, link_document, ready_made_page,
+    ready_made_pages, restore_document, restrict_document, save_page, save_ready_made_page,
+    search_documents, start_document_upload, unfollow_document, unlink_document,
 };
 use crate::editing::{
     AskToFinish, CheckVersionsQuery, DraftSlot, DraftView, EditAnyway, HeartbeatAnswer,

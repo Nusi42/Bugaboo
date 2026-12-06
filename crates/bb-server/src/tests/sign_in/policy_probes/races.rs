@@ -85,3 +85,29 @@ async fn sec_08_two_servers_starting_together_create_the_starting_roles_once() -
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_06_two_servers_starting_together_copy_the_ready_made_pages_once() -> TestResult {
+    each_database("doc_06_ready_made_race", async |db| {
+        use bb_app::documents::{
+            CreateReadyMadePages, DocumentLinkStore as _, create_ready_made_pages,
+        };
+
+        let rig = Rig::start_unstarted(db).await?;
+        let (first, second) = (rig.services.ctx(Rig::info()), rig.services.ctx(Rig::info()));
+        let (first, second) = tokio::join!(
+            Box::pin(create_ready_made_pages(&first, CreateReadyMadePages)),
+            Box::pin(create_ready_made_pages(&second, CreateReadyMadePages))
+        );
+        first?;
+        second?;
+        let pages = rig.storage.ready_made_pages().await?;
+        assert_eq!(
+            pages.len(),
+            bb_core::document::ready_made::READY_MADE_PAGES.len(),
+            "each page once"
+        );
+        Ok(())
+    })
+    .await
+}

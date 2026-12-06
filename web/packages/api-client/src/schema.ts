@@ -5530,6 +5530,66 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/ready-made-pages": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** The ready-made pages of the organization, in their order, each with its text. Needs a session. */
+    get: operations["listReadyMadePages"];
+    put?: never;
+    /** Adds a ready-made page at the end of the list. Needs *Change organization settings*. */
+    post: operations["createReadyMadePage"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/ready-made-pages/{page}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** One ready-made page with its text. Needs a session. */
+    get: operations["getReadyMadePage"];
+    put?: never;
+    post?: never;
+    /**
+     * Removes a ready-made page; the pages made from it stay as they are. Needs *Change organization
+     *     settings*.
+     */
+    delete: operations["deleteReadyMadePage"];
+    options?: never;
+    head?: never;
+    /** Renames a ready-made page or moves it in the list. Needs *Change organization settings*. */
+    patch: operations["changeReadyMadePage"];
+    trace?: never;
+  };
+  "/api/v1/ready-made-pages/{page}/text": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Saves the text of a ready-made page under its edit lock, as the text of a page is saved. Needs
+     *     *Change organization settings*.
+     */
+    put: operations["saveReadyMadePage"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/relation-kinds": {
     parameters: {
       query?: never;
@@ -8318,6 +8378,21 @@ export interface components {
       name?: string | null;
       /** @description A new short name. The old one stays with the project. */
       short_name?: string | null;
+      /**
+       * Format: int64
+       * @description The version the person looked at.
+       */
+      version: number;
+    };
+    /** @description What to change about a ready-made page: what is left out stays as it is. */
+    ChangeReadyMadePageBody: {
+      /** @description A new name. */
+      name?: string | null;
+      /**
+       * Format: int64
+       * @description A new place in the list, from 0.
+       */
+      position?: number | null;
       /**
        * Format: int64
        * @description The version the person looked at.
@@ -11670,6 +11745,11 @@ export interface components {
       name: string;
       /** @description The *Change note* of the first version of a page, at most 500 characters. */
       note?: string | null;
+      /**
+       * @description The ID of the ready-made page a new page starts from: its text is copied, and changing the
+       *     ready-made page later changes no page. Only for a page without a `text`.
+       */
+      ready_made?: string | null;
       /** @description The Markdown a new page starts with; left out for an empty page. Not for a folder. */
       text?: string | null;
     };
@@ -11850,6 +11930,13 @@ export interface components {
       role?: string | null;
       /** @description Whom the row is for. */
       who: components["schemas"]["WhoBody"];
+    };
+    /** @description A ready-made page to add at the end of the list. */
+    NewReadyMadePageBody: {
+      /** @description What it is called, unique among the ready-made pages. */
+      name: string;
+      /** @description Its Markdown; left out for an empty page. */
+      text?: string | null;
     };
     /** @description The form that makes a new record of a kind in a project, as the target of a draft. */
     NewRecordTargetBody: {
@@ -13524,6 +13611,40 @@ export interface components {
       /** @description Which one; its title is the message `ready-made-box.<which>`. */
       which: components["schemas"]["ReadyMade"];
     };
+    /** @description A ready-made page. */
+    ReadyMadePageItem: {
+      /** @description Its ID: *New page* names it as `ready_made`. */
+      id: string;
+      /**
+       * @description Whether the reader may change, add and remove ready-made pages (*Change organization
+       *     settings*).
+       */
+      may_change: boolean;
+      /** @description What it is called. */
+      name: string;
+      /**
+       * Format: int64
+       * @description Where it stands in the list, from 0.
+       */
+      position: number;
+      /**
+       * @description The ID of the ready-made page as its edit lock and drafts name it, with the kind of record
+       *     `ready_made_page`.
+       */
+      record_id: string;
+      /** @description Its Markdown: what a page made from it starts with. */
+      text: string;
+      /**
+       * Format: int64
+       * @description Counts up with every change. A change is made on the version that was looked at.
+       */
+      version: number;
+    };
+    /** @description The ready-made pages of the organization, in their order. */
+    ReadyMadePagesBody: {
+      /** @description The pages, each with its text. */
+      items: components["schemas"]["ReadyMadePageItem"][];
+    };
     /** @description Why a permission is given or not. */
     ReasonBody:
       | {
@@ -13641,6 +13762,7 @@ export interface components {
       | "document-folder"
       | "document"
       | "document-follower"
+      | "ready-made-page"
       | "layout"
       | "relation-kind"
       | "workflow"
@@ -14185,6 +14307,18 @@ export interface components {
       /**
        * Format: int64
        * @description The version of the page the person started from.
+       */
+      version: number;
+    };
+    /** @description The text of a ready-made page to save under its edit lock. */
+    SaveReadyMadePageBody: {
+      /** @description The token the edit lock was taken with. */
+      lock_token: string;
+      /** @description The new text, in Markdown. */
+      text: string;
+      /**
+       * Format: int64
+       * @description The version the person started from.
        */
       version: number;
     };
@@ -27793,6 +27927,197 @@ export interface operations {
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  listReadyMadePages: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ready-made pages. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyMadePagesBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  createReadyMadePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["NewReadyMadePageBody"];
+      };
+    };
+    responses: {
+      /** @description The ready-made page. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyMadePageItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  getReadyMadePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID of the ready-made page. */
+        page: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The ready-made page. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyMadePageItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  deleteReadyMadePage: {
+    parameters: {
+      query: {
+        /** @description The version the person looked at. */
+        version: number;
+      };
+      header?: never;
+      path: {
+        /** @description The ID of the ready-made page. */
+        page: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description It is removed. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  changeReadyMadePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID of the ready-made page. */
+        page: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangeReadyMadePageBody"];
+      };
+    };
+    responses: {
+      /** @description The ready-made page as it is now. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyMadePageItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  saveReadyMadePage: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID of the ready-made page. */
+        page: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["SaveReadyMadePageBody"];
+      };
+    };
+    responses: {
+      /** @description The ready-made page as it is now. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["ReadyMadePageItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];

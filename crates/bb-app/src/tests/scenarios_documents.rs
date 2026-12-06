@@ -37,6 +37,7 @@ pub(crate) async fn an_entry(
             folder: None,
             text: None,
             note: None,
+            ready_made: None,
         },
     )
     .await
@@ -82,6 +83,7 @@ pub(crate) async fn create_document_scenario(world: &World) -> Added {
                 folder: None,
                 text: Some("Restart the printer.".to_owned()),
                 note: None,
+                ready_made: None,
             },
         ),
     )

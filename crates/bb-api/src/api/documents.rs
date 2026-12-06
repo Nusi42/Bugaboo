@@ -125,6 +125,7 @@ async fn create_document(
                 folder: body.folder,
                 text: body.text,
                 note: body.note,
+                ready_made: body.ready_made.as_deref().map(body_id).transpose()?,
             },
         )
         .await?;

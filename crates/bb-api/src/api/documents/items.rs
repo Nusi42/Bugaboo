@@ -333,6 +333,9 @@ pub(crate) struct NewDocumentBody {
     pub(super) text: Option<String>,
     /// The *Change note* of the first version of a page, at most 500 characters.
     pub(super) note: Option<String>,
+    /// The ID of the ready-made page a new page starts from: its text is copied, and changing the
+    /// ready-made page later changes no page. Only for a page without a `text`.
+    pub(super) ready_made: Option<String>,
 }
 
 /// What to change about a folder or a document: what is left out stays as it is.

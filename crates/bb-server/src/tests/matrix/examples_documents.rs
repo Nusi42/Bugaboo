@@ -5,7 +5,8 @@
 //! may make one, and else one that is not theirs: an upload and a link belong to one person.
 
 use bb_app::documents::{
-    CreateDocument, DeleteDocument, DocumentQuery, FinishDocumentUpload, StartDocumentUploadQuery,
+    CreateDocument, CreateReadyMadePage, DeleteDocument, DocumentQuery, FinishDocumentUpload,
+    StartDocumentUploadQuery,
 };
 use bb_app::files::SendPartQuery;
 use bb_core::document::EntryKind;
@@ -49,6 +50,7 @@ async fn a_page(fixture: &Fixture<'_>) -> Result<String, Failure> {
                 folder: None,
                 text: Some("Written by the matrix.".to_owned()),
                 note: None,
+                ready_made: None,
             },
         )
         .await
@@ -239,7 +241,8 @@ pub(super) async fn document_request(
     }))
 }
 
-/// The request of a route of the links and follows of documents, if the operation is one.
+/// The request of a route of the links, follows and ready-made pages of documents, if the
+/// operation is one.
 async fn link_request(fixture: &Fixture<'_>, operation: &str) -> Result<Option<Request>, Failure> {
     let documents = documents(fixture);
     Ok(Some(match operation {
@@ -275,8 +278,60 @@ async fn link_request(fixture: &Fixture<'_>, operation: &str) -> Result<Option<R
             format!("{documents}/{}/follow", a_page(fixture).await?),
             None,
         ),
+        "listReadyMadePages" => ("GET", READY_MADE.to_owned(), None),
+        "createReadyMadePage" => (
+            "POST",
+            READY_MADE.to_owned(),
+            Some(json!({"name": format!("Ready-made {}", fixture.next_number())})),
+        ),
+        "getReadyMadePage" => (
+            "GET",
+            format!("{READY_MADE}/{}", a_ready_made_page(fixture).await?),
+            None,
+        ),
+        "changeReadyMadePage" => (
+            "PATCH",
+            format!("{READY_MADE}/{}", a_ready_made_page(fixture).await?),
+            Some(json!({"version": 1, "name": format!("Renamed {}", fixture.next_number())})),
+        ),
+        "saveReadyMadePage" => (
+            "PUT",
+            format!("{READY_MADE}/{}/text", a_ready_made_page(fixture).await?),
+            Some(json!({"version": 1, "lock_token": NO_LOCK_TOKEN, "text": "Typed by the matrix"})),
+        ),
+        "deleteReadyMadePage" => (
+            "DELETE",
+            format!(
+                "{READY_MADE}/{}?version=1",
+                a_ready_made_page(fixture).await?
+            ),
+            None,
+        ),
         _ => return Ok(None),
     }))
+}
+
+/// The address of the ready-made pages.
+const READY_MADE: &str = "/api/v1/ready-made-pages";
+
+/// A new ready-made page, made by the administrator of the matrix: its ID.
+async fn a_ready_made_page(fixture: &Fixture<'_>) -> Result<String, Failure> {
+    Ok(fixture
+        .rig()
+        .api()
+        .create_ready_made_page(
+            Rig::info(),
+            CreateReadyMadePage {
+                session_token: fixture.admin_session().to_owned(),
+                name: format!("Matrix page {}", fixture.next_number()),
+                text: None,
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?
+        .into_value()
+        .id
+        .to_string())
 }
 
 #[test]

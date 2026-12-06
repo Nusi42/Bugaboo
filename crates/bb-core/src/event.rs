@@ -207,6 +207,8 @@ words! {
         Document => "document",
         /// Who follows a document (the record is the document, ISS-07).
         DocumentFollower => "document_follower",
+        /// A ready-made page of the organization (DOC-06).
+        ReadyMadePage => "ready_made_page",
         /// A layout of the issue page or the new-issue form (CFG-01).
         Layout => "layout",
         /// A kind of relation.

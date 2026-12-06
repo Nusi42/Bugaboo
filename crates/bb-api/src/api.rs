@@ -99,6 +99,7 @@ mod pins;
 mod previews;
 mod projects;
 mod projects_move;
+mod ready_made;
 mod relation_map;
 mod relations;
 mod releases;
@@ -234,6 +235,7 @@ where
         .merge(documents::routes())
         .merge(documents::search_routes(limits))
         .merge(document_links::routes())
+        .merge(ready_made::routes())
         .merge(tags::routes())
         .merge(many_changes::routes())
         .merge(runs::routes())
