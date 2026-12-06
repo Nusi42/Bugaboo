@@ -501,8 +501,8 @@ impl DocumentStore for AuthStorage {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
-        sights: &[DocumentSight],
-    ) -> Result<Vec<Folder>, StoreError> {
+        (sights, began): (&[DocumentSight], std::time::Instant),
+    ) -> Result<Vec<Folder>, SearchFailure> {
         let mut found: Vec<Folder> = Vec::new();
         let mut level = parents;
         level.sort();
@@ -518,11 +518,13 @@ impl DocumentStore for AuthStorage {
                 .and_where(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null());
             let folders = self
                 .database()
-                .fetch_all(&select)
-                .await?
+                .fetch_all_within(&select, crate::search::time_left(began)?)
+                .await
+                .map_err(crate::search::stopped)?
                 .iter()
                 .map(read_folder)
-                .collect::<Result<Vec<_>, _>>()?;
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(crate::search::failed)?;
             let mut next: Vec<FolderId> = folders
                 .iter()
                 .filter_map(|folder| folder.parent)

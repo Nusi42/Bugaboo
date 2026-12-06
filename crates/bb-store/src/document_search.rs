@@ -589,6 +589,44 @@ mod tests {
         .await
     }
 
+    // The folders above the hits are read within the time of the search too.
+    #[tokio::test]
+    async fn sec_17_the_folders_above_the_hits_past_the_time_answer_too_slow() -> TestResult {
+        use bb_app::documents::DocumentStore as _;
+        use bb_core::id::FolderId;
+        each_database("documents_folders_too_slow", async |db| {
+            let database = Database::connect(db.url()).await?;
+            database.migrate(at(0)).await?;
+            let folder = tempfile::tempdir()?;
+            let keys = std::sync::Arc::new(database.open_keys(&folder.path().join("keys")).await?);
+            let seal = crate::anchor::LogSeal::new(&keys, folder.path().join("head.log"));
+            let storage = crate::AuthStorage::new(database, keys, seal);
+            let mut ids = SequentialIds::default();
+            let sights = [DocumentSight {
+                project: ProjectId::generate(&mut ids)?,
+                hidden_folders: std::collections::BTreeSet::new(),
+                hidden_documents: std::collections::BTreeSet::new(),
+            }];
+            let late = std::time::Instant::now()
+                .checked_sub(SEARCH_TIME)
+                .ok_or("the clock started too short a time ago")?;
+            let parent = vec![FolderId::generate(&mut ids)?];
+            assert_eq!(
+                storage
+                    .folders_above(parent.clone(), (&sights, late))
+                    .await
+                    .err(),
+                Some(SearchFailure::TooSlow)
+            );
+            let in_time = storage
+                .folders_above(parent, (&sights, std::time::Instant::now()))
+                .await;
+            assert_eq!(in_time, Ok(Vec::new()));
+            Ok(())
+        })
+        .await
+    }
+
     // The child read the text while the content was given; the check held the content back before
     // the text was kept: it is not kept, and no row of the index holds it.
     #[tokio::test]

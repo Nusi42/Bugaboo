@@ -29,6 +29,16 @@ pub trait DocumentStore: AttachmentStore + 'static {
         search: &DocumentSearch,
     ) -> impl Future<Output = Result<Vec<FoundEntry>, SearchFailure>> + Send;
 
+    /// The folders above `parents`, up to the top or to the first one the reader of `sights` may not
+    /// see, which is left out with everything above it: the paths of the hits of a search. One
+    /// statement for each level, whatever the number of hits, within what is left of the time of
+    /// the search that began at `began`.
+    fn folders_above(
+        &self,
+        parents: Vec<FolderId>,
+        sight: (&[DocumentSight], std::time::Instant),
+    ) -> impl Future<Output = Result<Vec<Folder>, SearchFailure>> + Send;
+
     /// Where each hit was found and the words around the first word of the search, read only for
     /// these hits and only around that word, within what is left of the time of the search that
     /// began at the moment given with its words.
@@ -75,10 +85,6 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// (they cannot be restored any more), with the versions of the documents, at most
         /// `limit` of each, and says how many folders and documents went.
         fn purge_trashed_documents(before: Timestamp, limit: u64) -> u64;
-        /// The folders above these, up to the top or to the first one the reader may not see, which
-        /// is left out with everything above it: the paths of the hits of a search. One statement
-        /// for each level, whatever the number of hits.
-        fn folders_above(parents: Vec<FolderId>, sights: &[DocumentSight]) -> Vec<Folder>;
         /// The stored contents of the newest versions of documents outside the trash that have no
         /// text read from them yet, each once.
         fn newest_files_without_text() -> Vec<Digest>;

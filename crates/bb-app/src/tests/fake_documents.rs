@@ -192,8 +192,8 @@ impl DocumentStore for FakeStore {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
-        sights: &[DocumentSight],
-    ) -> Result<Vec<Folder>, FakeError> {
+        (sights, _began): (&[DocumentSight], std::time::Instant),
+    ) -> Result<Vec<Folder>, SearchFailure> {
         let shared = self.lock();
         let seen = |id: FolderId| {
             shared.state.folders.iter().find(|each| {
