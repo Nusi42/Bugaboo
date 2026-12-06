@@ -9,7 +9,7 @@
 
 ## Where
 
-- **Owns:** the sources of the text index (ADR-0016, amendment M5) grow by *document name*, *page* and *file text*, each a row with its document (`bb-store` text index, both databases), migration **80** (`m0080_document_texts.rs`: the rows of documents, and the mark that rebuilds the index), the reader of the outbox for documents, reading the text of a file in the child process (`bugaboo preview` gains the work *text*: the bytes on standard input, plain text on standard output, the same limits, in the long lane), the read of *Search documents* in `crates/bb-app/src/documents/search.rs` and its route, documents in the sources of Quick search, the rebuild command and the large dataset's marker (`RULE_MIGRATION`).
+- **Owns:** the sources of the text index (ADR-0016, amendment M5) grow by *document name*, *page* and *file text*, each a row with its document (`bb-store` text index, both databases), migration **81** (`m0081_document_texts.rs`: the rows of documents, and the mark that rebuilds the index), the reader of the outbox for documents, reading the text of a file in the child process (`bugaboo preview` gains the work *text*: the bytes on standard input, plain text on standard output, the same limits, in the long lane), the read of *Search documents* in `crates/bb-app/src/documents/search.rs` and its route, documents in the sources of Quick search, the rebuild command and the large dataset's marker (`RULE_MIGRATION`).
 - **Shared files, one entry each:** `migrations/mod.rs` and `list.rs`, `router.rs`, `JobKind`, the child's works, `messages/en.json`.
 - **Does not touch:** the search language of issues (documents are not in it, DOC-10), the screens (WP-17).
 
