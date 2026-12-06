@@ -242,3 +242,7 @@ impl RestrictionStore for AuthStorage {
         Ok(transaction.fetch_optional(&select).await?.is_some())
     }
 }
+
+#[cfg(test)]
+#[path = "tests/document_restrictions.rs"]
+mod tests;

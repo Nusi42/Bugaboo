@@ -124,11 +124,16 @@ impl PolicyStore for FakeStore {
     }
 
     async fn groups(&self) -> Result<Vec<Group>, FakeError> {
-        Ok(self.read(|state| {
+        let read = self.read(|state| {
             let mut groups = state.groups.clone();
             groups.sort_by(|a, b| a.name.cmp(&b.name).then(a.id.cmp(&b.id)));
             groups
-        }))
+        });
+        let mut shared = self.lock();
+        if let Some(gone) = shared.group_goes_after_read.take() {
+            shared.state.groups.retain(|group| group.id != gone);
+        }
+        Ok(read)
     }
 
     async fn group(&self, id: GroupId) -> Result<Option<Group>, FakeError> {

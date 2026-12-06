@@ -254,6 +254,9 @@ pub(crate) struct Shared {
     pub(crate) log_fails: bool,
     /// Changes fail as the database does when it breaks.
     pub(crate) changes_fail: bool,
+    /// A group that another request deletes right after the next read of every group: what a
+    /// change that judges groups again must find gone.
+    pub(crate) group_goes_after_read: Option<bb_core::id::GroupId>,
     /// How many more changes find the database busy past the last try of a write (ADR-0017).
     pub(crate) busy_changes: usize,
     /// After how many more changes one change finds the database busy, once (the middle of a step).
@@ -321,6 +324,11 @@ impl FakeStore {
     /// Makes every change fail (or work again): the store breaks while a change is committed.
     pub(crate) fn fail_changes(&self, fails: bool) {
         self.lock().changes_fail = fails;
+    }
+
+    /// Deletes `group` right after the next read of every group, as another request would.
+    pub(crate) fn delete_group_after_the_next_read(&self, group: bb_core::id::GroupId) {
+        self.lock().group_goes_after_read = Some(group);
     }
 
     /// Makes the next `times` changes find the database busy, as SQLite does when another
