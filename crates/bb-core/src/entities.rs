@@ -41,6 +41,7 @@ crate::entities! {
     crate::document::links::DocumentIssueLink,
     crate::document::ready_made::ReadyMadePage,
     crate::document::ready_made::ReadyMadePagesMade,
+    crate::document::FileLock,
     crate::ai::NeverSentMark,
     crate::ai::ToolCall,
     crate::ai::UsedReference,

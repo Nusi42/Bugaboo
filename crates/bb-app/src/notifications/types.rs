@@ -94,6 +94,12 @@ pub enum NotificationWhat {
         /// Why, in the words of the administrator.
         reason: Option<String>,
     },
+    /// The person's lock for editing of a file ended after its days, somebody unlocked it, or
+    /// somebody asks them to finish (DOC-07). The record of the notification is the file.
+    FileLock {
+        /// Which of the three.
+        note: bb_core::document::FileLockNote,
+    },
     /// A document the person follows changed, or a page mentions them (ISS-07, ISS-05): only when
     /// they may see the document now.
     Document {

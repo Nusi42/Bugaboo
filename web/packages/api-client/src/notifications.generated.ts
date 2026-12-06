@@ -68,6 +68,7 @@ export const notificationSettings = {
   "file-held-back": null,
   "virus-found": null,
   "files-wait-for-check": null,
+  "file-lock": null,
 } as const;
 
 /** The most unread notifications the server counts: a count of this many means this many or more. */

@@ -96,6 +96,7 @@ impl JobKind {
             | Self::DataExport
             | Self::BackupNow
             | Self::FinishRemoval
+            | Self::EndFileLocks
             | Self::SearchMailFindDue
             | Self::SearchMailSend
             | Self::ResumeRemovals => &[],
@@ -191,6 +192,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::DataExport
             | JobKind::BackupNow
             | JobKind::FinishRemoval
+            | JobKind::EndFileLocks
             | JobKind::SearchMailFindDue
             | JobKind::SearchMailSend
             | JobKind::ResumeRemovals => {

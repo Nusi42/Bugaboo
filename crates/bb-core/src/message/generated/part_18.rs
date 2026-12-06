@@ -75,6 +75,9 @@ pub const NAV_AI: MessageKey = MessageKey::new("nav.ai");
 /// The message `nav.security`.
 pub const NAV_SECURITY: MessageKey = MessageKey::new("nav.security");
 
+/// The message `notification.kind.file-lock`.
+pub const NOTIFICATION_KIND_FILE_LOCK: MessageKey = MessageKey::new("notification.kind.file-lock");
+
 /// The message `notifications.customize`.
 pub const NOTIFICATIONS_CUSTOMIZE: MessageKey = MessageKey::new("notifications.customize");
 

@@ -687,6 +687,9 @@ export interface MessageArguments {
   "notifications.document-new-version": { document: string | number };
   "notifications.document-renamed": { document: string | number };
   "notifications.export-by-administrator": { who: string | number };
+  "notifications.file-finish-asked": { who: string | number };
+  "notifications.file-lock-ended": { days: number };
+  "notifications.file-unlocked": { who: string | number };
   "notifications.finish-asked": { who: string | number };
   "notifications.group-name": { issue: string | number };
   "notifications.issue-ids-failed": { project: string | number };

@@ -682,7 +682,10 @@ async fn replay_line(
 /// Switches off or removes again the person a line names, through the one change of the program
 /// (`switch_off_in`, `remove_in`) as the replay list asks: at the moment of the line, with its
 /// comments choice, no switch-off before a removal and nothing done twice. The line names no
-/// administrator, so the standing names the person as who did it.
+/// administrator, so the standing names the person as who did it. One exception to the switch-off
+/// of the program: the locks for editing of files it ends get no event in the history of their
+/// files and do not count the files up, because the replay writes only the event of its line
+/// (ADR-0051, decision 10).
 async fn replay_person(
     storage: &AuthStorage,
     ids: &mut impl IdSource,

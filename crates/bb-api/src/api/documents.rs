@@ -34,6 +34,7 @@ mod items;
 mod search;
 
 pub(crate) use search::routes as search_routes;
+mod versions;
 
 use items::{
     ChangeDocumentBody, DOCUMENTS_LIST, DocumentEntryItem, DocumentItem, DocumentVersionItem,
@@ -465,6 +466,7 @@ async fn finish_document_upload(
                 session_token,
                 upload,
                 note: body.note,
+                keep_locked: body.keep_locked,
             },
         )
         .await?;
@@ -571,4 +573,5 @@ where
         .routes(routes!(start_document_upload))
         .routes(routes!(finish_document_upload))
         .routes(routes!(download_document_file))
+        .merge(versions::routes())
 }

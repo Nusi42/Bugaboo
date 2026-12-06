@@ -260,6 +260,15 @@ pub fn list_many(values: ListMany<'_>) -> Message {
     )
 }
 
+/// The message `notifications.file-finish-asked`.
+#[must_use]
+pub fn notifications_file_finish_asked(who: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.file-finish-asked"),
+        vec![("who", Value::Text(who.to_string()))],
+    )
+}
+
 /// The values of the message `old-records.deleted`, by name.
 #[derive(Clone, Copy)]
 pub struct OldRecordsDeleted<'a> {

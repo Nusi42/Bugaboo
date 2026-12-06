@@ -348,6 +348,20 @@ async fn every_answer(
             format!("{base}/{page}/restriction"),
             Some(json!({"version": 1, "groups": []})),
         ),
+        ("GET", format!("{base}/{page}/compare?from=1&to=1"), None),
+        (
+            "POST",
+            format!("{base}/{page}/versions/1/restore"),
+            Some(json!({"version": 1, "lock_token": BOB_EDITOR})),
+        ),
+        ("DELETE", format!("{base}/{page}/versions/1"), None),
+        (
+            "POST",
+            format!("{base}/{file}/lock"),
+            Some(json!({"version": 1})),
+        ),
+        ("DELETE", format!("{base}/{file}/lock"), None),
+        ("POST", format!("{base}/{file}/lock/ask-to-finish"), None),
         (
             "POST",
             base.clone(),

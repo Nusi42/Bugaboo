@@ -231,7 +231,8 @@ fn priv_05_every_kind_of_data_has_one_row_and_one_group() {
             }
         }
     }
-    // A daily job without a row deletes nothing past a keep period: these six only.
+    // A daily job without a row deletes nothing past a keep period: these seven only (a file lock
+    // ends after its days, a state of a file and no data kept: ADR-0045, amendment 2026-12-04).
     let without_rows: BTreeSet<_> = JobKind::daily()
         .filter(|kind| kind.keeps().is_empty())
         .collect();
@@ -244,6 +245,7 @@ fn priv_05_every_kind_of_data_has_one_row_and_one_group() {
             JobKind::ResumeRemovals,
             JobKind::SearchMailFindDue,
             JobKind::CheckStoredFiles,
+            JobKind::EndFileLocks,
         ])
     );
 }

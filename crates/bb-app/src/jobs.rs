@@ -131,6 +131,9 @@ bb_core::words! {
         /// Giving each removal whose job gave up or is gone a new job from the step its row keeps
         /// (ADR-0044, decision 6): `Ctx::resume_removals`.
         ResumeRemovals => "privacy.resume-removals",
+        /// Ending the locks for editing of files taken more than `FILE_LOCK_DAYS` ago and telling
+        /// their holders (ADR-0051, decision 10): `Ctx::end_old_file_locks`.
+        EndFileLocks => "documents.end-file-locks",
         /// Queuing the e-mails of the e-mailed searches whose hour has come (QRY-07, ADR-0033,
         /// amendment 2026-11-24): every hour, `search_mail::job`.
         SearchMailFindDue => "search-mail.find-due",
@@ -160,6 +163,7 @@ impl JobKind {
             | Self::BackupsDaily
             | Self::DeleteOldExports
             | Self::ResumeRemovals
+            | Self::EndFileLocks
             | Self::SearchMailFindDue
             | Self::RotateServerLog => true,
             Self::ManyChangesStep
@@ -220,6 +224,7 @@ impl JobKind {
             | Self::BackupNow
             | Self::FinishRemoval
             | Self::ResumeRemovals
+            | Self::EndFileLocks
             | Self::SearchMailSend
             | Self::DeleteOldExports => Rhythm::FromTheStart,
         }
@@ -563,6 +568,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::CleanOldGrants
             | JobKind::RefreshStatistics
             | JobKind::ResumeRemovals
+            | JobKind::EndFileLocks
             | JobKind::SearchMailFindDue
             | JobKind::BackupsDaily => Err(misrouted(job, kind)),
         }
@@ -603,6 +609,18 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| {
                 tracing::warn!(cause = %error, "the removals that stopped could not go on");
+                JobFailure::of(&error, FAILED, job)
+            }),
+            JobKind::EndFileLocks => Box::pin(self.run_daily(JobKind::EndFileLocks, async {
+                self.end_old_file_locks().await.map(|step| {
+                    if step.rows > 0 {
+                        tracing::info!(ended = step.rows, "file locks ended after their days");
+                    }
+                })
+            }))
+            .await
+            .map_err(|error| {
+                tracing::warn!(cause = %error, "the file locks that are over could not end");
                 JobFailure::of(&error, FAILED, job)
             }),
             JobKind::RotateServerLog => self.rotate_server_log_daily(job).await,
@@ -677,6 +695,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 | JobKind::RefreshStatistics
                 | JobKind::BackupsDaily
                 | JobKind::ResumeRemovals
+                | JobKind::EndFileLocks
                 | JobKind::SearchMailFindDue
                 | JobKind::DeleteOldExports),
             ) => {

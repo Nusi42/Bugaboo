@@ -58,6 +58,18 @@ pub(crate) enum DocumentVersionRow {
     File,
     FileName,
     Preview,
+    Number,
+}
+
+/// The locks for editing of files: at most one for each file, naming its holder and since when
+/// (ADR-0051, decision 10). The holder has no reference: a removal deletes the person's rows.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum FileLockRow {
+    #[iden = "document_file_lock"]
+    Table,
+    Document,
+    Holder,
+    Since,
 }
 
 /// The restricted folders and documents (DOC-03, ADR-0051, decision 6): one row for each, on a
@@ -171,6 +183,12 @@ stored_tables! {
         File => file,
         FileName => file_name,
         Preview => preview,
+        Number => number,
+    },
+    FileLockRow => bb_core::document::FileLock {
+        Document => document,
+        Holder => holder,
+        Since => since,
     },
     RestrictionRow => bb_core::document_restriction::RestrictionRecord {
         Project => project,

@@ -114,6 +114,14 @@ impl Scene<'_> {
         text_in(ok(&made)?, "id")
     }
 
+    /// A new file in the folder that Ada locked for editing.
+    async fn locked_file(&self, ada: &mut Browser) -> Result<String, Failure> {
+        let file = self.file(ada).await?;
+        let lock = format!("{}/{file}/lock", documents(self.project));
+        ok(&ada.send("POST", &lock, Some(json!({"version": 1}))).await?)?;
+        Ok(file)
+    }
+
     /// An upload of the member into the folder, with all its bytes.
     async fn upload_of(&self, member: &mut Browser) -> Result<String, Failure> {
         let base = documents(self.project);
@@ -203,6 +211,37 @@ impl Scene<'_> {
                     .ok_or("the member gets no link")?;
                 ("GET", link.to_owned(), None)
             }
+            "compareDocumentVersions" => (
+                "GET",
+                format!("{base}/{}/compare?from=1&to=1", self.page(ada).await?),
+                None,
+            ),
+            "restoreDocumentVersion" => (
+                "POST",
+                format!("{base}/{}/versions/1/restore", self.file(ada).await?),
+                Some(json!({"version": 1})),
+            ),
+            // The newest version is never deleted: a person who may gets that answer.
+            "deleteDocumentVersion" => (
+                "DELETE",
+                format!("{base}/{}/versions/1", self.page(ada).await?),
+                None,
+            ),
+            "lockDocumentFile" => (
+                "POST",
+                format!("{base}/{}/lock", self.file(ada).await?),
+                Some(json!({"version": 1})),
+            ),
+            "unlockDocumentFile" => (
+                "DELETE",
+                format!("{base}/{}/lock", self.locked_file(ada).await?),
+                None,
+            ),
+            "askToFinishDocumentFile" => (
+                "POST",
+                format!("{base}/{}/lock/ask-to-finish", self.locked_file(ada).await?),
+                None,
+            ),
             other => return Err(format!("{other}: no request of a restricted folder").into()),
         };
         Ok((method, address, body, None))

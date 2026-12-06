@@ -44,7 +44,7 @@ const NOTIFICATIONS_LIST: &str = "notifications";
 
 /// The fields of an item of the list that can be asked for. An item holds only the ones that
 /// belong to what it says.
-const NOTIFICATION_FIELDS: [FieldSpec; 24] = [
+const NOTIFICATION_FIELDS: [FieldSpec; 25] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("kind"),
     FieldSpec::by_default("at"),
@@ -69,6 +69,7 @@ const NOTIFICATION_FIELDS: [FieldSpec; 24] = [
     FieldSpec::by_default("work_times_last"),
     FieldSpec::by_default("document"),
     FieldSpec::by_default("document_news"),
+    FieldSpec::by_default("file_lock"),
 ];
 
 /// One item of the list of notifications.
@@ -140,6 +141,10 @@ pub(crate) struct NotificationEntry {
     /// The last day of that away time.
     #[serde(skip_serializing_if = "Option::is_none")]
     work_times_last: Option<String>,
+    /// The person's lock for editing of a file: it ended after its days, somebody unlocked it, or
+    /// somebody asks them to finish.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file_lock: Option<bb_core::document::FileLockNote>,
     /// A document the person follows or that mentions them, as it is now: its project, address,
     /// kind and name. Only when the person may see it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -191,6 +196,7 @@ fn start(item: &NotificationItem) -> NotificationEntry {
         work_times_last: None,
         document: None,
         document_news: None,
+        file_lock: None,
     }
 }
 
@@ -253,6 +259,11 @@ fn entries_of(item: &NotificationItem) -> Vec<NotificationEntry> {
         NotificationWhat::ByAdministrator { reason } => {
             let mut entry = start(item);
             entry.reason.clone_from(reason);
+            vec![entry]
+        }
+        NotificationWhat::FileLock { note } => {
+            let mut entry = start(item);
+            entry.file_lock = Some(*note);
             vec![entry]
         }
         NotificationWhat::Document { document, news } => {
@@ -576,6 +587,7 @@ mod tests {
                 name: String::new(),
             }),
             document_news: Some(DocumentNews::NewVersion),
+            file_lock: Some(bb_core::document::FileLockNote::Ended),
         };
         crate::lean::assert_fields_are_the_keys_of(&NOTIFICATION_FIELDS, &item);
     }

@@ -48,7 +48,7 @@ Each project has *Documents*: folders nested to any depth, pages written in Buga
 - `doc_08_restoring_a_folder_brings_back_only_what_was_deleted_with_it`.
 - `doc_03_every_document_route_needs_its_permission` (one row per route and starting role: SEC-MATRIX).
 - PERF-N1: a folder of forty documents makes as many statements as a folder of five; a page with its versions a fixed number.
-- `priv_03_download_my_data_holds_the_versions_a_person_wrote` (the part of the walk).
+- `priv_03_download_my_data_holds_the_versions_and_change_notes_a_person_wrote` (the part of the walk).
 
 ## Checks
 

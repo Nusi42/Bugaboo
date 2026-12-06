@@ -22,7 +22,11 @@ use super::{Check, Context, Finding};
 const SUITE: &str = "crates/bb-server/src/tests/sign_in/editing";
 
 /// What the suite must prove, by the name of the test that proves it (the work package names them).
-pub(super) const REQUIRED: [Required; 8] = [
+/// The pages and files of the documents are proved over HTTP beside their other tests (ADR-0019,
+/// amendment 2026-12-04): a page is saved only under its lock, a save after a restore is stale and
+/// gets *Compare and save*, two people locking one file at once get one lock, only the holder
+/// changes a locked file, and unlocking somebody else's lock tells them and is logged.
+pub(super) const REQUIRED: [Required; 13] = [
     Required::anywhere("iss_17_a_second_person_sees_who_is_editing_or_someone").within(SUITE),
     Required::anywhere("iss_17_a_lock_frees_itself_a_minute_after_the_last_heartbeat")
         .within(SUITE),
@@ -33,6 +37,13 @@ pub(super) const REQUIRED: [Required; 8] = [
     Required::anywhere("iss_11_a_draft_is_readable_only_by_its_author").within(SUITE),
     Required::anywhere("iss_11_a_draft_goes_after_save_and_after_its_keep_period").within(SUITE),
     Required::anywhere("sec_17_letting_go_of_a_stuck_lock_is_in_the_security_log").within(SUITE),
+    Required::both("doc_07_a_page_is_saved_only_under_its_edit_lock"),
+    Required::both("doc_07_a_save_after_a_restore_gives_compare_and_save"),
+    Required::both("doc_07_two_people_locking_one_file_at_once_get_one_lock_and_one_refusal"),
+    Required::both(
+        "doc_07_only_the_holder_of_a_file_lock_uploads_renames_moves_or_deletes_the_file",
+    ),
+    Required::both("doc_07_unlocking_the_lock_of_another_person_tells_them_and_is_logged"),
 ];
 
 /// What the browser must show (M3 WP-10): the first two scenarios of ten people at once.

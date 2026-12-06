@@ -119,6 +119,10 @@ pub const PERSONAL_FIELD_DOCUMENT_VERSION_NOTE: MessageKey =
 pub const PERSONAL_FIELD_DOMAIN_EVENT_ENTITY: MessageKey =
     MessageKey::new("personal-field.domain-event.entity");
 
+/// The message `personal-field.file-lock.since`.
+pub const PERSONAL_FIELD_FILE_LOCK_SINCE: MessageKey =
+    MessageKey::new("personal-field.file-lock.since");
+
 /// The message `personal-field.issue-work.person`.
 pub const PERSONAL_FIELD_ISSUE_WORK_PERSON: MessageKey =
     MessageKey::new("personal-field.issue-work.person");

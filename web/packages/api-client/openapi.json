@@ -17933,6 +17933,96 @@
         "x-permission": "change-documents"
       }
     },
+    "/api/v1/projects/{project}/documents/{document}/compare": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "Two versions of a document side by side, by their numbers (*Compare*): the Markdown of each\nversion of a page, whose words the screen compares as *Show changes* does, and the file of each\nversion of a file with the signed links of the file and its preview. Needs *See documents*.",
+        "operationId": "compareDocumentVersions",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "The number of one version.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "The number of the other.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The two versions.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionComparisonItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "see-documents"
+      }
+    },
     "/api/v1/projects/{project}/documents/{document}/follow": {
       "put": {
         "tags": ["documents"],
@@ -18238,6 +18328,199 @@
         "x-permission": "by-record"
       }
     },
+    "/api/v1/projects/{project}/documents/{document}/lock": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Locks a file for editing while the person works on it outside Bugaboo (*Lock for editing*):\nonly they upload a new version, rename, move or delete it until they unlock it, upload a new\nversion, or 7 days have passed. Needs *See documents* and *Change documents*.",
+        "operationId": "lockDocumentFile",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the file.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LockFileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The file with its lock.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
+      },
+      "delete": {
+        "tags": ["documents"],
+        "summary": "Ends the lock for editing of a file (*Unlock*): its holder may, and a person with *Delete\ndocuments* may end somebody else's, who is then told; the security log records it. Needs *See\ndocuments*.",
+        "operationId": "unlockDocumentFile",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the file.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The file without its lock.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "delete-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}/lock/ask-to-finish": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Asks the holder of a file's lock to finish (*Ask … to finish*): they are told. Needs *See\ndocuments* and *Change documents*.",
+        "operationId": "askToFinishDocumentFile",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the file.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The holder is asked."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
+      }
+    },
     "/api/v1/projects/{project}/documents/{document}/page": {
       "put": {
         "tags": ["documents"],
@@ -18540,6 +18823,164 @@
         },
         "x-never-stored": true,
         "x-permission": "see-documents"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}/versions/{number}": {
+      "delete": {
+        "tags": ["documents"],
+        "summary": "Deletes one older version of a document for good (*Delete this version*), with what it held in\nthe history of the document: never the newest, never one inside the keep period of the\nproject's documents. The security log names who and which document. Needs *See documents* and\n*Manage versions*.",
+        "operationId": "deleteDocumentVersion",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "description": "The number of the version to delete.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document without the version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "manage-versions"
+      }
+    },
+    "/api/v1/projects/{project}/documents/{document}/versions/{number}/restore": {
+      "post": {
+        "tags": ["documents"],
+        "summary": "Makes a new version of a document from an old one, with the change note *Restored from version\n5* (*Restore*): a page under its edit lock, as a save is; a file by the holder of its lock while\nsomebody holds one. Needs *See documents* and *Change documents*.",
+        "operationId": "restoreDocumentVersion",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "number",
+            "in": "path",
+            "description": "The number of the version to restore.",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestoreVersionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The document with its new version.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-documents"
       }
     },
     "/api/v1/projects/{project}/issues": {
@@ -29862,6 +30303,7 @@
           "may_delete",
           "restriction",
           "own_fields",
+          "versions",
           "version"
         ],
         "properties": {
@@ -29904,6 +30346,17 @@
           "kind": {
             "$ref": "#/components/schemas/EntryKind",
             "description": "A folder, a page or a file."
+          },
+          "lock": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FileLockItem",
+                "description": "The lock for editing of a file, while one holds; left out otherwise."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "may_change": {
             "type": "boolean",
@@ -29952,6 +30405,10 @@
             "type": "integer",
             "format": "int64",
             "description": "Counts up with every change. A change is made on the version that was looked at."
+          },
+          "versions": {
+            "$ref": "#/components/schemas/VersionRightsItem",
+            "description": "What the reader may do with its versions."
           }
         }
       },
@@ -30035,6 +30492,11 @@
           "note": {
             "type": ["string", "null"],
             "description": "Its *Change note*; left out when it has none."
+          },
+          "number": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Its number among the versions of the document (*Version 5*): never given twice."
           },
           "saved_at": {
             "type": ["string", "null"],
@@ -30373,6 +30835,8 @@
           "document.restriction-too-wide",
           "document.restriction-would-lift",
           "group.restricts-documents",
+          "document.file-locked",
+          "document.version-newest",
           "workflow.no-such-change",
           "workflow.not-for-you",
           "workflow.not-named",
@@ -31175,6 +31639,40 @@
         "description": "What happened to a file of an issue: added, deleted or brought back.",
         "enum": ["added", "deleted", "restored"]
       },
+      "FileLockItem": {
+        "type": "object",
+        "description": "The lock for editing of a file (*Lock for editing*).",
+        "required": ["holder", "since", "ends_at", "mine", "may_unlock"],
+        "properties": {
+          "ends_at": {
+            "type": "string",
+            "description": "When it ends by itself.",
+            "format": "date-time"
+          },
+          "holder": {
+            "$ref": "#/components/schemas/PersonRef",
+            "description": "Who holds it, as the reader may see people of the kind *Last changed by*."
+          },
+          "may_unlock": {
+            "type": "boolean",
+            "description": "Whether the reader may *Unlock* it: its holder, or with *Delete documents* somebody else."
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Whether the reader holds it."
+          },
+          "since": {
+            "type": "string",
+            "description": "Since when.",
+            "format": "date-time"
+          }
+        }
+      },
+      "FileLockNote": {
+        "type": "string",
+        "description": "What the holder of a lock for editing of a file is told: it ended after its days, somebody unlocked it, or somebody asks them to finish.",
+        "enum": ["ended", "unlocked", "finish-asked"]
+      },
       "FileRulesItem": {
         "type": "object",
         "description": "What the reader may add to an issue and the limits of its project.",
@@ -31212,6 +31710,10 @@
         "type": "object",
         "description": "The end of an upload of the documents.",
         "properties": {
+          "keep_locked": {
+            "type": "boolean",
+            "description": "For the holder of the file's lock: keep the lock after this new version (*Keep it locked*);\nleft out or `false` ends it."
+          },
           "note": {
             "type": ["string", "null"],
             "description": "The *Change note* of the version, at most 500 characters."
@@ -33278,6 +33780,19 @@
           }
         }
       },
+      "LockFileBody": {
+        "type": "object",
+        "description": "A file to lock for editing.",
+        "required": ["version"],
+        "properties": {
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the file the person looked at."
+          }
+        },
+        "additionalProperties": false
+      },
       "LockHolderBody": {
         "type": "object",
         "description": "Whether somebody is editing a thing now.",
@@ -35324,6 +35839,17 @@
               }
             ]
           },
+          "file_lock": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FileLockNote",
+                "description": "The person's lock for editing of a file: it ended after its days, somebody unlocked it, or\nsomebody asks them to finish."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "file_name": {
             "type": ["string", "null"],
             "description": "A file of the issue: its name, when the file is still there."
@@ -35450,7 +35976,8 @@
           "sign-in-capped",
           "file-held-back",
           "virus-found",
-          "files-wait-for-check"
+          "files-wait-for-check",
+          "file-lock"
         ]
       },
       "NotificationTab": {
@@ -39226,6 +39753,27 @@
             "description": "The version of the record the person looked at; a change made meanwhile stops this one."
           }
         }
+      },
+      "RestoreVersionBody": {
+        "type": "object",
+        "description": "A version to restore: a new version is made from it.",
+        "required": ["version"],
+        "properties": {
+          "keep_locked": {
+            "type": "boolean",
+            "description": "For the holder of a file's lock: keep the lock after the new version (*Keep it locked*);\nleft out or `false` ends it, as an upload does."
+          },
+          "lock_token": {
+            "type": ["string", "null"],
+            "description": "For a page: the token its edit lock was taken with, as for a save."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the document the person looked at."
+          }
+        },
+        "additionalProperties": false
       },
       "RestrictBody": {
         "type": "object",
@@ -43246,6 +43794,58 @@
           "not-a-stack",
           "bad-shape"
         ]
+      },
+      "VersionComparisonItem": {
+        "type": "object",
+        "description": "Two versions of a document side by side (*Compare*).",
+        "required": ["from", "to"],
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/VersionContentItem",
+            "description": "The version asked for as `from`."
+          },
+          "to": {
+            "$ref": "#/components/schemas/VersionContentItem",
+            "description": "The version asked for as `to`."
+          }
+        }
+      },
+      "VersionContentItem": {
+        "type": "object",
+        "description": "One version as *Compare* shows it.",
+        "required": ["version"],
+        "properties": {
+          "file": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DocumentFileBody",
+                "description": "The file of a version of a file, with the signed links of the file and its preview."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "text": {
+            "type": ["string", "null"],
+            "description": "The Markdown of a version of a page: the screen compares its words as *Show changes* does."
+          },
+          "version": {
+            "$ref": "#/components/schemas/DocumentVersionItem",
+            "description": "Its number, author, time and change note."
+          }
+        }
+      },
+      "VersionRightsItem": {
+        "type": "object",
+        "description": "What the reader may do with the versions of a document.",
+        "required": ["may_delete"],
+        "properties": {
+          "may_delete": {
+            "type": "boolean",
+            "description": "Whether the reader may delete an older version for good (*Delete this version*, with\n*Manage versions*)."
+          }
+        }
       },
       "VersionsBody": {
         "type": "object",

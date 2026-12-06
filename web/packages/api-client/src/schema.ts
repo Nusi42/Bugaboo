@@ -5020,6 +5020,27 @@ export interface paths {
     patch: operations["changeDocument"];
     trace?: never;
   };
+  "/api/v1/projects/{project}/documents/{document}/compare": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * Two versions of a document side by side, by their numbers (*Compare*): the Markdown of each
+     *     version of a page, whose words the screen compares as *Show changes* does, and the file of each
+     *     version of a file with the signed links of the file and its preview. Needs *See documents*.
+     */
+    get: operations["compareDocumentVersions"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project}/documents/{document}/follow": {
     parameters: {
       query?: never;
@@ -5079,6 +5100,52 @@ export interface paths {
      *     stays linked to it (*Mentioned in*). Needs what linking needs.
      */
     delete: operations["unlinkDocumentIssue"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/lock": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Locks a file for editing while the person works on it outside Bugaboo (*Lock for editing*):
+     *     only they upload a new version, rename, move or delete it until they unlock it, upload a new
+     *     version, or 7 days have passed. Needs *See documents* and *Change documents*.
+     */
+    post: operations["lockDocumentFile"];
+    /**
+     * Ends the lock for editing of a file (*Unlock*): its holder may, and a person with *Delete
+     *     documents* may end somebody else's, who is then told; the security log records it. Needs *See
+     *     documents*.
+     */
+    delete: operations["unlockDocumentFile"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/lock/ask-to-finish": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Asks the holder of a file's lock to finish (*Ask … to finish*): they are told. Needs *See
+     *     documents* and *Change documents*.
+     */
+    post: operations["askToFinishDocumentFile"];
+    delete?: never;
     options?: never;
     head?: never;
     patch?: never;
@@ -5162,6 +5229,49 @@ export interface paths {
     get: operations["listDocumentVersions"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/versions/{number}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    /**
+     * Deletes one older version of a document for good (*Delete this version*), with what it held in
+     *     the history of the document: never the newest, never one inside the keep period of the
+     *     project's documents. The security log names who and which document. Needs *See documents* and
+     *     *Manage versions*.
+     */
+    delete: operations["deleteDocumentVersion"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/versions/{number}/restore": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Makes a new version of a document from an old one, with the change note *Restored from version
+     *     5* (*Restore*): a page under its edit lock, as a save is; a file by the holder of its lock while
+     *     somebody holds one. Needs *See documents* and *Change documents*.
+     */
+    post: operations["restoreDocumentVersion"];
     delete?: never;
     options?: never;
     head?: never;
@@ -9282,6 +9392,7 @@ export interface components {
       in_trash: boolean;
       /** @description A folder, a page or a file. */
       kind: components["schemas"]["EntryKind"];
+      lock?: components["schemas"]["FileLockItem"] | null;
       /** @description Whether the reader may rename, move and change it (*Change documents*). */
       may_change: boolean;
       /** @description Whether the reader may delete it into the trash and restore it (*Delete documents*). */
@@ -9310,6 +9421,8 @@ export interface components {
        * @description Counts up with every change. A change is made on the version that was looked at.
        */
       version: number;
+      /** @description What the reader may do with its versions. */
+      versions: components["schemas"]["VersionRightsItem"];
     };
     /**
      * @description What happened to a document a notification is about: a new version, a new name, a new folder, or a mention of the person in a page.
@@ -9352,6 +9465,11 @@ export interface components {
       id?: string | null;
       /** @description Its *Change note*; left out when it has none. */
       note?: string | null;
+      /**
+       * Format: int64
+       * @description Its number among the versions of the document (*Version 5*): never given twice.
+       */
+      number?: number | null;
       /**
        * Format: date-time
        * @description When.
@@ -9567,6 +9685,8 @@ export interface components {
       | "document.restriction-too-wide"
       | "document.restriction-would-lift"
       | "group.restricts-documents"
+      | "document.file-locked"
+      | "document.version-newest"
       | "workflow.no-such-change"
       | "workflow.not-for-you"
       | "workflow.not-named"
@@ -9973,6 +10093,30 @@ export interface components {
      * @enum {string}
      */
     FileEvent: "added" | "deleted" | "restored";
+    /** @description The lock for editing of a file (*Lock for editing*). */
+    FileLockItem: {
+      /**
+       * Format: date-time
+       * @description When it ends by itself.
+       */
+      ends_at: string;
+      /** @description Who holds it, as the reader may see people of the kind *Last changed by*. */
+      holder: components["schemas"]["PersonRef"];
+      /** @description Whether the reader may *Unlock* it: its holder, or with *Delete documents* somebody else. */
+      may_unlock: boolean;
+      /** @description Whether the reader holds it. */
+      mine: boolean;
+      /**
+       * Format: date-time
+       * @description Since when.
+       */
+      since: string;
+    };
+    /**
+     * @description What the holder of a lock for editing of a file is told: it ended after its days, somebody unlocked it, or somebody asks them to finish.
+     * @enum {string}
+     */
+    FileLockNote: "ended" | "unlocked" | "finish-asked";
     /** @description What the reader may add to an issue and the limits of its project. */
     FileRulesItem: {
       /**
@@ -9995,6 +10139,11 @@ export interface components {
     FileStoreKind: "this-computer" | "s3";
     /** @description The end of an upload of the documents. */
     FinishDocumentUploadBody: {
+      /**
+       * @description For the holder of the file's lock: keep the lock after this new version (*Keep it locked*);
+       *     left out or `false` ends it.
+       */
+      keep_locked?: boolean;
       /** @description The *Change note* of the version, at most 500 characters. */
       note?: string | null;
     };
@@ -11056,6 +11205,14 @@ export interface components {
        */
       most_items: number;
     };
+    /** @description A file to lock for editing. */
+    LockFileBody: {
+      /**
+       * Format: int64
+       * @description The version of the file the person looked at.
+       */
+      version: number;
+    };
     /** @description Whether somebody is editing a thing now. */
     LockHolderBody: {
       held?: components["schemas"]["HeldLockBody"] | null;
@@ -12043,6 +12200,7 @@ export interface components {
       document?: components["schemas"]["NotifiedDocumentRef"] | null;
       document_news?: components["schemas"]["DocumentNews"] | null;
       file_event?: components["schemas"]["FileEvent"] | null;
+      file_lock?: components["schemas"]["FileLockNote"] | null;
       /** @description A file of the issue: its name, when the file is still there. */
       file_name?: string | null;
       /** @description A comment: the text as safe HTML, made on the server for this person. */
@@ -12108,7 +12266,8 @@ export interface components {
       | "sign-in-capped"
       | "file-held-back"
       | "virus-found"
-      | "files-wait-for-check";
+      | "files-wait-for-check"
+      | "file-lock";
     /**
      * @description Which notifications a list shows: all, the unread ones, or the ones that mention the person.
      * @enum {string}
@@ -13988,6 +14147,21 @@ export interface components {
       /**
        * Format: int64
        * @description The version of the record the person looked at; a change made meanwhile stops this one.
+       */
+      version: number;
+    };
+    /** @description A version to restore: a new version is made from it. */
+    RestoreVersionBody: {
+      /**
+       * @description For the holder of a file's lock: keep the lock after the new version (*Keep it locked*);
+       *     left out or `false` ends it, as an upload does.
+       */
+      keep_locked?: boolean;
+      /** @description For a page: the token its edit lock was taken with, as for a save. */
+      lock_token?: string | null;
+      /**
+       * Format: int64
+       * @description The version of the document the person looked at.
        */
       version: number;
     };
@@ -16175,6 +16349,29 @@ export interface components {
       | "radius-out-of-bounds"
       | "not-a-stack"
       | "bad-shape";
+    /** @description Two versions of a document side by side (*Compare*). */
+    VersionComparisonItem: {
+      /** @description The version asked for as `from`. */
+      from: components["schemas"]["VersionContentItem"];
+      /** @description The version asked for as `to`. */
+      to: components["schemas"]["VersionContentItem"];
+    };
+    /** @description One version as *Compare* shows it. */
+    VersionContentItem: {
+      file?: components["schemas"]["DocumentFileBody"] | null;
+      /** @description The Markdown of a version of a page: the screen compares its words as *Show changes* does. */
+      text?: string | null;
+      /** @description Its number, author, time and change note. */
+      version: components["schemas"]["DocumentVersionItem"];
+    };
+    /** @description What the reader may do with the versions of a document. */
+    VersionRightsItem: {
+      /**
+       * @description Whether the reader may delete an older version for good (*Delete this version*, with
+       *     *Manage versions*).
+       */
+      may_delete: boolean;
+    };
     /** @description The versions of the records asked about, in the order asked. */
     VersionsBody: {
       /** @description One entry for each record asked about. */
@@ -26846,6 +27043,45 @@ export interface operations {
       503: components["responses"]["Unavailable"];
     };
   };
+  compareDocumentVersions: {
+    parameters: {
+      query: {
+        /** @description The number of one version. */
+        from: number;
+        /** @description The number of the other. */
+        to: number;
+      };
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The two versions. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["VersionComparisonItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
   followDocument: {
     parameters: {
       query?: never;
@@ -27007,6 +27243,107 @@ export interface operations {
       503: components["responses"]["Unavailable"];
     };
   };
+  lockDocumentFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the file. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["LockFileBody"];
+      };
+    };
+    responses: {
+      /** @description The file with its lock. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  unlockDocumentFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the file. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The file without its lock. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  askToFinishDocumentFile: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the file. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The holder is asked. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
   savePage: {
     parameters: {
       query?: never;
@@ -27151,6 +27488,80 @@ export interface operations {
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  deleteDocumentVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+        /** @description The number of the version to delete. */
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The document without the version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  restoreDocumentVersion: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+        /** @description The number of the version to restore. */
+        number: number;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestoreVersionBody"];
+      };
+    };
+    responses: {
+      /** @description The document with its new version. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

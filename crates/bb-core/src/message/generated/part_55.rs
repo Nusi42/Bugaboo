@@ -122,6 +122,10 @@ pub const PERSONAL_FIELD_DOCUMENT_VERSION_SAVED_AT: MessageKey =
 pub const PERSONAL_FIELD_EDIT_LOCK_TAKEN_AT: MessageKey =
     MessageKey::new("personal-field.edit-lock.taken-at");
 
+/// The message `personal-field.file-lock.document`.
+pub const PERSONAL_FIELD_FILE_LOCK_DOCUMENT: MessageKey =
+    MessageKey::new("personal-field.file-lock.document");
+
 /// The message `personal-field.hand-over.fields`.
 pub const PERSONAL_FIELD_HAND_OVER_FIELDS: MessageKey =
     MessageKey::new("personal-field.hand-over.fields");

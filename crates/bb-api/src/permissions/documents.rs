@@ -1,7 +1,10 @@
 //! What the routes of the documents of a project need (DOC-03, ADR-0051, decision 5; ADR-0025,
-//! amendment 2026-12-04): every read *See documents*, a change *Change documents*, a delete and a
-//! restore *Delete documents*, and *Restricted* *Decide who has which role* (decision 6), each in
-//! the project of the documents. The parts of an upload are the
+//! amendment 2026-12-04): every read *See documents*, a change *Change documents* (a restored
+//! version and a file lock too), a delete and a restore *Delete documents*, *Delete this version*
+//! *Manage versions*, and *Restricted* *Decide who has which role* (decision 6), each in the
+//! project of the documents. *Unlock* declares *Delete documents*, which ending somebody else's
+//! lock needs; the use case lets the holder end their own with *See documents*. The parts of an
+//! upload are the
 //! routes of every upload (`files.rs`), judged by the record they name.
 
 use bb_policy::Permission;
@@ -126,6 +129,36 @@ pub(super) const ROUTES: &[Route] = &[
     route(
         "deleteReadyMadePage",
         Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
+    route(
+        "compareDocumentVersions",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::NeverStored,
+    ),
+    route(
+        "restoreDocumentVersion",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "deleteDocumentVersion",
+        Declared::Permission(Permission::ManageVersions),
+        Answer::Ordinary,
+    ),
+    route(
+        "lockDocumentFile",
+        Declared::Permission(Permission::ChangeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "unlockDocumentFile",
+        Declared::Permission(Permission::DeleteDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "askToFinishDocumentFile",
+        Declared::Permission(Permission::ChangeDocuments),
         Answer::Ordinary,
     ),
 ];

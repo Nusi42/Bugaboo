@@ -216,6 +216,14 @@ reason = "An upload is a new record that only its own person writes: starting on
 
 [[exempt]]
 routes = [
+  "DELETE /api/v1/projects/{project}/documents/{document}/versions/{number}",
+  "DELETE /api/v1/projects/{project}/documents/{document}/lock",
+  "POST /api/v1/projects/{project}/documents/{document}/lock/ask-to-finish",
+]
+reason = "Deleting one older version, ending a file lock and asking its holder to finish hold no text to lose: a version is named by its number, which is never given twice, and never the newest, so no change of the document makes another version of it; a second deletion or unlock answers resource.not-found; asking to finish changes nothing of the file. Taking a lock and restoring a version take the version of the file (ADR-0051, decisions 4 and 10)."
+
+[[exempt]]
+routes = [
   "DELETE /api/v1/attachments/{attachment}",
   "POST /api/v1/attachments/{attachment}/restore",
 ]

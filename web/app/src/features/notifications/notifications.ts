@@ -167,6 +167,7 @@ export function noticeOf(row: NotificationRow): WordedNotice {
       renewal === undefined || renewal === null
         ? null
         : { project: renewal.shown === "visible" ? (renewal.name ?? null) : null },
+    file_lock: row.entries.find((entry) => entry.file_lock !== undefined)?.file_lock ?? null,
     administrators_reason: administratorsReason,
   };
 }

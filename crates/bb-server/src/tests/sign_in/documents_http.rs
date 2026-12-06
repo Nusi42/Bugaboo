@@ -95,6 +95,23 @@ pub(super) async fn upload(
     bytes: &[u8],
     note: Option<&str>,
 ) -> Result<Reply, Failure> {
+    upload_finishing(
+        browser,
+        project,
+        (target, name, bytes),
+        json!({"note": note}),
+    )
+    .await
+}
+
+/// Uploads a file as [`upload`] does, finishing it with `finish`; the answer of the start when it
+/// was refused, or of the finish.
+pub(super) async fn upload_finishing(
+    browser: &mut Browser,
+    project: &str,
+    (target, name, bytes): ((&str, Option<&str>), &str, &[u8]),
+    finish: Value,
+) -> Result<Reply, Failure> {
     let mut body = json!({"name": name, "size": bytes.len()});
     body[target.0] = json!(target.1);
     let started = browser
@@ -104,6 +121,9 @@ pub(super) async fn upload(
             Some(body),
         )
         .await?;
+    if !started.status.is_success() {
+        return Ok(started);
+    }
     let upload = text_in(ok(&started)?, "id")?;
     for (index, piece) in bytes.chunks(PART_BYTES).enumerate() {
         let sent = browser
@@ -119,7 +139,7 @@ pub(super) async fn upload(
         .send(
             "POST",
             &format!("/api/v1/document-uploads/{upload}/finish"),
-            Some(json!({"note": note})),
+            Some(finish),
         )
         .await
 }

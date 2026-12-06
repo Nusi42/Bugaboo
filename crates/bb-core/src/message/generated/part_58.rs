@@ -159,6 +159,9 @@ pub const PERSONAL_FIELD_TOOL_CALL_BYTES_IN: MessageKey =
 /// The message `personal-kind.backup-run`.
 pub const PERSONAL_KIND_BACKUP_RUN: MessageKey = MessageKey::new("personal-kind.backup-run");
 
+/// The message `personal-kind.file-lock`.
+pub const PERSONAL_KIND_FILE_LOCK: MessageKey = MessageKey::new("personal-kind.file-lock");
+
 /// The message `personal-kind.follower`.
 pub const PERSONAL_KIND_FOLLOWER: MessageKey = MessageKey::new("personal-kind.follower");
 
@@ -413,6 +416,15 @@ pub fn issues_time_factor_not_a_factor(example: impl std::fmt::Display) -> Messa
     Message::with_arguments(
         MessageKey::new("issues.time-factor-not-a-factor"),
         vec![("example", Value::Text(example.to_string()))],
+    )
+}
+
+/// The message `notifications.file-lock-ended`.
+#[must_use]
+pub fn notifications_file_lock_ended(days: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.file-lock-ended"),
+        vec![("days", Value::Number(days))],
     )
 }
 

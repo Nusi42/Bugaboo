@@ -12,10 +12,11 @@ use super::scenarios_files::{A_FILE, all_parts};
 use super::world::World;
 use crate::auth::entity;
 use crate::documents::{
-    ChangeDocument, CreateDocument, DeleteDocument, DocumentView, FinishDocumentUpload,
-    RestrictDocument, SavePage, StartDocumentUploadQuery, change_document, create_document,
-    delete_document, finish_document_upload, restore_document, restrict_document, save_page,
-    start_document_upload,
+    ChangeDocument, CreateDocument, DeleteDocument, DeleteVersion, DocumentView, FileLockChange,
+    FinishDocumentUpload, RestoreVersion, RestrictDocument, SavePage, StartDocumentUploadQuery,
+    ask_to_finish_file, change_document, create_document, delete_document, delete_version,
+    finish_document_upload, lock_file, restore_document, restore_version, restrict_document,
+    save_page, start_document_upload, unlock_file,
 };
 use crate::editing::{LockOutcome, TakeLockQuery, take_lock};
 use crate::people::{CreateGroup, create_group};
@@ -230,8 +231,161 @@ pub(crate) async fn finish_document_upload_scenario(world: &World) -> Added {
                 session_token: token(world),
                 upload,
                 note: None,
+                keep_locked: false,
             },
         ),
+    )
+    .await
+}
+
+/// A file at the top of the project's documents with two versions.
+async fn a_file(world: &World, project: ProjectId) -> Result<DocumentView, String> {
+    let upload = a_document_upload(world, project, "jam.txt", A_FILE).await?;
+    let file = finish_document_upload(
+        &world.ctx(),
+        FinishDocumentUpload {
+            session_token: token(world),
+            upload,
+            note: None,
+            keep_locked: false,
+        },
+    )
+    .await
+    .map_err(text)?
+    .into_value();
+    let again = start_document_upload(
+        &world.ctx(),
+        StartDocumentUploadQuery {
+            session_token: token(world),
+            project: project.to_string(),
+            folder: None,
+            document: Some(file.id.to_string()),
+            name: "jam-2.txt".to_owned(),
+            size: 4,
+        },
+    )
+    .await
+    .map_err(text)?
+    .into_value();
+    let upload = all_parts(world, again.id, b"jam!").await?;
+    Ok(finish_document_upload(
+        &world.ctx(),
+        FinishDocumentUpload {
+            session_token: token(world),
+            upload,
+            note: None,
+            keep_locked: false,
+        },
+    )
+    .await
+    .map_err(text)?
+    .into_value())
+}
+
+/// What a request about the lock of `file` names.
+fn the_lock_of(world: &World, project: ProjectId, file: &DocumentView) -> FileLockChange {
+    FileLockChange {
+        session_token: token(world),
+        project: project.to_string(),
+        document: file.id.to_string(),
+        version: Some(file.version),
+    }
+}
+
+pub(crate) async fn restore_version_scenario(world: &World) -> Added {
+    let project = a_project(world, "ACME").await?;
+    let file = a_file(world, project).await?;
+    measured(
+        &world.store,
+        restore_version(
+            &world.ctx(),
+            RestoreVersion {
+                session_token: token(world),
+                project: project.to_string(),
+                document: file.id.to_string(),
+                number: 1,
+                version: file.version,
+                lock_token: None,
+                keep_locked: false,
+            },
+        ),
+    )
+    .await
+}
+
+pub(crate) async fn delete_version_scenario(world: &World) -> Added {
+    let project = a_project(world, "ACME").await?;
+    let file = a_file(world, project).await?;
+    measured(
+        &world.store,
+        delete_version(
+            &world.ctx(),
+            DeleteVersion {
+                session_token: token(world),
+                project: project.to_string(),
+                document: file.id.to_string(),
+                number: 1,
+            },
+        ),
+    )
+    .await
+}
+
+pub(crate) async fn lock_file_scenario(world: &World) -> Added {
+    let project = a_project(world, "ACME").await?;
+    let file = a_file(world, project).await?;
+    measured(
+        &world.store,
+        lock_file(&world.ctx(), the_lock_of(world, project, &file)),
+    )
+    .await
+}
+
+pub(crate) async fn unlock_file_scenario(world: &World) -> Added {
+    let project = a_project(world, "ACME").await?;
+    let file = a_file(world, project).await?;
+    lock_file(&world.ctx(), the_lock_of(world, project, &file))
+        .await
+        .map_err(text)?;
+    measured(
+        &world.store,
+        unlock_file(&world.ctx(), the_lock_of(world, project, &file)),
+    )
+    .await
+}
+
+pub(crate) async fn ask_to_finish_file_scenario(world: &World) -> Added {
+    let project = a_project(world, "ACME").await?;
+    let file = a_file(world, project).await?;
+    let document = world
+        .store
+        .read(|state| {
+            state
+                .documents
+                .iter()
+                .find(|each| each.address == file.id)
+                .map(|each| each.id)
+        })
+        .ok_or("the file is stored")?;
+    let holder = world
+        .person("bob@example.test")
+        .await
+        .map_err(text)?
+        .person
+        .id;
+    world
+        .store
+        .lock()
+        .state
+        .file_locks
+        .push(bb_core::document::FileLock {
+            document,
+            holder,
+            since: world.ctx().now(),
+        });
+    measured(
+        &world.store,
+        ask_to_finish_file(&world.ctx(), the_lock_of(world, project, &file)),
     )
     .await
 }

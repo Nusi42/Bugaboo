@@ -7,7 +7,7 @@ use bb_app::privacy::removal::{Scrub, ScrubbedTable};
 use bb_core::event::FieldChange;
 use sea_query::{Alias, Cond, Expr, ExprTrait as _, Iden, Order, Query, SelectStatement};
 
-use crate::db::{Row, Transaction};
+use crate::db::{Row, StoredId as _, Transaction};
 use crate::error::StoreError;
 use crate::schema::{Event, HistoryEntryRow, NotificationRow};
 use crate::walk_index::{Indexed, KeyPart, after_key, name};
@@ -52,6 +52,12 @@ pub(super) enum Scrubbing<'s> {
     Every,
     /// The values that hold one of the person's words go.
     Holding(&'s Scrub),
+    /// The values equal to one of `values` go, only in the members named `fields`: what a deleted
+    /// version of a document held, in the members a version writes.
+    Equal {
+        fields: &'s [&'s str],
+        values: &'s [serde_json::Value],
+    },
 }
 
 impl Scrubbing<'_> {
@@ -59,13 +65,17 @@ impl Scrubbing<'_> {
         match self {
             Self::Every => true,
             Self::Holding(scrub) => scrub.holds(text),
+            Self::Equal { .. } => false,
         }
     }
 
-    fn takes(self, value: Option<&serde_json::Value>) -> bool {
+    fn takes(self, field: &str, value: Option<&serde_json::Value>) -> bool {
         match self {
             Self::Every => value.is_some(),
             Self::Holding(scrub) => value.is_some_and(|value| scrub.holds_value(value)),
+            Self::Equal { fields, values } => {
+                fields.contains(&field) && value.is_some_and(|value| values.contains(value))
+            }
         }
     }
 }
@@ -75,10 +85,10 @@ fn scrubbed(stored: &str, how: Scrubbing<'_>) -> Result<String, StoreError> {
     let corrupt = |_| StoreError::Corrupt("the changes of an event");
     let mut changes: Vec<FieldChange> = serde_json::from_str(stored).map_err(corrupt)?;
     for change in &mut changes {
-        if how.takes(change.before.as_ref()) {
+        if how.takes(&change.field, change.before.as_ref()) {
             change.before = None;
         }
-        if how.takes(change.after.as_ref()) {
+        if how.takes(&change.field, change.after.as_ref()) {
             change.after = None;
         }
     }
@@ -192,4 +202,36 @@ pub(super) async fn rewrite(
             return Ok(rewritten);
         }
     }
+}
+
+/// Takes every value equal to one of `values` in a member named `fields` out of the changes of the
+/// events about `record`, of the history and of the notifications made from them, in the change
+/// that is open; how many rows changed. A version of a document deleted for good takes its text, file, file name and change
+/// note out of the history of its document this way (ADR-0045, decision 4).
+pub(crate) async fn forget_values_about(
+    transaction: &mut Transaction,
+    record: &bb_core::event::EntityRef,
+    (fields, values): (&[&str], &[serde_json::Value]),
+) -> Result<u64, StoreError> {
+    if values.is_empty() {
+        return Ok(0);
+    }
+    let mut about = Query::select();
+    about
+        .column(Event::Id)
+        .from(Event::Table)
+        .and_where(Expr::col(Event::EntityKind).eq(record.kind.as_str()))
+        .and_where(Expr::col(Event::EntityId).eq(record.id.stored()));
+    let mut changed = 0;
+    for table in ScrubbedTable::ALL {
+        let scrubbed = columns_of(*table);
+        changed += rewrite(
+            transaction,
+            &scrubbed,
+            Some(Cond::all().add(Expr::col(scrubbed.event.clone()).in_subquery(about.clone()))),
+            Scrubbing::Equal { fields, values },
+        )
+        .await?;
+    }
+    Ok(changed)
 }

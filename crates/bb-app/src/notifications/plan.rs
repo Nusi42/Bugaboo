@@ -101,6 +101,19 @@ pub(crate) fn edit_note_of(changes: &[FieldChange]) -> Option<EditNote> {
     })
 }
 
+/// What an event of a file's lock tells, and whom (DOC-07): the note and its holder.
+pub(crate) fn file_lock_note_of(
+    changes: &[FieldChange],
+) -> Option<(bb_core::document::FileLockNote, UserId)> {
+    use crate::documents::member as document_member;
+    let note = crate::event_members::text_set(changes, document_member::FILE_LOCK_NOTE)?;
+    let note = bb_core::document::FileLockNote::from_code(note)?;
+    let person = crate::event_members::text_set(changes, document_member::TOLD)?
+        .parse()
+        .ok()?;
+    Some((note, person))
+}
+
 /// Which kind of notification a change to an issue that a person follows is, given the changes
 /// they may see: a change of the status is *activity*, any other change is *fields*, and nothing
 /// visible is no notification at all.

@@ -146,6 +146,10 @@ pub const PEOPLE_MORE: MessageKey = MessageKey::new("people.more");
 pub const PERSONAL_FIELD_AWAY_TIME_PERSON: MessageKey =
     MessageKey::new("personal-field.away-time.person");
 
+/// The message `personal-field.document-version.number`.
+pub const PERSONAL_FIELD_DOCUMENT_VERSION_NUMBER: MessageKey =
+    MessageKey::new("personal-field.document-version.number");
+
 /// The message `personal-field.edit-lock.token`.
 pub const PERSONAL_FIELD_EDIT_LOCK_TOKEN: MessageKey =
     MessageKey::new("personal-field.edit-lock.token");

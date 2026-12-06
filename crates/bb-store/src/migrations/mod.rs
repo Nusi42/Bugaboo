@@ -114,6 +114,7 @@ mod m0077_file_check;
 mod m0079_restricted_documents;
 mod m0080_document_links;
 mod m0081_document_texts;
+mod m0082_file_locks_and_keeping;
 mod release_layouts;
 
 pub(crate) use m0057_person_standing::VERSION as REPLAY_WAITING_FROM;

@@ -22,6 +22,9 @@ use crate::personal::Entity;
 use crate::security_log::Digest;
 use crate::text::{CROCKFORD, crockford_code};
 
+mod file_lock;
+pub use file_lock::{FILE_LOCK_DAYS, FileLock, FileLockNote};
+
 /// The most documents a project holds outside the trash (ADR-0051, decision 1), counted inside the
 /// change that adds one, under the lock of the project's documents.
 pub const DOCUMENTS_PER_PROJECT_MAX: usize = 10_000;
@@ -269,6 +272,12 @@ pub struct DocumentVersion {
     /// document, newest last, also when two were saved in the same moment.
     #[not_personal]
     pub record_version: i64,
+    /// Its number among the versions of the document, counted from 1 in the order they were made
+    /// and never given twice: *Version 5*, *Restored from version 5*, and the number the event of a
+    /// deletion names when a version is deleted (ADR-0051, decision 4). A deleted version leaves a
+    /// gap.
+    #[not_personal]
+    pub number: i64,
     /// Who wrote or uploaded it, with no reference to the person (PRIV-04), shown as *Last changed
     /// by*.
     #[personal(category = "identity", basis = "contract")]
@@ -292,6 +301,52 @@ pub struct DocumentVersion {
     /// Where the preview of the file of this version is; *Without* for a page.
     #[not_personal]
     pub preview: PreviewStatus,
+}
+
+/// The members of the events about a document that a version writes: what *Delete this version*
+/// takes a value out of, and nothing else, so a name the document had stays in its history
+/// (ADR-0051, decision 4).
+pub mod version_members {
+    /// The text of a new version of a page.
+    pub const TEXT: &str = "text";
+    /// The *Change note* of a new version.
+    pub const NOTE: &str = "note";
+    /// The stored file of a new version of a file, by its hash.
+    pub const FILE: &str = "file";
+    /// The name a new version of a file was uploaded with.
+    pub const FILE_NAME: &str = "file-name";
+    /// All of them.
+    pub const ALL: [&str; 4] = [TEXT, NOTE, FILE, FILE_NAME];
+}
+
+/// What only `deleted` held of its document: its text, the hash of its file, its file name and its
+/// change note, each as the changes of the events write it, but none that a version that stays
+/// still holds, the document's name, or an empty text. *Delete this version* takes exactly these
+/// out of the history of the document (ADR-0051, decision 4), so a value another version or the
+/// document itself still has stays in the history.
+#[must_use]
+pub fn held_only_by(
+    deleted: &DocumentVersion,
+    staying: &[DocumentVersion],
+    name: &str,
+) -> Vec<String> {
+    let held = |version: &DocumentVersion| -> Vec<String> {
+        [
+            version.text.clone(),
+            version.file.map(|hash| crate::hex::encode(hash.as_bytes())),
+            version.file_name.clone(),
+            version.note.clone(),
+        ]
+        .into_iter()
+        .flatten()
+        .collect()
+    };
+    let kept: Vec<String> = staying.iter().flat_map(held).collect();
+    let mut only = held(deleted);
+    only.retain(|value| !value.is_empty() && value != name && !kept.contains(value));
+    only.sort();
+    only.dedup();
+    only
 }
 
 /// Where each folder of a project sits, by its ID: the parent of each, none at the top.
@@ -430,6 +485,39 @@ mod tests {
         expected.sort();
         assert_eq!(folders_inside(&tree, top), expected);
         assert_eq!(folders_inside(&tree, low), Vec::<FolderId>::new());
+    }
+
+    #[test]
+    fn doc_02_a_deleted_version_takes_out_only_what_nothing_else_holds() {
+        let mut ids = SequentialIds::default();
+        let document = DocumentId::generate(&mut ids).unwrap();
+        let mut version = |text: &str, note: Option<&str>| DocumentVersion {
+            id: DocumentVersionId::generate(&mut ids).unwrap(),
+            document,
+            record_version: 1,
+            number: 1,
+            author: UserId::generate(&mut ids),
+            saved_at: Timestamp::UNIX_EPOCH,
+            note: note.map(str::to_owned),
+            text: Some(text.to_owned()),
+            file: None,
+            file_name: Some("plan.txt".to_owned()),
+            preview: PreviewStatus::Without,
+        };
+        let deleted = version("Secret.", Some("Restored from version 1"));
+        let staying = [
+            version("Old.", None),
+            version("Secret.", Some("Restored from version 1")),
+        ];
+        // The text and the note a version that stays holds stay; the name of the document too.
+        assert!(held_only_by(&deleted, &staying, "plan.txt").is_empty());
+        let lonely = version("Password hunter2.", Some("Oops"));
+        assert_eq!(
+            held_only_by(&lonely, &staying, "plan.txt"),
+            ["Oops".to_owned(), "Password hunter2.".to_owned()]
+        );
+        // An empty text is in many events and names nothing.
+        assert!(held_only_by(&version("", None), &[], "plan.txt").is_empty());
     }
 
     #[test]

@@ -17,8 +17,8 @@ use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, PersonRef};
 
 use super::place::{Entry, Restrictions, not_found};
 use super::types::{
-    DocumentQuery, DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery, EntryView,
-    FileView, RestrictionsView, VersionPage, VersionView,
+    DocumentQuery, DocumentRights, DocumentVersionsQuery, DocumentView, DocumentsPage,
+    DocumentsQuery, EntryView, FileView, RestrictionsView, VersionPage, VersionView,
 };
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
@@ -59,7 +59,7 @@ impl From<&Document> for EntryView {
 impl<S: AuthStore> Ctx<'_, S> {
     /// The file of the version as `actor` gets it: its type and size, and the signed links of the
     /// file and of its preview.
-    async fn file_view(
+    pub(crate) async fn file_view(
         &self,
         actor: &Actor,
         version: &DocumentVersion,
@@ -89,6 +89,22 @@ impl<S: AuthStore> Ctx<'_, S> {
             preview: version.preview,
             preview_link,
         }))
+    }
+
+    /// One version as the reader, who holds `held`, sees it: its author as *Last changed by*.
+    pub(crate) async fn version_view(
+        &self,
+        held: &Evaluation,
+        version: &DocumentVersion,
+    ) -> Result<VersionView, AppError> {
+        Ok(VersionView {
+            id: version.id,
+            number: version.number,
+            author: self.changer(held, version.author).await?,
+            saved_at: version.saved_at,
+            note: version.note.clone(),
+            file_name: version.file_name.clone(),
+        })
     }
 
     /// A person as the reader sees the one who changed a document last (PRIV-04, PRIV-12).
@@ -200,8 +216,15 @@ impl<S: AuthStore> Ctx<'_, S> {
             page,
             file,
             in_trash: entry.in_trash(),
-            may_change: held.allows(Permission::ChangeDocuments),
-            may_delete: held.allows(Permission::DeleteDocuments),
+            may: DocumentRights {
+                change: held.allows(Permission::ChangeDocuments),
+                delete: held.allows(Permission::DeleteDocuments),
+                manage_versions: held.allows(Permission::ManageVersions),
+            },
+            lock: match entry {
+                Entry::Document(document) => self.file_lock_view(actor, held, document.id).await?,
+                Entry::Folder(_) => None,
+            },
             restriction: RestrictionsView {
                 own,
                 above,
@@ -324,14 +347,8 @@ pub async fn document_versions<S: AuthStore>(
     authors.dedup();
     ctx.preload_people(&authors).await?;
     let mut items = Vec::with_capacity(versions.len());
-    for version in versions {
-        items.push(VersionView {
-            id: version.id,
-            author: ctx.changer(&held, version.author).await?,
-            saved_at: version.saved_at,
-            note: version.note,
-            file_name: version.file_name,
-        });
+    for version in &versions {
+        items.push(ctx.version_view(&held, version).await?);
     }
     Ok(held.authorize(VersionPage { items, next_cursor }))
 }

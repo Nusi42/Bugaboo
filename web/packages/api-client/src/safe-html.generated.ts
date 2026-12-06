@@ -3,6 +3,8 @@
 /** Where the answers of each operation hold HTML the server rendered (mark `x-safe-html`): the keys from the top of the answer down to the string, `*` for every item of a list. The client turns the strings there into `SafeHtml`, and no other. */
 export const safeHtmlPaths: Readonly<Record<string, readonly (readonly string[])[]>> = {
   "DELETE /api/v1/projects/{project}/documents/{document}": [["page", "html"]],
+  "DELETE /api/v1/projects/{project}/documents/{document}/lock": [["page", "html"]],
+  "DELETE /api/v1/projects/{project}/documents/{document}/versions/{number}": [["page", "html"]],
   "GET /api/v1/comments/{comment}/versions": [["items", "*", "html"]],
   "GET /api/v1/dashboards/{dashboard}/boxes/{box}": [["changes", "*", "entries", "*", "html"]],
   "GET /api/v1/help/ai-guide": [["html"]],
@@ -17,7 +19,11 @@ export const safeHtmlPaths: Readonly<Record<string, readonly (readonly string[])
   "POST /api/v1/document-uploads/{upload}/finish": [["page", "html"]],
   "POST /api/v1/issues/{issue}/comments": [["html"]],
   "POST /api/v1/projects/{project}/documents": [["page", "html"]],
+  "POST /api/v1/projects/{project}/documents/{document}/lock": [["page", "html"]],
   "POST /api/v1/projects/{project}/documents/{document}/restore": [["page", "html"]],
+  "POST /api/v1/projects/{project}/documents/{document}/versions/{number}/restore": [
+    ["page", "html"],
+  ],
   "PUT /api/v1/comments/{comment}": [["html"]],
   "PUT /api/v1/projects/{project}/documents/{document}/page": [["page", "html"]],
   "PUT /api/v1/projects/{project}/documents/{document}/restriction": [["page", "html"]],

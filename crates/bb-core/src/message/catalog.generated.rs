@@ -2443,6 +2443,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "data-folder.unknown",
         "{part} {path} could not be checked, because Bugaboo could not read its access rights. Check them yourself: other accounts on this computer should not be able to open it, unless you want that.",
     ),
+    ("documents.restored-from", "Restored from version {number}"),
     ("editing.ask-to-finish", "Ask {name} to finish"),
     ("editing.changes-drop", "Throw my changes away"),
     ("editing.draft-continue", "Continue your draft from {when}"),
@@ -2620,6 +2621,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "A file of your data is being created already. Wait until it is ready, then ask again.",
     ),
     (
+        "error.document.file-locked",
+        "Someone else has locked this file for editing. Only they can upload a new version, rename, move or delete it until it is unlocked.",
+    ),
+    (
         "error.document.folder-full",
         "A folder holds at most {most, number} folders and documents. Create a new folder for more.",
     ),
@@ -2646,6 +2651,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.document.too-many",
         "A project holds at most {most, number} documents outside the trash. Delete some first.",
+    ),
+    (
+        "error.document.version-newest",
+        "The newest version cannot be deleted.",
     ),
     (
         "error.e-mail-change.link-invalid",
@@ -5334,6 +5343,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "A file you added was held back",
     ),
     (
+        "notification.kind.file-lock",
+        "Your locks for editing of files",
+    ),
+    (
         "notification.kind.files-wait-for-check",
         "Files wait for their virus check",
     ),
@@ -5444,8 +5457,20 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "The file of your data is ready. Download it under My settings › My data",
     ),
     (
+        "notifications.file-finish-asked",
+        "{who} asks you to finish your work on a file you locked for editing",
+    ),
+    (
         "notifications.file-held-back",
         "The virus check found something harmful in a file you added. Nobody can download it, and your administrators were told",
+    ),
+    (
+        "notifications.file-lock-ended",
+        "Your lock for editing of a file ended after {days, plural, one {# day} other {# days}}. Lock it again if you still work on it",
+    ),
+    (
+        "notifications.file-unlocked",
+        "{who} unlocked a file you had locked for editing",
     ),
     (
         "notifications.files-wait-for-check",
@@ -6194,6 +6219,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("personal-field.document-version.id", "Reference"),
     ("personal-field.document-version.note", "Change note"),
+    ("personal-field.document-version.number", "Version"),
     (
         "personal-field.document-version.preview",
         "Status of the preview",
@@ -6266,6 +6292,12 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "personal-field.email-change.token-digest",
         "Secret in the e-mail (scrambled)",
     ),
+    ("personal-field.file-lock.document", "File"),
+    (
+        "personal-field.file-lock.holder",
+        "Holder of the lock for editing",
+    ),
+    ("personal-field.file-lock.since", "Locked since"),
     ("personal-field.folder.address", "Address"),
     ("personal-field.folder.changed-at", "Last changed on"),
     ("personal-field.folder.changed-by", "Last changed by"),
@@ -6975,6 +7007,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-kind.edit-lock", "Texts being edited"),
     ("personal-kind.edit-notice", "Notes about editing"),
     ("personal-kind.email-change", "Changes of e-mail address"),
+    ("personal-kind.file-lock", "Locks for editing of files"),
     ("personal-kind.folder", "Folders of documents"),
     ("personal-kind.follower", "Followed issues"),
     ("personal-kind.group-member", "Groups joined"),

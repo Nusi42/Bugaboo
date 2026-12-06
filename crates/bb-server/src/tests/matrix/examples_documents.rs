@@ -5,8 +5,8 @@
 //! may make one, and else one that is not theirs: an upload and a link belong to one person.
 
 use bb_app::documents::{
-    CreateDocument, CreateReadyMadePage, DeleteDocument, DocumentQuery, FinishDocumentUpload,
-    StartDocumentUploadQuery,
+    CreateDocument, CreateReadyMadePage, DeleteDocument, DocumentQuery, FileLockChange,
+    FinishDocumentUpload, StartDocumentUploadQuery,
 };
 use bb_app::files::SendPartQuery;
 use bb_core::document::EntryKind;
@@ -96,6 +96,7 @@ async fn a_file(fixture: &Fixture<'_>) -> Result<String, Failure> {
                 session_token: session,
                 upload: started.id,
                 note: None,
+                keep_locked: false,
             },
         )
         .await
@@ -103,6 +104,27 @@ async fn a_file(fixture: &Fixture<'_>) -> Result<String, Failure> {
         .into_value()
         .id
         .to_string())
+}
+
+/// A new file of the target project that the administrator of the matrix locked for editing: its
+/// address.
+async fn a_locked_file(fixture: &Fixture<'_>) -> Result<String, Failure> {
+    let file = a_file(fixture).await?;
+    fixture
+        .rig()
+        .api()
+        .lock_file(
+            Rig::info(),
+            FileLockChange {
+                session_token: fixture.admin_session().to_owned(),
+                project: fixture.project(Project::Target).to_string(),
+                document: file.clone(),
+                version: Some(bb_core::version::FIRST_VERSION),
+            },
+        )
+        .await
+        .map_err(|error| error.to_string())?;
+    Ok(file)
 }
 
 /// An upload of the actor of a new file in the target project with all its bytes, if the actor
@@ -307,6 +329,51 @@ async fn link_request(fixture: &Fixture<'_>, operation: &str) -> Result<Option<R
             ),
             None,
         ),
+        _ => return version_request(fixture, operation).await,
+    }))
+}
+
+/// The request of a route of the versions or the lock of a document, if the operation is one.
+async fn version_request(
+    fixture: &Fixture<'_>,
+    operation: &str,
+) -> Result<Option<Request>, Failure> {
+    let documents = documents(fixture);
+    Ok(Some(match operation {
+        "compareDocumentVersions" => (
+            "GET",
+            format!("{documents}/{}/compare?from=1&to=1", a_page(fixture).await?),
+            None,
+        ),
+        "restoreDocumentVersion" => (
+            "POST",
+            format!("{documents}/{}/versions/1/restore", a_file(fixture).await?),
+            Some(json!({"version": 1})),
+        ),
+        // The newest version is never deleted: a person who may gets that answer.
+        "deleteDocumentVersion" => (
+            "DELETE",
+            format!("{documents}/{}/versions/1", a_page(fixture).await?),
+            None,
+        ),
+        "lockDocumentFile" => (
+            "POST",
+            format!("{documents}/{}/lock", a_file(fixture).await?),
+            Some(json!({"version": 1})),
+        ),
+        "unlockDocumentFile" => (
+            "DELETE",
+            format!("{documents}/{}/lock", a_locked_file(fixture).await?),
+            None,
+        ),
+        "askToFinishDocumentFile" => (
+            "POST",
+            format!(
+                "{documents}/{}/lock/ask-to-finish",
+                a_locked_file(fixture).await?
+            ),
+            None,
+        ),
         _ => return Ok(None),
     }))
 }
@@ -354,7 +421,7 @@ fn doc_03_every_document_route_needs_its_permission() -> Result<(), Failure> {
             _ => None,
         })
         .collect();
-    assert!(routes.len() >= 11, "the routes of documents: {routes:?}");
+    assert!(routes.len() >= 17, "the routes of documents: {routes:?}");
     for (operation, permission) in routes {
         let line = record
             .lines()

@@ -28,7 +28,7 @@ use bb_core::people_kinds::PeopleKind;
 use bb_policy::{Authorized, Evaluation, PeopleContext, PersonRef, Place};
 use serde_json::json;
 
-use super::plan::{edit_note_of, renewal_failed, run_status_of};
+use super::plan::{edit_note_of, file_lock_note_of, renewal_failed, run_status_of};
 use super::types::{
     NotificationItem, NotificationPage, NotificationWhat, NotificationsQuery, ReadNotifications,
     Unread, UnreadQuery, Which,
@@ -383,6 +383,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             | NotificationKind::FileHeldBack
             | NotificationKind::FilesWaitForCheck
             | NotificationKind::ExportReady => Ok(Some(NotificationWhat::Plain)),
+            NotificationKind::FileLock => Ok(file_lock_note_of(&row.changes)
+                .map(|(note, _)| NotificationWhat::FileLock { note })),
             NotificationKind::ExportByAdministrator | NotificationKind::DetailsCorrected => {
                 Ok(Some(NotificationWhat::ByAdministrator {
                     reason: text_set(&row.changes, crate::member::REASON).map(str::to_owned),

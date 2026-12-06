@@ -257,7 +257,8 @@ async fn perf_n1_a_folder_of_forty_and_a_page_with_its_versions_run_a_fixed_numb
 }
 
 #[tokio::test]
-async fn priv_03_download_my_data_holds_the_versions_a_person_wrote() -> TestResult {
+async fn priv_03_download_my_data_holds_the_versions_and_change_notes_a_person_wrote() -> TestResult
+{
     each_database("priv_03_document_versions", async |db| {
         let (rig, app) = rig_and_app(db).await?;
         let (site, mut ada) = Site::start(&rig, &app).await?;

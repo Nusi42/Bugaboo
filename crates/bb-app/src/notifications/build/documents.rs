@@ -6,6 +6,10 @@
 //! not mention before, so a page saved again with the same mention tells nobody again. Whoever may
 //! not see the document hears nothing (`deliver`), and a row keeps only what happened, never the
 //! name or the text of the document.
+//!
+//! The holder of a file's lock hears that it ended after its days, that somebody unlocked it, or
+//! that somebody asks them to finish (DOC-07, ADR-0051, decision 10), while they still see the
+//! file. Nobody can switch these off: the lock is theirs.
 
 use bb_core::access::PeopleLevel;
 use bb_core::document::Document;
@@ -20,6 +24,7 @@ use super::{Hears, Keeps, Round, Subject};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::comments::TextPlace;
 use crate::documents::member;
+use crate::notifications::plan::file_lock_note_of;
 
 /// The text of a member of the changes, before and after.
 fn texts_of<'a>(
@@ -118,6 +123,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         let Ok(id) = DocumentId::from_bytes(event.entity.id.to_bytes()) else {
             return Ok(());
         };
+        if let Some((_, holder)) = file_lock_note_of(&event.changes) {
+            return self.file_lock_event(round, event, (id, holder)).await;
+        }
         let Some(news) = news_of(&event.changes) else {
             return Ok(());
         };
@@ -177,5 +185,36 @@ impl<S: AuthStore> Ctx<'_, S> {
         self.deliver(round, &subject(DocumentNews::Mentioned), mentions)
             .await?;
         self.deliver(round, &subject(news), follows).await
+    }
+
+    /// An event of a file's lock: its holder hears what it tells them, while they see the file.
+    async fn file_lock_event(
+        &self,
+        round: &mut Round,
+        event: &DomainEvent,
+        (id, holder): (DocumentId, UserId),
+    ) -> Result<(), AppError> {
+        let Some(document) = self
+            .store()
+            .document_by_id(id)
+            .await
+            .map_err(|error| internal::<S>(&error))?
+        else {
+            return Ok(());
+        };
+        let subject = Subject {
+            event,
+            issue: None,
+            record: Some(event.entity.id),
+            keeps: Keeps::All,
+            document: Some(&document),
+        };
+        let hears = vec![Hears {
+            person: holder,
+            kinds: vec![Some(NotificationKind::FileLock)],
+            follows: false,
+            once: Once::Event(event.id),
+        }];
+        self.deliver(round, &subject, hears).await
     }
 }

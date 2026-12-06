@@ -14,7 +14,7 @@
 mod arms;
 mod cells;
 mod removal;
-mod rewrite;
+pub(crate) mod rewrite;
 
 use bb_app::ports::PersonData;
 use bb_app::privacy::walk::{FoundRow, KindOfRows, ROWS_PAGE, RowsPage};

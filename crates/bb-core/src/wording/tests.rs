@@ -234,6 +234,7 @@ fn notice(kind: NotificationKind) -> Notice {
         file: None,
         work_day: None,
         work_times: None,
+        file_lock: None,
         administrators_reason: None,
     }
 }

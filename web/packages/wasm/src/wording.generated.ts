@@ -136,6 +136,8 @@ export interface Notice {
   readonly work_day?: WorkDayNotice | null;
   /** Work times of the reader that somebody else changed. */
   readonly work_times?: WorkTimesNotice | null;
+  /** What the reader's lock for editing of a file is told about. */
+  readonly file_lock?: Schema<"FileLockNote"> | null;
   /** Why an administrator created a file of the reader's data (ADR-0044, decision 4) or corrected their details (decision 9), in their words. */
   readonly administrators_reason?: string | null;
 }

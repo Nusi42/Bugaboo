@@ -405,4 +405,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "document_texts",
         steps: || Ok(super::m0081_document_texts::steps()),
     },
+    Definition {
+        version: 82,
+        name: "file_locks_and_keeping",
+        steps: || Ok(super::m0082_file_locks_and_keeping::steps()),
+    },
 ];

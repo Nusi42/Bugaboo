@@ -69,12 +69,17 @@ impl Entry {
         }
     }
 
+    /// When it went into the trash, while it is there.
+    pub(crate) const fn deleted_at(&self) -> Option<jiff::Timestamp> {
+        match self {
+            Self::Folder(folder) => folder.deleted_at,
+            Self::Document(document) => document.deleted_at,
+        }
+    }
+
     /// Whether it is in the trash.
     pub(crate) const fn in_trash(&self) -> bool {
-        match self {
-            Self::Folder(folder) => folder.deleted_at.is_some(),
-            Self::Document(document) => document.deleted_at.is_some(),
-        }
+        self.deleted_at().is_some()
     }
 
     /// Whether it went into the trash on its own, not with a folder: only such a one is restored

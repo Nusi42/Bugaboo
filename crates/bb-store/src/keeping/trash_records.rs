@@ -12,7 +12,7 @@ use bb_core::event::RecordKind;
 use jiff::Timestamp;
 use sea_query::{
     ColumnRef, Cond, Condition, Expr, ExprTrait as _, IntoColumnRef as _, IntoTableRef as _, Query,
-    TableRef,
+    SelectStatement, TableRef,
 };
 
 use super::{delete_events, events_about, hold_trashed, trashed_before};
@@ -20,9 +20,9 @@ use crate::db::{Database, Transaction};
 use crate::error::StoreError;
 use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
-    DocumentRow, DocumentVersionRow, FolderRow, IssueFoundInRow, IssueRow, ProjectDefaultListRow,
-    ReleaseRow, SavedSearchRow, SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow,
-    TextIndexRow,
+    DocumentRow, DocumentVersionRow, FileLockRow, FolderRow, IssueFoundInRow, IssueRow,
+    NotificationRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow, SearchCardLimitRow,
+    SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow,
 };
 
 /// A kind of record that has a trash, besides issues and their files.
@@ -139,6 +139,14 @@ impl TrashedKind {
                 part(
                     TextIndexRow::Table.into_table_ref(),
                     TextIndexRow::Document.into_column_ref(),
+                ),
+                part(
+                    FileLockRow::Table.into_table_ref(),
+                    FileLockRow::Document.into_column_ref(),
+                ),
+                part(
+                    NotificationRow::Table.into_table_ref(),
+                    NotificationRow::Record.into_column_ref(),
                 ),
             ],
             Self::Folder => vec![part(
@@ -274,24 +282,63 @@ pub(crate) async fn purge(
         if records.is_empty() {
             continue;
         }
-        let (table, id) = kind.table();
-        let mut chosen = Query::select();
-        chosen
-            .column(id.clone())
-            .from(table.clone())
-            .and_where(Expr::col(id.clone()).is_in(records.clone()));
-        delete_events(&mut transaction, &events_about(kind.record(), chosen)).await?;
-        for (part, column) in kind.parts().into_iter().chain([(table, id)]) {
-            let mut delete = Query::delete();
-            delete
-                .from_table(part)
-                .and_where(Expr::col(column).is_in(records.clone()));
-            transaction.execute(&delete).await?;
-        }
+        delete_with_parts(&mut transaction, kind, &records).await?;
         transaction.commit().await?;
         gone = gone.saturating_add(u64::try_from(records.len()).unwrap_or(u64::MAX));
     }
     Ok(gone)
+}
+
+/// Deletes `records` of `kind` in the change that is open, with what goes with them: the events
+/// about them, their parts (`TrashedKind::parts`), and for documents the traces of their
+/// versions. The one way a record of these kinds goes for good, for the purge of the trash and
+/// for *Delete them*.
+pub(crate) async fn delete_with_parts(
+    transaction: &mut Transaction,
+    kind: TrashedKind,
+    records: &[Vec<u8>],
+) -> Result<(), StoreError> {
+    let (table, id) = kind.table();
+    let mut chosen = Query::select();
+    chosen
+        .column(id.clone())
+        .from(table.clone())
+        .and_where(Expr::col(id.clone()).is_in(records.to_vec()));
+    if kind == TrashedKind::Document {
+        let mut versions = Query::select();
+        versions
+            .column(DocumentVersionRow::Id)
+            .from(DocumentVersionRow::Table)
+            .and_where(Expr::col(DocumentVersionRow::Document).is_in(records.to_vec()));
+        delete_version_traces(transaction, &versions).await?;
+    }
+    delete_events(transaction, &events_about(kind.record(), chosen)).await?;
+    for (part, column) in kind.parts().into_iter().chain([(table, id)]) {
+        let mut delete = Query::delete();
+        delete
+            .from_table(part)
+            .and_where(Expr::col(column).is_in(records.to_vec()));
+        transaction.execute(&delete).await?;
+    }
+    Ok(())
+}
+
+/// Deletes what tells of the versions `versions` finds, before they go: the events of the virus
+/// check of their files and the notifications about them (a file held back).
+pub(crate) async fn delete_version_traces(
+    transaction: &mut Transaction,
+    versions: &SelectStatement,
+) -> Result<(), StoreError> {
+    let mut notifications = Query::delete();
+    notifications
+        .from_table(NotificationRow::Table)
+        .and_where(Expr::col(NotificationRow::Record).in_subquery(versions.clone()));
+    transaction.execute(&notifications).await?;
+    delete_events(
+        transaction,
+        &events_about(RecordKind::FileCheck, versions.clone()),
+    )
+    .await
 }
 
 #[cfg(test)]

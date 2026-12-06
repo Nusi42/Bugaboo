@@ -5,11 +5,11 @@
 
 use std::future::Future;
 
-use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
+use bb_core::document::{Document, DocumentAddress, DocumentVersion, FileLock, Folder, FolderTree};
 use bb_core::document_restriction::DocumentSight;
 use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
-use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
+use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
 use bb_core::text_index::FileText;
 use bb_core::version::Version;
@@ -68,6 +68,11 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// Whether a folder or a document of the project has the address, also one in the trash.
         fn address_taken(project: ProjectId, address: DocumentAddress) -> bool
             = address_taken_in;
+        /// The lock for editing of the file, while one holds.
+        fn file_lock(document: DocumentId) -> Option<FileLock> = file_lock_in;
+        /// The version of the document with this number.
+        fn version_numbered(document: DocumentId, number: i64) -> Option<DocumentVersion>
+            = version_numbered_in;
     }
 
     reads! {
@@ -93,6 +98,9 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// Keeps the text read from a stored content (a second reading of the same content keeps
         /// the first), and makes the row of the index of that content, in one change.
         fn store_file_text(text: &FileText) -> ();
+        /// The file locks that are over at `now` (`FileLock::is_over`), at most `limit`: those the
+        /// daily job ends.
+        fn file_locks_over(now: Timestamp, limit: u64) -> Vec<FileLock>;
     }
 
     writes! {
@@ -113,7 +121,10 @@ pub trait DocumentStore: AttachmentStore + 'static {
         fn insert_folder(folder: &Folder) -> ();
         /// Adds a document.
         fn insert_document(document: &Document) -> ();
-        /// Adds a version of a document.
+        /// Adds a version of a document with the next number of its document, one more than the
+        /// highest number it ever had, so a number is never given twice; the number of `version`
+        /// is not read. Inside the change that counts the document up, so two changes cannot get
+        /// one number.
         fn insert_document_version(version: &DocumentVersion) -> ();
         /// Writes a change of a folder, counts its version up, and says whether it was still at
         /// `version`.
@@ -126,5 +137,18 @@ pub trait DocumentStore: AttachmentStore + 'static {
         fn trash_with_folder(root: FolderId, inside: Vec<FolderId>, at: Timestamp) -> ();
         /// Takes out of the trash what went in with `root`, and counts its versions up.
         fn restore_with_folder(root: FolderId) -> ();
+        /// How many files in the folders `folders` are locked by somebody else than `person`: a
+        /// folder with such a file is not deleted.
+        fn files_locked_by_others(folders: Vec<FolderId>, person: UserId) -> u64;
+        /// Adds the lock for editing of a file; `false` when the file has one already.
+        fn insert_file_lock(lock: &FileLock) -> bool;
+        /// Deletes the lock for editing of the file; `false` when it had none.
+        fn delete_file_lock(document: DocumentId) -> bool;
+        /// The file locks `person` holds, deleted: what *Switch off* ends.
+        fn end_file_locks_of(person: UserId) -> Vec<FileLock>;
+        /// Deletes one version of a document for good, with the copies of what it held (its text,
+        /// file, file name and change note) in the changes of the events about the document
+        /// (ADR-0045, decision 4); `false` when it was not there.
+        fn delete_document_version(version: &DocumentVersion) -> bool;
     }
 }

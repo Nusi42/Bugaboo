@@ -161,6 +161,66 @@ pub struct FinishDocumentUpload {
     pub upload: UploadId,
     /// The *Change note* of the version.
     pub note: Option<String>,
+    /// For the holder of the file's lock: keep the lock after this new version (*Keep it locked*);
+    /// otherwise the new version ends it.
+    pub keep_locked: bool,
+}
+
+/// Ask for two versions of a document side by side (*Compare*).
+pub struct CompareVersionsQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the document.
+    pub document: String,
+    /// The number of one version.
+    pub from: i64,
+    /// The number of the other.
+    pub to: i64,
+}
+
+/// Make a new version of a document from an old one (*Restore*).
+pub struct RestoreVersion {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the document.
+    pub document: String,
+    /// The number of the old version.
+    pub number: i64,
+    /// The version of the document the person looked at.
+    pub version: i64,
+    /// For a page: the token its edit lock was taken with, as for a save.
+    pub lock_token: Option<LockToken>,
+    /// For the holder of a file's lock: keep the lock after the new version (*Keep it locked*);
+    /// otherwise the new version ends it, as an upload does.
+    pub keep_locked: bool,
+}
+
+/// Delete one older version of a document for good (*Delete this version*).
+pub struct DeleteVersion {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the document.
+    pub document: String,
+    /// The number of the version.
+    pub number: i64,
+}
+
+/// Take, end or ask about the lock for editing of a file.
+pub struct FileLockChange {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the file.
+    pub document: String,
+    /// The version of the file the person looked at; taking a lock needs it.
+    pub version: Option<i64>,
 }
 
 /// One folder or document in the list of a folder.
@@ -262,10 +322,10 @@ pub struct DocumentView {
     pub file: Option<FileView>,
     /// Whether it is in the trash.
     pub in_trash: bool,
-    /// Whether the person may rename, move and change it (*Change documents*).
-    pub may_change: bool,
-    /// Whether the person may delete it into the trash and restore it (*Delete documents*).
-    pub may_delete: bool,
+    /// What the person may do with it.
+    pub may: DocumentRights,
+    /// The lock for editing of a file, while one holds.
+    pub lock: Option<FileLockView>,
     /// What the person is told of its restrictions.
     pub restriction: RestrictionsView,
     /// Whether the person follows the document (ISS-07); none for a folder, which nobody follows.
@@ -309,11 +369,40 @@ pub struct RestrictionView {
     pub kept_from_ai: bool,
 }
 
+/// What a person may do with a folder or a document, by the permissions of documents they hold in
+/// its project.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct DocumentRights {
+    /// Rename, move and change it (*Change documents*).
+    pub change: bool,
+    /// Delete it into the trash and restore it (*Delete documents*).
+    pub delete: bool,
+    /// Delete an older version of it for good (*Manage versions*).
+    pub manage_versions: bool,
+}
+
+/// The lock for editing of a file, as a person who sees the file sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct FileLockView {
+    /// Who holds it.
+    pub holder: PersonRef,
+    /// Since when.
+    pub since: Timestamp,
+    /// When it ends by itself.
+    pub ends_at: Timestamp,
+    /// Whether the person who reads it holds it.
+    pub mine: bool,
+    /// Whether the person may *Unlock* it: its holder, or with *Delete documents* somebody else.
+    pub may_unlock: bool,
+}
+
 /// One version of a document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct VersionView {
     /// The ID of the version.
     pub id: DocumentVersionId,
+    /// Its number among the versions of the document (*Version 5*).
+    pub number: i64,
     /// Who saved or uploaded it, shown as *Last changed by* is.
     pub author: PersonRef,
     /// When.
@@ -397,3 +486,27 @@ pub struct DocumentHitPage {
 }
 
 impl Masked for DocumentHitPage {}
+
+/// One version as *Compare* shows it: its facts, and the text of a page or the file of a file.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct VersionContent {
+    /// Its number, author, time and change note.
+    pub version: VersionView,
+    /// The Markdown of a page, whose words the screen compares by the one comparison of *Show
+    /// changes*.
+    pub text: Option<String>,
+    /// The file of a file, with the signed links of the file and its preview: a text file is
+    /// compared by its words as a page is.
+    pub file: Option<FileView>,
+}
+
+/// Two versions of a document side by side (*Compare*).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct VersionComparison {
+    /// The one asked for first.
+    pub from: VersionContent,
+    /// The other.
+    pub to: VersionContent,
+}
+
+impl Masked for VersionComparison {}

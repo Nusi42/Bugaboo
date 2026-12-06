@@ -2,16 +2,22 @@
 //! and versions of the documents of the projects (DOC-01, DOC-02, ADR-0051).
 //!
 //! A read of a folder is two statements, one for its folders and one for its documents, however
-//! many it holds; a page with its newest version is one more (PERF-N1).
+//! many it holds; a page with its newest version is one more (PERF-N1). The locks for editing of
+//! files are in `locks.rs`.
+
+mod locks;
+mod numbers;
 
 use crate::document_sight::folder_sight_condition;
 use bb_app::documents::DocumentStore;
 use bb_app::search::SearchFailure;
 use bb_core::document::{
-    Document, DocumentAddress, DocumentVersion, EntryKind, Folder, FolderTree,
+    Document, DocumentAddress, DocumentVersion, EntryKind, FileLock, Folder, FolderTree,
+    held_only_by, version_members,
 };
 use bb_core::document_restriction::DocumentSight;
 use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
+use bb_core::event::RecordKind;
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
@@ -23,8 +29,9 @@ use sea_query::{Cond, Expr, ExprTrait as _, Order, Query, SelectStatement, Simpl
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction, to_micros};
 use crate::error::StoreError;
-use crate::keeping::trash_records::{TrashedKind, purge};
+use crate::keeping::trash_records::{TrashedKind, delete_version_traces, purge};
 use crate::locks::{LockClass, lock_key};
+use crate::person_data::rewrite::forget_values_about;
 use crate::schema::{Computed, DocumentRow, DocumentVersionRow, FolderRow};
 
 pub(crate) const FOLDER_COLUMNS: [FolderRow; 12] = [
@@ -58,7 +65,7 @@ pub(crate) const DOCUMENT_COLUMNS: [DocumentRow; 13] = [
     DocumentRow::Version,
 ];
 
-const VERSION_COLUMNS: [DocumentVersionRow; 10] = [
+const VERSION_COLUMNS: [DocumentVersionRow; 11] = [
     DocumentVersionRow::Id,
     DocumentVersionRow::Document,
     DocumentVersionRow::RecordVersion,
@@ -69,6 +76,7 @@ const VERSION_COLUMNS: [DocumentVersionRow; 10] = [
     DocumentVersionRow::File,
     DocumentVersionRow::FileName,
     DocumentVersionRow::Preview,
+    DocumentVersionRow::Number,
 ];
 
 fn folder_select() -> SelectStatement {
@@ -152,6 +160,7 @@ pub(crate) fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
         file_name: row.get(DocumentVersionRow::FileName)?,
         preview: PreviewStatus::from_code(&row.get::<String>(DocumentVersionRow::Preview)?)
             .ok_or(StoreError::Corrupt("a preview state"))?,
+        number: row.get(DocumentVersionRow::Number)?,
     })
 }
 
@@ -555,6 +564,106 @@ impl DocumentStore for AuthStorage {
         crate::document_search::store_file_text(self.database(), text).await
     }
 
+    async fn file_locks_over(
+        &self,
+        now: Timestamp,
+        limit: u64,
+    ) -> Result<Vec<FileLock>, StoreError> {
+        let mut reader = self.database();
+        locks::over(&mut reader, now, limit).await
+    }
+
+    async fn file_lock_in(
+        transaction: &mut Transaction,
+        document: DocumentId,
+    ) -> Result<Option<FileLock>, StoreError> {
+        locks::of_file(transaction, document).await
+    }
+
+    async fn version_numbered_in(
+        transaction: &mut Transaction,
+        document: DocumentId,
+        number: i64,
+    ) -> Result<Option<DocumentVersion>, StoreError> {
+        let mut select = version_select();
+        select
+            .and_where(Expr::col(DocumentVersionRow::Document).eq(document.stored()))
+            .and_where(Expr::col(DocumentVersionRow::Number).eq(number));
+        transaction
+            .fetch_optional(&select)
+            .await?
+            .as_ref()
+            .map(read_version)
+            .transpose()
+    }
+
+    async fn files_locked_by_others(
+        transaction: &mut Transaction,
+        folders: Vec<FolderId>,
+        person: UserId,
+    ) -> Result<u64, StoreError> {
+        locks::by_others_in(transaction, folders, person).await
+    }
+
+    async fn insert_file_lock(
+        transaction: &mut Transaction,
+        lock: &FileLock,
+    ) -> Result<bool, StoreError> {
+        locks::insert(transaction, lock).await
+    }
+
+    async fn delete_file_lock(
+        transaction: &mut Transaction,
+        document: DocumentId,
+    ) -> Result<bool, StoreError> {
+        locks::delete(transaction, document).await
+    }
+
+    async fn end_file_locks_of(
+        transaction: &mut Transaction,
+        person: UserId,
+    ) -> Result<Vec<FileLock>, StoreError> {
+        locks::end_of(transaction, person).await
+    }
+
+    async fn delete_document_version(
+        transaction: &mut Transaction,
+        version: &DocumentVersion,
+    ) -> Result<bool, StoreError> {
+        let mut this = Query::select();
+        this.expr(Expr::val(version.id.stored()));
+        delete_version_traces(transaction, &this).await?;
+        let mut delete = Query::delete();
+        delete
+            .from_table(DocumentVersionRow::Table)
+            .and_where(Expr::col(DocumentVersionRow::Id).eq(version.id.stored()));
+        if transaction.execute(&delete).await? == 0 {
+            return Ok(false);
+        }
+        let mut staying = version_select();
+        staying.and_where(Expr::col(DocumentVersionRow::Document).eq(version.document.stored()));
+        let staying = transaction
+            .fetch_all(&staying)
+            .await?
+            .iter()
+            .map(read_version)
+            .collect::<Result<Vec<_>, _>>()?;
+        let name = Self::document_by_id_in(transaction, version.document)
+            .await?
+            .map(|document| document.name)
+            .unwrap_or_default();
+        let values: Vec<serde_json::Value> = held_only_by(version, &staying, &name)
+            .into_iter()
+            .map(serde_json::Value::String)
+            .collect();
+        let record = bb_core::event::EntityRef {
+            kind: RecordKind::Document.into(),
+            id: version.document.into(),
+        };
+        forget_values_about(transaction, &record, (&version_members::ALL, &values)).await?;
+        Ok(true)
+    }
+
     async fn lock_documents(
         transaction: &mut Transaction,
         project: ProjectId,
@@ -613,25 +722,7 @@ impl DocumentStore for AuthStorage {
         transaction: &mut Transaction,
         version: &DocumentVersion,
     ) -> Result<(), StoreError> {
-        let mut insert = Query::insert();
-        insert
-            .into_table(DocumentVersionRow::Table)
-            .columns(VERSION_COLUMNS)
-            .values([
-                Expr::val(version.id.stored()),
-                Expr::val(version.document.stored()),
-                Expr::val(version.record_version),
-                Expr::val(version.author.stored()),
-                Expr::val(to_micros(version.saved_at)),
-                Expr::val(version.note.as_deref()),
-                Expr::val(version.text.as_deref()),
-                Expr::val(version.file.map(|hash| hash.as_bytes().to_vec())),
-                Expr::val(version.file_name.as_deref()),
-                Expr::val(version.preview.code()),
-            ])
-            .map_err(|_| StoreError::Corrupt("a version of a document"))?;
-        transaction.execute(&insert).await?;
-        Ok(())
+        numbers::insert_version(transaction, version).await
     }
 
     async fn update_folder(

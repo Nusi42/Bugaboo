@@ -40,13 +40,13 @@ pub(crate) mod member {
     pub(crate) const FOLDER: &str = "folder";
     pub(crate) const DELETED_AT: &str = "deleted-at";
     /// The text of a new version of a page.
-    pub(crate) const TEXT: &str = "text";
+    pub(crate) const TEXT: &str = bb_core::document::version_members::TEXT;
     /// The *Change note* of a new version.
-    pub(crate) const NOTE: &str = "note";
+    pub(crate) const NOTE: &str = bb_core::document::version_members::NOTE;
     /// The stored file of a new version of a file, by its hash.
-    pub(crate) const FILE: &str = "file";
+    pub(crate) const FILE: &str = bb_core::document::version_members::FILE;
     /// The name a new version of a file was uploaded with.
-    pub(crate) const FILE_NAME: &str = "file-name";
+    pub(crate) const FILE_NAME: &str = bb_core::document::version_members::FILE_NAME;
     /// The groups a folder or a document is restricted to, by their IDs.
     pub(crate) const RESTRICTED_TO: &str = "restricted-to";
     /// Whether a restricted folder is also kept from AI.
@@ -56,6 +56,16 @@ pub(crate) mod member {
     pub(crate) const READY_MADE: &str = "ready-made";
     /// What happened to a document, in a notification about it (`DocumentNews`).
     pub(crate) const NEWS: &str = "document-news";
+    /// The holder of the lock for editing of a file: set when it is taken, cleared when it ends.
+    pub(crate) const FILE_LOCK: &str = bb_core::whose::members::FILE_LOCK;
+    /// What the holder of a file lock is told (`FileLockNote`).
+    pub(crate) const FILE_LOCK_NOTE: &str = "file-lock-note";
+    /// The person an event tells.
+    pub(crate) const TOLD: &str = bb_core::whose::members::TOLD;
+    /// The number of a version deleted for good (*Delete this version*): never what it held.
+    pub(crate) const VERSION_DELETED: &str = "version-deleted";
+    /// The number of the version a new version was restored from (*Restore*).
+    pub(crate) const RESTORED_FROM: &str = "restored-from";
 }
 
 /// How often a new address is drawn when the one drawn is taken in the project.
@@ -206,6 +216,7 @@ impl Made {
                     id: DocumentVersionId::generate(ids).map_err(failed)?,
                     document: document.id,
                     record_version: FIRST_VERSION,
+                    number: FIRST_VERSION,
                     author: person,
                     saved_at: now,
                     note: note_of(input.note.as_deref())?,
@@ -422,6 +433,29 @@ pub(super) fn changed_entry(
     }
 }
 
+/// The folders inside `root` of `project`, when no file in `root` or below it is locked by somebody
+/// else than `person`: such a file is renamed, moved and deleted by nobody but its holder, also
+/// with its folder (ADR-0051, decision 10). Judged after the lock of the project's documents, which
+/// taking a file lock holds too, so no lock comes in between.
+///
+/// # Errors
+/// The store's "aborted" error with `document.file-locked` said in `stopped`; the error of the
+/// store.
+async fn no_others_locks_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    (project, root): (ProjectId, FolderId),
+    person: UserId,
+    stopped: &Why,
+) -> Result<Vec<FolderId>, S::Error> {
+    let tree = S::folder_tree_in(transaction, project).await?;
+    let inside = folders_inside(&tree, root);
+    let holders: Vec<FolderId> = inside.iter().copied().chain([root]).collect();
+    if S::files_locked_by_others(transaction, holders, person).await? > 0 {
+        return Err(stopped.stop::<S>(ErrorCode::DocumentFileLocked));
+    }
+    Ok(inside)
+}
+
 /// Writes the entry on the version it had; `false` when it was changed since.
 pub(super) async fn update_entry<S: AuthStore>(
     transaction: &mut S::Transaction,
@@ -466,6 +500,10 @@ pub async fn change_document<S: AuthStore>(
     if current.in_trash() {
         return Err(not_found());
     }
+    // Only the holder of a file's lock renames or moves it (ADR-0051, decision 10).
+    if input.name.is_some() || input.folder.is_some() {
+        ctx.refuse_others_lock(&current, actor.person.id).await?;
+    }
     if input.name.is_none() && input.folder.is_none() && input.fields.is_empty() {
         return Err(ErrorCode::InvalidRequest.into());
     }
@@ -507,7 +545,7 @@ pub async fn change_document<S: AuthStore>(
     let (why, written, version) = (Why::default(), after.clone(), current.version());
     let (own_writes, item) = (own.writes(), written.record().id);
     let kind = EntityKind::from(RecordKind::Document);
-    let stopped = why.clone();
+    let (stopped, person) = (why.clone(), actor.person.id);
     let (from, may_lift) = (current.parent(), held.allows(Permission::DecideRoles));
     let lifted = ctx
         .store()
@@ -520,6 +558,8 @@ pub async fn change_document<S: AuthStore>(
                 let lifted =
                     judge_move::<S>(transaction, (&spot, &written), (from, may_lift), &stopped)
                         .await?;
+                no_others_locks_below::<S>(transaction, (spot.project, &written), person, &stopped)
+                    .await?;
                 spot.judge::<S>(transaction, &stopped).await?;
                 if update_entry::<S>(transaction, &written, version).await? {
                     Ok(lifted)
@@ -548,6 +588,23 @@ pub async fn change_document<S: AuthStore>(
         .document_view(&actor, &held, &project, &restrictions, &after)
         .await?;
     Ok(held.authorize(view))
+}
+
+/// For a folder `moved` in `project`, that no file in it or below it is locked by somebody else
+/// than `person` ([`no_others_locks_in`]); nothing for a document, whose own lock is judged before.
+///
+/// # Errors
+/// As for [`no_others_locks_in`].
+async fn no_others_locks_below<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    (project, moved): (ProjectId, &Entry),
+    person: UserId,
+    stopped: &Why,
+) -> Result<(), S::Error> {
+    if let Entry::Folder(folder) = moved {
+        no_others_locks_in::<S>(transaction, (project, folder.id), person, stopped).await?;
+    }
+    Ok(())
 }
 
 /// Judges, inside the change after the lock of the project's documents, a move of `moved` from
@@ -623,6 +680,7 @@ pub async fn delete_document<S: AuthStore>(
     if current.in_trash() {
         return Err(not_found());
     }
+    ctx.refuse_others_lock(&current, actor.person.id).await?;
     let now = ctx.now();
     let after = changed_entry(
         &current,
@@ -643,7 +701,7 @@ pub async fn delete_document<S: AuthStore>(
         ],
     )?;
     let (why, written, version) = (Why::default(), after.clone(), current.version());
-    let stopped = why.clone();
+    let (stopped, person) = (why.clone(), actor.person.id);
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
@@ -653,8 +711,9 @@ pub async fn delete_document<S: AuthStore>(
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
                 }
                 if let Entry::Folder(root) = &written {
-                    let tree = S::folder_tree_in(transaction, project).await?;
-                    let inside = folders_inside(&tree, root.id);
+                    let inside =
+                        no_others_locks_in::<S>(transaction, (project, root.id), person, &stopped)
+                            .await?;
                     S::trash_with_folder(transaction, root.id, inside, now).await?;
                 }
                 Ok(())
@@ -704,10 +763,7 @@ pub async fn restore_document<S: AuthStore>(
     );
     let record = current.record();
     let place = Place::Project(project.id);
-    let deleted_at = match &current {
-        Entry::Folder(folder) => folder.deleted_at,
-        Entry::Document(document) => document.deleted_at,
-    };
+    let deleted_at = current.deleted_at();
     let event = ctx.event(
         by(actor.person.id),
         record.clone(),

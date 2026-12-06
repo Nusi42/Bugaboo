@@ -146,6 +146,10 @@ pub mod members {
     pub const ISSUE_IDS_FAILED: &str = "issue-ids-failed";
     /// The person on the bar a time factor was set for.
     pub const TIME_FACTOR_FOR: &str = "time-factor-for";
+    /// The holder of the lock for editing of a file: set when it is taken, cleared when it ends.
+    pub const FILE_LOCK: &str = "file-lock";
+    /// The person an event of a file's lock tells: its holder.
+    pub const TOLD: &str = "told";
 }
 
 /// A member of the changes of an event that holds the ID of a person (or a list of them, or an
@@ -203,6 +207,8 @@ pub const IN_CHANGES: &[PersonInChanges] = {
         named(K::Project, m::EDIT_LOCK, Link::Holder),
         named(K::Comment, m::EDIT_LOCK, Link::Holder),
         named(K::DataExport, m::PERSON, Link::Subject),
+        named(K::Document, m::FILE_LOCK, Link::Holder),
+        named(K::Document, m::TOLD, Link::Recipient),
         PersonInChanges {
             kind: K::Issue,
             member: Member::OwnField,

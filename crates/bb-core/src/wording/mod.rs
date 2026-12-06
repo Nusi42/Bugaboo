@@ -17,6 +17,7 @@
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::document::{FILE_LOCK_DAYS, FileLockNote};
 use crate::edit::NoticeKind;
 use crate::fields::Field;
 use crate::history::{FileEvent, TimeEvent};
@@ -591,10 +592,26 @@ pub struct Notice {
     /// Work times of the reader that somebody else changed.
     #[serde(default)]
     pub work_times: Option<WorkTimesNotice>,
+    /// What the reader's lock for editing of a file is told about.
+    #[serde(default)]
+    pub file_lock: Option<FileLockNote>,
     /// Why an administrator created a file of the reader's data (ADR-0044, decision 4) or corrected
     /// their details (decision 9), in their words.
     #[serde(default)]
     pub administrators_reason: Option<String>,
+}
+
+/// What a notice about the reader's lock for editing of a file says (DOC-07).
+fn file_lock_sentence(notice: &Notice) -> Said {
+    let who = || Said::text(notice.who.as_str());
+    match notice.file_lock {
+        Some(FileLockNote::Unlocked) => said!(message::notifications_file_unlocked, who()),
+        Some(FileLockNote::FinishAsked) => said!(message::notifications_file_finish_asked, who()),
+        Some(FileLockNote::Ended) | None => Said::with(
+            &message::notifications_file_lock_ended(0),
+            Said::Count(u32::try_from(FILE_LOCK_DAYS).unwrap_or(u32::MAX)),
+        ),
+    }
 }
 
 /// What happened, in words: one sentence, or one for each field a change touched.
@@ -629,6 +646,7 @@ pub fn notification_sentences(notice: &Notice) -> Vec<Said> {
         NotificationKind::SignInCapped => one(Said::key(message::NOTIFICATIONS_SIGN_IN_CAPPED)),
         NotificationKind::FileHeldBack => one(Said::key(message::NOTIFICATIONS_FILE_HELD_BACK)),
         NotificationKind::VirusFound => one(Said::key(message::NOTIFICATIONS_VIRUS_FOUND)),
+        NotificationKind::FileLock => one(file_lock_sentence(notice)),
         NotificationKind::FilesWaitForCheck => {
             one(Said::key(message::NOTIFICATIONS_FILES_WAIT_FOR_CHECK))
         }

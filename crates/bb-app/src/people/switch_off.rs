@@ -2,7 +2,8 @@
 //!
 //! An administrator with *Manage people* switches a person off at once, in one change: their
 //! sessions end, their access keys and the grants of AI apps are taken back, their agents stop
-//! with their hand-overs and standing rules, and the invitations they made are taken back. Their
+//! with their hand-overs and standing rules, the invitations they made are taken back, and their
+//! locks for editing of files end (ADR-0044, amendment 2026-12-04). Their
 //! assignments and project memberships stay until somebody changes them. A switched-off person
 //! signs in to nothing, is offered in no pick of people and is told nothing, and keeps every
 //! record. *Switch on* gives back the sign-in and nothing else. Both are written to the security
@@ -59,13 +60,17 @@ pub struct SwitchedOff {
     pub(crate) taken: TakenBack,
     /// How many invitations the person made were taken back.
     pub(crate) invitations: u64,
+    /// The locks for editing of files the person held, ended.
+    pub(crate) file_locks: Vec<bb_core::document::FileLock>,
 }
 
 /// Switches a person off inside a change that is open (ADR-0044, decision 5): the one function the
 /// use case and the replay call. Their standing is written, their sessions, keys and grants end,
 /// their agents stop with the keys of the agents, the invitations they made are taken back, and
-/// the line of the replay list waits. `None` when the replay finds the person switched off or
-/// removed already, or nobody (a backup older than the account): nothing is done again.
+/// the line of the replay list waits, and their locks for editing of files end (`file_locks`: the
+/// use case writes each into the history of its file and counts the file up; the replay does
+/// not, ADR-0051, decision 10). `None` when the replay finds the person switched off or removed
+/// already, or nobody (a backup older than the account): nothing is done again.
 ///
 /// # Errors
 /// Aborts for a person who is switched off or removed already when an administrator asks, and
@@ -112,6 +117,7 @@ pub async fn switch_off_in<S: AuthStore>(
         taken_back_in::<S, _>(transaction, at, ReplayKind::AccessKey, &keys).await?;
     }
     let invitations = S::delete_open_invitations_by(transaction, person).await?;
+    let file_locks = S::end_file_locks_of(transaction, person).await?;
     // Their e-mailed searches wait for them; *Switch on* does not start them again (ADR-0044,
     // amendment 2026-11-24).
     S::pause_search_mails_of(transaction, person, MailPause::SwitchedOff).await?;
@@ -120,7 +126,11 @@ pub async fn switch_off_in<S: AuthStore>(
         &[line(at, ReplayKind::SwitchOff, person, None)],
     )
     .await?;
-    Ok(Some(SwitchedOff { taken, invitations }))
+    Ok(Some(SwitchedOff {
+        taken,
+        invitations,
+        file_locks,
+    }))
 }
 
 /// Switches a person off at once (ADR-0044, decision 5).
@@ -165,7 +175,14 @@ pub async fn switch_off<S: AuthStore>(
         })
         .await
         .map_err(|error| change_failed::<S>(&error, Stops::both(ErrorCode::VersionChanged)))?;
-    let SwitchedOff { taken, invitations } = switched;
+    let SwitchedOff {
+        taken,
+        invitations,
+        file_locks,
+    } = switched;
+    // Each lock that ended is in the history of its file.
+    ctx.note_file_locks_ended(actor.person.id, &file_locks)
+        .await;
     ctx.note(
         SecurityAction::PersonSwitchedOff,
         Some(actor.person.id),

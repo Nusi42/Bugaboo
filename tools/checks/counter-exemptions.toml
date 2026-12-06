@@ -5,7 +5,9 @@
 # the number holds only what the viewer may see. An entry that matches no property fails.
 #
 # [[counting]]: a folder or file whose code may make numbers that count up. Only the counting issue IDs of
-# a project (ADR-0021, M3) and labels that nobody sees belong here. An entry with nothing that counts fails.
+# a project (ADR-0021, M3), the numbers of the versions of one document, which count only what the
+# reader of the document sees (ADR-0051, decision 4), and labels that nobody sees belong here. An
+# entry with nothing that counts fails.
 
 [[counting]]
 folder = "crates/bb-store/src/issues.rs"
@@ -641,3 +643,7 @@ reason = "The number of stored files that wait for their virus check, shown only
 route = "PUT /api/v1/admin/virus-check"
 property = "count"
 reason = "The same number, in the answer to a change of the virus check, which only people who may see every setting of the server make (ADR-0052, decision 4)."
+
+[[counting]]
+folder = "crates/bb-store/src/documents/numbers.rs"
+reason = "The number of a version among the versions of its document (Version 5, Restored from version 5), given inside the change that adds the version (ADR-0051, decision 4). It counts only the versions of one document, and whoever sees the document sees every version of it, so it tells nothing they cannot see."

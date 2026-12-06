@@ -244,6 +244,13 @@ words! {
         AgentKeysCollected => "agent_request.collected",
         /// Another credential tried to collect the keys of a request, and was refused.
         AgentKeysRefused => "agent_request.collect_refused",
+        /// A person deleted one older version of a document for good; the entry points to the
+        /// document, and the event of the deletion names the number of the version, never what it
+        /// held (ADR-0051, decision 4).
+        DocumentVersionDeleted => "document_version.deleted",
+        /// A person with *Delete documents* unlocked the lock for editing of somebody else's file;
+        /// the entry points to the file, and the holder is told (ADR-0051, decision 10).
+        FileUnlockedForSomebodyElse => "file_lock.unlocked_for_somebody_else",
     }
 }
 

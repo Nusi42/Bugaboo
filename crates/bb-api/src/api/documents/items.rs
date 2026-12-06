@@ -4,7 +4,8 @@
 use std::collections::BTreeMap;
 
 use bb_app::documents::{
-    DocumentView, EntryView, FileView, PageView, RestrictionsView, VersionView,
+    DocumentView, EntryView, FileLockView, FileView, PageView, RestrictionsView, VersionComparison,
+    VersionContent, VersionView,
 };
 use bb_core::document::EntryKind;
 use bb_core::files::PreviewStatus;
@@ -36,8 +37,9 @@ pub(super) const ENTRY_FIELDS: [FieldSpec; 5] = [
 ];
 
 /// The fields of a version: all of them by default.
-pub(super) const VERSION_FIELDS: [FieldSpec; 5] = [
+pub(super) const VERSION_FIELDS: [FieldSpec; 6] = [
     FieldSpec::by_default("id"),
+    FieldSpec::by_default("number"),
     FieldSpec::by_default("author"),
     FieldSpec::by_default("saved_at"),
     FieldSpec::by_default("note"),
@@ -183,6 +185,11 @@ pub(crate) struct DocumentItem {
     /// The values of the own fields of a page or a file, by the key (ID) of the field: only the
     /// fields the reader may see.
     own_fields: OwnValues,
+    /// What the reader may do with its versions.
+    versions: VersionRightsItem,
+    /// The lock for editing of a file, while one holds; left out otherwise.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lock: Option<FileLockItem>,
     /// Counts up with every change. A change is made on the version that was looked at.
     version: i64,
 }
@@ -233,6 +240,41 @@ impl From<&RestrictionsView> for DocumentRestrictionBody {
     }
 }
 
+/// What the reader may do with the versions of a document.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct VersionRightsItem {
+    /// Whether the reader may delete an older version for good (*Delete this version*, with
+    /// *Manage versions*).
+    may_delete: bool,
+}
+
+/// The lock for editing of a file (*Lock for editing*).
+#[derive(Serialize, ToSchema)]
+pub(crate) struct FileLockItem {
+    /// Who holds it, as the reader may see people of the kind *Last changed by*.
+    holder: PersonRef,
+    /// Since when.
+    since: String,
+    /// When it ends by itself.
+    ends_at: String,
+    /// Whether the reader holds it.
+    mine: bool,
+    /// Whether the reader may *Unlock* it: its holder, or with *Delete documents* somebody else.
+    may_unlock: bool,
+}
+
+impl From<&FileLockView> for FileLockItem {
+    fn from(lock: &FileLockView) -> Self {
+        Self {
+            holder: lock.holder.clone(),
+            since: lock.since.to_string(),
+            ends_at: lock.ends_at.to_string(),
+            mine: lock.mine,
+            may_unlock: lock.may_unlock,
+        }
+    }
+}
+
 /// The groups a folder or a document is restricted to; none takes the restriction away.
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -267,11 +309,15 @@ impl From<&DocumentView> for DocumentItem {
             page: view.page.as_ref().map(DocumentPageBody::from),
             file: view.file.as_ref().map(DocumentFileBody::from),
             in_trash: view.in_trash,
-            may_change: view.may_change,
-            may_delete: view.may_delete,
+            may_change: view.may.change,
+            may_delete: view.may.delete,
             restriction: DocumentRestrictionBody::from(&view.restriction),
             following: view.following,
             own_fields: view.own_fields.clone(),
+            versions: VersionRightsItem {
+                may_delete: view.may.manage_versions,
+            },
+            lock: view.lock.as_ref().map(FileLockItem::from),
             version: view.version,
         }
     }
@@ -283,6 +329,9 @@ pub(crate) struct DocumentVersionItem {
     /// The ID of the version.
     #[serde(skip_serializing_if = "Option::is_none")]
     id: Option<String>,
+    /// Its number among the versions of the document (*Version 5*): never given twice.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    number: Option<i64>,
     /// Who saved or uploaded it, as the reader may see people of the kind *Last changed by*.
     #[serde(skip_serializing_if = "Option::is_none")]
     author: Option<PersonRef>,
@@ -303,12 +352,88 @@ impl From<&VersionView> for DocumentVersionItem {
     fn from(version: &VersionView) -> Self {
         Self {
             id: Some(version.id.to_string()),
+            number: Some(version.number),
             author: Some(version.author.clone()),
             saved_at: Some(version.saved_at.to_string()),
             note: version.note.clone(),
             file_name: version.file_name.clone(),
         }
     }
+}
+
+/// One version as *Compare* shows it.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct VersionContentItem {
+    /// Its number, author, time and change note.
+    version: DocumentVersionItem,
+    /// The Markdown of a version of a page: the screen compares its words as *Show changes* does.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    text: Option<String>,
+    /// The file of a version of a file, with the signed links of the file and its preview.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    file: Option<DocumentFileBody>,
+}
+
+impl From<&VersionContent> for VersionContentItem {
+    fn from(content: &VersionContent) -> Self {
+        Self {
+            version: DocumentVersionItem::from(&content.version),
+            text: content.text.clone(),
+            file: content.file.as_ref().map(DocumentFileBody::from),
+        }
+    }
+}
+
+/// Two versions of a document side by side (*Compare*).
+#[derive(Serialize, ToSchema)]
+pub(crate) struct VersionComparisonItem {
+    /// The version asked for as `from`.
+    from: VersionContentItem,
+    /// The version asked for as `to`.
+    to: VersionContentItem,
+}
+
+impl Masked for VersionComparisonItem {}
+
+impl From<&VersionComparison> for VersionComparisonItem {
+    fn from(comparison: &VersionComparison) -> Self {
+        Self {
+            from: VersionContentItem::from(&comparison.from),
+            to: VersionContentItem::from(&comparison.to),
+        }
+    }
+}
+
+/// The two versions to compare, by their numbers.
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct CompareParams {
+    /// The number of one version.
+    pub(super) from: i64,
+    /// The number of the other.
+    pub(super) to: i64,
+}
+
+/// A version to restore: a new version is made from it.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RestoreVersionBody {
+    /// The version of the document the person looked at.
+    pub(super) version: i64,
+    /// For a page: the token its edit lock was taken with, as for a save.
+    pub(super) lock_token: Option<String>,
+    /// For the holder of a file's lock: keep the lock after the new version (*Keep it locked*);
+    /// left out or `false` ends it, as an upload does.
+    #[serde(default)]
+    pub(super) keep_locked: bool,
+}
+
+/// A file to lock for editing.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LockFileBody {
+    /// The version of the file the person looked at.
+    pub(super) version: i64,
 }
 
 /// The folder whose content is listed.
@@ -390,6 +515,10 @@ pub(crate) struct StartDocumentUploadBody {
 pub(crate) struct FinishDocumentUploadBody {
     /// The *Change note* of the version, at most 500 characters.
     pub(super) note: Option<String>,
+    /// For the holder of the file's lock: keep the lock after this new version (*Keep it locked*);
+    /// left out or `false` ends it.
+    #[serde(default)]
+    pub(super) keep_locked: bool,
 }
 
 #[cfg(test)]
@@ -408,6 +537,7 @@ mod tests {
         crate::lean::assert_fields_are_the_keys_of(&ENTRY_FIELDS, &entry);
         let version = DocumentVersionItem {
             id: Some(String::new()),
+            number: Some(1),
             author: Some(PersonRef::Someone),
             saved_at: Some(String::new()),
             note: Some(String::new()),

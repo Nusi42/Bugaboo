@@ -74,6 +74,7 @@ impl JobKind {
             | Self::RuleMatches
             | Self::RulesGetAnEnd
             | Self::ResumeRemovals
+            | Self::EndFileLocks
             | Self::SearchMailFindDue
             | Self::SearchMailSend
             | Self::DeleteOldExports => Lane::Short,

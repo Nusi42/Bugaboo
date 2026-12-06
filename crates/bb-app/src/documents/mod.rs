@@ -9,6 +9,7 @@
 //! through `place.rs`; a folder or a document may be *Restricted* to chosen groups (`restrict.rs`).
 
 mod change_plan;
+mod file_lock;
 mod files;
 mod follow;
 mod links;
@@ -24,8 +25,10 @@ mod spot;
 mod store;
 mod text;
 mod types;
+mod versions;
 mod write;
 
+pub use file_lock::{ask_to_finish_file, lock_file, unlock_file};
 pub use files::{finish_document_upload, start_document_upload};
 pub use follow::{FollowDocument, follow_document, unfollow_document};
 pub use links::{
@@ -49,5 +52,6 @@ pub use search::search_documents;
 pub use store::DocumentStore;
 pub use text::queue_missing_texts;
 pub use types::*;
+pub use versions::{compare_versions, delete_version, restore_version};
 pub(crate) use write::member;
 pub use write::{change_document, create_document, delete_document, restore_document};

@@ -775,6 +775,9 @@ export const messages = {
     "Moving it there takes it out of a restricted folder, so more people would see it. Only someone who decides who has which role in this project can do that.",
   "error.group.restricts-documents":
     "This group restricts folders or documents. Change their restriction first, then delete the group.",
+  "error.document.file-locked":
+    "Someone else has locked this file for editing. Only they can upload a new version, rename, move or delete it until it is unlocked.",
+  "error.document.version-newest": "The newest version cannot be deleted.",
   "release-state.planned": "Planned",
   "release-state.released": "Released",
   "release-state.retired": "Retired",
@@ -818,6 +821,7 @@ export const messages = {
   "notification.kind.file-held-back": "A file you added was held back",
   "notification.kind.virus-found": "The virus check held back a file",
   "notification.kind.files-wait-for-check": "Files wait for their virus check",
+  "notification.kind.file-lock": "Your locks for editing of files",
   "error.mail.rejected":
     "The mail server did not accept the e-mail. Check the user name and the password, and the address e-mails are sent from.",
   "error.mail.unavailable":
@@ -881,6 +885,11 @@ export const messages = {
     "Somebody tried to sign in to your account very often today. Until tomorrow, Bugaboo refuses sign-in from networks you never signed in from; from the ones you use, you still get in. If it was not you, choose a new password",
   "notifications.file-held-back":
     "The virus check found something harmful in a file you added. Nobody can download it, and your administrators were told",
+  "notifications.file-lock-ended":
+    "Your lock for editing of a file ended after {days, plural, one {# day} other {# days}}. Lock it again if you still work on it",
+  "notifications.file-unlocked": "{who} unlocked a file you had locked for editing",
+  "notifications.file-finish-asked":
+    "{who} asks you to finish your work on a file you locked for editing",
   "notifications.virus-found":
     "The virus check found something harmful in a file somebody added and held it back. The security log says where, and the file what was found",
   "notifications.files-wait-for-check":

@@ -15,6 +15,7 @@ use bb_policy::{Authorized, Permission};
 use jiff::Timestamp;
 use serde_json::json;
 
+use super::file_lock::lock_end_change;
 use super::place::{Entry, Reached, Seen, not_found};
 use super::spot::{Spot, room_for_a_document};
 use super::text::QueuedJob;
@@ -156,6 +157,8 @@ pub async fn start_document_upload<S: AuthStore>(
             if document.kind != EntryKind::File {
                 return Err(ErrorCode::InvalidRequest.into());
             }
+            // Only the holder of a lock uploads a new version (ADR-0051, decision 10).
+            ctx.lock_of_holder(&document, actor.person.id).await?;
             UploadTarget::NewVersion {
                 project: project.id,
                 document: document.id,
@@ -187,8 +190,13 @@ pub async fn start_document_upload<S: AuthStore>(
 enum Finished {
     /// A new document with its first version.
     New(Document),
-    /// A new version of this file, made on the version it had when the upload was finished.
-    Version(DocumentId, i64),
+    /// A new version of this file, made on the version it had when the upload was finished; it
+    /// ends the lock of its holder unless *Keep it locked* (`ends_lock`).
+    Version {
+        document: DocumentId,
+        base: i64,
+        ends_lock: bool,
+    },
 }
 
 impl Finished {
@@ -196,7 +204,7 @@ impl Finished {
     const fn document(&self) -> DocumentId {
         match self {
             Self::New(document) => document.id,
-            Self::Version(document, _) => *document,
+            Self::Version { document, .. } => *document,
         }
     }
 
@@ -226,7 +234,11 @@ impl Finished {
                 S::insert_document(transaction, &document).await?;
                 Ok(document)
             }
-            Self::Version(id, base) => {
+            Self::Version {
+                document: id,
+                base,
+                ends_lock,
+            } => {
                 let Some(stored) = S::document_by_id_in(transaction, id)
                     .await?
                     .filter(|found| found.deleted_at.is_none())
@@ -243,14 +255,17 @@ impl Finished {
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
                 }
                 S::insert_stored_file(transaction, file).await?;
+                if ends_lock {
+                    S::delete_file_lock(transaction, id).await?;
+                }
                 Ok(after)
             }
         }
     }
 }
 
-/// The members of the event of a finished upload: what a new file is, then the version, and the
-/// version counted up for a new version of a file.
+/// The members of the event of a finished upload: what a new file is, then the version, the end of
+/// the lock of its author, and the version counted up for a new version of a file.
 fn finish_changes(
     project: ProjectId,
     finished: &Finished,
@@ -267,10 +282,14 @@ fn finish_changes(
                 json!(document.folder.map(|folder| folder.to_string())),
             ),
         ],
-        Finished::Version(..) => Vec::new(),
+        Finished::Version { .. } => Vec::new(),
     };
     changes.extend(version_changes(version, None));
-    if let Finished::Version(_, base) = finished {
+    if let Finished::Version {
+        base, ends_lock, ..
+    } = finished
+    {
+        changes.extend(ends_lock.then(|| lock_end_change(version.author)));
         changes.push(counted_up(*base));
     }
     changes
@@ -333,15 +352,17 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(document)
     }
 
-    /// What the finish of an upload for `target` writes: a new file of that name in its folder,
-    /// with a free address, or a new version of the file on the version it has now.
+    /// What the finish of `upload` for `target` writes: a new file of its name in its folder, with
+    /// a free address, or a new version of the file on the version it has now, which ends the
+    /// lock of its holder unless `input` keeps it.
     async fn finished_of(
         &self,
         actor: &Actor,
-        target: UploadTarget,
-        name: &str,
+        (target, upload): (UploadTarget, &Upload),
+        input: &FinishDocumentUpload,
         now: Timestamp,
     ) -> Result<Finished, AppError> {
+        let name = &upload.name;
         Ok(match target {
             UploadTarget::NewVersion { document, .. } => {
                 let current = self
@@ -350,7 +371,16 @@ impl<S: AuthStore> Ctx<'_, S> {
                     .await
                     .map_err(|error| internal::<S>(&error))?
                     .ok_or_else(not_found)?;
-                Finished::Version(document, current.version)
+                // Nobody but the holder of a lock uploads a new version; a lock taken since counts
+                // the file up, so the change is stale (ADR-0051, decision 10).
+                let ends_lock = self
+                    .lock_ends_by_new_version(&current, actor.person.id, input.keep_locked)
+                    .await?;
+                Finished::Version {
+                    document,
+                    base: current.version,
+                    ends_lock,
+                }
             }
             UploadTarget::NewDocument { project, folder } => {
                 let address = self.free_address(project).await?;
@@ -407,13 +437,15 @@ pub async fn finish_document_upload<S: AuthStore>(
     let check = ctx.check_of_new(inspected.hash).await?;
     let held_back = check.held_back().cloned();
     let now = ctx.now();
-    let finished = ctx.finished_of(&actor, target, &upload.name, now).await?;
-    let document_id = finished.document();
+    let finished = ctx
+        .finished_of(&actor, (target, &upload), &input, now)
+        .await?;
     let (version_id, job) = ctx.version_and_job()?;
     let version = DocumentVersion {
         id: version_id,
-        document: document_id,
+        document: finished.document(),
         record_version: FIRST_VERSION,
+        number: FIRST_VERSION,
         author: actor.person.id,
         saved_at: now,
         note,
@@ -431,11 +463,10 @@ pub async fn finish_document_upload<S: AuthStore>(
     };
     let file = stored_file_of(inspected, now);
     let jobs = ctx.jobs_of_version(&check, &version, job, &file)?;
-    let changes = finish_changes(project_id, &finished, &version);
     let mut events = vec![ctx.event(
         by(actor.person.id),
-        entity(RecordKind::Document, document_id),
-        changes,
+        entity(RecordKind::Document, finished.document()),
+        finish_changes(project_id, &finished, &version),
     )?];
     if let Some(known) = &held_back {
         events.push(ctx.held_back_event(FileOf::Version(&version), known)?);

@@ -243,21 +243,30 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| internal::<S>(&error))?;
         for file in &loose {
-            // The row and the bytes go while the file is held, so a file that is being added at
-            // this moment keeps its bytes.
-            let _hold = self.files().hold(file.hash).await;
-            let gone = self
-                .store()
-                .delete_unreferenced_file(file.hash)
-                .await
-                .map_err(|error| internal::<S>(&error))?;
-            if gone {
+            if self.drop_file_if_unused(file.hash).await? {
                 cleaned.files += 1;
-                if let Err(error) = self.files().delete(file.hash).await {
-                    tracing::warn!(cause = %error, "the bytes of a deleted file could not be removed");
-                }
             }
         }
         Ok(cleaned)
+    }
+
+    /// Deletes a stored file, its row and its bytes, when nothing points to it any more; whether
+    /// it did. The row and the bytes go while the file is held, so a file that is being added at
+    /// this moment keeps its bytes. A failure to remove the bytes is logged: the clean-up finds
+    /// nothing of them again, and the backup check reports bytes without a row.
+    ///
+    /// # Errors
+    /// The error of the store.
+    pub(crate) async fn drop_file_if_unused(&self, hash: Digest) -> Result<bool, AppError> {
+        let _hold = self.files().hold(hash).await;
+        let gone = self
+            .store()
+            .delete_unreferenced_file(hash)
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        if gone && let Err(error) = self.files().delete(hash).await {
+            tracing::warn!(cause = %error, "the bytes of a deleted file could not be removed");
+        }
+        Ok(gone)
     }
 }

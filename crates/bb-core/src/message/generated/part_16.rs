@@ -119,6 +119,10 @@ pub const PERSONAL_FIELD_DOCUMENT_ISSUE_LINK_KIND: MessageKey =
 pub const PERSONAL_FIELD_EDIT_NOTICE_RECIPIENT: MessageKey =
     MessageKey::new("personal-field.edit-notice.recipient");
 
+/// The message `personal-field.file-lock.holder`.
+pub const PERSONAL_FIELD_FILE_LOCK_HOLDER: MessageKey =
+    MessageKey::new("personal-field.file-lock.holder");
+
 /// The message `personal-kind.folder`.
 pub const PERSONAL_KIND_FOLDER: MessageKey = MessageKey::new("personal-kind.folder");
 

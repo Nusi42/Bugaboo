@@ -286,6 +286,15 @@ pub fn keys_import_unsure(values: KeysImportUnsure<'_>) -> Message {
     )
 }
 
+/// The message `notifications.file-unlocked`.
+#[must_use]
+pub fn notifications_file_unlocked(who: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.file-unlocked"),
+        vec![("who", Value::Text(who.to_string()))],
+    )
+}
+
 /// The message `relation-kinds.date-effect-kinds`.
 #[must_use]
 pub fn relation_kinds_date_effect_kinds(kinds: impl std::fmt::Display) -> Message {

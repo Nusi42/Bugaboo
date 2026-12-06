@@ -158,6 +158,7 @@ at = [
   "api:property SaveThemeBody.lock_token",
   "api:property SavePageBody.lock_token",
   "api:property SaveReadyMadePageBody.lock_token",
+  "api:property RestoreVersionBody.lock_token",
 ]
 reason = "The lock token of ADR-0019 proves that a save or a heartbeat comes from the editor that holds an edit lock. It is not the token of a sign-in session, which the glossary entry Session rules out."
 

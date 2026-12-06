@@ -106,6 +106,8 @@ mod documents_restricted_http;
 mod documents_restricted_property;
 mod documents_search_http;
 mod documents_versions_http;
+mod documents_versions_more_http;
+mod file_locks_http;
 mod list_labels_http;
 #[path = "../matrix/mod.rs"]
 mod matrix;

@@ -115,6 +115,10 @@ words! {
         /// New files wait for their virus check because the scanner gives no usable answer
         /// (ATT-05): told to the administrators, always.
         FilesWaitForCheck => "files-wait-for-check",
+        /// The person's lock for editing of a file ended after its days, somebody unlocked it, or
+        /// somebody asks them to finish (DOC-07, ADR-0051, decision 10). The person is always told:
+        /// it cannot be switched off, because the lock is theirs.
+        FileLock => "file-lock",
     }
     messages label = "notification.kind."
 }
@@ -245,7 +249,8 @@ impl NotificationKind {
                 | Self::SignInCapped
                 | Self::FileHeldBack
                 | Self::VirusFound
-                | Self::FilesWaitForCheck,
+                | Self::FilesWaitForCheck
+                | Self::FileLock,
                 _,
             ) => None,
         }
@@ -417,6 +422,7 @@ mod tests {
             NotificationKind::FileHeldBack,
             NotificationKind::VirusFound,
             NotificationKind::FilesWaitForCheck,
+            NotificationKind::FileLock,
         ];
         assert_eq!(expected.len() + always.len(), NotificationKind::ALL.len());
         for (kind, (app, mail)) in expected {

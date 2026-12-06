@@ -1,8 +1,8 @@
 //! The list of the use cases of [`AuthApi`](super::AuthApi), once: one line per use case, the
 //! name of the function, its input and its output. `api.rs` hands it to `use_cases!`, where the
 //! names are found; ARCH-EVENTS and the API read this list. The use cases of the system pages
-//! (the virus check, the file storage) are in `use_case_list_system.rs`, and those of the links,
-//! follows and ready-made pages of documents in `use_case_list_documents.rs`, which add them.
+//! (the virus check, the file storage) are in `use_case_list_system.rs`, and those of documents, with
+//! their links, follows and ready-made pages, in `use_case_list_documents.rs`, which add them.
 
 /// Hands the list of the use cases to the macro `$then`.
 macro_rules! each_use_case {
@@ -206,32 +206,6 @@ macro_rules! each_use_case {
             delete_release(DeleteRelease) -> Authorized<ReleaseView>;
             /// Takes a release out of the trash.
             restore_release(DeleteRelease) -> Authorized<ReleaseView>;
-            /// Lists what a folder of a project's documents holds, or the top of them.
-            documents(DocumentsQuery) -> Authorized<DocumentsPage>;
-            /// One folder or document of a project.
-            document(DocumentQuery) -> Authorized<DocumentView>;
-            /// The versions of a document, newest first.
-            document_versions(DocumentVersionsQuery) -> Authorized<VersionPage>;
-            /// The folders and documents that hold some words, a page at a time.
-            search_documents(DocumentSearchQuery) -> Authorized<DocumentHitPage>;
-            /// Makes a folder or a page.
-            create_document(CreateDocument) -> Authorized<DocumentView>;
-            /// Renames or moves a folder or a document.
-            change_document(ChangeDocument) -> Authorized<DocumentView>;
-            /// Puts a folder with what it holds, or a document, into the trash.
-            delete_document(DeleteDocument) -> Authorized<DocumentView>;
-            /// Takes a folder or a document out of the trash.
-            restore_document(DeleteDocument) -> Authorized<DocumentView>;
-            /// Restricts a folder or a document to chosen groups, or takes the restriction away.
-            restrict_document(RestrictDocument) -> Authorized<DocumentView>;
-            /// Saves the text of a page under its edit lock: a new version.
-            save_page(SavePage) -> Authorized<DocumentView>;
-            /// Starts an upload of a new file of the documents or of a new version of one.
-            start_document_upload(StartDocumentUploadQuery) -> Authorized<UploadView>;
-            /// Finishes an upload of the documents: a new file or a new version.
-            finish_document_upload(FinishDocumentUpload) -> Authorized<DocumentView>;
-            /// Opens a file of the documents, or its preview, through its signed link.
-            download_document_file(DownloadQuery) -> FileDownload;
             /// Shows where an issue type or a group of labels is offered.
             offers(OffersQuery) -> Authorized<OfferRowPage>;
             /// Changes where an issue type or a group of labels is offered.

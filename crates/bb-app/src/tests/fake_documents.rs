@@ -1,11 +1,11 @@
 //! The document part of the in-memory store (DOC-01, DOC-02).
 
 use crate::search::SearchFailure;
-use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
+use bb_core::document::{Document, DocumentAddress, DocumentVersion, FileLock, Folder, FolderTree};
 use bb_core::document_restriction::DocumentSight;
 use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
-use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
+use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
 use bb_core::text_index::FileText;
 use bb_core::version::{Version, next};
@@ -290,6 +290,9 @@ impl DocumentStore for FakeStore {
         state
             .document_versions
             .retain(|each| !documents.contains(&each.document));
+        state
+            .file_locks
+            .retain(|each| !documents.contains(&each.document));
         state.documents.retain(|each| !documents.contains(&each.id));
         state.folders.retain(|each| !folders.contains(&each.id));
         Ok((documents.len() + folders.len()) as u64)
@@ -322,7 +325,19 @@ impl DocumentStore for FakeStore {
         tx: &mut Tx,
         version: &DocumentVersion,
     ) -> Result<(), FakeError> {
-        tx.state.document_versions.push(version.clone());
+        let number = tx
+            .state
+            .document_versions
+            .iter()
+            .filter(|each| each.document == version.document)
+            .map(|each| each.number)
+            .max()
+            .unwrap_or(0)
+            + 1;
+        tx.state.document_versions.push(DocumentVersion {
+            number,
+            ..version.clone()
+        });
         Ok(())
     }
 
@@ -408,5 +423,107 @@ impl DocumentStore for FakeStore {
             }
         }
         Ok(())
+    }
+
+    async fn file_lock_in(
+        tx: &mut Tx,
+        document: DocumentId,
+    ) -> Result<Option<FileLock>, FakeError> {
+        Ok(tx
+            .state
+            .file_locks
+            .iter()
+            .find(|each| each.document == document)
+            .cloned())
+    }
+
+    async fn version_numbered_in(
+        tx: &mut Tx,
+        document: DocumentId,
+        number: i64,
+    ) -> Result<Option<DocumentVersion>, FakeError> {
+        Ok(tx
+            .state
+            .document_versions
+            .iter()
+            .find(|each| each.document == document && each.number == number)
+            .cloned())
+    }
+
+    async fn file_locks_over(
+        &self,
+        now: Timestamp,
+        limit: u64,
+    ) -> Result<Vec<FileLock>, FakeError> {
+        Ok(self
+            .lock()
+            .state
+            .file_locks
+            .iter()
+            .filter(|each| each.is_over(now))
+            .take(usize::try_from(limit).unwrap_or(usize::MAX))
+            .cloned()
+            .collect())
+    }
+
+    async fn files_locked_by_others(
+        tx: &mut Tx,
+        folders: Vec<FolderId>,
+        person: UserId,
+    ) -> Result<u64, FakeError> {
+        let state = &tx.state;
+        Ok(state
+            .file_locks
+            .iter()
+            .filter(|lock| {
+                lock.holder != person
+                    && state.documents.iter().any(|document| {
+                        document.id == lock.document
+                            && document
+                                .folder
+                                .is_some_and(|folder| folders.contains(&folder))
+                    })
+            })
+            .count() as u64)
+    }
+
+    async fn insert_file_lock(tx: &mut Tx, lock: &FileLock) -> Result<bool, FakeError> {
+        if tx
+            .state
+            .file_locks
+            .iter()
+            .any(|each| each.document == lock.document)
+        {
+            return Ok(false);
+        }
+        tx.state.file_locks.push(lock.clone());
+        Ok(true)
+    }
+
+    async fn delete_file_lock(tx: &mut Tx, document: DocumentId) -> Result<bool, FakeError> {
+        let before = tx.state.file_locks.len();
+        tx.state.file_locks.retain(|each| each.document != document);
+        Ok(tx.state.file_locks.len() < before)
+    }
+
+    async fn end_file_locks_of(tx: &mut Tx, person: UserId) -> Result<Vec<FileLock>, FakeError> {
+        let (ended, kept) = tx
+            .state
+            .file_locks
+            .drain(..)
+            .partition(|each| each.holder == person);
+        tx.state.file_locks = kept;
+        Ok(ended)
+    }
+
+    async fn delete_document_version(
+        tx: &mut Tx,
+        version: &DocumentVersion,
+    ) -> Result<bool, FakeError> {
+        let before = tx.state.document_versions.len();
+        tx.state
+            .document_versions
+            .retain(|each| each.id != version.id);
+        Ok(tx.state.document_versions.len() < before)
     }
 }

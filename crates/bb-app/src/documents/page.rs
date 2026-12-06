@@ -7,11 +7,11 @@
 use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentVersion, EntryKind, PAGE_PART};
 use bb_core::edit::EditWhat;
-use bb_core::event::{EntityRef, RecordKind};
+use bb_core::event::{DomainEvent, EntityRef, FieldChange, RecordKind};
 use bb_core::files::PreviewStatus;
-use bb_core::id::{DocumentId, DocumentVersionId, FolderId, UserId};
+use bb_core::id::{DocumentId, DocumentVersionId, FolderId, IssueId, LockToken, UserId};
 use bb_core::technical::TechnicalName;
-use bb_core::version::{Version, counted_up, next};
+use bb_core::version::{FIRST_VERSION, Version, counted_up, next};
 use bb_policy::{Authorized, Permission, Place};
 
 use super::place::Entry;
@@ -124,6 +124,125 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
+/// What a save of a page writes: the text and the change note, on the version the person started
+/// from, under the edit lock taken with `lock_token`, with the members its event adds (*Restore*
+/// names the version it restored).
+pub(crate) struct PageSave {
+    pub(crate) text: String,
+    pub(crate) note: Option<String>,
+    pub(crate) version: i64,
+    pub(crate) lock_token: LockToken,
+    pub(crate) also: Vec<FieldChange>,
+}
+
+/// What the change of a save of a page writes, once its lock is judged: the page counted up from
+/// the version the person started from, its new version with the next number, and the issues its
+/// text mentions (*Mentioned in*).
+pub(crate) struct PageWrite {
+    id: DocumentId,
+    person: UserId,
+    now: jiff::Timestamp,
+    base: i64,
+    version: DocumentVersion,
+    mentioned: Vec<IssueId>,
+}
+
+impl PageWrite {
+    /// Writes the page and its version inside the change; stale when the page changed or went
+    /// into the trash meanwhile.
+    pub(crate) async fn apply<S: AuthStore>(
+        self,
+        transaction: &mut S::Transaction,
+    ) -> Result<Written<Document>, S::Error> {
+        let Some(stored) = S::document_by_id_in(transaction, self.id).await? else {
+            return Ok(Written::Stale);
+        };
+        if stored.deleted_at.is_some() {
+            return Ok(Written::Stale);
+        }
+        let after = Document {
+            changed_by: self.person,
+            changed_at: self.now,
+            version: next(stored.version),
+            ..stored
+        };
+        if !S::update_document(transaction, &after, Version::new(self.base)).await? {
+            return Ok(Written::Stale);
+        }
+        let version = DocumentVersion {
+            record_version: after.version,
+            ..self.version
+        };
+        S::insert_document_version(transaction, &version).await?;
+        S::set_mentioned_issues(transaction, self.id, self.mentioned, self.now).await?;
+        Ok(Written::Saved(after))
+    }
+}
+
+impl<S: AuthStore> Ctx<'_, S> {
+    /// What a new version of the page `document` saved by `actor` takes: the save under the edit
+    /// lock, its event and the write of its change. The one way a page gets a version after its
+    /// first, for *Save* and for *Restore*; each calls `save_text` with them, so a refused save
+    /// keeps the text as the person's draft, as for every long text.
+    pub(crate) async fn page_save(
+        &self,
+        actor: &Actor,
+        document: &Document,
+        save: PageSave,
+    ) -> Result<(TextSave, DomainEvent, PageWrite), AppError> {
+        let before = self
+            .store()
+            .newest_version(document.id)
+            .await
+            .map_err(|error| internal::<S>(&error))?
+            .and_then(|version| version.text);
+        let record = entity(RecordKind::Document, document.id);
+        let base = self
+            .version_for_text(&record, member::TEXT, save.version, document.version)
+            .await?;
+        let now = self.now();
+        let version = DocumentVersion {
+            id: DocumentVersionId::generate(&mut self.ids())
+                .map_err(|error| AppError::Internal(error.to_string()))?,
+            document: document.id,
+            record_version: document.version,
+            // Given inside the change, after the page was counted up.
+            number: FIRST_VERSION,
+            author: actor.person.id,
+            saved_at: now,
+            note: save.note,
+            text: Some(save.text.clone()),
+            file: None,
+            file_name: None,
+            preview: PreviewStatus::Without,
+        };
+        let mentioned = self.mentioned_issues_of(&save.text).await?;
+        let mut changes = version_changes(&version, before.as_deref());
+        changes.extend(save.also);
+        changes.push(counted_up(base));
+        let event = self.event(by(actor.person.id), record.clone(), changes)?;
+        let text_save = TextSave {
+            what: EditWhat {
+                record,
+                part: TechnicalName::new(PAGE_PART)
+                    .map_err(|error| AppError::Internal(error.to_string()))?,
+            },
+            token: save.lock_token,
+            text: save.text,
+            version: save.version,
+        };
+        let write = PageWrite {
+            id: document.id,
+            person: actor.person.id,
+            now,
+            base,
+            version,
+            mentioned,
+        };
+        Ok((text_save, event, write))
+    }
+}
+
 /// Saves the text of a page under its edit lock: a new version with its author, time and change
 /// note. A refused save keeps the text as the person's draft, as for every long text.
 ///
@@ -149,79 +268,21 @@ pub async fn save_page<S: AuthStore>(
     if document.kind != EntryKind::Page {
         return Err(ErrorCode::NotFound.into());
     }
-    let text = page_text(&input.text)?;
-    let note = note_of(input.note.as_deref())?;
-    let before = ctx
-        .store()
-        .newest_version(document.id)
-        .await
-        .map_err(|error| internal::<S>(&error))?
-        .and_then(|version| version.text);
-    let record = entity(RecordKind::Document, document.id);
-    let base = ctx
-        .version_for_text(&record, member::TEXT, input.version, document.version)
-        .await?;
-    let now = ctx.now();
-    let version = DocumentVersion {
-        id: DocumentVersionId::generate(&mut ctx.ids())
-            .map_err(|error| AppError::Internal(error.to_string()))?,
-        document: document.id,
-        record_version: document.version,
-        author: actor.person.id,
-        saved_at: now,
-        note,
-        text: Some(text.clone()),
-        file: None,
-        file_name: None,
-        preview: PreviewStatus::Without,
-    };
-    let mentioned = ctx.mentioned_issues_of(&text).await?;
-    let mut changes = version_changes(&version, before.as_deref());
-    changes.push(counted_up(base));
-    let event = ctx.event(by(actor.person.id), record.clone(), changes)?;
-    let save = TextSave {
-        what: EditWhat {
-            record,
-            part: TechnicalName::new(PAGE_PART)
-                .map_err(|error| AppError::Internal(error.to_string()))?,
-        },
-        token: input.lock_token,
-        text,
+    let save = PageSave {
+        text: page_text(&input.text)?,
+        note: note_of(input.note.as_deref())?,
         version: input.version,
+        lock_token: input.lock_token,
+        also: Vec::new(),
     };
-    let (id, person) = (document.id, actor.person.id);
+    let (text_save, event, write) = ctx.page_save(&actor, &document, save).await?;
     let saved = ctx
         .save_text(
             actor.person.id,
             Place::Project(project.id),
-            &save,
+            &text_save,
             &event,
-            move |transaction| {
-                Box::pin(async move {
-                    let Some(stored) = S::document_by_id_in(transaction, id).await? else {
-                        return Ok(Written::Stale);
-                    };
-                    if stored.deleted_at.is_some() {
-                        return Ok(Written::Stale);
-                    }
-                    let after = Document {
-                        changed_by: person,
-                        changed_at: now,
-                        version: next(stored.version),
-                        ..stored
-                    };
-                    if !S::update_document(transaction, &after, Version::new(base)).await? {
-                        return Ok(Written::Stale);
-                    }
-                    let version = DocumentVersion {
-                        record_version: after.version,
-                        ..version
-                    };
-                    S::insert_document_version(transaction, &version).await?;
-                    S::set_mentioned_issues(transaction, id, mentioned, now).await?;
-                    Ok(Written::Saved(after))
-                })
-            },
+            move |transaction| Box::pin(write.apply::<S>(transaction)),
         )
         .await?;
     let view = ctx
