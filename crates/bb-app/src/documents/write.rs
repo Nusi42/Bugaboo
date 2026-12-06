@@ -525,11 +525,11 @@ async fn judge_move<S: AuthStore>(
             return Err(stopped.stop::<S>(ErrorCode::DocumentIntoItself));
         }
     }
-    let restrictions = S::restrictions_of_in(transaction, spot.project).await?;
+    let restrictions = S::restrictions_of_in(transaction, vec![spot.project]).await?;
     if restrictions.is_empty() {
         return Ok(false);
     }
-    let tree = S::folder_places_in(transaction, spot.project).await?;
+    let tree = S::folder_places_in(transaction, vec![spot.project]).await?;
     let lifts = move_lifts_a_restriction(&tree, &restrictions, from, spot.folder);
     if lifts && !may_lift {
         return Err(stopped.stop::<S>(ErrorCode::DocumentRestrictionWouldLift));

@@ -59,21 +59,34 @@ where
 impl RestrictionStore for AuthStorage {
     async fn restrictions_of_in(
         transaction: &mut Transaction,
-        project: ProjectId,
+        projects: Vec<ProjectId>,
     ) -> Result<Vec<Restriction>, StoreError> {
+        if projects.is_empty() {
+            return Ok(Vec::new());
+        }
         let mut select = Query::select();
         select
             .columns([
+                RestrictionRow::Project,
                 RestrictionRow::Folder,
                 RestrictionRow::Document,
                 RestrictionRow::KeptFromAi,
             ])
             .from(RestrictionRow::Table)
-            .and_where(Expr::col(RestrictionRow::Project).eq(project.stored()));
-        let mut found: BTreeMap<Restricted, bool> = BTreeMap::new();
+            .and_where(
+                Expr::col(RestrictionRow::Project)
+                    .is_in(projects.iter().map(|project| project.stored())),
+            );
+        let mut found: BTreeMap<Restricted, (ProjectId, bool)> = BTreeMap::new();
         for row in transaction.fetch_all(&select).await? {
             let on = restricted(&row, RestrictionRow::Folder, RestrictionRow::Document)?;
-            found.insert(on, row.get::<bool>(RestrictionRow::KeptFromAi)?);
+            found.insert(
+                on,
+                (
+                    row.id::<ProjectId>(RestrictionRow::Project)?,
+                    row.get::<bool>(RestrictionRow::KeptFromAi)?,
+                ),
+            );
         }
         if found.is_empty() {
             return Ok(Vec::new());
@@ -112,7 +125,7 @@ impl RestrictionStore for AuthStorage {
         }
         found
             .into_iter()
-            .map(|(on, kept_from_ai)| {
+            .map(|(on, (project, kept_from_ai))| {
                 let groups = of
                     .remove(&on)
                     .ok_or(StoreError::Corrupt("a restriction without groups"))?;
@@ -128,9 +141,9 @@ impl RestrictionStore for AuthStorage {
 
     async fn folder_places_in(
         transaction: &mut Transaction,
-        project: ProjectId,
+        projects: Vec<ProjectId>,
     ) -> Result<FolderTree, StoreError> {
-        folder_places(transaction, project, Trashed::Kept).await
+        folder_places(transaction, &projects, Trashed::Kept).await
     }
 
     async fn seen_child_folders_in(

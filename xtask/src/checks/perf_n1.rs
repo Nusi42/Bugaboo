@@ -21,7 +21,7 @@ const DASHBOARDS: &str = "crates/bb-server/src/tests/sign_in/dashboards_boxes_ht
 const PINS_AND_MAILS: &str = "crates/bb-server/src/tests/sign_in/perf_pins_and_mails.rs";
 
 /// The reads that must not grow with the number of rows.
-pub(super) const REQUIRED: [Required; 23] = [
+pub(super) const REQUIRED: [Required; 24] = [
     // A stretch of work days reads its days, periods, breaks and changed days once each, however long.
     Required::both("perf_05_a_stretch_of_forty_work_days_runs_as_many_statements_as_one_of_five")
         .within("crates/bb-server/src/tests/sign_in/working_hours_perf.rs"),
@@ -102,6 +102,10 @@ pub(super) const REQUIRED: [Required; 23] = [
     // A page of documents found reads the folders, the documents and the texts of its hits in
     // three statements, however many hits it holds.
     Required::both("perf_05_a_page_of_forty_documents_found_runs_as_many_statements_as_five")
+        .within("crates/bb-server/src/tests/sign_in/documents_search_http.rs"),
+    // A search over every project the reader sees reads their restrictions and the reader's
+    // groups once, however many projects there are.
+    Required::both("perf_05_a_search_over_ten_projects_runs_as_many_statements_as_over_two")
         .within("crates/bb-server/src/tests/sign_in/documents_search_http.rs"),
 ];
 

@@ -5,13 +5,13 @@
 //! condition beside the words, so a hit never comes from a document the reader may not see;
 //! a page has no total.
 
-use std::collections::HashMap;
+use std::collections::{BTreeSet, HashMap};
 
 use bb_core::ErrorCode;
 use bb_core::document::Folder;
 use bb_core::document_restriction::DocumentSight;
 use bb_core::document_search::{DocumentSearch, HitCursor};
-use bb_core::id::FolderId;
+use bb_core::id::{FolderId, ProjectId};
 use bb_core::paging::page_size;
 use bb_policy::{Authorized, Permission, Place};
 use bb_searchlang::{MAX_TEXT_BYTES, Span, words_mistakes};
@@ -43,27 +43,34 @@ impl<S: AuthStore> Ctx<'_, S> {
                 shown,
             ));
         }
-        let mut sights = Vec::new();
-        for project in shown.holding(Permission::SeeDocuments) {
-            let Some(held) = shown
-                .held_in(project)
-                .filter(|held| shown.sees(project) && held.sees_documents())
-            else {
-                continue;
-            };
-            let restrictions = self.restrictions_of_project(project).await?;
-            if let Some(sight) = self
-                .document_sight(
-                    actor.person.id,
-                    &held,
-                    actor.document_reader(),
-                    &restrictions,
-                )
-                .await?
-            {
-                sights.push(sight);
-            }
-        }
+        // What the person holds in each project they see documents in, from the tree read once;
+        // then the restrictions of all of them in one read, and the person's groups once when one
+        // is restricted: a fixed number of reads however many projects there are.
+        let held: Vec<_> = shown
+            .holding(Permission::SeeDocuments)
+            .into_iter()
+            .filter_map(|project| {
+                shown
+                    .held_in(project)
+                    .filter(|held| shown.sees(project) && held.sees_documents())
+                    .map(|held| (project, held))
+            })
+            .collect();
+        let projects: Vec<ProjectId> = held.iter().map(|(project, _)| *project).collect();
+        let restrictions = self.restrictions_of_projects(&projects).await?;
+        let groups = if restrictions.values().any(|each| !each.list.is_empty()) {
+            self.groups_of_reader(actor.person.id).await?
+        } else {
+            BTreeSet::new()
+        };
+        let reader = actor.document_reader();
+        let sights = held
+            .iter()
+            .filter_map(|(project, held)| {
+                let own = restrictions.get(project)?;
+                held.document_sight(&groups, &own.tree, &own.list, reader)
+            })
+            .collect();
         Ok((sights, shown))
     }
 }

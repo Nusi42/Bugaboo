@@ -22,7 +22,7 @@ use super::files_http::run_jobs;
 use super::files_http_check::{AFTER_THE_START, check_on, set_check};
 use super::http::{Browser, called, rig_and_app};
 use super::issues_site::{Site, key_of, ok, text_in};
-use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
+use super::perf_queries::{Counter, LIST_AT_MOST, assert_as_many_statements, five_and_forty};
 
 /// The route of the search.
 const SEARCH: &str = "/api/v1/search/documents";
@@ -592,6 +592,67 @@ async fn doc_05_an_agent_never_finds_a_folder_kept_from_ai() -> TestResult {
         assert_eq!(
             names(&mut agent, "handbook", &within).await?,
             ["Open handbook"]
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Makes a project with a page called `Zebra notes` and, when `restricted`, a folder restricted
+/// to `group` with a page in it.
+async fn zebra_project(
+    ada: &mut Browser,
+    number: usize,
+    (restricted, group): (bool, bb_core::id::GroupId),
+) -> Result<(), Failure> {
+    let made = ada
+        .send(
+            "POST",
+            super::issues_site::PROJECTS,
+            Some(serde_json::json!({"short_name": format!("Z{number}"), "name": format!("Zoo {number}")})),
+        )
+        .await?;
+    let project = text_in(ok(&made)?, "id")?;
+    created(ada, &project, "page", "Zebra notes", None).await?;
+    if restricted {
+        let folder = created(ada, &project, "folder", "Zebra secrets", None).await?;
+        let id = text_in(&folder, "id")?;
+        let version = folder["version"].as_i64().ok_or("no version")?;
+        ok(&restrict(ada, &project, &id, version, &[group], false).await?)?;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn perf_05_a_search_over_ten_projects_runs_as_many_statements_as_over_two() -> TestResult {
+    each_database("doc_05_perf_projects", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let group = site.org.group("Keepers").await?;
+        site.org.add_to_group(group, site.org.admin.id).await?;
+        let (mut bob, _) = site.person(StartingRole::TeamMember, "bob").await?;
+        let count = async |bob: &mut Browser| -> Result<usize, Failure> {
+            let path = search_path("zebra", "&limit=5");
+            ok(&bob.send("GET", &path, None).await?)?;
+            let mut counter = Counter::on(&rig.database);
+            ok(&bob.send("GET", &path, None).await?)?;
+            Ok(counter.take())
+        };
+        for number in 0..2 {
+            zebra_project(&mut ada, number, (number == 0, group)).await?;
+        }
+        run_jobs(&rig).await?;
+        let over_two = count(&mut bob).await?;
+        for number in 2..10 {
+            zebra_project(&mut ada, number, (number % 3 == 0, group)).await?;
+        }
+        run_jobs(&rig).await?;
+        let over_ten = count(&mut bob).await?;
+        assert_as_many_statements(
+            over_two,
+            over_ten,
+            LIST_AT_MOST,
+            "a search over more projects",
         );
         Ok(())
     })

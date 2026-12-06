@@ -165,8 +165,8 @@ async fn judge_restriction<S: AuthStore>(
     if !S::groups_there(transaction, chosen).await? {
         return Err(stopped.stop::<S>(ErrorCode::NotFound));
     }
-    let restrictions = S::restrictions_of_in(transaction, restriction.project).await?;
-    let tree = S::folder_places_in(transaction, restriction.project).await?;
+    let restrictions = S::restrictions_of_in(transaction, vec![restriction.project]).await?;
+    let tree = S::folder_places_in(transaction, vec![restriction.project]).await?;
     if may_restrict(&tree, &restrictions, parent, &restriction.groups) {
         Ok(())
     } else {

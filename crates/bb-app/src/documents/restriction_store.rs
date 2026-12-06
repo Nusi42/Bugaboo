@@ -14,12 +14,12 @@ use crate::store_macros::{queries, writes};
 /// storage.
 pub trait RestrictionStore: super::DocumentStore {
     queries! {
-        /// The restricted folders and documents of the project, each with its groups, those in the
-        /// trash too.
-        fn restrictions_of(project: ProjectId) -> Vec<Restriction> = restrictions_of_in;
-        /// Where every folder of the project sits, those in the trash too: what a restriction
+        /// The restricted folders and documents of the projects, each with its groups and its
+        /// project, those in the trash too: one read for one project or for many.
+        fn restrictions_of(projects: Vec<ProjectId>) -> Vec<Restriction> = restrictions_of_in;
+        /// Where every folder of the projects sits, those in the trash too: what a restriction
         /// above a folder or document is found by.
-        fn folder_places(project: ProjectId) -> FolderTree = folder_places_in;
+        fn folder_places(projects: Vec<ProjectId>) -> FolderTree = folder_places_in;
         /// The folders of the project directly in `parent` (none: at the top), not in the trash,
         /// that `sight` lets the reader see.
         fn seen_child_folders(parent: Option<FolderId>, sight: DocumentSight) -> Vec<Folder>

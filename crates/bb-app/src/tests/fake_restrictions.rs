@@ -10,23 +10,26 @@ use crate::documents::RestrictionStore;
 impl RestrictionStore for FakeStore {
     async fn restrictions_of_in(
         tx: &mut Tx,
-        project: ProjectId,
+        projects: Vec<ProjectId>,
     ) -> Result<Vec<Restriction>, FakeError> {
         Ok(tx
             .state
             .restrictions
             .iter()
-            .filter(|each| each.project == project)
+            .filter(|each| projects.contains(&each.project))
             .cloned()
             .collect())
     }
 
-    async fn folder_places_in(tx: &mut Tx, project: ProjectId) -> Result<FolderTree, FakeError> {
+    async fn folder_places_in(
+        tx: &mut Tx,
+        projects: Vec<ProjectId>,
+    ) -> Result<FolderTree, FakeError> {
         Ok(tx
             .state
             .folders
             .iter()
-            .filter(|each| each.project == project)
+            .filter(|each| projects.contains(&each.project))
             .map(|each| (each.id, each.parent))
             .collect())
     }

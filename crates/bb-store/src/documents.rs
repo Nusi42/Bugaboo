@@ -239,14 +239,19 @@ pub(crate) enum Trashed {
 /// Where the folders of the project sit, by their IDs: the one read of the tree of a project.
 pub(crate) async fn folder_places(
     transaction: &mut Transaction,
-    project: ProjectId,
+    projects: &[ProjectId],
     trashed: Trashed,
 ) -> Result<FolderTree, StoreError> {
+    if projects.is_empty() {
+        return Ok(FolderTree::new());
+    }
     let mut select = Query::select();
     select
         .columns([FolderRow::Id, FolderRow::Parent])
         .from(FolderRow::Table)
-        .and_where(Expr::col(FolderRow::Project).eq(project.stored()));
+        .and_where(
+            Expr::col(FolderRow::Project).is_in(projects.iter().map(|project| project.stored())),
+        );
     if trashed == Trashed::LeftOut {
         select.and_where(Expr::col(FolderRow::DeletedAt).is_null());
     }
@@ -412,7 +417,7 @@ impl DocumentStore for AuthStorage {
         transaction: &mut Transaction,
         project: ProjectId,
     ) -> Result<FolderTree, StoreError> {
-        folder_places(transaction, project, Trashed::LeftOut).await
+        folder_places(transaction, &[project], Trashed::LeftOut).await
     }
 
     async fn address_taken_in(

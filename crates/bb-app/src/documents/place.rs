@@ -5,7 +5,7 @@
 //! [`Ctx::documents_of`], and a folder or document the person may not see answers like one that
 //! does not exist.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use bb_core::ErrorCode;
@@ -227,7 +227,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// The restrictions of the project, with where its folders sit when one is restricted: one
-    /// read, two when the project has a restriction.
+    /// read, two when the project has a restriction ([`Self::restrictions_of_projects`] for one).
     ///
     /// # Errors
     /// An internal error when the store fails.
@@ -235,18 +235,76 @@ impl<S: AuthStore> Ctx<'_, S> {
         &self,
         project: ProjectId,
     ) -> Result<Restrictions, AppError> {
+        Ok(self
+            .restrictions_of_projects(&[project])
+            .await?
+            .remove(&project)
+            .unwrap_or_default())
+    }
+
+    /// The restrictions of each of the projects, with where the folders of the restricted ones sit:
+    /// one read for all of them, two when one has a restriction, however many projects there are.
+    /// A project without a restriction has an empty entry.
+    ///
+    /// # Errors
+    /// An internal error when the store fails.
+    pub(crate) async fn restrictions_of_projects(
+        &self,
+        projects: &[ProjectId],
+    ) -> Result<BTreeMap<ProjectId, Restrictions>, AppError> {
         let failed = |error| internal::<S>(&error);
         let list = self
             .store()
-            .restrictions_of(project)
+            .restrictions_of(projects.to_vec())
             .await
             .map_err(failed)?;
-        let tree = if list.is_empty() {
+        let mut restricted: Vec<ProjectId> = list.iter().map(|each| each.project).collect();
+        restricted.sort();
+        restricted.dedup();
+        let tree = if restricted.is_empty() {
             FolderTree::new()
         } else {
-            self.store().folder_places(project).await.map_err(failed)?
+            self.store()
+                .folder_places(restricted.clone())
+                .await
+                .map_err(failed)?
         };
-        Ok(Restrictions { list, tree })
+        Ok(projects
+            .iter()
+            .map(|project| {
+                let own: Vec<Restriction> = list
+                    .iter()
+                    .filter(|each| each.project == *project)
+                    .cloned()
+                    .collect();
+                // The places of the folders of every restricted project: a folder is in one
+                // project, so the others' folders are never asked about.
+                let tree = if own.is_empty() {
+                    FolderTree::new()
+                } else {
+                    tree.clone()
+                };
+                (*project, Restrictions { list: own, tree })
+            })
+            .collect())
+    }
+
+    /// The groups the person is in: what a restriction lets in.
+    ///
+    /// # Errors
+    /// An internal error when the store fails.
+    pub(crate) async fn groups_of_reader(
+        &self,
+        person: UserId,
+    ) -> Result<BTreeSet<GroupId>, AppError> {
+        Ok(self
+            .store()
+            .groups_of(person)
+            .await
+            .map_err(|error| internal::<S>(&error))?
+            .into_iter()
+            .map(|group| group.id)
+            .collect())
     }
 
     /// What `person`, who holds `held` in a project with `restrictions`, sees of its documents, as
@@ -268,13 +326,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         let groups: BTreeSet<GroupId> = if restrictions.list.is_empty() {
             BTreeSet::new()
         } else {
-            self.store()
-                .groups_of(person)
-                .await
-                .map_err(|error| internal::<S>(&error))?
-                .into_iter()
-                .map(|group| group.id)
-                .collect()
+            self.groups_of_reader(person).await?
         };
         Ok(held.document_sight(&groups, &restrictions.tree, &restrictions.list, reader))
     }
