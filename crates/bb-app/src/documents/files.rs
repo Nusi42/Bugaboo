@@ -31,28 +31,32 @@ use crate::projects::Why;
 impl<S: AuthStore> Ctx<'_, S> {
     /// The project of an upload of the documents and what the actor holds there, when they may
     /// still add it: *See documents* and *Change documents*, and the folder or the file it is for
-    /// is still there outside the trash.
+    /// is still there outside the trash, and they see it.
     pub(crate) async fn document_upload_place(
         &self,
         actor: &Actor,
         target: UploadTarget,
     ) -> Result<(ProjectId, Arc<Evaluation>), AppError> {
         let failed = |error| internal::<S>(&error);
-        let project = match target {
+        let (project, entry) = match target {
             UploadTarget::Issue { .. } => return Err(not_found()),
             UploadTarget::NewDocument { project, folder } => {
-                if let Some(folder) = folder {
-                    self.store()
-                        .folder_by_id(folder)
-                        .await
-                        .map_err(failed)?
-                        .filter(|found| found.project == project && found.deleted_at.is_none())
-                        .ok_or_else(not_found)?;
-                }
-                project
+                let entry = match folder {
+                    Some(folder) => Some(Entry::Folder(
+                        self.store()
+                            .folder_by_id(folder)
+                            .await
+                            .map_err(failed)?
+                            .filter(|found| found.project == project && found.deleted_at.is_none())
+                            .ok_or_else(not_found)?,
+                    )),
+                    None => None,
+                };
+                (project, entry)
             }
             UploadTarget::NewVersion { project, document } => {
-                self.store()
+                let document = self
+                    .store()
                     .document_by_id(document)
                     .await
                     .map_err(failed)?
@@ -62,18 +66,21 @@ impl<S: AuthStore> Ctx<'_, S> {
                             && found.deleted_at.is_none()
                     })
                     .ok_or_else(not_found)?;
-                project
+                (project, Some(Entry::Document(document)))
             }
         };
-        let held = self
+        let (held, sight) = self
             .documents_at(actor, project, Some(Permission::ChangeDocuments))
             .await?;
+        if entry.is_some_and(|entry| !entry.seen_in(&sight)) {
+            return Err(not_found());
+        }
         Ok((project, held))
     }
 
-    /// The version of a file and its document, when the person still sees the documents of its
-    /// project and the document is not in the trash: what a signed link opens (ADR-0051, decision
-    /// 3). Anything else answers `resource.not-found`, like a version that is not there.
+    /// The version of a file and its document, when the person still sees the document and it is
+    /// not in the trash: what a signed link opens (ADR-0051, decision 3). Anything else answers
+    /// `resource.not-found`, like a version that is not there.
     pub(crate) async fn visible_version(
         &self,
         actor: &Actor,
@@ -93,9 +100,13 @@ impl<S: AuthStore> Ctx<'_, S> {
             .map_err(failed)?
             .filter(|document| document.deleted_at.is_none())
             .ok_or_else(not_found)?;
-        self.documents_at(actor, document.project, None)
+        let (_, sight) = self
+            .documents_at(actor, document.project, None)
             .await
             .map_err(|_| not_found())?;
+        if !sight.sees_document(&document) {
+            return Err(not_found());
+        }
         Ok(version)
     }
 }
@@ -113,13 +124,17 @@ pub async fn start_document_upload<S: AuthStore>(
     input: StartDocumentUploadQuery,
 ) -> Result<Authorized<UploadView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx
+    let super::place::Reached {
+        project,
+        held,
+        sight,
+    } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
     let target = match (&input.document, &input.folder) {
         (Some(_), Some(_)) => return Err(ErrorCode::InvalidRequest.into()),
         (Some(document), None) => {
-            let document = ctx.document_named(project.id, document).await?;
+            let document = ctx.document_named(&sight, document).await?;
             if document.kind != EntryKind::File {
                 return Err(ErrorCode::InvalidRequest.into());
             }
@@ -131,7 +146,7 @@ pub async fn start_document_upload<S: AuthStore>(
         (None, folder) => UploadTarget::NewDocument {
             project: project.id,
             folder: ctx
-                .folder_named(project.id, folder.as_deref())
+                .folder_named(&sight, folder.as_deref())
                 .await?
                 .map(|found| found.id),
         },

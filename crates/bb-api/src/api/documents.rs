@@ -1,7 +1,8 @@
 //! The routes of the documents of a project below `/api/v1/projects/{project}/documents` (DOC-01,
 //! DOC-02, DOC-07, DOC-08, ADR-0051): what a folder holds, one folder or document, its versions,
 //! making a folder or a page, renaming and moving, saving a page under its edit lock, deleting into
-//! the trash and restoring, and the start and finish of an upload of a file; the downloads of the
+//! the trash and restoring, restricting to chosen groups, and the start and finish of an upload of a
+//! file; the downloads of the
 //! files below `/api/v1/document-files/{file}`. A folder or a document is named by its random
 //! address, the part of `/p/<project>/docs/<id>/<name>` that counts. API v1 grows by these routes
 //! only (ARCH-API-FREEZE).
@@ -11,7 +12,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse as _, Response};
 use bb_app::documents::{
     ChangeDocument, CreateDocument, DeleteDocument, DocumentQuery, DocumentVersionsQuery,
-    DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload, SavePage,
+    DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload, RestrictDocument, SavePage,
     StartDocumentUploadQuery, VersionPage,
 };
 use bb_app::files::DownloadQuery;
@@ -33,8 +34,8 @@ mod items;
 
 use items::{
     ChangeDocumentBody, DOCUMENTS_LIST, DocumentEntryItem, DocumentItem, DocumentVersionItem,
-    ENTRY_FIELDS, FinishDocumentUploadBody, FolderParams, NewDocumentBody, SavePageBody,
-    StartDocumentUploadBody, VERSION_FIELDS, VERSIONS_LIST,
+    ENTRY_FIELDS, FinishDocumentUploadBody, FolderParams, NewDocumentBody, RestrictBody,
+    SavePageBody, StartDocumentUploadBody, VERSION_FIELDS, VERSIONS_LIST,
 };
 
 /// The answer of one folder or document.
@@ -465,6 +466,54 @@ async fn finish_document_upload(
     document_answer(finished)
 }
 
+/// Restricts a folder or a document to chosen groups: only the people in one of them, among those
+/// who see the project's documents, see it and what is inside. Inside a restricted folder only
+/// groups of every restricted folder above may be chosen. No groups takes the restriction away.
+/// Needs *See documents* and *Decide who has which role*, and sight of it.
+#[utoipa::path(
+    put,
+    path = "/api/v1/projects/{project}/documents/{document}/restriction",
+    operation_id = "restrictDocument",
+    tag = "documents",
+    params(
+        ("project" = String, Path, description = "The ID or the short name of the project."),
+        ("document" = String, Path, description = "The address of the folder or the document.")
+    ),
+    request_body = RestrictBody,
+    responses(
+        (status = 200, description = "The folder or document with its restriction.", body = DocumentItem),
+        InvalidAnswer,
+        NotSignedInAnswer,
+        ForbiddenAnswer,
+        NotFoundAnswer,
+        ConflictAnswer
+    )
+)]
+async fn restrict_document(
+    State(auth): State<AuthHandle>,
+    Info(info): Info,
+    Session(session_token): Session,
+    ApiPath((project, entry)): ApiPath<(String, String)>,
+    ApiJson(body): ApiJson<RestrictBody>,
+) -> Result<Response, ApiError> {
+    let groups = super::body_ids(&body.groups)?;
+    let restricted = auth
+        .api()?
+        .restrict_document(
+            info,
+            RestrictDocument {
+                session_token,
+                project,
+                entry,
+                version: body.version,
+                groups,
+                kept_from_ai: body.kept_from_ai,
+            },
+        )
+        .await?;
+    document_answer(restricted)
+}
+
 /// Downloads a file of the documents, or shows its preview, through a signed link: one made for
 /// this person, good for five minutes. The use case judges again that the person sees the
 /// documents of the project and that the document is not in the trash, so a link kept after access
@@ -511,6 +560,7 @@ where
         .routes(routes!(list_documents, create_document))
         .routes(routes!(get_document, change_document, delete_document))
         .routes(routes!(restore_document))
+        .routes(routes!(restrict_document))
         .routes(routes!(save_page))
         .routes(routes!(list_document_versions))
         .routes(routes!(start_document_upload))

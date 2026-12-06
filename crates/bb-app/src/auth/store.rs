@@ -391,6 +391,7 @@ pub trait AuthStore:
     + CommentStore
     + AttachmentStore
     + crate::documents::DocumentStore
+    + crate::documents::RestrictionStore
     + crate::files::FileCheckStore
     + FollowStore
     + HistoryStore

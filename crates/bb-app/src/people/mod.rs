@@ -315,7 +315,8 @@ pub async fn rename_group<S: AuthStore>(
 ///
 /// # Errors
 /// `access.forbidden` without *Manage groups*, `resource.not-found` for an unknown group,
-/// `access.would-lock-out` when it would leave nobody who can manage roles.
+/// `access.would-lock-out` when it would leave nobody who can manage roles,
+/// `group.restricts-documents` while it restricts a folder or a document.
 pub async fn delete_group<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DeleteGroup,
@@ -338,12 +339,19 @@ pub async fn delete_group<S: AuthStore>(
         ctx.dashboard_events_of_a_deleted_group(by_person, id)
             .await?,
     );
+    let why = Why::default();
+    let stopped = why.clone();
     ctx.store()
         .record_changes(&events, move |transaction| {
             Box::pin(async move {
                 S::lock_policy(transaction).await?;
                 // Deleting the group lifts the *No access* it has, for its people.
                 ensure_may_lift_in::<S>(transaction, by_person, id).await?;
+                // A group that restricts a folder or a document stays: without it, they would be
+                // open to the whole project (ADR-0051, decision 6).
+                if S::group_restricts_documents(transaction, id).await? {
+                    return Err(stopped.stop::<S>(ErrorCode::GroupRestrictsDocuments));
+                }
                 let before = S::organization_state_in(transaction).await?;
                 if !S::delete_group(transaction, id).await? {
                     return Err(S::aborted());
@@ -356,7 +364,7 @@ pub async fn delete_group<S: AuthStore>(
             })
         })
         .await
-        .map_err(|error| change_failed::<S>(&error, Stops::both(ErrorCode::NotFound)))?;
+        .map_err(|error| why.answer::<S>(&error, ErrorCode::NotFound))?;
     ctx.note(
         SecurityAction::GroupDeleted,
         Some(actor.person.id),

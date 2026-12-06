@@ -407,6 +407,7 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("startDocumentUpload", &DOCUMENTS_ALSO_SEEN),
     Example::with("deleteDocument", &DOCUMENTS_ALSO_SEEN),
     Example::with("restoreDocument", &DOCUMENTS_ALSO_SEEN),
+    Example::with("restrictDocument", &DOCUMENTS_ALSO_SEEN),
     Example::with("finishDocumentUpload", &DOCUMENT_UPLOAD),
     Example::with(
         "downloadDocumentFile",

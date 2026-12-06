@@ -1,7 +1,9 @@
 //! The items and bodies of the routes of documents: what the answers hold and what a request
 //! sends, with the tables of the fields of the lists.
 
-use bb_app::documents::{DocumentView, EntryView, FileView, PageView, VersionView};
+use bb_app::documents::{
+    DocumentView, EntryView, FileView, PageView, RestrictionsView, VersionView,
+};
 use bb_core::document::EntryKind;
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
@@ -10,6 +12,7 @@ use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
 
 use super::super::VERSION_PATH;
+use super::super::access_bodies::NamedRef;
 use super::super::projects::ProjectRef;
 use crate::lean::FieldSpec;
 
@@ -164,8 +167,57 @@ pub(crate) struct DocumentItem {
     may_change: bool,
     /// Whether the reader may delete it into the trash and restore it (*Delete documents*).
     may_delete: bool,
+    /// What the reader is told of its restrictions.
+    restriction: DocumentRestrictionBody,
     /// Counts up with every change. A change is made on the version that was looked at.
     version: i64,
+}
+
+/// The restrictions of a folder or a document as the reader is told them: only the people in one of
+/// the groups of every restriction, among those who see the project's documents, see it and what
+/// is inside.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentRestrictionBody {
+    /// The groups it is restricted to itself, by name; empty when it is not restricted itself.
+    groups: Vec<NamedRef>,
+    /// Whether a restricted folder is also kept from AI.
+    kept_from_ai: bool,
+    /// Whether a folder above it is restricted, which holds for it too.
+    restricted_above: bool,
+    /// Whether the reader may restrict it (*Decide who has which role*).
+    may_restrict: bool,
+}
+
+impl From<&RestrictionsView> for DocumentRestrictionBody {
+    fn from(view: &RestrictionsView) -> Self {
+        Self {
+            groups: view
+                .own
+                .iter()
+                .flat_map(|own| &own.groups)
+                .map(|group| NamedRef {
+                    id: group.id.to_string(),
+                    name: group.name.clone(),
+                })
+                .collect(),
+            kept_from_ai: view.own.as_ref().is_some_and(|own| own.kept_from_ai),
+            restricted_above: view.above,
+            may_restrict: view.may_restrict,
+        }
+    }
+}
+
+/// The groups a folder or a document is restricted to; none takes the restriction away.
+#[derive(Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct RestrictBody {
+    /// The version the person looked at.
+    pub(super) version: i64,
+    /// The IDs of the groups whose people may see it.
+    pub(super) groups: Vec<String>,
+    /// Whether a restricted folder is also kept from AI; never for a document.
+    #[serde(default)]
+    pub(super) kept_from_ai: bool,
 }
 
 impl Masked for DocumentItem {}
@@ -187,6 +239,7 @@ impl From<&DocumentView> for DocumentItem {
             in_trash: view.in_trash,
             may_change: view.may_change,
             may_delete: view.may_delete,
+            restriction: DocumentRestrictionBody::from(&view.restriction),
             version: view.version,
         }
     }

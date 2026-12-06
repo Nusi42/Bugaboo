@@ -17997,6 +17997,83 @@
         "x-permission": "delete-documents"
       }
     },
+    "/api/v1/projects/{project}/documents/{document}/restriction": {
+      "put": {
+        "tags": ["documents"],
+        "summary": "Restricts a folder or a document to chosen groups: only the people in one of them, among those\nwho see the project's documents, see it and what is inside. Inside a restricted folder only\ngroups of every restricted folder above may be chosen. No groups takes the restriction away.\nNeeds *See documents* and *Decide who has which role*, and sight of it.",
+        "operationId": "restrictDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the folder or the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RestrictBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The folder or document with its restriction.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentItem"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "decide-roles"
+      }
+    },
     "/api/v1/projects/{project}/documents/{document}/versions": {
       "get": {
         "tags": ["documents"],
@@ -28854,6 +28931,7 @@
           "in_trash",
           "may_change",
           "may_delete",
+          "restriction",
           "version"
         ],
         "properties": {
@@ -28928,6 +29006,10 @@
             "type": "string",
             "description": "The ID of the folder or document as its edit lock and drafts name it, with the kind of\nrecord `document_folder` or `document`."
           },
+          "restriction": {
+            "$ref": "#/components/schemas/DocumentRestrictionBody",
+            "description": "What the reader is told of its restrictions."
+          },
           "version": {
             "type": "integer",
             "format": "int64",
@@ -28948,6 +29030,32 @@
           "text": {
             "type": "string",
             "description": "The Markdown."
+          }
+        }
+      },
+      "DocumentRestrictionBody": {
+        "type": "object",
+        "description": "The restrictions of a folder or a document as the reader is told them: only the people in one of\nthe groups of every restriction, among those who see the project's documents, see it and what\nis inside.",
+        "required": ["groups", "kept_from_ai", "restricted_above", "may_restrict"],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "description": "The groups it is restricted to itself, by name; empty when it is not restricted itself."
+          },
+          "kept_from_ai": {
+            "type": "boolean",
+            "description": "Whether a restricted folder is also kept from AI."
+          },
+          "may_restrict": {
+            "type": "boolean",
+            "description": "Whether the reader may restrict it (*Decide who has which role*)."
+          },
+          "restricted_above": {
+            "type": "boolean",
+            "description": "Whether a folder above it is restricted, which holds for it too."
           }
         }
       },
@@ -29312,6 +29420,8 @@
           "document.folder-in-trash",
           "document.too-many",
           "document.folder-full",
+          "document.restriction-too-wide",
+          "group.restricts-documents",
           "workflow.no-such-change",
           "workflow.not-for-you",
           "workflow.not-named",
@@ -37949,6 +38059,30 @@
             "description": "The version of the record the person looked at; a change made meanwhile stops this one."
           }
         }
+      },
+      "RestrictBody": {
+        "type": "object",
+        "description": "The groups a folder or a document is restricted to; none takes the restriction away.",
+        "required": ["version", "groups"],
+        "properties": {
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IDs of the groups whose people may see it."
+          },
+          "kept_from_ai": {
+            "type": "boolean",
+            "description": "Whether a restricted folder is also kept from AI; never for a document."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version the person looked at."
+          }
+        },
+        "additionalProperties": false
       },
       "ResultBody": {
         "type": "object",

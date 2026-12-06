@@ -1,6 +1,7 @@
 //! What the routes of the documents of a project need (DOC-03, ADR-0051, decision 5; ADR-0025,
 //! amendment 2026-12-04): every read *See documents*, a change *Change documents*, a delete and a
-//! restore *Delete documents*, each in the project of the documents. The parts of an upload are the
+//! restore *Delete documents*, and *Restricted* *Decide who has which role* (decision 6), each in
+//! the project of the documents. The parts of an upload are the
 //! routes of every upload (`files.rs`), judged by the record they name.
 
 use bb_policy::Permission;
@@ -57,6 +58,11 @@ pub(super) const ROUTES: &[Route] = &[
     route(
         "restoreDocument",
         Declared::Permission(Permission::DeleteDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "restrictDocument",
+        Declared::Permission(Permission::DecideRoles),
         Answer::Ordinary,
     ),
     route(

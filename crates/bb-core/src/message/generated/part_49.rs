@@ -52,6 +52,10 @@ pub const DATA_EXPORTS_COL_ASKED_BY: MessageKey = MessageKey::new("data-exports.
 pub const ERROR_CORRECTION_REASON_NEEDED: MessageKey =
     MessageKey::new("error.correction.reason-needed");
 
+/// The message `error.document.restriction-too-wide`.
+pub const ERROR_DOCUMENT_RESTRICTION_TOO_WIDE: MessageKey =
+    MessageKey::new("error.document.restriction-too-wide");
+
 /// The message `error.e-mail-change.link-invalid`.
 pub const ERROR_E_MAIL_CHANGE_LINK_INVALID: MessageKey =
     MessageKey::new("error.e-mail-change.link-invalid");

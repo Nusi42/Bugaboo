@@ -255,6 +255,7 @@ table! {
     "change_document" => sdo::change_document_scenario,
     "delete_document" => sdo::delete_document_scenario,
     "restore_document" => sdo::restore_document_scenario,
+    "restrict_document" => sdo::restrict_document_scenario,
     "save_page" => sdo::save_page_scenario,
     "finish_document_upload" => sdo::finish_document_upload_scenario,
     "save_copy" => ss::save_copy_scenario,

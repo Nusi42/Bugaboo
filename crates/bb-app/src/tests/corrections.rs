@@ -186,7 +186,8 @@ pub(crate) async fn correct_e_mail_scenario(world: &World) -> Added {
     let bob = world.person(BOB).await.map_err(text)?;
     let admin = token(world);
     let call = correct_address_of(world, &admin, bob.person.id, NEW);
-    measured(&world.store, call).await
+    // Boxed: the future of the correction is large on Linux.
+    Box::pin(measured(&world.store, call)).await
 }
 
 #[tokio::test]

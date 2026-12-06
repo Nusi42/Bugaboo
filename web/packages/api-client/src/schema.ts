@@ -5041,6 +5041,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{project}/documents/{document}/restriction": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Restricts a folder or a document to chosen groups: only the people in one of them, among those
+     *     who see the project's documents, see it and what is inside. Inside a restricted folder only
+     *     groups of every restricted folder above may be chosen. No groups takes the restriction away.
+     *     Needs *See documents* and *Decide who has which role*, and sight of it.
+     */
+    put: operations["restrictDocument"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project}/documents/{document}/versions": {
     parameters: {
       query?: never;
@@ -9063,6 +9085,8 @@ export interface components {
        *     record `document_folder` or `document`.
        */
       record_id: string;
+      /** @description What the reader is told of its restrictions. */
+      restriction: components["schemas"]["DocumentRestrictionBody"];
       /**
        * Format: int64
        * @description Counts up with every change. A change is made on the version that was looked at.
@@ -9078,6 +9102,21 @@ export interface components {
       html: SafeHtml;
       /** @description The Markdown. */
       text: string;
+    };
+    /**
+     * @description The restrictions of a folder or a document as the reader is told them: only the people in one of
+     *     the groups of every restriction, among those who see the project's documents, see it and what
+     *     is inside.
+     */
+    DocumentRestrictionBody: {
+      /** @description The groups it is restricted to itself, by name; empty when it is not restricted itself. */
+      groups: components["schemas"]["NamedRef"][];
+      /** @description Whether a restricted folder is also kept from AI. */
+      kept_from_ai: boolean;
+      /** @description Whether the reader may restrict it (*Decide who has which role*). */
+      may_restrict: boolean;
+      /** @description Whether a folder above it is restricted, which holds for it too. */
+      restricted_above: boolean;
     };
     /** @description One version of a document. */
     DocumentVersionItem: {
@@ -9300,6 +9339,8 @@ export interface components {
       | "document.folder-in-trash"
       | "document.too-many"
       | "document.folder-full"
+      | "document.restriction-too-wide"
+      | "group.restricts-documents"
       | "workflow.no-such-change"
       | "workflow.not-for-you"
       | "workflow.not-named"
@@ -13610,6 +13651,18 @@ export interface components {
       /**
        * Format: int64
        * @description The version of the record the person looked at; a change made meanwhile stops this one.
+       */
+      version: number;
+    };
+    /** @description The groups a folder or a document is restricted to; none takes the restriction away. */
+    RestrictBody: {
+      /** @description The IDs of the groups whose people may see it. */
+      groups: string[];
+      /** @description Whether a restricted folder is also kept from AI; never for a document. */
+      kept_from_ai?: boolean;
+      /**
+       * Format: int64
+       * @description The version the person looked at.
        */
       version: number;
     };
@@ -26471,6 +26524,44 @@ export interface operations {
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  restrictDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the folder or the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["RestrictBody"];
+      };
+    };
+    responses: {
+      /** @description The folder or document with its restriction. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["DocumentItem"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

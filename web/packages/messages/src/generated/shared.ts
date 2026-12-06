@@ -768,6 +768,10 @@ export const messages = {
     "A project holds at most {most, number} documents outside the trash. Delete some first.",
   "error.document.folder-full":
     "A folder holds at most {most, number} folders and documents. Create a new folder for more.",
+  "error.document.restriction-too-wide":
+    "A folder above this one is restricted to fewer groups. Choose only groups of the folder above.",
+  "error.group.restricts-documents":
+    "This group restricts folders or documents. Change their restriction first, then delete the group.",
   "release-state.planned": "Planned",
   "release-state.released": "Released",
   "release-state.retired": "Retired",

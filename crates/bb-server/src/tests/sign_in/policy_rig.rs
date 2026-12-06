@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use bb_app::access::Permission;
 use bb_app::auth::{AppError, Started};
-use bb_app::people::{AddGroupMember, CreateGroup};
+use bb_app::people::{AddGroupMember, CreateGroup, RemoveGroupMember};
 use bb_app::projects::{CreateProject, ProjectView};
 use bb_app::roles::{
     AccessAnswer, AssignRole, AssignmentView, CheckAccessQuery, CreateRole, Given,
@@ -173,6 +173,22 @@ impl<'a> Org<'a> {
             .add_group_member(
                 Rig::info(),
                 AddGroupMember {
+                    session_token: self.admin.session.clone(),
+                    group,
+                    person,
+                },
+            )
+            .await?;
+        Ok(())
+    }
+
+    /// A person taken out of a group by the administrator.
+    pub(super) async fn remove_from_group(&self, group: GroupId, person: UserId) -> Run<()> {
+        self.rig
+            .api()
+            .remove_group_member(
+                Rig::info(),
+                RemoveGroupMember {
                     session_token: self.admin.session.clone(),
                     group,
                     person,

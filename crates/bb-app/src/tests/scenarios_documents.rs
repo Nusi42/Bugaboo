@@ -12,11 +12,13 @@ use super::scenarios_files::{A_FILE, all_parts};
 use super::world::World;
 use crate::auth::entity;
 use crate::documents::{
-    ChangeDocument, CreateDocument, DeleteDocument, DocumentView, FinishDocumentUpload, SavePage,
-    StartDocumentUploadQuery, change_document, create_document, delete_document,
-    finish_document_upload, restore_document, save_page, start_document_upload,
+    ChangeDocument, CreateDocument, DeleteDocument, DocumentView, FinishDocumentUpload,
+    RestrictDocument, SavePage, StartDocumentUploadQuery, change_document, create_document,
+    delete_document, finish_document_upload, restore_document, restrict_document, save_page,
+    start_document_upload,
 };
 use crate::editing::{LockOutcome, TakeLockQuery, take_lock};
+use crate::people::{CreateGroup, create_group};
 
 /// A folder or a page of `kind` called `name` at the top of the project's documents.
 pub(crate) async fn an_entry(
@@ -133,6 +135,37 @@ pub(crate) async fn restore_document_scenario(world: &World) -> Added {
     };
     delete_document(&world.ctx(), named()).await.map_err(text)?;
     measured(&world.store, restore_document(&world.ctx(), named())).await
+}
+
+pub(crate) async fn restrict_document_scenario(world: &World) -> Added {
+    let project = a_project(world, "ACME").await?;
+    let folder = an_entry(world, project, EntryKind::Folder, "Contracts").await?;
+    let group = create_group(
+        &world.ctx(),
+        CreateGroup {
+            session_token: token(world),
+            name: "Legal".to_owned(),
+        },
+    )
+    .await
+    .map_err(text)?
+    .into_value()
+    .id;
+    measured(
+        &world.store,
+        restrict_document(
+            &world.ctx(),
+            RestrictDocument {
+                session_token: token(world),
+                project: project.to_string(),
+                entry: folder.id.to_string(),
+                version: folder.version,
+                groups: vec![group],
+                kept_from_ai: false,
+            },
+        ),
+    )
+    .await
 }
 
 pub(crate) async fn save_page_scenario(_world: &World) -> Added {

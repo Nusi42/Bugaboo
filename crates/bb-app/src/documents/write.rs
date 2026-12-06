@@ -21,7 +21,7 @@ use bb_policy::{Authorized, Permission, Place};
 use jiff::Timestamp;
 use serde_json::json;
 
-use super::place::{Entry, not_found};
+use super::place::{Entry, Reached, not_found};
 use super::spot::{Own, Spot, room_for_a_document};
 use super::types::{ChangeDocument, CreateDocument, DeleteDocument, DocumentView};
 use crate::access::Actor;
@@ -46,6 +46,10 @@ pub(crate) mod member {
     pub(crate) const FILE: &str = "file";
     /// The name a new version of a file was uploaded with.
     pub(crate) const FILE_NAME: &str = "file-name";
+    /// The groups a folder or a document is restricted to, by their IDs.
+    pub(crate) const RESTRICTED_TO: &str = "restricted-to";
+    /// Whether a restricted folder is also kept from AI.
+    pub(crate) const KEPT_FROM_AI: &str = "kept-from-ai";
 }
 
 /// How often a new address is drawn when the one drawn is taken in the project.
@@ -257,12 +261,16 @@ pub async fn create_document<S: AuthStore>(
     input: CreateDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx
+    let Reached {
+        project,
+        held,
+        sight,
+    } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
     let name = clean_document_name(&input.name).ok_or(ErrorCode::InvalidRequest)?;
     let folder = ctx
-        .folder_named(project.id, input.folder.as_deref())
+        .folder_named(&sight, input.folder.as_deref())
         .await?
         .map(|folder| folder.id);
     let address = ctx.free_address(project.id).await?;
@@ -323,7 +331,7 @@ pub(crate) const fn kind_of(entry: &Entry) -> EntryKind {
 
 /// The entry as a change leaves it: its name, its folder, whether and when it is in the trash, who
 /// changed it, and its next version.
-fn changed_entry(
+pub(super) fn changed_entry(
     current: &Entry,
     name: String,
     folder: Option<FolderId>,
@@ -354,7 +362,7 @@ fn changed_entry(
 }
 
 /// Writes the entry on the version it had; `false` when it was changed since.
-async fn update_entry<S: AuthStore>(
+pub(super) async fn update_entry<S: AuthStore>(
     transaction: &mut S::Transaction,
     entry: &Entry,
     version: i64,
@@ -381,10 +389,20 @@ pub async fn change_document<S: AuthStore>(
     input: ChangeDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx
-        .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
+    let (
+        Reached {
+            project,
+            held,
+            sight,
+        },
+        current,
+    ) = ctx
+        .entry_reached(
+            &actor,
+            (&input.project, &input.entry),
+            Permission::ChangeDocuments,
+        )
         .await?;
-    let current = ctx.entry_at(project.id, &input.entry).await?;
     if current.in_trash() {
         return Err(not_found());
     }
@@ -404,7 +422,7 @@ pub async fn change_document<S: AuthStore>(
         None => current.parent(),
         Some(SetTo::Nothing) => None,
         Some(SetTo::Value(address)) => ctx
-            .folder_named(project.id, Some(address))
+            .folder_named(&sight, Some(address))
             .await?
             .map(|folder| folder.id),
     };
@@ -479,10 +497,13 @@ pub async fn delete_document<S: AuthStore>(
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx
-        .documents_of(&actor, &input.project, Some(Permission::DeleteDocuments))
+    let (Reached { project, held, .. }, current) = ctx
+        .entry_reached(
+            &actor,
+            (&input.project, &input.entry),
+            Permission::DeleteDocuments,
+        )
         .await?;
-    let current = ctx.entry_at(project.id, &input.entry).await?;
     if current.in_trash() {
         return Err(not_found());
     }
@@ -549,10 +570,13 @@ pub async fn restore_document<S: AuthStore>(
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx
-        .documents_of(&actor, &input.project, Some(Permission::DeleteDocuments))
+    let (Reached { project, held, .. }, current) = ctx
+        .entry_reached(
+            &actor,
+            (&input.project, &input.entry),
+            Permission::DeleteDocuments,
+        )
         .await?;
-    let current = ctx.entry_at(project.id, &input.entry).await?;
     if !current.deleted_on_its_own() {
         return Err(not_found());
     }

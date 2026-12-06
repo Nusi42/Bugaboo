@@ -1,0 +1,503 @@
+//! Restricted folders and documents over HTTP on SQLite and PostgreSQL (DOC-03, ADR-0051, decisions
+//! 6 and 7): a restriction narrows the people who see the project's documents to those in one of
+//! its groups, holds for everything inside a folder, may be narrowed and never widened below, is
+//! set only by a person who decides roles and is in the security log, and a hidden folder or
+//! document answers on every route as one that does not exist.
+//!
+//! A folder's read with restrictions runs as many statements as one without (PERF-N1).
+//!
+//! An accepted edge (architecture §12, *Documents*): names are unique among all siblings, so a
+//! person who may change documents and sees a folder learns that a hidden document of a name
+//! exists there when they type exactly that name (`document.name-taken`); the limits of a folder
+//! and of a project count hidden documents too.
+
+use axum::http::StatusCode;
+use bb_app::access::StartingRole;
+use bb_core::id::GroupId;
+use bb_core::sign_in::SecurityAction;
+use bb_testing::{Failure, TestResult, each_database};
+use serde_json::{Value, json};
+
+use super::documents_http::{BOB_EDITOR, created, documents, get, lock, names_in, upload};
+use super::http::{Browser, Reply, rig_and_app};
+use super::issues_site::{Site, ok, text_in};
+use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
+
+/// An address no folder or document has.
+const NOWHERE: &str = "ZZZZZZZZ";
+
+/// Restricts a folder or document to `groups` (none: takes the restriction away); the answer.
+pub(super) async fn restrict(
+    browser: &mut Browser,
+    project: &str,
+    id: &str,
+    version: i64,
+    groups: &[GroupId],
+    kept_from_ai: bool,
+) -> Result<Reply, Failure> {
+    let groups: Vec<String> = groups.iter().map(ToString::to_string).collect();
+    browser
+        .send(
+            "PUT",
+            &format!("{}/{id}/restriction", documents(project)),
+            Some(json!({"version": version, "groups": groups, "kept_from_ai": kept_from_ai})),
+        )
+        .await
+}
+
+/// The version of a folder or document as `browser` sees it.
+async fn version_of(browser: &mut Browser, project: &str, id: &str) -> Result<i64, Failure> {
+    ok(&get(browser, project, id).await?)?["version"]
+        .as_i64()
+        .ok_or_else(|| "no version".into())
+}
+
+/// Restricts and wants it done; the answer.
+async fn restricted(
+    browser: &mut Browser,
+    project: &str,
+    id: &str,
+    groups: &[GroupId],
+) -> Result<Value, Failure> {
+    let version = version_of(browser, project, id).await?;
+    Ok(ok(&restrict(browser, project, id, version, groups, false).await?)?.clone())
+}
+
+#[tokio::test]
+async fn doc_03_a_restriction_narrows_and_never_gives_more_than_the_project() -> TestResult {
+    each_database("doc_03_narrows", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut bob, bob_id) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let (mut cleo, _) = site
+            .person_in_acme(StartingRole::TeamMember, "cleo")
+            .await?;
+        // HR is in the group and holds no *See documents*: the group gives it nothing.
+        let (mut hal, hal_id) = site.person_in_acme(StartingRole::Hr, "hal").await?;
+        site.org.add_to_group(design, bob_id).await?;
+        site.org.add_to_group(design, hal_id).await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let inner = text_in(
+            &created(&mut ada, acme, "folder", "Inner", Some(&specs)).await?,
+            "id",
+        )?;
+        let page = text_in(
+            &created(&mut ada, acme, "page", "Login flow", Some(&inner)).await?,
+            "id",
+        )?;
+        created(&mut ada, acme, "page", "Handbook", None).await?;
+        let answer = restricted(&mut ada, acme, &specs, &[design]).await?;
+        assert_eq!(answer["restriction"]["groups"][0]["id"], design.to_string());
+        assert_eq!(answer["restriction"]["may_restrict"], true);
+        // Bob is in the group: he sees the folder and what is inside, and that it comes from above.
+        assert_eq!(names_in(&mut bob, acme, None).await?, ["Specs", "Handbook"]);
+        let seen = ok(&get(&mut bob, acme, &page).await?)?.clone();
+        assert_eq!(seen["restriction"]["restricted_above"], true, "{seen}");
+        assert_eq!(seen["restriction"]["may_restrict"], false, "{seen}");
+        // Cleo is not: no name, no count, and every address answers as one that does not exist.
+        assert_eq!(names_in(&mut cleo, acme, None).await?, ["Handbook"]);
+        for id in [&specs, &inner, &page] {
+            let hidden = get(&mut cleo, acme, id).await?;
+            assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{}", hidden.body);
+        }
+        // HR in the group still sees no document: the project decides first.
+        let listed = hal.send("GET", &documents(acme), None).await?;
+        assert!(!listed.status.is_success(), "{}", listed.body);
+        // Taking the last group away takes the restriction away.
+        let version = version_of(&mut ada, acme, &specs).await?;
+        let open = restrict(&mut ada, acme, &specs, version, &[], false).await?;
+        assert_eq!(ok(&open)?["restriction"]["groups"], json!([]));
+        assert_eq!(
+            names_in(&mut cleo, acme, None).await?,
+            ["Specs", "Handbook"]
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_a_sub_folder_may_narrow_its_folders_groups_and_not_widen_them() -> TestResult {
+    each_database("doc_03_sub_folder", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let (design, legal, sales) = (
+            site.org.group("Design").await?,
+            site.org.group("Legal").await?,
+            site.org.group("Sales").await?,
+        );
+        for group in [design, legal, sales] {
+            site.org.add_to_group(group, site.org.admin.id).await?;
+        }
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let inner = text_in(
+            &created(&mut ada, acme, "folder", "Inner", Some(&specs)).await?,
+            "id",
+        )?;
+        let page = text_in(
+            &created(&mut ada, acme, "page", "Contract", Some(&inner)).await?,
+            "id",
+        )?;
+        restricted(&mut ada, acme, &specs, &[design, legal]).await?;
+        // A group the folder above does not have is refused, with the reason.
+        let version = version_of(&mut ada, acme, &inner).await?;
+        let wider = restrict(&mut ada, acme, &inner, version, &[legal, sales], false).await?;
+        assert_eq!(wider.status, StatusCode::CONFLICT, "{}", wider.body);
+        assert_eq!(wider.code(), "document.restriction-too-wide");
+        restricted(&mut ada, acme, &inner, &[legal]).await?;
+        // Below the two, only what both have: legal.
+        let version = version_of(&mut ada, acme, &page).await?;
+        let wider = restrict(&mut ada, acme, &page, version, &[design], false).await?;
+        assert_eq!(
+            wider.code(),
+            "document.restriction-too-wide",
+            "{}",
+            wider.body
+        );
+        restricted(&mut ada, acme, &page, &[legal]).await?;
+        // A document is never kept from AI on its own: that is a choice of a folder.
+        let version = version_of(&mut ada, acme, &page).await?;
+        let kept = restrict(&mut ada, acme, &page, version, &[legal], true).await?;
+        assert_eq!(kept.status, StatusCode::BAD_REQUEST, "{}", kept.body);
+        let version = version_of(&mut ada, acme, &specs).await?;
+        let kept = restrict(&mut ada, acme, &specs, version, &[design, legal], true).await?;
+        assert_eq!(ok(&kept)?["restriction"]["kept_from_ai"], true);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_moving_a_document_into_a_restricted_folder_restricts_it() -> TestResult {
+    each_database("doc_03_moving", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let (design, legal) = (
+            site.org.group("Design").await?,
+            site.org.group("Legal").await?,
+        );
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        site.org.add_to_group(legal, site.org.admin.id).await?;
+        let (mut dee, dee_id) = site.person_in_acme(StartingRole::Viewer, "dee").await?;
+        let (mut lou, lou_id) = site.person_in_acme(StartingRole::Viewer, "lou").await?;
+        let (mut bea, bea_id) = site.person_in_acme(StartingRole::Viewer, "bea").await?;
+        let (mut out, _) = site.person_in_acme(StartingRole::Viewer, "out").await?;
+        site.org.add_to_group(design, dee_id).await?;
+        site.org.add_to_group(legal, lou_id).await?;
+        site.org.add_to_group(design, bea_id).await?;
+        site.org.add_to_group(legal, bea_id).await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        restricted(&mut ada, acme, &specs, &[design]).await?;
+        let page = text_in(&created(&mut ada, acme, "page", "Notes", None).await?, "id")?;
+        assert_eq!(get(&mut out, acme, &page).await?.status, StatusCode::OK);
+        let move_to = async |ada: &mut Browser, folder: Option<&str>| -> Result<(), Failure> {
+            let version = version_of(ada, acme, &page).await?;
+            let moved = ada
+                .send(
+                    "PATCH",
+                    &format!("{}/{page}", documents(acme)),
+                    Some(json!({"version": version, "folder": folder})),
+                )
+                .await?;
+            ok(&moved)?;
+            Ok(())
+        };
+        move_to(&mut ada, Some(&specs)).await?;
+        assert_eq!(
+            get(&mut out, acme, &page).await?.status,
+            StatusCode::NOT_FOUND
+        );
+        assert_eq!(get(&mut dee, acme, &page).await?.status, StatusCode::OK);
+        // Out again, it keeps only its own restriction: none.
+        move_to(&mut ada, None).await?;
+        assert_eq!(get(&mut out, acme, &page).await?.status, StatusCode::OK);
+        // Restricted to legal and moved into the folder of design: only who is in both sees it.
+        restricted(&mut ada, acme, &page, &[legal]).await?;
+        move_to(&mut ada, Some(&specs)).await?;
+        assert_eq!(get(&mut bea, acme, &page).await?.status, StatusCode::OK);
+        for browser in [&mut dee, &mut lou, &mut out] {
+            let hidden = get(browser, acme, &page).await?;
+            assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{}", hidden.body);
+        }
+        // Moved out, it keeps its own restriction.
+        move_to(&mut ada, None).await?;
+        assert_eq!(get(&mut lou, acme, &page).await?.status, StatusCode::OK);
+        assert_eq!(
+            get(&mut dee, acme, &page).await?.status,
+            StatusCode::NOT_FOUND
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_only_a_person_who_decides_roles_sets_a_restriction_and_the_log_records_it()
+-> TestResult {
+    each_database("doc_03_who_sets", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        let (mut bob, _) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let (mut pat, pat_id) = site
+            .person_in_acme(StartingRole::ProjectLead, "pat")
+            .await?;
+        let (mut lee, _) = site
+            .person_in_acme(StartingRole::ProjectLead, "lee")
+            .await?;
+        site.org.add_to_group(design, pat_id).await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        // A team member does not decide roles.
+        let refused = restrict(&mut bob, acme, &specs, 1, &[design], false).await?;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.body);
+        let before = rig.database.security_log_entries(0, 1000).await?.len();
+        let set = ok(&restrict(&mut pat, acme, &specs, 1, &[design], false).await?)?.clone();
+        assert_eq!(set["version"], 2, "{set}");
+        // A stale version is refused like every change.
+        let stale = restrict(&mut pat, acme, &specs, 1, &[design], false).await?;
+        assert_eq!(stale.code(), "edit.version-changed", "{}", stale.body);
+        // Lee decides roles too, but does not see the folder now: it is not there for Lee.
+        let unseen = restrict(&mut lee, acme, &specs, 2, &[], false).await?;
+        assert_eq!(unseen.status, StatusCode::NOT_FOUND, "{}", unseen.body);
+        // A group that does not exist (any more) is no group.
+        let gone = site.org.group("Gone").await?;
+        let deleted = ada
+            .send("DELETE", &format!("/api/v1/groups/{gone}"), None)
+            .await?;
+        assert!(deleted.status.is_success(), "{}", deleted.body);
+        let nobody = restrict(&mut pat, acme, &specs, 2, &[gone], false).await?;
+        assert_eq!(nobody.status, StatusCode::NOT_FOUND, "{}", nobody.body);
+        let entries = rig.database.security_log_entries(0, 1000).await?;
+        let logged: Vec<_> = entries[before..]
+            .iter()
+            .filter(|entry| entry.action.as_str() == SecurityAction::DocumentRestricted.code())
+            .collect();
+        assert_eq!(logged.len(), 1);
+        assert_eq!(logged[0].person, Some(pat_id));
+        assert!(logged[0].subject.is_some());
+        // The change is an event of the folder (ARCH-EVENTS).
+        let history = pat
+            .send("GET", &format!("{}/{specs}", documents(acme)), None)
+            .await?;
+        assert_eq!(ok(&history)?["version"], 2);
+        Ok(())
+    })
+    .await
+}
+
+/// Every route of documents that names a folder or a document, for the address `id` (the folder
+/// `folder` and the file `file` for the routes that need one): the status and the code of each.
+async fn every_answer(
+    browser: &mut Browser,
+    project: &str,
+    (folder, page, file): (&str, &str, &str),
+) -> Result<Vec<(String, StatusCode, String)>, Failure> {
+    let base = documents(project);
+    let calls: Vec<(&str, String, Option<Value>)> = vec![
+        ("GET", format!("{base}/{folder}"), None),
+        ("GET", format!("{base}?folder={folder}"), None),
+        ("GET", format!("{base}/{page}"), None),
+        ("GET", format!("{base}/{page}/versions"), None),
+        (
+            "PATCH",
+            format!("{base}/{page}"),
+            Some(json!({"version": 1, "name": "Renamed"})),
+        ),
+        (
+            "PUT",
+            format!("{base}/{page}/page"),
+            Some(json!({"version": 1, "lock_token": BOB_EDITOR, "text": "Text"})),
+        ),
+        ("DELETE", format!("{base}/{page}"), None),
+        ("POST", format!("{base}/{page}/restore"), None),
+        (
+            "PUT",
+            format!("{base}/{page}/restriction"),
+            Some(json!({"version": 1, "groups": []})),
+        ),
+        (
+            "POST",
+            base.clone(),
+            Some(json!({"kind": "page", "name": "New", "folder": folder})),
+        ),
+        (
+            "POST",
+            format!("{base}/uploads"),
+            Some(json!({"name": "a.txt", "size": 3, "folder": folder})),
+        ),
+        (
+            "POST",
+            format!("{base}/uploads"),
+            Some(json!({"name": "a.txt", "size": 3, "document": file})),
+        ),
+    ];
+    let mut answers = Vec::new();
+    for (method, address, body) in calls {
+        let reply = browser.send(method, &address, body).await?;
+        answers.push((
+            format!("{method} {}", address.replace(folder, "{folder}")),
+            reply.status,
+            reply.code().to_owned(),
+        ));
+    }
+    Ok(answers)
+}
+
+#[tokio::test]
+async fn doc_03_a_hidden_document_answers_not_found_as_one_that_does_not_exist() -> TestResult {
+    each_database("doc_03_hidden_not_found", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut bob, bob_id) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        site.org.add_to_group(design, bob_id).await?;
+        // Cleo may do everything in the project, decide roles too, and is in no group.
+        let (mut cleo, _) = site
+            .person_in_acme(StartingRole::ProjectLead, "cleo")
+            .await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let page_reply = created(&mut ada, acme, "page", "Plan", Some(&specs)).await?;
+        let page = text_in(&page_reply, "id")?;
+        let file = upload(
+            &mut ada,
+            acme,
+            ("folder", Some(&specs)),
+            "notes.txt",
+            b"Notes.",
+            None,
+        )
+        .await?;
+        let file = text_in(ok(&file)?, "id")?;
+        restricted(&mut ada, acme, &specs, &[design]).await?;
+        let hidden = every_answer(&mut cleo, acme, (&specs, &page, &file)).await?;
+        let missing = every_answer(&mut cleo, acme, (NOWHERE, NOWHERE, NOWHERE)).await?;
+        for ((route, status, code), (_, missing_status, missing_code)) in
+            hidden.iter().zip(&missing)
+        {
+            assert_eq!(
+                (status, code),
+                (missing_status, missing_code),
+                "{route}: a hidden one answers as a missing one"
+            );
+        }
+        // The edit lock of a hidden page is refused as that of a page that does not exist.
+        let record = text_in(&page_reply, "record_id")?;
+        let locked = lock(&mut cleo, &record, BOB_EDITOR).await?;
+        let nothing = lock(
+            &mut cleo,
+            "0190e6b2-0000-7000-8000-000000000000",
+            BOB_EDITOR,
+        )
+        .await?;
+        assert_eq!(
+            (locked.status, locked.code()),
+            (nothing.status, nothing.code()),
+            "{}",
+            locked.body
+        );
+        // A signed link judges the reader again: Bob's link opens nothing once he left the group.
+        let seen = ok(&get(&mut bob, acme, &file).await?)?.clone();
+        let link = seen["file"]["download_url"].as_str().ok_or("no link")?;
+        assert_eq!(bob.fetch(link).await?.status, StatusCode::OK);
+        site.org.remove_from_group(design, bob_id).await?;
+        assert_eq!(bob.fetch(link).await?.status, StatusCode::NOT_FOUND);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_a_group_that_restricts_a_document_is_not_deleted() -> TestResult {
+    each_database("doc_03_group_in_use", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        restricted(&mut ada, acme, &specs, &[design]).await?;
+        let refused = ada
+            .send("DELETE", &format!("/api/v1/groups/{design}"), None)
+            .await?;
+        assert_eq!(refused.status, StatusCode::CONFLICT, "{}", refused.body);
+        assert_eq!(refused.code(), "group.restricts-documents");
+        // With the restriction taken away, the group goes.
+        let version = version_of(&mut ada, acme, &specs).await?;
+        ok(&restrict(&mut ada, acme, &specs, version, &[], false).await?)?;
+        let deleted = ada
+            .send("DELETE", &format!("/api/v1/groups/{design}"), None)
+            .await?;
+        assert!(deleted.status.is_success(), "{}", deleted.body);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn perf_n1_a_folder_with_restrictions_runs_a_fixed_number_of_statements() -> TestResult {
+    each_database("perf_n1_restricted_documents", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut cleo, _) = site
+            .person_in_acme(StartingRole::TeamMember, "cleo")
+            .await?;
+        let folder = text_in(
+            &created(&mut ada, acme, "folder", "Many", None).await?,
+            "id",
+        )?;
+        // Fifty entries, every fifth restricted to a group Cleo is not in: she sees forty.
+        for number in 0..50 {
+            let kind = if number % 2 == 0 { "page" } else { "folder" };
+            let name = format!("Entry {number:02}");
+            let id = text_in(
+                &created(&mut ada, acme, kind, &name, Some(&folder)).await?,
+                "id",
+            )?;
+            if number % 5 == 0 {
+                restricted(&mut ada, acme, &id, &[design]).await?;
+            }
+        }
+        let of_the_folder =
+            |limit: u32| format!("{}?folder={folder}&limit={limit}", documents(acme));
+        let (on_five, on_forty) = five_and_forty(&mut cleo, &rig.database, of_the_folder).await?;
+        assert_as_many_statements(
+            on_five,
+            on_forty,
+            LIST_AT_MOST,
+            "a folder of forty with restrictions",
+        );
+        let all = names_in(&mut cleo, acme, Some(&folder)).await?;
+        assert_eq!(all.len(), 40, "{all:?}");
+        Ok(())
+    })
+    .await
+}

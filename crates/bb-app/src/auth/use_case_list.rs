@@ -219,6 +219,8 @@ macro_rules! each_use_case {
             delete_document(DeleteDocument) -> Authorized<DocumentView>;
             /// Takes a folder or a document out of the trash.
             restore_document(DeleteDocument) -> Authorized<DocumentView>;
+            /// Restricts a folder or a document to chosen groups, or takes the restriction away.
+            restrict_document(RestrictDocument) -> Authorized<DocumentView>;
             /// Saves the text of a page under its edit lock: a new version.
             save_page(SavePage) -> Authorized<DocumentView>;
             /// Starts an upload of a new file of the documents or of a new version of one.

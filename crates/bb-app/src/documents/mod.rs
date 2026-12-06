@@ -4,13 +4,16 @@
 //! a new version of one, deleting into the trash and restoring.
 //!
 //! The records, their limits and the rules of the tree are `bb_core::document`; the use cases
-//! depend on storage only through the port [`DocumentStore`] (`store.rs`). Every read and change
-//! asks the one rule of sight in `place.rs`.
+//! depend on storage only through the ports [`DocumentStore`] (`store.rs`) and [`RestrictionStore`]
+//! (`restriction_store.rs`). Every read and change asks the one rule of sight of `bb-policy`
+//! through `place.rs`; a folder or a document may be *Restricted* to chosen groups (`restrict.rs`).
 
 mod files;
 mod page;
 mod place;
 mod read;
+mod restrict;
+mod restriction_store;
 mod spot;
 mod store;
 mod types;
@@ -19,6 +22,8 @@ mod write;
 pub use files::{finish_document_upload, start_document_upload};
 pub use page::save_page;
 pub use read::{document, document_versions, documents};
+pub use restrict::restrict_document;
+pub use restriction_store::RestrictionStore;
 pub use store::DocumentStore;
 pub use types::*;
 pub(crate) use write::member;

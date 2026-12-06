@@ -191,6 +191,10 @@ words! {
         /// The virus check found something harmful in a file and held it back; the entry points
         /// to the attachment and names the person who added it (ATT-05, ADR-0052, decision 5).
         FileHeldBack => "file.held_back",
+        /// A folder or a document was restricted to groups, its groups were changed, or its
+        /// restriction was taken away; the entry points to the folder or document and names who
+        /// did it (DOC-03, ADR-0051, decision 6).
+        DocumentRestricted => "document.restricted",
         /// An administrator switched the virus check on, changed its scanner, or switched it off
         /// (and let the waiting files through) (ATT-05).
         VirusCheckChanged => "virus_check.changed",

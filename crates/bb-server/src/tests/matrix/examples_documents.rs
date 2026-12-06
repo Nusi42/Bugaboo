@@ -215,6 +215,11 @@ pub(super) async fn document_request(
                 .map_err(|error| error.to_string())?;
             ("POST", format!("{documents}/{page}/restore"), None)
         }
+        "restrictDocument" => (
+            "PUT",
+            format!("{documents}/{}/restriction", a_page(fixture).await?),
+            Some(json!({"version": 1, "groups": []})),
+        ),
         "startDocumentUpload" => (
             "POST",
             format!("{documents}/uploads"),

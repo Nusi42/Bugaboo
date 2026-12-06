@@ -66,13 +66,13 @@ const VERSION_COLUMNS: [DocumentVersionRow; 10] = [
     DocumentVersionRow::Preview,
 ];
 
-fn folder_select() -> SelectStatement {
+pub(crate) fn folder_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(FOLDER_COLUMNS).from(FolderRow::Table);
     select
 }
 
-fn document_select() -> SelectStatement {
+pub(crate) fn document_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(DOCUMENT_COLUMNS).from(DocumentRow::Table);
     select
@@ -151,7 +151,7 @@ pub(crate) fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
 }
 
 /// The condition that a column holds `folder`, or is empty for the top.
-fn in_folder(
+pub(crate) fn in_folder(
     column: impl sea_query::Iden + Copy + 'static,
     folder: Option<FolderId>,
 ) -> SimpleExpr {
@@ -161,7 +161,7 @@ fn in_folder(
     }
 }
 
-async fn folders_where(
+pub(crate) async fn folders_where(
     transaction: &mut Transaction,
     select: &SelectStatement,
 ) -> Result<Vec<Folder>, StoreError> {
@@ -173,7 +173,7 @@ async fn folders_where(
         .collect()
 }
 
-async fn documents_where(
+pub(crate) async fn documents_where(
     transaction: &mut Transaction,
     select: &SelectStatement,
 ) -> Result<Vec<Document>, StoreError> {

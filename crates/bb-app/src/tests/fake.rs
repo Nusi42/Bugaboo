@@ -151,6 +151,7 @@ pub(crate) struct State {
     pub(crate) folders: Vec<bb_core::document::Folder>,
     pub(crate) documents: Vec<bb_core::document::Document>,
     pub(crate) document_versions: Vec<bb_core::document::DocumentVersion>,
+    pub(crate) restrictions: Vec<bb_core::document_restriction::Restriction>,
     pub(crate) comment_versions: Vec<CommentVersion>,
     pub(crate) mentions: Vec<Mention>,
     pub(crate) followers: Vec<Follower>,

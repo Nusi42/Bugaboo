@@ -176,6 +176,13 @@ error_codes! {
     DocumentsTooMany => ("document.too-many", 409),
     /// The folder holds as many folders and documents as it may (ADR-0051, decision 1).
     DocumentFolderFull => ("document.folder-full", 409),
+    /// A folder or document inside a restricted folder would be restricted to a group that a
+    /// folder above it does not have: a restriction narrows and never widens (ADR-0051, decision
+    /// 6).
+    DocumentRestrictionTooWide => ("document.restriction-too-wide", 409),
+    /// The group restricts a folder or a document: deleting it would open them to the whole
+    /// project, so the restriction is changed first (ADR-0051, decision 6).
+    GroupRestrictsDocuments => ("group.restricts-documents", 409),
     /// The workflow of the issue has no status change from the status the issue is in to that one
     /// (WF-01).
     WorkflowNoSuchChange => ("workflow.no-such-change", 409),

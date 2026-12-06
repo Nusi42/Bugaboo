@@ -91,10 +91,10 @@ use crate::comments::{
 };
 use crate::documents::{
     ChangeDocument, CreateDocument, DeleteDocument, DocumentQuery, DocumentVersionsQuery,
-    DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload, SavePage,
+    DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload, RestrictDocument, SavePage,
     StartDocumentUploadQuery, VersionPage, change_document, create_document, delete_document,
-    document, document_versions, documents, finish_document_upload, restore_document, save_page,
-    start_document_upload,
+    document, document_versions, documents, finish_document_upload, restore_document,
+    restrict_document, save_page, start_document_upload,
 };
 use crate::editing::{
     AskToFinish, CheckVersionsQuery, DraftSlot, DraftView, EditAnyway, HeartbeatAnswer,

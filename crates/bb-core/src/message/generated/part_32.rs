@@ -47,6 +47,10 @@ pub const DATA_EXPORTS_FILE_FAILED: MessageKey = MessageKey::new("data-exports.f
 /// The message `editing.draft-drop`.
 pub const EDITING_DRAFT_DROP: MessageKey = MessageKey::new("editing.draft-drop");
 
+/// The message `error.group.restricts-documents`.
+pub const ERROR_GROUP_RESTRICTS_DOCUMENTS: MessageKey =
+    MessageKey::new("error.group.restricts-documents");
+
 /// The message `export.page.intro`.
 pub const EXPORT_PAGE_INTRO: MessageKey = MessageKey::new("export.page.intro");
 

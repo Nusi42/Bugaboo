@@ -60,6 +60,28 @@ pub(crate) enum DocumentVersionRow {
     Preview,
 }
 
+/// The restricted folders and documents (DOC-03, ADR-0051, decision 6): one row for each, on a
+/// folder or on a document. It names no person: who set it is in its event and the security log.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum RestrictionRow {
+    #[iden = "document_restriction"]
+    Table,
+    Project,
+    Folder,
+    Document,
+    KeptFromAi,
+}
+
+/// The groups of a restricted folder or document, one row for each.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum RestrictionGroupRow {
+    #[iden = "document_restriction_group"]
+    Table,
+    Folder,
+    Document,
+    Group,
+}
+
 stored_tables! {
     FolderRow => bb_core::document::Folder {
         Id => id,
@@ -101,5 +123,16 @@ stored_tables! {
         File => file,
         FileName => file_name,
         Preview => preview,
+    },
+    RestrictionRow => bb_core::document_restriction::Restriction {
+        Project => project,
+        Folder => on,
+        Document => on,
+        KeptFromAi => kept_from_ai,
+    },
+    RestrictionGroupRow => bb_core::document_restriction::RestrictionGroup {
+        Folder => on,
+        Document => on,
+        Group => group,
     },
 }

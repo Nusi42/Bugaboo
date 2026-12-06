@@ -17,7 +17,7 @@ use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, PersonRef};
 use super::place::{Entry, not_found};
 use super::types::{
     DocumentQuery, DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery, EntryView,
-    FileView, PageView, VersionPage, VersionView,
+    FileView, PageView, RestrictionsView, VersionPage, VersionView,
 };
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
@@ -171,6 +171,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 document.version,
             ),
         };
+        let (own, above) = self.restriction_of(project.id, entry).await?;
         Ok(DocumentView {
             id: address,
             record: entry.record(),
@@ -186,13 +187,19 @@ impl<S: AuthStore> Ctx<'_, S> {
             in_trash: entry.in_trash(),
             may_change: held.allows(Permission::ChangeDocuments),
             may_delete: held.allows(Permission::DeleteDocuments),
+            restriction: RestrictionsView {
+                own,
+                above,
+                may_restrict: held.allows(Permission::DecideRoles),
+            },
             version,
         })
     }
 }
 
 /// What a folder of a project holds, or the top of its documents: the folders first, then the
-/// pages and files, each by name, a page at a time. Nothing in the trash, and no count of anything.
+/// pages and files, each by name, a page at a time. Only what the reader sees (the one condition of
+/// sight, in the statements), nothing in the trash, and no count of anything.
 ///
 /// # Errors
 /// `resource.not-found` for a project the person does not see or a folder that is not one of the
@@ -203,22 +210,23 @@ pub async fn documents<S: AuthStore>(
     input: DocumentsQuery,
 ) -> Result<Authorized<DocumentsPage>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx.documents_of(&actor, &input.project, None).await?;
+    let reached = ctx.documents_of(&actor, &input.project, None).await?;
     let folder = ctx
-        .folder_named(project.id, input.folder.as_deref())
+        .folder_named(&reached.sight, input.folder.as_deref())
         .await?
         .map(|found| found.id);
     let failed = |error| internal::<S>(&error);
     let folders = ctx
         .store()
-        .child_folders(project.id, folder)
+        .seen_child_folders(folder, reached.sight.clone())
         .await
         .map_err(failed)?;
     let documents = ctx
         .store()
-        .child_documents(project.id, folder)
+        .seen_child_documents(folder, reached.sight)
         .await
         .map_err(failed)?;
+    let held = reached.held;
     let mut items: Vec<EntryView> = folders
         .iter()
         .map(EntryView::from)
@@ -245,10 +253,12 @@ pub async fn document<S: AuthStore>(
     input: DocumentQuery,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx.documents_of(&actor, &input.project, None).await?;
-    let entry = ctx.entry_at(project.id, &input.entry).await?;
-    let view = ctx.document_view(&actor, &held, &project, &entry).await?;
-    Ok(held.authorize(view))
+    let reached = ctx.documents_of(&actor, &input.project, None).await?;
+    let entry = ctx.entry_at(&reached.sight, &input.entry).await?;
+    let view = ctx
+        .document_view(&actor, &reached.held, &reached.project, &entry)
+        .await?;
+    Ok(reached.held.authorize(view))
 }
 
 /// The versions of a document, newest first, a page at a time: each with its author (as *Last
@@ -263,8 +273,9 @@ pub async fn document_versions<S: AuthStore>(
     input: DocumentVersionsQuery,
 ) -> Result<Authorized<VersionPage>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx.documents_of(&actor, &input.project, None).await?;
-    let Entry::Document(document) = ctx.entry_at(project.id, &input.document).await? else {
+    let reached = ctx.documents_of(&actor, &input.project, None).await?;
+    let held = reached.held;
+    let Entry::Document(document) = ctx.entry_at(&reached.sight, &input.document).await? else {
         return Err(not_found());
     };
     let before = input

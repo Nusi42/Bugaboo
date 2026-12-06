@@ -2636,6 +2636,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Something in this folder has that name already. Choose another name.",
     ),
     (
+        "error.document.restriction-too-wide",
+        "A folder above this one is restricted to fewer groups. Choose only groups of the folder above.",
+    ),
+    (
         "error.document.too-many",
         "A project holds at most {most, number} documents outside the trash. Delete some first.",
     ),
@@ -2724,6 +2728,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.file.wrong-part",
         "A part of the file arrived out of order. The upload goes on from where it stopped.",
+    ),
+    (
+        "error.group.restricts-documents",
+        "This group restricts folders or documents. Change their restriction first, then delete the group.",
     ),
     (
         "error.handle.changed-lately",

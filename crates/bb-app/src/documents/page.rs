@@ -14,6 +14,7 @@ use bb_core::technical::TechnicalName;
 use bb_core::version::{Version, counted_up, next};
 use bb_policy::{Authorized, Permission, Place};
 
+use super::place::Entry;
 use super::types::{DocumentView, SavePage};
 use super::write::{member, note_of, version_changes};
 use crate::access::Actor;
@@ -31,9 +32,9 @@ pub(crate) fn page_text(text: &str) -> Result<String, AppError> {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// The document a record of the editing code names, when it is a page outside the trash whose
-    /// documents `person` sees; with its place. None otherwise: a page the person may not see is
-    /// no page for them.
+    /// The document a record of the editing code names, when it is a page outside the trash that
+    /// `person` sees; with its place. None otherwise: a page the person may not see is no page for
+    /// them.
     async fn page_of(
         &self,
         person: UserId,
@@ -55,11 +56,14 @@ impl<S: AuthStore> Ctx<'_, S> {
             return Ok(None);
         };
         let place = Place::Project(document.project);
-        let sees = self
-            .evaluate(person, place)
-            .await?
-            .allows(Permission::SeeDocuments);
-        Ok(sees.then_some((document, place)))
+        let document = Entry::Document(document);
+        if !self.person_sees(person, &document).await? {
+            return Ok(None);
+        }
+        let Entry::Document(document) = document else {
+            return Ok(None);
+        };
+        Ok(Some((document, place)))
     }
 
     /// The facts of a page for the editing code: where it sits, its version, and that *Change
@@ -79,8 +83,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             }))
     }
 
-    /// The version of a folder or a document now, told only to a person who sees the documents of
-    /// its project; one in the trash is not there.
+    /// The version of a folder or a document now, told only to a person who sees it; one in the
+    /// trash is not there.
     pub(crate) async fn document_version_now(
         &self,
         viewer: UserId,
@@ -96,7 +100,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                     .await
                     .map_err(failed)?
                     .filter(|document| document.deleted_at.is_none())
-                    .map(|document| (document.project, document.version)),
+                    .map(Entry::Document),
                 Err(_) => None,
             }
         } else {
@@ -107,18 +111,15 @@ impl<S: AuthStore> Ctx<'_, S> {
                     .await
                     .map_err(failed)?
                     .filter(|folder| folder.deleted_at.is_none())
-                    .map(|folder| (folder.project, folder.version)),
+                    .map(Entry::Folder),
                 Err(_) => None,
             }
         };
-        let Some((project, version)) = found else {
+        let Some(entry) = found else {
             return Ok(None);
         };
-        let sees = self
-            .evaluate(viewer, Place::Project(project))
-            .await?
-            .allows(Permission::SeeDocuments);
-        Ok(sees.then_some(version))
+        let sees = self.person_sees(viewer, &entry).await?;
+        Ok(sees.then(|| entry.version()))
     }
 }
 
@@ -135,10 +136,14 @@ pub async fn save_page<S: AuthStore>(
     input: SavePage,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (project, held) = ctx
+    let super::place::Reached {
+        project,
+        held,
+        sight,
+    } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
-    let document = ctx.document_named(project.id, &input.document).await?;
+    let document = ctx.document_named(&sight, &input.document).await?;
     if document.kind != EntryKind::Page {
         return Err(ErrorCode::NotFound.into());
     }
@@ -216,12 +221,7 @@ pub async fn save_page<S: AuthStore>(
         )
         .await?;
     let view = ctx
-        .document_view(
-            &actor,
-            &held,
-            &project,
-            &super::place::Entry::Document(saved),
-        )
+        .document_view(&actor, &held, &project, &Entry::Document(saved))
         .await?;
     Ok(held.authorize(view))
 }

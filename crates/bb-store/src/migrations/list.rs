@@ -390,4 +390,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "file_check",
         steps: || Ok(super::m0077_file_check::steps()),
     },
+    Definition {
+        version: 79,
+        name: "restricted_documents",
+        steps: || Ok(super::m0079_restricted_documents::steps()),
+    },
 ];

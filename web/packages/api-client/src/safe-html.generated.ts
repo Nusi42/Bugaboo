@@ -20,4 +20,5 @@ export const safeHtmlPaths: Readonly<Record<string, readonly (readonly string[])
   "POST /api/v1/projects/{project}/documents/{document}/restore": [["page", "html"]],
   "PUT /api/v1/comments/{comment}": [["html"]],
   "PUT /api/v1/projects/{project}/documents/{document}/page": [["page", "html"]],
+  "PUT /api/v1/projects/{project}/documents/{document}/restriction": [["page", "html"]],
 };

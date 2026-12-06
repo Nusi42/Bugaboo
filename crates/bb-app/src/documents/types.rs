@@ -5,7 +5,7 @@
 use bb_core::document::{DocumentAddress, EntryKind};
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
-use bb_core::id::{DocumentVersionId, LockToken, UploadId};
+use bb_core::id::{DocumentVersionId, GroupId, LockToken, UploadId};
 use bb_policy::{Masked, PersonRef};
 use jiff::Timestamp;
 use serde::Serialize;
@@ -93,6 +93,23 @@ pub struct DeleteDocument {
     pub project: String,
     /// The address of the folder or the document.
     pub entry: String,
+}
+
+/// Restrict a folder or a document to chosen groups, change its groups, or take the restriction
+/// away (no groups).
+pub struct RestrictDocument {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// The address of the folder or the document.
+    pub entry: String,
+    /// The version the person looked at.
+    pub version: i64,
+    /// The groups whose people may see it; none takes the restriction away.
+    pub groups: Vec<GroupId>,
+    /// Whether a restricted folder is also kept from AI (AI-03).
+    pub kept_from_ai: bool,
 }
 
 /// Save the text of a page under its edit lock: a new version.
@@ -224,11 +241,43 @@ pub struct DocumentView {
     pub may_change: bool,
     /// Whether the person may delete it into the trash and restore it (*Delete documents*).
     pub may_delete: bool,
+    /// What the person is told of its restrictions.
+    pub restriction: RestrictionsView,
     /// Counts up with every change.
     pub version: i64,
 }
 
 impl Masked for DocumentView {}
+
+/// A group of a restriction, as a person who sees the restricted folder or document sees it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct RestrictionGroupView {
+    /// The ID of the group.
+    pub id: GroupId,
+    /// Its name.
+    pub name: String,
+}
+
+/// What a person who sees a folder or a document is told of its restrictions (ADR-0051, decision
+/// 6).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct RestrictionsView {
+    /// Its own restriction, when it is restricted.
+    pub own: Option<RestrictionView>,
+    /// Whether a folder above it is restricted, which holds for it too.
+    pub above: bool,
+    /// Whether the person may restrict it (*Decide who has which role*).
+    pub may_restrict: bool,
+}
+
+/// The restriction of a folder or a document (ADR-0051, decision 6).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct RestrictionView {
+    /// Its groups, by name.
+    pub groups: Vec<RestrictionGroupView>,
+    /// Whether a folder is also kept from AI.
+    pub kept_from_ai: bool,
+}
 
 /// One version of a document.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]

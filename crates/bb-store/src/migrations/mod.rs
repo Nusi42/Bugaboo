@@ -111,6 +111,7 @@ mod m0074_board_only_this_project;
 mod m0075_view_options_and_accepted_causes;
 mod m0076_documents;
 mod m0077_file_check;
+mod m0079_restricted_documents;
 mod release_layouts;
 
 pub(crate) use m0057_person_standing::VERSION as REPLAY_WAITING_FROM;

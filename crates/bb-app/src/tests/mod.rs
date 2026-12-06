@@ -90,6 +90,7 @@ mod fake_policy;
 mod fake_projects;
 mod fake_relations;
 mod fake_releases;
+mod fake_restrictions;
 mod fake_scanner;
 mod fake_search;
 mod fake_search_mail;

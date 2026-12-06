@@ -99,6 +99,7 @@ mod dashboards_boxes_http;
 mod dashboards_http;
 mod dashboards_more_http;
 mod documents_http;
+mod documents_restricted_http;
 mod documents_versions_http;
 mod list_labels_http;
 #[path = "../matrix/mod.rs"]
