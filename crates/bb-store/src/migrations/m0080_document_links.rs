@@ -8,9 +8,9 @@
 //! starts with are copied in by the program once, at the next start, and the one row of
 //! `ready_made_pages_made` says that they were, so a page an administrator removed stays removed:
 //! the copy looks for that row under the lock of the settings, so a second server finds it and
-//! copies nothing. A name is used once. A notification
-//! names the document its news is about, which gathers its e-mail.
-//! The pages are not written here: the migration stays what it was when their words change.
+//! copies nothing. A name is used once. A notification names the document its news is about,
+//! which gathers its e-mail. The pages are not written here: the migration stays what it was
+//! when their words change.
 
 use sea_query::{ColumnDef, ForeignKey, ForeignKeyAction, Index, Table};
 
