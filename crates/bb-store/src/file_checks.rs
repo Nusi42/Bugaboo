@@ -15,6 +15,7 @@ use crate::db::{Database, Row, Transaction, to_micros};
 use crate::documents::{read_version, version_select};
 use crate::error::StoreError;
 use crate::files::{attachment_select, read_attachment};
+use crate::locks::LockClass;
 use crate::schema::{
     AttachmentRow, Computed, DocumentVersionRow, FileCheckRow, FileTextRow, StoredFileRow,
 };
@@ -280,6 +281,9 @@ impl FileCheckStore for AuthStorage {
         transaction: &mut Transaction,
         check: &FileCheck,
     ) -> Result<(), StoreError> {
+        // The lock the keeping of a text read from a file takes too: a text read while the content
+        // was given and kept after this change is never kept (`document_search::store_file_text`).
+        transaction.advisory_lock(LockClass::TextIndex, 0).await?;
         transaction.execute(&insert_check(check, true)?).await?;
         // Held-back content is given to nobody, its text for search included (ADR-0052, decision
         // 3): a text read while it was given goes, and the index forgets it in the same change.

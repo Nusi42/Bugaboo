@@ -20,6 +20,7 @@ use bb_core::document_search::{
     DocumentSearch, FoundEntry, FoundText, HitCursor, HitPiece, PIECE_WINDOW_BEFORE_CHARS,
     PIECE_WINDOW_CHARS, TextOwnerId, found_in,
 };
+use bb_core::file_check::CheckState;
 use bb_core::id::{EntityId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
 use bb_core::text_index::{FileText, TextSource};
@@ -32,7 +33,10 @@ use sea_query::{
 use crate::db::{Database, Dialect, Row, StoredId as _, to_micros};
 use crate::document_sight::{document_sight_condition, folder_sight_condition};
 use crate::error::StoreError;
-use crate::schema::{DocumentRow, DocumentVersionRow, FileTextRow, FolderRow, TextIndexRow};
+use crate::locks::LockClass;
+use crate::schema::{
+    DocumentRow, DocumentVersionRow, FileCheckRow, FileTextRow, FolderRow, TextIndexRow,
+};
 use crate::search::{failed, stopped, time_left};
 use crate::text_index::{
     TextOwner, TextScope, newest_version_of_document, reindex_contents, row_has_word, words_in_any,
@@ -470,15 +474,26 @@ pub(crate) async fn store_file_text(
     text: &FileText,
 ) -> Result<(), StoreError> {
     let mut transaction = database.begin().await?;
+    // The lock the hold-back of a content takes before it forgets the text: whichever comes second
+    // sees what the first did.
+    transaction.advisory_lock(LockClass::TextIndex, 0).await?;
+    let hash = text.hash.as_bytes().to_vec();
+    // Content held back while the child read it keeps no text (ADR-0052, decision 3).
+    let mut held = Query::select();
+    held.expr(Expr::val(1))
+        .from(FileCheckRow::Table)
+        .and_where(Expr::col(FileCheckRow::Hash).eq(hash.clone()))
+        .and_where(Expr::col(FileCheckRow::State).eq(CheckState::HeldBack.code()));
+    let mut row = Query::select();
+    row.expr(Expr::val(hash))
+        .expr(Expr::val(text.text.clone()))
+        .expr(Expr::val(to_micros(text.read_at)))
+        .and_where(Expr::exists(held).not());
     let mut insert = Query::insert();
     insert
         .into_table(FileTextRow::Table)
         .columns([FileTextRow::Hash, FileTextRow::Text, FileTextRow::ReadAt])
-        .values([
-            Expr::val(text.hash.as_bytes().to_vec()),
-            Expr::val(text.text.clone()),
-            Expr::val(to_micros(text.read_at)),
-        ])
+        .select_from(row)
         .map_err(|_| StoreError::Corrupt("the text of a file"))?
         .on_conflict(
             OnConflict::column(FileTextRow::Hash)
@@ -569,6 +584,68 @@ mod tests {
                 ..search
             };
             assert_eq!(search_documents(&database, &in_time).await, Ok(Vec::new()));
+            Ok(())
+        })
+        .await
+    }
+
+    // The child read the text while the content was given; the check held the content back before
+    // the text was kept: it is not kept, and no row of the index holds it.
+    #[tokio::test]
+    async fn att_05_a_text_read_while_its_content_was_held_back_is_not_kept() -> TestResult {
+        use crate::schema::StoredFileRow;
+        use bb_app::documents::DocumentStore as _;
+        use bb_app::files::FileCheckStore as _;
+        use bb_core::file_check::{FileCheck, ScannerText};
+        use bb_core::text_index::FileText;
+        each_database("documents_text_held_back", async |db| {
+            let database = Database::connect(db.url()).await?;
+            database.migrate(at(0)).await?;
+            let folder = tempfile::tempdir()?;
+            let keys = std::sync::Arc::new(database.open_keys(&folder.path().join("keys")).await?);
+            let seal = crate::anchor::LogSeal::new(&keys, folder.path().join("head.log"));
+            let storage = crate::AuthStorage::new(database.clone(), keys, seal);
+            let (held, given) = (
+                Digest::from_slice(&[3; 32]).ok_or("a hash")?,
+                Digest::from_slice(&[4; 32]).ok_or("a hash")?,
+            );
+            for hash in [held, given] {
+                let mut stored = Query::insert();
+                stored
+                    .into_table(StoredFileRow::Table)
+                    .columns([
+                        StoredFileRow::Hash,
+                        StoredFileRow::Size,
+                        StoredFileRow::MediaType,
+                        StoredFileRow::Preview,
+                        StoredFileRow::CreatedAt,
+                    ])
+                    .values([
+                        Expr::val(hash.as_bytes().to_vec()),
+                        Expr::val(4_i64),
+                        Expr::val("application/octet-stream"),
+                        Expr::val("without"),
+                        Expr::val(0_i64),
+                    ])?;
+                database.execute(&stored).await?;
+            }
+            let scanner = ScannerText::new("ClamAV 1.4").ok_or("a version")?;
+            let finding = ScannerText::new("Test.Harmful").ok_or("a finding")?;
+            storage
+                .put_file_check(&FileCheck::answered(held, Some(finding), scanner, at(1)))
+                .await?;
+            for hash in [held, given] {
+                storage
+                    .store_file_text(&FileText {
+                        hash,
+                        text: Some("secret plans".to_owned()),
+                        read_at: at(2),
+                    })
+                    .await?;
+            }
+            assert_eq!(storage.file_text(held).await?, None);
+            assert!(storage.file_text(given).await?.is_some());
+            assert_eq!(database.file_text_rows().await?, (1, 1));
             Ok(())
         })
         .await
