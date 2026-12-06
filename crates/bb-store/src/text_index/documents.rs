@@ -253,7 +253,7 @@ pub(crate) async fn reindex_folder_trees(
 }
 
 /// Makes the rows of every folder, document and stored content what the stored texts say now, a page and a
-/// transaction at a time. Returns how many it read.
+/// transaction at a time. Returns how many folders and documents it read.
 pub(super) async fn rebuild_documents(database: &Database) -> Result<u64, StoreError> {
     let folders = rebuild_table(database, (FolderRow::Table, FolderRow::Id), |tx, ids| {
         Box::pin(async move {
@@ -279,7 +279,7 @@ pub(super) async fn rebuild_documents(database: &Database) -> Result<u64, StoreE
         },
     )
     .await?;
-    let contents = rebuild_table(
+    rebuild_table(
         database,
         (FileTextRow::Table, FileTextRow::Hash),
         |tx, hashes| {
@@ -295,7 +295,7 @@ pub(super) async fn rebuild_documents(database: &Database) -> Result<u64, StoreE
         },
     )
     .await?;
-    Ok(folders.saturating_add(documents).saturating_add(contents))
+    Ok(folders.saturating_add(documents))
 }
 
 /// What one page of the rebuild does with the IDs it read.

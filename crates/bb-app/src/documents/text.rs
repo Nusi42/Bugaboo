@@ -57,6 +57,21 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(Some((id, kind, payload)))
     }
 
+    /// Queues the reading of the text of each file of the newest version of a document that has
+    /// none: the files uploaded before the text of files was read for search, and any whose job was
+    /// lost. A file that may not be given, or whose type has no text, is left by its job.
+    pub(crate) async fn queue_missing_texts(&self) -> Result<(), AppError> {
+        let missing = self
+            .store()
+            .newest_files_without_text()
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+        for hash in missing {
+            self.queue_text_read(hash).await?;
+        }
+        Ok(())
+    }
+
     /// Queues the reading of the text of a content whose real type has text that search reads,
     /// outside a change: after the check found waiting content clean.
     pub(crate) async fn queue_text_read(&self, hash: Digest) -> Result<(), AppError> {

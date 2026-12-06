@@ -392,6 +392,38 @@ fn read_part(row: &Row) -> Result<FoundText, StoreError> {
     })
 }
 
+/// The stored contents of the newest versions of documents outside the trash that have no text read
+/// from them yet, each once.
+///
+/// # Errors
+/// Fails when the database fails.
+pub(crate) async fn newest_files_without_text(
+    database: &Database,
+) -> Result<Vec<Digest>, StoreError> {
+    let mut read = Query::select();
+    read.column(FileTextRow::Hash).from(FileTextRow::Table);
+    let mut select = Query::select();
+    select
+        .distinct()
+        .column((DocumentVersionRow::Table, DocumentVersionRow::File))
+        .from(DocumentRow::Table)
+        .inner_join(DocumentVersionRow::Table, newest_version_of_document())
+        .and_where(Expr::col((DocumentRow::Table, DocumentRow::DeletedAt)).is_null())
+        .and_where(Expr::col((DocumentVersionRow::Table, DocumentVersionRow::File)).is_not_null())
+        .and_where(
+            Expr::col((DocumentVersionRow::Table, DocumentVersionRow::File)).not_in_subquery(read),
+        );
+    database
+        .fetch_all(&select)
+        .await?
+        .iter()
+        .map(|row| {
+            Digest::from_slice(&row.get::<Vec<u8>>(DocumentVersionRow::File)?)
+                .ok_or(StoreError::Corrupt("a file hash"))
+        })
+        .collect()
+}
+
 /// The text read from a stored content, if it was read.
 ///
 /// # Errors
@@ -467,6 +499,23 @@ impl Database {
             self.fetch_all(&rows).await?.len(),
             self.fetch_all(&texts).await?.len(),
         ))
+    }
+
+    /// For the tests: forgets every text read from files, with its rows of the index, as a
+    /// database whose files were stored before their text was read for search.
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    pub async fn forget_file_texts_for_tests(&self) -> Result<(), StoreError> {
+        let mut transaction = self.begin().await?;
+        let mut rows = Query::delete();
+        rows.from_table(TextIndexRow::Table)
+            .and_where(Expr::col(TextIndexRow::Content).is_not_null());
+        transaction.execute(&rows).await?;
+        transaction
+            .execute(&Query::delete().from_table(FileTextRow::Table).to_owned())
+            .await?;
+        transaction.commit().await
     }
 }
 

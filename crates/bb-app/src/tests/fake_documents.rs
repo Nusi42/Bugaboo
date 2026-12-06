@@ -216,6 +216,28 @@ impl DocumentStore for FakeStore {
         Ok(found)
     }
 
+    async fn newest_files_without_text(&self) -> Result<Vec<Digest>, FakeError> {
+        let shared = self.lock();
+        let state = &shared.state;
+        let mut missing: Vec<Digest> = state
+            .documents
+            .iter()
+            .filter(|document| document.deleted_at.is_none())
+            .filter_map(|document| {
+                state
+                    .document_versions
+                    .iter()
+                    .filter(|version| version.document == document.id)
+                    .max_by_key(|version| version.record_version)
+                    .and_then(|version| version.file)
+            })
+            .filter(|hash| !state.file_texts.iter().any(|text| text.hash == *hash))
+            .collect();
+        missing.sort_by_key(|hash| *hash.as_bytes());
+        missing.dedup();
+        Ok(missing)
+    }
+
     async fn file_text(&self, hash: Digest) -> Result<Option<FileText>, FakeError> {
         Ok(self
             .lock()

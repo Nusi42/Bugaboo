@@ -233,6 +233,28 @@ async fn doc_05_a_text_whose_letters_grow_when_lowered_is_still_kept() -> TestRe
 }
 
 #[tokio::test]
+async fn doc_05_a_file_stored_before_its_text_was_read_is_read_at_the_rebuild() -> TestResult {
+    each_database("doc_05_backfill", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        uploaded(&mut ada, &rig, &site.acme, ("old.txt", b"an old wombat")).await?;
+        // As on a server whose files were stored before their text was read for search.
+        rig.database.forget_file_texts_for_tests().await?;
+        assert!(names(&mut ada, "wombat", "").await?.is_empty());
+        let rebuilt = rig
+            .services
+            .ctx(bb_app::auth::RequestInfo::default())
+            .rebuild_text_index()
+            .await?;
+        assert_eq!(rebuilt.documents, 1);
+        run_jobs(&rig).await?;
+        assert_eq!(names(&mut ada, "wombat", "").await?, ["old.txt"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn doc_05_only_the_newest_version_is_searched() -> TestResult {
     each_database("doc_05_newest", async |db| {
         let (rig, app) = rig_and_app(db).await?;

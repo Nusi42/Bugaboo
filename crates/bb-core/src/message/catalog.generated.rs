@@ -8130,7 +8130,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "search-index.rebuilt",
-        "The index of the text search was built again for {issues, plural, one {# issue} other {# issues}}.",
+        "The index of the text search was built again for {issues, plural, one {# issue} other {# issues}} and {documents, plural, one {# folder or document} other {# folders and documents}}.",
     ),
     ("search.actions", "Actions"),
     ("search.all-issues-for", "Search all issues for “{words}”"),

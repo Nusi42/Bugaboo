@@ -296,12 +296,24 @@ pub fn notifications_commented(who: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `search-index.rebuilt`, by name.
+#[derive(Clone, Copy)]
+pub struct SearchIndexRebuilt {
+    /// The value of `{documents}`.
+    pub documents: i64,
+    /// The value of `{issues}`.
+    pub issues: i64,
+}
+
 /// The message `search-index.rebuilt`.
 #[must_use]
-pub fn search_index_rebuilt(issues: i64) -> Message {
+pub fn search_index_rebuilt(values: SearchIndexRebuilt) -> Message {
     Message::with_arguments(
         MessageKey::new("search-index.rebuilt"),
-        vec![("issues", Value::Number(issues))],
+        vec![
+            ("documents", Value::Number(values.documents)),
+            ("issues", Value::Number(values.issues)),
+        ],
     )
 }
 

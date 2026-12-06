@@ -9,7 +9,7 @@
 use jiff::Timestamp;
 
 use super::map::{Touched, touched};
-use super::store::TextIndexStore;
+use super::store::{Rebuilt, TextIndexStore};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::outbox_reader::read_all;
 
@@ -60,27 +60,36 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// Makes the index again if a migration asked for it (see `TextIndexStore`): once at a start,
-    /// beside the jobs, which do not wait for it. Returns how many issues it read, `None` when
-    /// nothing was asked.
+    /// beside the jobs, which do not wait for it, and queues the reading of the text of every file
+    /// of the documents that has none yet. Returns what it read, `None` when nothing was asked.
     ///
     /// # Errors
     /// An internal error when the store fails.
-    pub async fn rebuild_text_index_if_wanted(&self) -> Result<Option<u64>, AppError> {
-        self.store()
+    pub async fn rebuild_text_index_if_wanted(&self) -> Result<Option<Rebuilt>, AppError> {
+        let rebuilt = self
+            .store()
             .rebuild_text_index_if_wanted(self.now())
             .await
-            .map_err(|error| internal::<S>(&error))
+            .map_err(|error| internal::<S>(&error))?;
+        if rebuilt.is_some() {
+            self.queue_missing_texts().await?;
+        }
+        Ok(rebuilt)
     }
 
     /// Builds the whole index again from the stored texts and puts the reader at the head of the
-    /// outbox (`TextIndexStore::rebuild_text_index`). Returns how many issues it read.
+    /// outbox (`TextIndexStore::rebuild_text_index`), and queues the reading of the text of every
+    /// file of the documents that has none yet. Returns what it read.
     ///
     /// # Errors
     /// An internal error when the store fails.
-    pub async fn rebuild_text_index(&self) -> Result<u64, AppError> {
-        self.store()
+    pub async fn rebuild_text_index(&self) -> Result<Rebuilt, AppError> {
+        let rebuilt = self
+            .store()
             .rebuild_text_index(self.now())
             .await
-            .map_err(|error| internal::<S>(&error))
+            .map_err(|error| internal::<S>(&error))?;
+        self.queue_missing_texts().await?;
+        Ok(rebuilt)
     }
 }

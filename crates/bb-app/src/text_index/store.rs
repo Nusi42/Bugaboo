@@ -6,6 +6,15 @@ use bb_core::event::DomainEvent;
 use jiff::Timestamp;
 
 use super::map::Touched;
+
+/// What a rebuild of the index read.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Rebuilt {
+    /// The issues.
+    pub issues: u64,
+    /// The folders and documents.
+    pub documents: u64,
+}
 use crate::issues::IssueStore;
 use crate::store_macros::reads;
 
@@ -26,10 +35,10 @@ pub trait TextIndexStore: IssueStore + 'static {
         /// `bb_core::text_index::REBUILD_WANTED`), so the events after the head are read as always.
         /// The one function the start of the server, `bugaboo search-index rebuild` and the sample
         /// organization use. Returns how many issues it read.
-        fn rebuild_text_index(now: Timestamp) -> u64;
+        fn rebuild_text_index(now: Timestamp) -> Rebuilt;
         /// [`rebuild_text_index`](Self::rebuild_text_index) when the place of the consumer says the
         /// index has to be made again (the mark), else nothing. `None` when nothing was wanted,
         /// else how many issues it read.
-        fn rebuild_text_index_if_wanted(now: Timestamp) -> Option<u64>;
+        fn rebuild_text_index_if_wanted(now: Timestamp) -> Option<Rebuilt>;
     }
 }

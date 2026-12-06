@@ -9,7 +9,7 @@
 
 use std::collections::BTreeSet;
 
-use bb_app::text_index::{TextIndexStore, Touched};
+use bb_app::text_index::{Rebuilt, TextIndexStore, Touched};
 use bb_core::event::DomainEvent;
 use bb_core::id::{DocumentId, FolderId, IssueId};
 use bb_core::text_index::{CONSUMER, REBUILD_WANTED};
@@ -143,24 +143,23 @@ impl TextIndexStore for AuthStorage {
         transaction.commit().await
     }
 
-    async fn rebuild_text_index(&self, now: Timestamp) -> Result<u64, StoreError> {
+    async fn rebuild_text_index(&self, now: Timestamp) -> Result<Rebuilt, StoreError> {
         let database = self.database();
         // The head first: what is committed after it is read as an event afterwards, and what is
         // committed before it is in the stored texts the rebuild reads.
         let head = database
             .outbox_position(&consumer_name(OUTBOX_HEAD)?)
             .await?;
-        let read = rebuild_pages(database).await?;
-        // The folders and documents are made again with the issues; the count stays the issues'.
-        rebuild_documents(database).await?;
+        let issues = rebuild_pages(database).await?;
+        let documents = rebuild_documents(database).await?;
         move_reader_to(database, head, now).await?;
-        Ok(read)
+        Ok(Rebuilt { issues, documents })
     }
 
     async fn rebuild_text_index_if_wanted(
         &self,
         now: Timestamp,
-    ) -> Result<Option<u64>, StoreError> {
+    ) -> Result<Option<Rebuilt>, StoreError> {
         let wanted = self
             .database()
             .outbox_position(&consumer_name(CONSUMER)?)

@@ -78,6 +78,9 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// is left out with everything above it: the paths of the hits of a search. One statement
         /// for each level, whatever the number of hits.
         fn folders_above(parents: Vec<FolderId>, sight: &DocumentSight) -> Vec<Folder>;
+        /// The stored contents of the newest versions of documents outside the trash that have no
+        /// text read from them yet, each once.
+        fn newest_files_without_text() -> Vec<Digest>;
         /// The text read from a stored content for search, if it was read.
         fn file_text(hash: Digest) -> Option<FileText>;
         /// Keeps the text read from a stored content (a second reading of the same content keeps

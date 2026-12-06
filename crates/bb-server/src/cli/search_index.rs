@@ -39,10 +39,15 @@ pub(super) async fn rebuild(args: &StoreArgs) -> anyhow::Result<()> {
         }
     }
     let storage = bb_store::AuthStorage::new(store.database, store.keys, store.seal);
-    let issues =
+    let rebuilt =
         bb_app::text_index::TextIndexStore::rebuild_text_index(&storage, Timestamp::now()).await?;
+    let count = |number: u64| i64::try_from(number).unwrap_or(i64::MAX);
     output::line(
-        &message::search_index_rebuilt(i64::try_from(issues).unwrap_or(i64::MAX)).render(),
+        &message::search_index_rebuilt(message::SearchIndexRebuilt {
+            issues: count(rebuilt.issues),
+            documents: count(rebuilt.documents),
+        })
+        .render(),
     );
     Ok(())
 }

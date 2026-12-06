@@ -534,6 +534,10 @@ impl DocumentStore for AuthStorage {
         Ok(found)
     }
 
+    async fn newest_files_without_text(&self) -> Result<Vec<Digest>, StoreError> {
+        crate::document_search::newest_files_without_text(self.database()).await
+    }
+
     async fn file_text(&self, hash: Digest) -> Result<Option<FileText>, StoreError> {
         crate::document_search::file_text(self.database(), hash).await
     }

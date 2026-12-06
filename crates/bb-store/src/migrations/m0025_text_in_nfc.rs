@@ -90,6 +90,17 @@ mod tests {
     use crate::text_index::tests::found;
     use bb_core::id::{IssueId, IssueTypeId, ProjectId};
 
+    /// How many issues a start's rebuild of the index read at the moment `second`, if it ran.
+    async fn issues_rebuilt(
+        storage: &AuthStorage,
+        second: i64,
+    ) -> Result<Option<u64>, bb_testing::Failure> {
+        Ok(storage
+            .rebuild_text_index_if_wanted(at(second))
+            .await?
+            .map(|rebuilt| rebuilt.issues))
+    }
+
     /// An issue written before the migration has its title in the index with the accent removed
     /// (`muller`). After the migration the index is empty and the reader reads nothing; after the
     /// rebuild that a start does, the same issue is found by *müller* and no longer by *muller*.
@@ -190,7 +201,7 @@ mod tests {
             assert!(found(&storage, "müller", everywhere).await?.is_empty());
 
             // A start makes the index again, once, and the reader is at the head afterwards.
-            assert_eq!(storage.rebuild_text_index_if_wanted(at(5)).await?, Some(2));
+            assert_eq!(issues_rebuilt(&storage, 5).await?, Some(2));
             assert_eq!(found(&storage, "müller", everywhere).await?, ["1"]);
             assert_eq!(
                 found(&storage, "Mu\u{308}ller größe", everywhere).await?,

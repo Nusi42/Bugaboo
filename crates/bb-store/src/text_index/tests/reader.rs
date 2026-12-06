@@ -203,7 +203,7 @@ async fn iss_13_a_change_after_a_rebuild_is_read_by_the_reader() -> TestResult {
             Box::pin(async move { AuthStorage::insert_comment(tx, &before).await })
         })
         .await?;
-        assert_eq!(storage.rebuild_text_index(at(5)).await?, 2);
+        assert_eq!(storage.rebuild_text_index(at(5)).await?.issues, 2);
         let everywhere = TextScope::Everywhere;
         assert_eq!(found(storage, "rebuild", everywhere).await?, [hit(1)]);
         // The events up to the head are not read again.
@@ -729,7 +729,7 @@ async fn iss_13_a_rebuild_makes_the_index_from_the_stored_texts() -> TestResult 
         // Nothing was ever indexed (a database from before the index): the rebuild reads
         // every issue, and the title of each is found.
         assert!(rows(storage).await?.is_empty());
-        assert_eq!(storage.rebuild_text_index(at(0)).await?, 3);
+        assert_eq!(storage.rebuild_text_index(at(0)).await?.issues, 3);
         assert_eq!(
             found(storage, "issue", TextScope::Everywhere).await?.len(),
             world.issues.len()

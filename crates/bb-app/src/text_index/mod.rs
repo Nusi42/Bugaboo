@@ -13,4 +13,4 @@ mod store;
 
 pub use build::{catch_up, catch_up_batch};
 pub use map::{Touched, touched};
-pub use store::TextIndexStore;
+pub use store::{Rebuilt, TextIndexStore};
