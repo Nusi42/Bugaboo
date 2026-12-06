@@ -152,6 +152,9 @@ pub const PERSONAL_KIND_TOOL_CALL: MessageKey = MessageKey::new("personal-kind.t
 /// The message `profile.send-link`.
 pub const PROFILE_SEND_LINK: MessageKey = MessageKey::new("profile.send-link");
 
+/// The message `ready-made.specification`.
+pub const READY_MADE_SPECIFICATION: MessageKey = MessageKey::new("ready-made.specification");
+
 /// The message `relation-kinds.date-effect-help`.
 pub const RELATION_KINDS_DATE_EFFECT_HELP: MessageKey =
     MessageKey::new("relation-kinds.date-effect-help");

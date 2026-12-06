@@ -21,7 +21,7 @@ fn issue_of(state: &State, id: IssueId) -> Option<Issue> {
     state.issues.iter().find(|issue| issue.id == id).cloned()
 }
 
-fn at(state: &State, project: ProjectId, code: &IssueCode) -> Option<IssueFound> {
+pub(super) fn at(state: &State, project: ProjectId, code: &IssueCode) -> Option<IssueFound> {
     if let Some(issue) = state
         .issues
         .iter()

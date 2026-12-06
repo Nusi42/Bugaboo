@@ -396,6 +396,11 @@ pub(super) const ALL: &[Definition] = &[
         steps: || Ok(super::m0079_restricted_documents::steps()),
     },
     Definition {
+        version: 80,
+        name: "document_links",
+        steps: || Ok(super::m0080_document_links::steps()),
+    },
+    Definition {
         version: bb_core::text_index::RULE_MIGRATION,
         name: "document_texts",
         steps: || Ok(super::m0081_document_texts::steps()),

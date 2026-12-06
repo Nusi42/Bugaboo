@@ -132,6 +132,10 @@ pub const PERSONAL_FIELD_COMMENT_VERSION_COMMENT: MessageKey =
 /// The message `personal-field.dashboard.id`.
 pub const PERSONAL_FIELD_DASHBOARD_ID: MessageKey = MessageKey::new("personal-field.dashboard.id");
 
+/// The message `personal-field.document-issue-link.issue`.
+pub const PERSONAL_FIELD_DOCUMENT_ISSUE_LINK_ISSUE: MessageKey =
+    MessageKey::new("personal-field.document-issue-link.issue");
+
 /// The message `personal-field.document.changed-at`.
 pub const PERSONAL_FIELD_DOCUMENT_CHANGED_AT: MessageKey =
     MessageKey::new("personal-field.document.changed-at");
@@ -159,6 +163,10 @@ pub const PERSONAL_FIELD_USUAL_WORK_DAY_WEEKDAY: MessageKey =
 /// The message `personal-kind.password-login`.
 pub const PERSONAL_KIND_PASSWORD_LOGIN: MessageKey =
     MessageKey::new("personal-kind.password-login");
+
+/// The message `personal-kind.ready-made-page`.
+pub const PERSONAL_KIND_READY_MADE_PAGE: MessageKey =
+    MessageKey::new("personal-kind.ready-made-page");
 
 /// The message `search.bar.op-at-most`.
 pub const SEARCH_BAR_OP_AT_MOST: MessageKey = MessageKey::new("search.bar.op-at-most");

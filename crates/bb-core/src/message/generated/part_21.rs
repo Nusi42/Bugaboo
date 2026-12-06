@@ -117,6 +117,10 @@ pub const PERSONAL_FIELD_QUESTION_ID: MessageKey = MessageKey::new("personal-fie
 pub const PERSONAL_FIELD_QUESTION_WORK: MessageKey =
     MessageKey::new("personal-field.question.work");
 
+/// The message `personal-field.ready-made-page.changed-at`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_CHANGED_AT: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.changed-at");
+
 /// The message `personal-field.stored-person-setting.updated-at`.
 pub const PERSONAL_FIELD_STORED_PERSON_SETTING_UPDATED_AT: MessageKey =
     MessageKey::new("personal-field.stored-person-setting.updated-at");

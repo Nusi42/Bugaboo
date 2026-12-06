@@ -412,10 +412,11 @@ async fn ai_32_a_proposal_of_a_standing_rule_changes_nothing_until_a_person_appl
 
 pub(crate) async fn create_standing_rule_scenario(world: &World) -> Added {
     let given = rule_world(world).await.map_err(text)?;
-    measured(
+    // Boxed: the future of the rule is large on Linux.
+    Box::pin(measured(
         &world.store,
         create_standing_rule(&world.ctx(), rule_request(&given)),
-    )
+    ))
     .await
 }
 

@@ -108,6 +108,10 @@ pub const PERSONAL_FIELD_FOLDER_PROJECT: MessageKey =
 pub const PERSONAL_FIELD_PENDING_REMOVAL_COMMENTS_GO: MessageKey =
     MessageKey::new("personal-field.pending-removal.comments-go");
 
+/// The message `personal-field.ready-made-page.changed-by`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_CHANGED_BY: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.changed-by");
+
 /// The message `personal-field.review.id`.
 pub const PERSONAL_FIELD_REVIEW_ID: MessageKey = MessageKey::new("personal-field.review.id");
 

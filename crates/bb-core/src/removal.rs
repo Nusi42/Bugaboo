@@ -46,7 +46,7 @@ const RECIPIENT: &[Link] = &[Link::Recipient];
 /// The kinds that only serve the person's account (ADR-0044, decision 6), each with what the
 /// person is to a row that goes: sign-in, keys and grants, handle, settings, private saved
 /// searches and their e-mailed searches, drafts, locks and the notes for and from them, the notifications they get and their
-/// follows, work times and the away times that are theirs, the agents they hold and their standing
+/// follows of issues and of documents, work times and the away times that are theirs, the agents they hold and their standing
 /// rules, the requests of programs for agents asked of them, the hand-overs they made, the rows
 /// that give them roles (their memberships end), the
 /// invitations they made or got (sign-in records of the account, used or not), and the files of
@@ -74,6 +74,7 @@ const DELETED: &[(EntityMarks, &[Link])] = &[
     deleted::<crate::edit::EditNotice>(RECIPIENT),
     deleted::<crate::notification::Notification>(RECIPIENT),
     deleted::<crate::follow::Follower>(SUBJECT),
+    deleted::<crate::document::links::DocumentFollower>(SUBJECT),
     deleted::<crate::pin::Pin>(HOLDER),
     deleted::<crate::work_times::record::UsualWorkDay>(SUBJECT),
     deleted::<crate::work_times::record::AwayTime>(SUBJECT),
@@ -226,6 +227,62 @@ mod tests {
             .map(|(marks, _)| marks.name())
             .collect();
         assert!(unknown.is_empty(), "no link of these goes: {unknown:?}");
+    }
+
+    /// The kinds whose rows name a person as their holder or subject and that the table above does
+    /// not name, each decided: records of the organization kept with *Former user* (work, time,
+    /// history, events), rows that go with the row they belong to through their own module (the
+    /// projects of a key or a grant, a value of a time entry), and the person and their removal
+    /// themselves. A new kind that names its holder or subject has to be added to one of these.
+    const KEPT_ON_PURPOSE: &[&str] = &[
+        "IssueWork",
+        "Proposal",
+        "LegacyAdministrator",
+        "AccessKeyPermission",
+        "AccessKeyProject",
+        "OAuthGrantProject",
+        "ManyChangeRun",
+        "EmailChange",
+        "TimeEntry",
+        "TimeEntryValue",
+        "DomainEvent",
+        "AssignedPerson",
+        "IssueTimeFactor",
+        "WorkBreak",
+        "WorkPeriod",
+        "StoredFieldValue",
+        "Person",
+        "PersonStanding",
+        "PendingRemoval",
+        "HistoryRowNamingPerson",
+        "RowNamingPerson",
+    ];
+
+    #[test]
+    fn priv_04_every_kind_held_by_a_person_or_about_one_is_decided_at_removal() {
+        let named = |kind: &EntityMarks| {
+            DELETED
+                .iter()
+                .map(|(marks, _)| marks)
+                .chain(KEPT_BY_LAW.iter().map(|(marks, _)| marks))
+                .any(|marks| marks.name() == kind.name())
+                || KEPT_ON_PURPOSE.contains(&kind.name())
+        };
+        let undecided: Vec<&str> = crate::entities::ALL
+            .iter()
+            .filter(|kind| {
+                kind.person_links()
+                    .links()
+                    .iter()
+                    .any(|link| matches!(link.link(), Some(Link::Holder | Link::Subject)))
+            })
+            .filter(|kind| !named(kind))
+            .map(EntityMarks::name)
+            .collect();
+        assert!(
+            undecided.is_empty(),
+            "say whether a removal deletes these or keeps them as Former user: {undecided:?}"
+        );
     }
 
     #[test]

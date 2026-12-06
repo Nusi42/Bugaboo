@@ -19,9 +19,10 @@ use super::{delete_events, events_about, hold_trashed, trashed_before};
 use crate::db::{Database, Transaction};
 use crate::error::StoreError;
 use crate::schema::{
-    DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentRow, DocumentVersionRow, FolderRow,
-    IssueFoundInRow, IssueRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow,
-    SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow,
+    DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
+    DocumentRow, DocumentVersionRow, FolderRow, IssueFoundInRow, IssueRow, ProjectDefaultListRow,
+    ReleaseRow, SavedSearchRow, SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow,
+    TextIndexRow,
 };
 
 /// A kind of record that has a trash, besides issues and their files.
@@ -126,6 +127,14 @@ impl TrashedKind {
                 part(
                     DocumentVersionRow::Table.into_table_ref(),
                     DocumentVersionRow::Document.into_column_ref(),
+                ),
+                part(
+                    DocumentIssueLinkRow::Table.into_table_ref(),
+                    DocumentIssueLinkRow::Document.into_column_ref(),
+                ),
+                part(
+                    DocumentFollowRow::Table.into_table_ref(),
+                    DocumentFollowRow::Document.into_column_ref(),
                 ),
                 part(
                     TextIndexRow::Table.into_table_ref(),

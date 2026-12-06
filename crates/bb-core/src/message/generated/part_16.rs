@@ -111,6 +111,10 @@ pub const PERSONAL_FIELD_COMMENT_EDITED_AT: MessageKey =
 pub const PERSONAL_FIELD_DATA_EXPORT_READY_AT: MessageKey =
     MessageKey::new("personal-field.data-export.ready-at");
 
+/// The message `personal-field.document-issue-link.kind`.
+pub const PERSONAL_FIELD_DOCUMENT_ISSUE_LINK_KIND: MessageKey =
+    MessageKey::new("personal-field.document-issue-link.kind");
+
 /// The message `personal-field.edit-notice.recipient`.
 pub const PERSONAL_FIELD_EDIT_NOTICE_RECIPIENT: MessageKey =
     MessageKey::new("personal-field.edit-notice.recipient");

@@ -158,6 +158,9 @@ pub const PERSONAL_FIELD_TWO_STEP_PERSON: MessageKey =
 /// The message `personal-kind.dashboard-box`.
 pub const PERSONAL_KIND_DASHBOARD_BOX: MessageKey = MessageKey::new("personal-kind.dashboard-box");
 
+/// The message `ready-made.runbook`.
+pub const READY_MADE_RUNBOOK: MessageKey = MessageKey::new("ready-made.runbook");
+
 /// The message `relation-map.nothing-found`.
 pub const RELATION_MAP_NOTHING_FOUND: MessageKey = MessageKey::new("relation-map.nothing-found");
 

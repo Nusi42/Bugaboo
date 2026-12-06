@@ -25,10 +25,10 @@ use crate::error::StoreError;
 use crate::files::delete_attachments;
 use crate::schema::{
     AcceptedWarningRow, AssignedPersonRow, AttachmentRow, AttemptResultRow, AttemptRow, CommentRow,
-    FieldValueRow, FollowerRow, HistoryEntryRow, IssueAliasRow, IssueLabelRow, IssueParentRow,
-    IssueRow, IssueTagRow, IssueWorkRow, NotificationRow, ProposalRow, QuestionRow, RelationRow,
-    ReviewRow, RuleMatchRow, TextIndexRow, TextMarkRow, TimeEntryRow, TimeFactorRow, TimerRow,
-    UploadRow,
+    DocumentIssueLinkRow, FieldValueRow, FollowerRow, HistoryEntryRow, IssueAliasRow,
+    IssueLabelRow, IssueParentRow, IssueRow, IssueTagRow, IssueWorkRow, NotificationRow,
+    ProposalRow, QuestionRow, RelationRow, ReviewRow, RuleMatchRow, TextIndexRow, TextMarkRow,
+    TimeEntryRow, TimeFactorRow, TimerRow, UploadRow,
 };
 
 /// Deletes at most `limit` issues that went into the trash before `before` and have no time entry
@@ -244,7 +244,7 @@ pub(crate) async fn throw_away_comments(
 
 /// Deletes the rows that name the issues themselves, then the issues.
 async fn delete_named(transaction: &mut Transaction, doomed: &Doomed) -> Result<(), StoreError> {
-    let named: [(TableRef, ColumnRef); 20] = [
+    let named: [(TableRef, ColumnRef); 21] = [
         (
             UploadRow::Table.into_table_ref(),
             UploadRow::Issue.into_column_ref(),
@@ -276,6 +276,10 @@ async fn delete_named(transaction: &mut Transaction, doomed: &Doomed) -> Result<
         (
             FollowerRow::Table.into_table_ref(),
             FollowerRow::Issue.into_column_ref(),
+        ),
+        (
+            DocumentIssueLinkRow::Table.into_table_ref(),
+            DocumentIssueLinkRow::Issue.into_column_ref(),
         ),
         (
             AssignedPersonRow::Table.into_table_ref(),

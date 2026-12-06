@@ -154,6 +154,11 @@ pub(crate) struct State {
     pub(crate) documents: Vec<bb_core::document::Document>,
     pub(crate) document_versions: Vec<bb_core::document::DocumentVersion>,
     pub(crate) restrictions: Vec<bb_core::document_restriction::Restriction>,
+    pub(crate) document_links: Vec<bb_core::document::links::DocumentIssueLink>,
+    pub(crate) document_followers: Vec<bb_core::document::links::DocumentFollower>,
+    pub(crate) ready_made_pages: Vec<bb_core::document::ready_made::ReadyMadePage>,
+    /// When the ready-made pages the organization starts with were copied in.
+    pub(crate) ready_made_pages_made: Option<Timestamp>,
     pub(crate) comment_versions: Vec<CommentVersion>,
     pub(crate) mentions: Vec<Mention>,
     pub(crate) followers: Vec<Follower>,

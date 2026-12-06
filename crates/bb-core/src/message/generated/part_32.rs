@@ -170,6 +170,10 @@ pub const PERSONAL_FIELD_NOTIFICATION_ONCE: MessageKey =
 pub const PERSONAL_FIELD_PERSON_HANDLE_CHANGED_AT: MessageKey =
     MessageKey::new("personal-field.person-handle.changed-at");
 
+/// The message `personal-field.ready-made-page.made-at`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_MADE_AT: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.made-at");
+
 /// The message `personal-field.saved-search.calendar`.
 pub const PERSONAL_FIELD_SAVED_SEARCH_CALENDAR: MessageKey =
     MessageKey::new("personal-field.saved-search.calendar");
@@ -193,6 +197,9 @@ pub const PROJECTS_SHORT_NAME_CHANGE_HELP: MessageKey =
 
 /// The message `projects.sub-projects-empty`.
 pub const PROJECTS_SUB_PROJECTS_EMPTY: MessageKey = MessageKey::new("projects.sub-projects-empty");
+
+/// The message `ready-made.runbook-text`.
+pub const READY_MADE_RUNBOOK_TEXT: MessageKey = MessageKey::new("ready-made.runbook-text");
 
 /// The message `relation-kind.causes`.
 pub const RELATION_KIND_CAUSES: MessageKey = MessageKey::new("relation-kind.causes");

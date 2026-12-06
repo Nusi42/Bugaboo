@@ -151,6 +151,10 @@ pub const PERSONAL_FIELD_EDIT_LOCK_TOKEN: MessageKey =
 pub const PERSONAL_FIELD_HISTORY_ENTRY_KIND: MessageKey =
     MessageKey::new("personal-field.history-entry.kind");
 
+/// The message `personal-field.ready-made-page.version`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_VERSION: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.version");
+
 /// The message `personal-field.search-mail.id`.
 pub const PERSONAL_FIELD_SEARCH_MAIL_ID: MessageKey =
     MessageKey::new("personal-field.search-mail.id");
@@ -174,6 +178,9 @@ pub const PROJECTS_MOVE_TITLE: MessageKey = MessageKey::new("projects.move-title
 
 /// The message `projects.offered-in-list`.
 pub const PROJECTS_OFFERED_IN_LIST: MessageKey = MessageKey::new("projects.offered-in-list");
+
+/// The message `ready-made.meeting-notes`.
+pub const READY_MADE_MEETING_NOTES: MessageKey = MessageKey::new("ready-made.meeting-notes");
 
 /// The message `runs.state-finished`.
 pub const RUNS_STATE_FINISHED: MessageKey = MessageKey::new("runs.state-finished");

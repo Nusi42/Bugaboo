@@ -91,6 +91,10 @@ pub const PERSONAL_FIELD_ACCESS_KEY_PROJECT_KEY: MessageKey =
 pub const PERSONAL_FIELD_ACCESS_KEY_SECRET_HASH: MessageKey =
     MessageKey::new("personal-field.access-key.secret-hash");
 
+/// The message `personal-field.document-issue-link.made-by`.
+pub const PERSONAL_FIELD_DOCUMENT_ISSUE_LINK_MADE_BY: MessageKey =
+    MessageKey::new("personal-field.document-issue-link.made-by");
+
 /// The message `personal-field.document-version.author`.
 pub const PERSONAL_FIELD_DOCUMENT_VERSION_AUTHOR: MessageKey =
     MessageKey::new("personal-field.document-version.author");

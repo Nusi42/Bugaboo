@@ -120,6 +120,10 @@ pub const PERSONAL_FIELD_AGENT_REQUEST_REASON: MessageKey =
 pub const PERSONAL_FIELD_AGENT_MAY_HAND_OVER: MessageKey =
     MessageKey::new("personal-field.agent.may-hand-over");
 
+/// The message `personal-field.document-issue-link.made-at`.
+pub const PERSONAL_FIELD_DOCUMENT_ISSUE_LINK_MADE_AT: MessageKey =
+    MessageKey::new("personal-field.document-issue-link.made-at");
+
 /// The message `personal-field.oauth-web-address.added-by`.
 pub const PERSONAL_FIELD_OAUTH_WEB_ADDRESS_ADDED_BY: MessageKey =
     MessageKey::new("personal-field.oauth-web-address.added-by");

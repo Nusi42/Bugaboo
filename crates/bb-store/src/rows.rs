@@ -6,10 +6,10 @@ use bb_core::id::{
     AttemptId, AwayTimeId, BackupId, ChoiceId, CommentId, DashboardBoxId, DashboardId,
     DataExportId, DocumentId, DocumentVersionId, EditorId, EntityId, EventId, FieldId, FolderId,
     GrantId, GroupId, HandOverId, IdError, InvitationId, IssueId, IssueTypeId, JobId, LabelGroupId,
-    LabelId, LayoutId, LockToken, NotificationId, OAuthClientId, PasskeyId, ProjectId, RelationId,
-    RelationKindId, ReleaseId, RoleId, RunId, SavedSearchId, SearchMailId, SessionId,
-    StandingRuleId, TagId, ThemeId, TimeEntryId, ToolCallId, UploadId, UserId, WorkDayId,
-    WorkflowId,
+    LabelId, LayoutId, LockToken, NotificationId, OAuthClientId, PasskeyId, ProjectId,
+    ReadyMadePageId, RelationId, RelationKindId, ReleaseId, RoleId, RunId, SavedSearchId,
+    SearchMailId, SessionId, StandingRuleId, TagId, ThemeId, TimeEntryId, ToolCallId, UploadId,
+    UserId, WorkDayId, WorkflowId,
 };
 use jiff::Timestamp;
 use sea_query::Iden;
@@ -158,6 +158,7 @@ stored_ids!(
     FolderId => "a folder ID",
     DocumentId => "a document ID",
     DocumentVersionId => "a document version ID",
+    ReadyMadePageId => "a ready-made page ID",
     RoleId => "a role ID",
     SavedSearchId => "a saved search ID",
     DashboardId => "a dashboard ID",

@@ -170,11 +170,23 @@ fn ready_made_keys() -> Vec<Made> {
         .collect()
 }
 
+/// The names of the ready-made pages an organization starts with (ADR-0051, decision 9).
+fn starting_page_keys() -> Vec<Made> {
+    bb_core::document::ready_made::StartingPage::ALL
+        .iter()
+        .map(|page| Made {
+            key: page.name(),
+            word: format!("the ready-made page `{}`", page.code()),
+        })
+        .collect()
+}
+
 fn listed_keys() -> Vec<Made> {
     [
         agent_work_keys(),
         release_keys(),
         ready_made_keys(),
+        starting_page_keys(),
         privacy_keys(),
         holiday_keys(),
         plan_keys(),

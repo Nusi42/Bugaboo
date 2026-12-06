@@ -70,6 +70,7 @@ mod fake_auth_store;
 mod fake_backups;
 mod fake_corrections;
 mod fake_dashboards;
+mod fake_document_links;
 mod fake_documents;
 mod fake_editing;
 mod fake_exports;

@@ -139,6 +139,10 @@ pub const PERSONAL_FIELD_UPLOAD_SIZE: MessageKey = MessageKey::new("personal-fie
 pub const PERSONAL_KIND_DASHBOARD_SHARE: MessageKey =
     MessageKey::new("personal-kind.dashboard-share");
 
+/// The message `personal-kind.document-follower`.
+pub const PERSONAL_KIND_DOCUMENT_FOLLOWER: MessageKey =
+    MessageKey::new("personal-kind.document-follower");
+
 /// The message `personal-kind.rule-match`.
 pub const PERSONAL_KIND_RULE_MATCH: MessageKey = MessageKey::new("personal-kind.rule-match");
 

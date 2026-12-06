@@ -9,6 +9,7 @@
 //! through `place.rs`; a folder or a document may be *Restricted* to chosen groups (`restrict.rs`).
 
 mod files;
+mod links_store;
 mod page;
 mod place;
 mod read;
@@ -22,6 +23,7 @@ mod types;
 mod write;
 
 pub use files::{finish_document_upload, start_document_upload};
+pub use links_store::DocumentLinkStore;
 pub use page::save_page;
 pub(crate) use place::Entry;
 pub use read::{document, document_versions, documents};

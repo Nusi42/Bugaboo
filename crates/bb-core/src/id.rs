@@ -396,6 +396,11 @@ define_ordered_id! {
 }
 
 define_ordered_id! {
+    /// The ID of a ready-made page of the organization (DOC-06, ADR-0051).
+    ReadyMadePageId
+}
+
+define_ordered_id! {
     /// The ID of a tag (TAG-01).
     TagId
 }
@@ -587,6 +592,7 @@ into_entity_id!(
     FolderId,
     DocumentId,
     DocumentVersionId,
+    ReadyMadePageId,
     TagId,
     LabelId,
     LabelGroupId,

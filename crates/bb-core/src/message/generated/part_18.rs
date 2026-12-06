@@ -128,6 +128,10 @@ pub const PERSONAL_FIELD_STORED_PASSKEY_LAST_USED_AT: MessageKey =
 pub const PERSONAL_FIELD_UPLOAD_PERSON: MessageKey =
     MessageKey::new("personal-field.upload.person");
 
+/// The message `personal-kind.document-issue-link`.
+pub const PERSONAL_KIND_DOCUMENT_ISSUE_LINK: MessageKey =
+    MessageKey::new("personal-kind.document-issue-link");
+
 /// The message `priority.normal`.
 pub const PRIORITY_NORMAL: MessageKey = MessageKey::new("priority.normal");
 

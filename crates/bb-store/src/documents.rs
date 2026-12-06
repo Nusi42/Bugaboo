@@ -114,7 +114,7 @@ fn read_folder(row: &Row) -> Result<Folder, StoreError> {
     })
 }
 
-fn read_document(row: &Row) -> Result<Document, StoreError> {
+pub(crate) fn read_document(row: &Row) -> Result<Document, StoreError> {
     let kind = EntryKind::from_code(&row.get::<String>(DocumentRow::Kind)?)
         .filter(|kind| kind.is_document())
         .ok_or(StoreError::Corrupt("the kind of a document"))?;

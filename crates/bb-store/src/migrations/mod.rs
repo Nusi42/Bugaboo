@@ -112,6 +112,7 @@ mod m0075_view_options_and_accepted_causes;
 mod m0076_documents;
 mod m0077_file_check;
 mod m0079_restricted_documents;
+mod m0080_document_links;
 mod m0081_document_texts;
 mod release_layouts;
 

@@ -88,7 +88,8 @@ pub(crate) async fn tap_work_day_scenario(world: &World) -> Added {
 
 pub(crate) async fn change_work_day_scenario(world: &World) -> Added {
     let date = Date::new(2026, 12, 1).map_err(text)?;
-    measured(&world.store, typed(world, date)).await
+    // Boxed: the future of the change is large on Linux.
+    Box::pin(measured(&world.store, typed(world, date))).await
 }
 
 pub(crate) async fn delete_old_records_scenario(world: &World) -> Added {

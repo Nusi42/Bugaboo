@@ -120,6 +120,10 @@ pub const PERSON_SWITCH_ON: MessageKey = MessageKey::new("person.switch-on");
 pub const PERSONAL_FIELD_AWAY_TIME_VERSION: MessageKey =
     MessageKey::new("personal-field.away-time.version");
 
+/// The message `personal-field.document-follower.since`.
+pub const PERSONAL_FIELD_DOCUMENT_FOLLOWER_SINCE: MessageKey =
+    MessageKey::new("personal-field.document-follower.since");
+
 /// The message `personal-field.domain-event.actor`.
 pub const PERSONAL_FIELD_DOMAIN_EVENT_ACTOR: MessageKey =
     MessageKey::new("personal-field.domain-event.actor");
@@ -139,6 +143,10 @@ pub const PERSONAL_FIELD_HAND_OVER_POWERS: MessageKey =
 /// The message `personal-field.issue.due-date`.
 pub const PERSONAL_FIELD_ISSUE_DUE_DATE: MessageKey =
     MessageKey::new("personal-field.issue.due-date");
+
+/// The message `personal-field.ready-made-page.text`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_TEXT: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.text");
 
 /// The message `personal-field.upload.comment`.
 pub const PERSONAL_FIELD_UPLOAD_COMMENT: MessageKey =

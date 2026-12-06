@@ -141,6 +141,14 @@ pub const PROJECTS_EDIT_TITLE: MessageKey = MessageKey::new("projects.edit-title
 /// The message `projects.offered-in-save`.
 pub const PROJECTS_OFFERED_IN_SAVE: MessageKey = MessageKey::new("projects.offered-in-save");
 
+/// The message `ready-made.release-checklist`.
+pub const READY_MADE_RELEASE_CHECKLIST: MessageKey =
+    MessageKey::new("ready-made.release-checklist");
+
+/// The message `ready-made.release-checklist-text`.
+pub const READY_MADE_RELEASE_CHECKLIST_TEXT: MessageKey =
+    MessageKey::new("ready-made.release-checklist-text");
+
 /// The message `relation-kind.is-caused-by`.
 pub const RELATION_KIND_IS_CAUSED_BY: MessageKey = MessageKey::new("relation-kind.is-caused-by");
 

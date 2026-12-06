@@ -128,6 +128,14 @@ pub const PERSONAL_FIELD_PIN_PERSON: MessageKey = MessageKey::new("personal-fiel
 /// The message `personal-field.pin.target`.
 pub const PERSONAL_FIELD_PIN_TARGET: MessageKey = MessageKey::new("personal-field.pin.target");
 
+/// The message `personal-field.ready-made-page.name`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_NAME: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.name");
+
+/// The message `personal-field.ready-made-page.position`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_POSITION: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.position");
+
 /// The message `personal-field.rule-match.rule`.
 pub const PERSONAL_FIELD_RULE_MATCH_RULE: MessageKey =
     MessageKey::new("personal-field.rule-match.rule");

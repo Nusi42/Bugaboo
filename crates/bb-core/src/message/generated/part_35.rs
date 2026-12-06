@@ -102,6 +102,18 @@ pub const PERSONAL_FIELD_ACCESS_KEY_NAME: MessageKey =
 pub const PERSONAL_FIELD_BACKUP_RUN_LOST_FROM: MessageKey =
     MessageKey::new("personal-field.backup-run.lost-from");
 
+/// The message `personal-field.document-follower.document`.
+pub const PERSONAL_FIELD_DOCUMENT_FOLLOWER_DOCUMENT: MessageKey =
+    MessageKey::new("personal-field.document-follower.document");
+
+/// The message `personal-field.document-follower.person`.
+pub const PERSONAL_FIELD_DOCUMENT_FOLLOWER_PERSON: MessageKey =
+    MessageKey::new("personal-field.document-follower.person");
+
+/// The message `personal-field.document-issue-link.document`.
+pub const PERSONAL_FIELD_DOCUMENT_ISSUE_LINK_DOCUMENT: MessageKey =
+    MessageKey::new("personal-field.document-issue-link.document");
+
 /// The message `personal-field.hand-over.depth`.
 pub const PERSONAL_FIELD_HAND_OVER_DEPTH: MessageKey =
     MessageKey::new("personal-field.hand-over.depth");
@@ -136,6 +148,10 @@ pub const PROJECTS_TABS: MessageKey = MessageKey::new("projects.tabs");
 
 /// The message `projects.tree-empty`.
 pub const PROJECTS_TREE_EMPTY: MessageKey = MessageKey::new("projects.tree-empty");
+
+/// The message `ready-made.meeting-notes-text`.
+pub const READY_MADE_MEETING_NOTES_TEXT: MessageKey =
+    MessageKey::new("ready-made.meeting-notes-text");
 
 /// The message `relation-map.drawn-as`.
 pub const RELATION_MAP_DRAWN_AS: MessageKey = MessageKey::new("relation-map.drawn-as");

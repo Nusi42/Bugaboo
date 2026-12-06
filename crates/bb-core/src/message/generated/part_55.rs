@@ -147,6 +147,10 @@ pub const PROJECT_MEMBERS_MORE: MessageKey = MessageKey::new("project-members.mo
 /// The message `projects.move-confirm`.
 pub const PROJECTS_MOVE_CONFIRM: MessageKey = MessageKey::new("projects.move-confirm");
 
+/// The message `ready-made.specification-text`.
+pub const READY_MADE_SPECIFICATION_TEXT: MessageKey =
+    MessageKey::new("ready-made.specification-text");
+
 /// The message `relation-map.kinds-shown`.
 pub const RELATION_MAP_KINDS_SHOWN: MessageKey = MessageKey::new("relation-map.kinds-shown");
 

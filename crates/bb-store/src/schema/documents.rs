@@ -82,6 +82,54 @@ pub(crate) enum RestrictionGroupRow {
     Group,
 }
 
+/// The links between documents and issues: *Mentioned in*, made by the server, and links by hand
+/// with the person who made them, kept with no reference (PRIV-04).
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum DocumentIssueLinkRow {
+    #[iden = "document_issue_link"]
+    Table,
+    Document,
+    Issue,
+    Kind,
+    MadeBy,
+    MadeAt,
+}
+
+/// Who follows which document.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum DocumentFollowRow {
+    #[iden = "document_follow"]
+    Table,
+    Document,
+    Person,
+    Since,
+}
+
+/// The ready-made pages of the organization.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum ReadyMadePageRow {
+    #[iden = "ready_made_page"]
+    Table,
+    Id,
+    Name,
+    Text,
+    Position,
+    MadeBy,
+    MadeAt,
+    ChangedBy,
+    ChangedAt,
+    Version,
+}
+
+/// The one row that says the ready-made pages the organization starts with were copied into it.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum ReadyMadePagesMadeRow {
+    #[iden = "ready_made_pages_made"]
+    Table,
+    Key,
+    MadeAt,
+}
+
 stored_tables! {
     FolderRow => bb_core::document::Folder {
         Id => id,
@@ -134,5 +182,32 @@ stored_tables! {
         Folder => on,
         Document => on,
         Group => group,
+    },
+    DocumentIssueLinkRow => bb_core::document::links::DocumentIssueLink {
+        Document => document,
+        Issue => issue,
+        Kind => kind,
+        MadeBy => made_by,
+        MadeAt => made_at,
+    },
+    DocumentFollowRow => bb_core::document::links::DocumentFollower {
+        Document => document,
+        Person => person,
+        Since => since,
+    },
+    ReadyMadePageRow => bb_core::document::ready_made::ReadyMadePage {
+        Id => id,
+        Name => name,
+        Text => text,
+        Position => position,
+        MadeBy => made_by,
+        MadeAt => made_at,
+        ChangedBy => changed_by,
+        ChangedAt => changed_at,
+        Version => version,
+    },
+    ReadyMadePagesMadeRow => bb_core::document::ready_made::ReadyMadePagesMade {
+        Key => key,
+        MadeAt => made_at,
     },
 }

@@ -57,7 +57,7 @@ pub(super) fn policy_of(state: &State, person: Option<UserId>) -> Policy {
     }
 }
 
-fn owner_of(state: &State, name: &ShortName) -> Option<ProjectId> {
+pub(super) fn owner_of(state: &State, name: &ShortName) -> Option<ProjectId> {
     state
         .projects
         .iter()

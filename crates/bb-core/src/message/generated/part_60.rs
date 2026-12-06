@@ -135,6 +135,10 @@ pub const PERSONAL_FIELD_NOTIFICATION_ISSUE: MessageKey =
 pub const PERSONAL_FIELD_OWN_THEME_VERSION: MessageKey =
     MessageKey::new("personal-field.own-theme.version");
 
+/// The message `personal-field.ready-made-page.made-by`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_MADE_BY: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.made-by");
+
 /// The message `personal-field.time-entry.note`.
 pub const PERSONAL_FIELD_TIME_ENTRY_NOTE: MessageKey =
     MessageKey::new("personal-field.time-entry.note");

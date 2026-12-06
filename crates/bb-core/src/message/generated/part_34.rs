@@ -171,6 +171,10 @@ pub const PERSONAL_FIELD_JOB_MAX_ATTEMPTS: MessageKey =
 pub const PERSONAL_FIELD_QUESTION_ANSWER: MessageKey =
     MessageKey::new("personal-field.question.answer");
 
+/// The message `personal-field.ready-made-page.id`.
+pub const PERSONAL_FIELD_READY_MADE_PAGE_ID: MessageKey =
+    MessageKey::new("personal-field.ready-made-page.id");
+
 /// The message `personal-field.standing-rule.fields`.
 pub const PERSONAL_FIELD_STANDING_RULE_FIELDS: MessageKey =
     MessageKey::new("personal-field.standing-rule.fields");

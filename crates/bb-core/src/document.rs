@@ -6,6 +6,9 @@
 //! (a folder never moves into itself, a delete takes what a folder holds) are defined here once; the
 //! use cases, the store and the API read them from here.
 
+pub mod links;
+pub mod ready_made;
+
 use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::str::FromStr;
