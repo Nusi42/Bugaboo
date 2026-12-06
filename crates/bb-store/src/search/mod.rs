@@ -381,3 +381,5 @@ mod tests_time;
 mod tests_time_spent;
 #[cfg(test)]
 mod tests_totals;
+#[cfg(test)]
+mod tests_whole_project;
