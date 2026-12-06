@@ -162,7 +162,12 @@ pub(crate) fn scalar(select: sea_query::SelectStatement) -> Expr {
 
 /// A condition that is never true.
 pub(crate) fn nothing() -> Cond {
-    Cond::all().add(Expr::val(1).eq(2))
+    Cond::all().add(never())
+}
+
+/// The expression of [`nothing`], where an expression is wanted (a condition of the text index).
+pub(crate) fn never() -> sea_query::SimpleExpr {
+    Expr::val(1).eq(2)
 }
 
 /// How long a search may run on the database (SEC-17, architecture §7 *Search limits*).

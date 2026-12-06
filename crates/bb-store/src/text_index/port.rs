@@ -32,6 +32,7 @@ use bb_app::search::WithheldText;
 use crate::comments::trashed_comments;
 use crate::db::{Dialect, StoredId as _};
 use crate::schema::{TextIndexExtra, TextIndexRow};
+use crate::search::never;
 
 /// Where a search looks.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -106,7 +107,7 @@ fn row_conditions(dialect: Dialect, search: &TextSearch<'_>, owner: TextOwner) -
         .take(MAX_CONTAINS_WORDS)
         .all(|word| !word.is_too_long());
     let Some((first, rest)) = words.split_first().filter(|_| kept) else {
-        return vec![Expr::val(1).eq(0)];
+        return vec![never()];
     };
     let mut conditions = vec![word_matches(dialect, *first), in_scope(search.scope)];
     for word in rest {
@@ -146,7 +147,7 @@ pub fn words_in_any(
         .all(|word| !word.is_too_long());
     let looked_up = lookups(words);
     if !kept || looked_up.is_empty() {
-        return vec![Expr::val(1).eq(0)];
+        return vec![never()];
     }
     looked_up
         .into_iter()
@@ -159,7 +160,7 @@ pub fn words_in_any(
                         .in_subquery(owners_with(dialect, word, &in_scope(*scope), *owner))
                 })
                 .reduce(sea_query::ExprTrait::or)
-                .unwrap_or_else(|| Expr::val(1).eq(0))
+                .unwrap_or_else(never)
         })
         .collect()
 }
@@ -186,7 +187,7 @@ fn text_owners(dialect: Dialect, search: &TextSearch<'_>, owner: TextOwner) -> S
 #[must_use]
 pub fn row_has_word(dialect: Dialect, word: &SearchWord, scope: TextScope) -> SimpleExpr {
     if word.is_too_long() {
-        return Expr::val(1).eq(0);
+        return never();
     }
     word_matches(dialect, lookup_of(word)).and(in_scope(scope))
 }
@@ -244,7 +245,7 @@ pub fn text_rows_up_to(
     }
     // A word the index does not keep is in no text.
     rows.and_where(if word.is_too_long() {
-        Expr::val(1).eq(0)
+        never()
     } else {
         in_scope(scope)
     });
@@ -444,7 +445,7 @@ mod tests {
     #[test]
     fn no_words_match_nothing() {
         let text = text_of(Dialect::Postgres, " ... ", TextScope::Everywhere);
-        assert!(text.contains("1 = 0"), "{text}");
+        assert!(text.contains("1 = 2"), "{text}");
     }
 
     #[test]
@@ -478,10 +479,10 @@ mod tests {
         let long = "a".repeat(bb_core::text_words::MAX_WORD_BYTES + 1);
         for dialect in [Dialect::Sqlite, Dialect::Postgres] {
             let alone = text_of(dialect, &long, TextScope::Everywhere);
-            assert!(alone.contains("1 = 0"), "{alone}");
+            assert!(alone.contains("1 = 2"), "{alone}");
             assert!(!alone.contains(&long), "{alone}");
             let with_others = text_of(dialect, &format!("crash {long}*"), TextScope::Everywhere);
-            assert!(with_others.contains("1 = 0"), "{with_others}");
+            assert!(with_others.contains("1 = 2"), "{with_others}");
             assert!(!with_others.contains(&long), "{with_others}");
         }
     }

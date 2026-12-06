@@ -17,7 +17,7 @@ use bb_core::id::{CommentId, EntityId, FieldId, IssueId};
 use bb_core::own_fields::FieldType;
 use bb_core::text_index::TextSource;
 use bb_core::text_words::prepare_joined;
-use sea_query::{Expr, ExprTrait as _, Order, Query};
+use sea_query::{Expr, ExprTrait as _, Order, Query, SimpleExpr};
 
 use crate::db::{
     Database, Dialect, Reader, STATEMENT_ITEMS, StoredId as _, Transaction, rows_per_insert,
@@ -27,9 +27,6 @@ use crate::locks::LockClass;
 use crate::schema::{
     AttachmentRow, CommentRow, FieldRow, FieldValueRow, IssueRow, TextIndexExtra, TextIndexRow,
 };
-
-/// How many columns a row of the index binds when it is written.
-const WRITTEN_COLUMNS: usize = 4;
 
 /// How many issues one step reads and writes: the four reads and the delete of a step bind the
 /// issues once each, and the answers (comments, files, fields) are not bound, so a step is far
@@ -238,7 +235,7 @@ pub(crate) async fn reindex_issues(
                 }
             }
         }
-        insert_rows(transaction, &rows).await?;
+        issue_rows(transaction, &rows).await?;
     }
     Ok(())
 }
@@ -299,26 +296,62 @@ pub(crate) async fn compact_text_index(database: &Database) -> Result<(), StoreE
 }
 
 /// Adds rows, as many to a statement as one may bind.
-async fn insert_rows(
+async fn issue_rows(
     transaction: &mut Transaction,
     rows: &[(IssueId, TextSource, EntityId, String)],
 ) -> Result<(), StoreError> {
-    for chunk in rows.chunks(rows_per_insert(WRITTEN_COLUMNS)) {
-        let mut insert = Query::insert();
-        insert.into_table(TextIndexRow::Table).columns([
-            TextIndexRow::Issue,
+    let rows: Vec<IndexRow> = rows
+        .iter()
+        .map(|(issue, source, source_ref, words)| IndexRow {
+            owners: vec![Expr::val(issue.stored())],
+            source: *source,
+            source_ref: source_ref.stored(),
+            words: words.clone(),
+        })
+        .collect();
+    insert_rows(transaction, &[TextIndexRow::Issue], &rows).await
+}
+
+/// One row of the index to write: the values of its owner columns, where its text comes from, the
+/// record it comes from and its prepared words.
+pub(super) struct IndexRow {
+    pub(super) owners: Vec<SimpleExpr>,
+    pub(super) source: TextSource,
+    pub(super) source_ref: Vec<u8>,
+    pub(super) words: String,
+}
+
+/// The one writer of the rows of the index: rows whose owner is named by the columns `owners`
+/// (the issue; or the folder, the document and the content), as many to a statement as one may
+/// bind. The rows of issues name only their issue, so a database before the documents came is
+/// written as it was.
+pub(super) async fn insert_rows(
+    transaction: &mut Transaction,
+    owners: &[TextIndexRow],
+    rows: &[IndexRow],
+) -> Result<(), StoreError> {
+    let columns: Vec<TextIndexRow> = owners
+        .iter()
+        .copied()
+        .chain([
             TextIndexRow::Source,
             TextIndexRow::SourceRef,
             TextIndexRow::Words,
-        ]);
-        for (issue, source, source_ref, words) in chunk {
+        ])
+        .collect();
+    for chunk in rows.chunks(rows_per_insert(columns.len())) {
+        let mut insert = Query::insert();
+        insert
+            .into_table(TextIndexRow::Table)
+            .columns(columns.iter().copied());
+        for row in chunk {
+            let values = row.owners.iter().cloned().chain([
+                Expr::val(row.source.code()),
+                Expr::val(row.source_ref.clone()),
+                Expr::val(row.words.as_str()),
+            ]);
             insert
-                .values([
-                    Expr::val(issue.stored()),
-                    Expr::val(source.code()),
-                    Expr::val(source_ref.stored()),
-                    Expr::val(words.as_str()),
-                ])
+                .values(values)
                 .map_err(|_| StoreError::Corrupt("a row of the text index"))?;
         }
         transaction.execute(&insert).await?;
@@ -340,7 +373,7 @@ pub async fn index_text(
     source_ref: EntityId,
     raw: &str,
 ) -> Result<(), StoreError> {
-    insert_rows(
+    issue_rows(
         transaction,
         &[(issue, source, source_ref, prepare_joined(raw))],
     )

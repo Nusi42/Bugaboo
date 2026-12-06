@@ -17,8 +17,8 @@ use bb_core::text_index::TextSource;
 use bb_core::text_words::prepare_joined;
 use sea_query::{Expr, ExprTrait as _, Iden, Order, Query, SimpleExpr};
 
-use super::write::ISSUES_PER_STEP;
-use crate::db::{Database, STATEMENT_ITEMS, StoredId as _, Transaction, rows_per_insert};
+use super::write::{self, ISSUES_PER_STEP, IndexRow};
+use crate::db::{Database, STATEMENT_ITEMS, StoredId as _, Transaction};
 use crate::error::StoreError;
 use crate::locks::LockClass;
 use crate::schema::{DocumentRow, DocumentVersionRow, FileTextRow, FolderRow, TextIndexRow};
@@ -46,14 +46,11 @@ struct Row {
     words: String,
 }
 
-/// The columns a row of a folder, a document or a content binds when it is written.
-const WRITTEN: [TextIndexRow; 6] = [
+/// The owner columns of a row of a folder, a document or a content.
+const OWNERS: [TextIndexRow; 3] = [
     TextIndexRow::Folder,
     TextIndexRow::Document,
     TextIndexRow::Content,
-    TextIndexRow::Source,
-    TextIndexRow::SourceRef,
-    TextIndexRow::Words,
 ];
 
 /// The condition that joins the newest version of a document (the table `document`) as
@@ -355,12 +352,11 @@ fn push(rows: &mut Vec<Row>, owner: Owner, source: TextSource, text: Option<&str
     }
 }
 
-/// Adds rows, as many to a statement as one may bind.
+/// Adds rows through the one writer of the index, each naming its folder, document or content.
 async fn insert_rows(transaction: &mut Transaction, rows: &[Row]) -> Result<(), StoreError> {
-    for chunk in rows.chunks(rows_per_insert(WRITTEN.len())) {
-        let mut insert = Query::insert();
-        insert.into_table(TextIndexRow::Table).columns(WRITTEN);
-        for row in chunk {
+    let rows: Vec<IndexRow> = rows
+        .iter()
+        .map(|row| {
             let (folder, document, content, source_ref) = match row.owner {
                 Owner::Folder(id) => (Some(id.stored()), None, None, id.stored()),
                 Owner::Document(id) => (None, Some(id.stored()), None, id.stored()),
@@ -371,18 +367,13 @@ async fn insert_rows(transaction: &mut Transaction, rows: &[Row]) -> Result<(), 
                     (None, None, Some(bytes), half)
                 }
             };
-            insert
-                .values([
-                    Expr::val(folder),
-                    Expr::val(document),
-                    Expr::val(content),
-                    Expr::val(row.source.code()),
-                    Expr::val(source_ref),
-                    Expr::val(row.words.as_str()),
-                ])
-                .map_err(|_| StoreError::Corrupt("a row of the text index"))?;
-        }
-        transaction.execute(&insert).await?;
-    }
-    Ok(())
+            IndexRow {
+                owners: vec![Expr::val(folder), Expr::val(document), Expr::val(content)],
+                source: row.source,
+                source_ref,
+                words: row.words.clone(),
+            }
+        })
+        .collect();
+    write::insert_rows(transaction, &OWNERS, &rows).await
 }
