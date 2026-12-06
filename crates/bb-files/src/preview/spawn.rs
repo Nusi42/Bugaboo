@@ -204,23 +204,6 @@ fn text_within_limit(mut sent: Vec<u8>) -> Option<String> {
     Some(super::text::without_controls(&text))
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn doc_05_the_server_keeps_no_control_character_of_what_a_child_sends() {
-        let sent = "Zeile\u{0}eins\u{1b}[31m\u{85}\nzwei\tdrei"
-            .as_bytes()
-            .to_vec();
-        assert_eq!(
-            text_within_limit(sent).as_deref(),
-            Some("Zeileeins[31m\nzwei\tdrei")
-        );
-        assert_eq!(text_within_limit(vec![0xff, b'a']), None);
-    }
-}
-
 /// The most the server reads of what the child sends for a work: one byte more than it accepts,
 /// so a bigger answer is seen as bigger.
 const fn most_sent(work: ChildWork) -> u64 {
@@ -343,4 +326,21 @@ async fn run_child(
 fn is_small_png(bytes: &[u8]) -> bool {
     u64::try_from(bytes.len()).is_ok_and(|length| length <= MAX_OUTPUT_BYTES)
         && bytes.starts_with(PNG_SIGNATURE)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_05_the_server_keeps_no_control_character_of_what_a_child_sends() {
+        let sent = "Zeile\u{0}eins\u{1b}[31m\u{85}\nzwei\tdrei"
+            .as_bytes()
+            .to_vec();
+        assert_eq!(
+            text_within_limit(sent).as_deref(),
+            Some("Zeileeins[31m\nzwei\tdrei")
+        );
+        assert_eq!(text_within_limit(vec![0xff, b'a']), None);
+    }
 }

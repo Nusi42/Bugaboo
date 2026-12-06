@@ -503,7 +503,12 @@ mod tests {
     #[test]
     fn doc_05_the_words_of_one_text_stop_at_their_limit_at_a_word() {
         // Letters that grow when they are lowered: `İ` has two bytes, `i̇` three.
-        let text: String = (0..200_000).map(|n| format!("İ{n} ")).collect();
+        let mut text = String::new();
+        for number in 0..200_000 {
+            text.push('İ');
+            text.push_str(&number.to_string());
+            text.push(' ');
+        }
         let joined = prepare_joined(&text);
         assert!(joined.len() <= MAX_ROW_WORDS_BYTES, "{}", joined.len());
         assert!(joined.len() > MAX_ROW_WORDS_BYTES - 20, "{}", joined.len());
