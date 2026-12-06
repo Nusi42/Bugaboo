@@ -13,7 +13,7 @@ use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
 use bb_core::version::Version;
 use jiff::Timestamp;
-use sea_query::{Expr, ExprTrait as _, Order, Query, SelectStatement, SimpleExpr};
+use sea_query::{Cond, Expr, ExprTrait as _, Order, Query, SelectStatement, SimpleExpr};
 
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction, to_micros};
@@ -66,13 +66,13 @@ const VERSION_COLUMNS: [DocumentVersionRow; 10] = [
     DocumentVersionRow::Preview,
 ];
 
-pub(crate) fn folder_select() -> SelectStatement {
+fn folder_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(FOLDER_COLUMNS).from(FolderRow::Table);
     select
 }
 
-pub(crate) fn document_select() -> SelectStatement {
+fn document_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(DOCUMENT_COLUMNS).from(DocumentRow::Table);
     select
@@ -151,7 +151,7 @@ pub(crate) fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
 }
 
 /// The condition that a column holds `folder`, or is empty for the top.
-pub(crate) fn in_folder(
+fn in_folder(
     column: impl sea_query::Iden + Copy + 'static,
     folder: Option<FolderId>,
 ) -> SimpleExpr {
@@ -161,7 +161,7 @@ pub(crate) fn in_folder(
     }
 }
 
-pub(crate) async fn folders_where(
+async fn folders_where(
     transaction: &mut Transaction,
     select: &SelectStatement,
 ) -> Result<Vec<Folder>, StoreError> {
@@ -173,7 +173,7 @@ pub(crate) async fn folders_where(
         .collect()
 }
 
-pub(crate) async fn documents_where(
+async fn documents_where(
     transaction: &mut Transaction,
     select: &SelectStatement,
 ) -> Result<Vec<Document>, StoreError> {
@@ -220,6 +220,75 @@ pub(crate) fn document_values(document: &Document) -> [SimpleExpr; 13] {
         Expr::val(document.deleted_with.map(StoredId::stored)),
         Expr::val(document.version),
     ]
+}
+
+/// Whether a read of the folders of a project takes those in the trash too.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Trashed {
+    /// Only the folders outside the trash: where something may go (a move, a delete).
+    LeftOut,
+    /// Every folder: where a restriction above a folder or document is found, also in the trash.
+    Kept,
+}
+
+/// Where the folders of the project sit, by their IDs: the one read of the tree of a project.
+pub(crate) async fn folder_places(
+    transaction: &mut Transaction,
+    project: ProjectId,
+    trashed: Trashed,
+) -> Result<FolderTree, StoreError> {
+    let mut select = Query::select();
+    select
+        .columns([FolderRow::Id, FolderRow::Parent])
+        .from(FolderRow::Table)
+        .and_where(Expr::col(FolderRow::Project).eq(project.stored()));
+    if trashed == Trashed::LeftOut {
+        select.and_where(Expr::col(FolderRow::DeletedAt).is_null());
+    }
+    transaction
+        .fetch_all(&select)
+        .await?
+        .iter()
+        .map(|row| {
+            Ok((
+                row.id::<FolderId>(FolderRow::Id)?,
+                row.optional_id::<FolderId>(FolderRow::Parent)?,
+            ))
+        })
+        .collect()
+}
+
+/// The folders directly in `parent` (none: at the top) that are not in the trash and that `which`
+/// takes: the one statement of the children of a folder, for its project (the names and the room
+/// of a place) or for a reader (the condition of sight, `document_sight.rs`).
+pub(crate) async fn child_folders_where(
+    transaction: &mut Transaction,
+    parent: Option<FolderId>,
+    which: Cond,
+) -> Result<Vec<Folder>, StoreError> {
+    let mut select = folder_select();
+    select
+        .cond_where(which)
+        .and_where(in_folder(FolderRow::Parent, parent))
+        .and_where(Expr::col(FolderRow::DeletedAt).is_null())
+        .order_by(FolderRow::Id, Order::Asc);
+    folders_where(transaction, &select).await
+}
+
+/// The documents directly in `folder` (none: at the top) that are not in the trash and that
+/// `which` takes, as [`child_folders_where`] for folders.
+pub(crate) async fn child_documents_where(
+    transaction: &mut Transaction,
+    folder: Option<FolderId>,
+    which: Cond,
+) -> Result<Vec<Document>, StoreError> {
+    let mut select = document_select();
+    select
+        .cond_where(which)
+        .and_where(in_folder(DocumentRow::Folder, folder))
+        .and_where(Expr::col(DocumentRow::DeletedAt).is_null())
+        .order_by(DocumentRow::Id, Order::Asc);
+    documents_where(transaction, &select).await
 }
 
 impl DocumentStore for AuthStorage {
@@ -290,13 +359,8 @@ impl DocumentStore for AuthStorage {
         project: ProjectId,
         parent: Option<FolderId>,
     ) -> Result<Vec<Folder>, StoreError> {
-        let mut select = folder_select();
-        select
-            .and_where(Expr::col(FolderRow::Project).eq(project.stored()))
-            .and_where(in_folder(FolderRow::Parent, parent))
-            .and_where(Expr::col(FolderRow::DeletedAt).is_null())
-            .order_by(FolderRow::Id, Order::Asc);
-        folders_where(transaction, &select).await
+        let of_project = Cond::all().add(Expr::col(FolderRow::Project).eq(project.stored()));
+        child_folders_where(transaction, parent, of_project).await
     }
 
     async fn child_documents_in(
@@ -304,13 +368,8 @@ impl DocumentStore for AuthStorage {
         project: ProjectId,
         folder: Option<FolderId>,
     ) -> Result<Vec<Document>, StoreError> {
-        let mut select = document_select();
-        select
-            .and_where(Expr::col(DocumentRow::Project).eq(project.stored()))
-            .and_where(in_folder(DocumentRow::Folder, folder))
-            .and_where(Expr::col(DocumentRow::DeletedAt).is_null())
-            .order_by(DocumentRow::Id, Order::Asc);
-        documents_where(transaction, &select).await
+        let of_project = Cond::all().add(Expr::col(DocumentRow::Project).eq(project.stored()));
+        child_documents_where(transaction, folder, of_project).await
     }
 
     async fn newest_version_in(
@@ -348,23 +407,7 @@ impl DocumentStore for AuthStorage {
         transaction: &mut Transaction,
         project: ProjectId,
     ) -> Result<FolderTree, StoreError> {
-        let mut select = Query::select();
-        select
-            .columns([FolderRow::Id, FolderRow::Parent])
-            .from(FolderRow::Table)
-            .and_where(Expr::col(FolderRow::Project).eq(project.stored()))
-            .and_where(Expr::col(FolderRow::DeletedAt).is_null());
-        transaction
-            .fetch_all(&select)
-            .await?
-            .iter()
-            .map(|row| {
-                Ok((
-                    row.id::<FolderId>(FolderRow::Id)?,
-                    row.optional_id::<FolderId>(FolderRow::Parent)?,
-                ))
-            })
-            .collect()
+        folder_places(transaction, project, Trashed::LeftOut).await
     }
 
     async fn address_taken_in(

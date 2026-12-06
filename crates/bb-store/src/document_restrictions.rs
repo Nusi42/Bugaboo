@@ -12,14 +12,14 @@ use bb_app::documents::RestrictionStore;
 use bb_core::document::{Document, Folder, FolderTree};
 use bb_core::document_restriction::{DocumentSight, Restricted, Restriction};
 use bb_core::id::{DocumentId, FolderId, GroupId, ProjectId};
-use sea_query::{Cond, Expr, ExprTrait as _, Order, Query};
+use sea_query::{Cond, Expr, ExprTrait as _, Query};
 
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction};
 use crate::document_sight::{document_sight_condition, folder_sight_condition};
-use crate::documents::{document_select, documents_where, folder_select, folders_where, in_folder};
+use crate::documents::{Trashed, child_documents_where, child_folders_where, folder_places};
 use crate::error::StoreError;
-use crate::schema::{DocumentRow, FolderRow, RestrictionGroupRow, RestrictionRow};
+use crate::schema::{RestrictionGroupRow, RestrictionRow};
 
 /// What a row of the restrictions or of their groups is on.
 fn restricted(
@@ -130,22 +130,7 @@ impl RestrictionStore for AuthStorage {
         transaction: &mut Transaction,
         project: ProjectId,
     ) -> Result<FolderTree, StoreError> {
-        let mut select = Query::select();
-        select
-            .columns([FolderRow::Id, FolderRow::Parent])
-            .from(FolderRow::Table)
-            .and_where(Expr::col(FolderRow::Project).eq(project.stored()));
-        transaction
-            .fetch_all(&select)
-            .await?
-            .iter()
-            .map(|row| {
-                Ok((
-                    row.id::<FolderId>(FolderRow::Id)?,
-                    row.optional_id::<FolderId>(FolderRow::Parent)?,
-                ))
-            })
-            .collect()
+        folder_places(transaction, project, Trashed::Kept).await
     }
 
     async fn seen_child_folders_in(
@@ -153,13 +138,8 @@ impl RestrictionStore for AuthStorage {
         parent: Option<FolderId>,
         sight: DocumentSight,
     ) -> Result<Vec<Folder>, StoreError> {
-        let mut select = folder_select();
-        select
-            .cond_where(folder_sight_condition(std::slice::from_ref(&sight)))
-            .and_where(in_folder(FolderRow::Parent, parent))
-            .and_where(Expr::col(FolderRow::DeletedAt).is_null())
-            .order_by(FolderRow::Id, Order::Asc);
-        folders_where(transaction, &select).await
+        let seen = folder_sight_condition(std::slice::from_ref(&sight));
+        child_folders_where(transaction, parent, seen).await
     }
 
     async fn seen_child_documents_in(
@@ -167,13 +147,8 @@ impl RestrictionStore for AuthStorage {
         folder: Option<FolderId>,
         sight: DocumentSight,
     ) -> Result<Vec<Document>, StoreError> {
-        let mut select = document_select();
-        select
-            .cond_where(document_sight_condition(std::slice::from_ref(&sight)))
-            .and_where(in_folder(DocumentRow::Folder, folder))
-            .and_where(Expr::col(DocumentRow::DeletedAt).is_null())
-            .order_by(DocumentRow::Id, Order::Asc);
-        documents_where(transaction, &select).await
+        let seen = document_sight_condition(std::slice::from_ref(&sight));
+        child_documents_where(transaction, folder, seen).await
     }
 
     async fn set_restriction(

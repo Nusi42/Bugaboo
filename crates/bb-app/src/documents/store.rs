@@ -26,12 +26,6 @@ pub trait DocumentStore: AttachmentStore + 'static {
         fn folder_by_id(id: FolderId) -> Option<Folder> = folder_by_id_in;
         /// The document with this ID, also one in the trash.
         fn document_by_id(id: DocumentId) -> Option<Document> = document_by_id_in;
-        /// The folders of the project directly in `parent` (none: at the top), not in the trash.
-        fn child_folders(project: ProjectId, parent: Option<FolderId>) -> Vec<Folder>
-            = child_folders_in;
-        /// The documents of the project directly in `folder` (none: at the top), not in the trash.
-        fn child_documents(project: ProjectId, folder: Option<FolderId>) -> Vec<Document>
-            = child_documents_in;
         /// The newest version of the document.
         fn newest_version(document: DocumentId) -> Option<DocumentVersion> = newest_version_in;
         /// The version with this ID.
@@ -66,6 +60,13 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// judged one after the other on what is stored, so two cannot both take a name, the last
         /// place of a folder or of the project, or a folder that is moved into itself.
         fn lock_documents(project: ProjectId) -> ();
+        /// The folders of the project directly in `parent` (none: at the top), not in the trash,
+        /// whoever sees them: what the names and the room of a place are judged on, inside the
+        /// change (a list for a reader goes through `RestrictionStore::seen_child_folders`).
+        fn child_folders_in(project: ProjectId, parent: Option<FolderId>) -> Vec<Folder>;
+        /// The documents of the project directly in `folder` (none: at the top), not in the trash,
+        /// whoever sees them, as [`Self::child_folders_in`].
+        fn child_documents_in(project: ProjectId, folder: Option<FolderId>) -> Vec<Document>;
         /// How many documents of the project are not in the trash.
         fn documents_outside_trash(project: ProjectId) -> u64;
         /// Adds a folder.

@@ -2,7 +2,9 @@
 //! place that says which folders and documents a reader's statements read, as `sight.rs` is for
 //! issues. Who sees what is decided by `bb-policy` (a [`DocumentSight`] for each project whose
 //! documents the reader sees); every statement that lists documents builds on these conditions,
-//! so no statement has its own idea of what a person may see.
+//! so no statement has its own idea of what a person may see. They take a slice of sights: a folder
+//! of one project passes one, and document search over every project the reader sees passes one for
+//! each project.
 
 use bb_core::document_restriction::DocumentSight;
 use sea_query::{Cond, Expr, ExprTrait as _};
