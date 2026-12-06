@@ -123,6 +123,19 @@ pub(crate) struct Restrictions {
     pub(crate) tree: FolderTree,
 }
 
+impl Actor {
+    /// How the actor reads documents: AI (an agent or an AI app) never reads a restricted folder
+    /// that is kept from AI (AI-03, ADR-0051, decision 13); a person and their own access key read
+    /// as the person.
+    pub(crate) fn document_reader(&self) -> DocumentReader {
+        if self.agent().is_some() || self.app_name().is_some() {
+            DocumentReader::Ai
+        } else {
+            DocumentReader::Person
+        }
+    }
+}
+
 impl Entry {
     /// Whether the reader of `sight` sees it.
     pub(crate) fn seen_in(&self, sight: &DocumentSight) -> bool {
@@ -214,7 +227,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .document_sight(
                 actor.person.id,
                 &held,
-                DocumentReader::Person,
+                actor.document_reader(),
                 &restrictions,
             )
             .await?

@@ -14,12 +14,14 @@
 use axum::http::StatusCode;
 use bb_app::access::StartingRole;
 use bb_core::id::GroupId;
+use bb_core::settings::AGENTS_ENABLED;
 use bb_core::sign_in::SecurityAction;
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
+use super::ai_mcp_rig::an_agent_with_a_key;
 use super::documents_http::{BOB_EDITOR, created, documents, get, lock, names_in, upload};
-use super::http::{Browser, Reply, rig_and_app};
+use super::http::{Browser, Reply, called, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
 use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
 
@@ -508,6 +510,48 @@ async fn perf_n1_a_folder_with_restrictions_runs_a_fixed_number_of_statements() 
         );
         let all = names_in(&mut cleo, acme, Some(&folder)).await?;
         assert_eq!(all.len(), 40, "{all:?}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_an_agent_reads_no_restricted_folder_kept_from_ai() -> TestResult {
+    each_database("doc_03_kept_from_ai_agent", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        rig.set_organization_switch(AGENTS_ENABLED.definition().key(), true)
+            .await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let handbook = text_in(
+            &created(&mut ada, acme, "folder", "Handbook", None).await?,
+            "id",
+        )?;
+        created(&mut ada, acme, "folder", "Open", None).await?;
+        let version = version_of(&mut ada, acme, &handbook).await?;
+        ok(&restrict(&mut ada, acme, &handbook, version, &[design], true).await?)?;
+        // Ada sees both; an agent of hers, with her rights, never the folder kept from AI.
+        assert_eq!(names_in(&mut ada, acme, None).await?, ["Handbook", "Open"]);
+        // The agent has work in the project, so it reads there with her rights (AI-30).
+        let issue =
+            super::issues_site::key_of(&site.create(&mut ada, "Write the handbook").await?)?;
+        let (_, secret) = an_agent_with_a_key(&mut ada, "Reader", Some(&issue)).await?;
+        let mut agent = Browser::new(&app, &called());
+        agent.set_header("authorization", &format!("Bearer {secret}"));
+        let listed = agent.send("GET", &documents(acme), None).await?;
+        let names: Vec<&str> = listed.body["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|item| item["name"].as_str())
+            .collect();
+        assert_eq!(names, ["Open"], "{}", listed.body);
+        let hidden = agent
+            .send("GET", &format!("{}/{handbook}", documents(acme)), None)
+            .await?;
+        assert!(!hidden.status.is_success(), "{}", hidden.body);
         Ok(())
     })
     .await
