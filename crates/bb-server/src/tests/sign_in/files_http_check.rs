@@ -32,7 +32,7 @@ const NOTIFICATIONS: &str = "/api/v1/notifications";
 pub(super) const AFTER_THE_START: i64 = 5 * 60;
 
 /// Switches the virus check on, or off with `""`; the answer.
-async fn set_check(
+pub(super) async fn set_check(
     browser: &mut Browser,
     address: &str,
     let_through: Option<u64>,

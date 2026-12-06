@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::documents_http::{ADA_EDITOR, created, documents, lock, save, token_of, upload};
 use super::files_http::run_jobs;
-use super::files_http_check::{AFTER_THE_START, check_on};
+use super::files_http_check::{AFTER_THE_START, check_on, set_check};
 use super::http::{Browser, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
 use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
@@ -276,6 +276,23 @@ async fn doc_05_a_file_waiting_for_its_check_or_held_back_is_not_read() -> TestR
         assert_eq!(names(&mut ada, "bad", "&names=true").await?, ["bad.txt"]);
         // The waiting file was found clean meanwhile and is read now.
         assert_eq!(names(&mut ada, "pangolin", "").await?, ["wait.txt"]);
+        // A file let through when the check is switched off is read then.
+        fake.behave(bb_testing::clamd::Behaviour::Hang);
+        upload(
+            &mut ada,
+            acme,
+            ("folder", None),
+            "through.txt",
+            b"otter",
+            None,
+        )
+        .await?;
+        run_jobs(&rig).await?;
+        assert!(names(&mut ada, "otter", "").await?.is_empty());
+        let off = set_check(&mut ada, "", Some(1)).await?;
+        ok(&off)?;
+        run_jobs(&rig).await?;
+        assert_eq!(names(&mut ada, "otter", "").await?, ["through.txt"]);
         Ok(())
     })
     .await

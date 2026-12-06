@@ -56,7 +56,7 @@ pub trait FileCheckStore: AttachmentStore + 'static {
         /// it was still at `version`.
         fn count_virus_check_up(version: Version) -> bool;
         /// Lets every file that waits for its check through, unchecked, when the check is switched
-        /// off; says how many.
-        fn let_waiting_files_through() -> u64;
+        /// off; says which contents went through.
+        fn let_waiting_files_through() -> Vec<Digest>;
     }
 }

@@ -153,16 +153,16 @@ impl FileCheckStore for FakeStore {
         Ok(())
     }
 
-    async fn let_waiting_files_through(tx: &mut Tx) -> Result<u64, FakeError> {
-        let mut count = 0;
+    async fn let_waiting_files_through(tx: &mut Tx) -> Result<Vec<Digest>, FakeError> {
+        let mut through = Vec::new();
         for check in &mut tx.state.file_checks {
             if check.state == CheckState::Waiting {
                 check.state = CheckState::Unchecked;
                 check.problem = None;
                 check.failing_since = None;
-                count += 1;
+                through.push(check.hash);
             }
         }
-        Ok(count)
+        Ok(through)
     }
 }

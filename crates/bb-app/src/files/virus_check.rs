@@ -269,17 +269,20 @@ pub async fn change_virus_check<S: AuthStore>(
     );
     let why = Why::default();
     let stopped = why.clone();
-    ctx.store()
+    let through = ctx
+        .store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 let definition = FILES_VIRUS_CHECK.definition();
+                let mut through = Vec::new();
                 match waiting {
                     // Switched off: the files that wait go through, and only as many as the person
                     // agreed to (more may have come meanwhile).
                     Some(count) => {
                         S::clear_setting_value(transaction, Scope::Organization, definition)
                             .await?;
-                        if S::let_waiting_files_through(transaction).await? != count {
+                        through = S::let_waiting_files_through(transaction).await?;
+                        if u64::try_from(through.len()).ok() != Some(count) {
                             return Err(stopped.stop::<S>(ErrorCode::VirusCheckFilesWaiting));
                         }
                     }
@@ -297,7 +300,7 @@ pub async fn change_virus_check<S: AuthStore>(
                 }
                 // Somebody changed the virus check between the check above and this change.
                 if S::count_virus_check_up(transaction, Version::new(version)).await? {
-                    Ok(())
+                    Ok(through)
                 } else {
                     Err(stopped.stop::<S>(ErrorCode::VersionChanged))
                 }
@@ -311,6 +314,10 @@ pub async fn change_virus_check<S: AuthStore>(
                 actor.person.id,
             )
         })?;
+    // What went through may be given now: the text of a file of the documents is read for search.
+    for hash in through {
+        ctx.queue_text_reads_of(hash).await?;
+    }
     ctx.note(
         SecurityAction::VirusCheckChanged,
         Some(actor.person.id),

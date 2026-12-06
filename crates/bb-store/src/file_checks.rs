@@ -291,7 +291,23 @@ impl FileCheckStore for AuthStorage {
         reindex_contents(transaction, &[check.hash]).await
     }
 
-    async fn let_waiting_files_through(transaction: &mut Transaction) -> Result<u64, StoreError> {
+    async fn let_waiting_files_through(
+        transaction: &mut Transaction,
+    ) -> Result<Vec<Digest>, StoreError> {
+        let mut waiting = Query::select();
+        waiting
+            .column(FileCheckRow::Hash)
+            .from(FileCheckRow::Table)
+            .and_where(Expr::col(FileCheckRow::State).eq(CheckState::Waiting.code()));
+        let through = transaction
+            .fetch_all(&waiting)
+            .await?
+            .iter()
+            .map(|row| {
+                Digest::from_slice(&row.get::<Vec<u8>>(FileCheckRow::Hash)?)
+                    .ok_or(StoreError::Corrupt("a file hash"))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
         let mut update = Query::update();
         update
             .table(FileCheckRow::Table)
@@ -301,6 +317,7 @@ impl FileCheckStore for AuthStorage {
                 (FileCheckRow::FailingSince, Expr::val(None::<i64>)),
             ])
             .and_where(Expr::col(FileCheckRow::State).eq(CheckState::Waiting.code()));
-        transaction.execute(&update).await
+        transaction.execute(&update).await?;
+        Ok(through)
     }
 }
