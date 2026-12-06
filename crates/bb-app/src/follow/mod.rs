@@ -2,10 +2,12 @@
 //! starts following by reporting, being assigned or commenting (`bb_core::follow`). Delivery
 //! (e-mail, the bell) comes in M4; in M3 followers are stored and shown.
 
+mod followed;
 mod store;
 mod types;
 mod use_cases;
 
+pub(crate) use followed::Followed;
 pub use store::FollowStore;
 pub use types::*;
 pub use use_cases::{follow_issue, followers, following, unfollow_issue};

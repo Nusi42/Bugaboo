@@ -682,6 +682,10 @@ export interface MessageArguments {
   "notifications.commented": { who: string | number };
   "notifications.count-capped": { max: string | number };
   "notifications.details-corrected": { who: string | number };
+  "notifications.document-mentioned": { document: string | number };
+  "notifications.document-moved": { document: string | number };
+  "notifications.document-new-version": { document: string | number };
+  "notifications.document-renamed": { document: string | number };
   "notifications.export-by-administrator": { who: string | number };
   "notifications.finish-asked": { who: string | number };
   "notifications.group-name": { issue: string | number };

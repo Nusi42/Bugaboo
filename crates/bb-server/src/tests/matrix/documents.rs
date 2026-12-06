@@ -208,7 +208,7 @@ impl Scene<'_> {
         Ok((method, address, body, None))
     }
 
-    /// The request of a route of the links of documents, if `route` is one.
+    /// The request of a route of the links and follows of documents, if `route` is one.
     async fn link_request(
         &self,
         route: &str,
@@ -234,6 +234,15 @@ impl Scene<'_> {
                     "DELETE"
                 };
                 (method, format!("{base}/{page}/issues/{issue}"), None, None)
+            }
+            "followDocument" | "unfollowDocument" => {
+                let page = self.page(ada).await?;
+                let method = if route == "followDocument" {
+                    "PUT"
+                } else {
+                    "DELETE"
+                };
+                (method, format!("{base}/{page}/follow"), None, None)
             }
             _ => return Ok(None),
         }))

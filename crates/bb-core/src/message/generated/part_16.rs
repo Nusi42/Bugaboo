@@ -412,6 +412,15 @@ pub fn notifications_count_capped(max: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `notifications.document-mentioned`.
+#[must_use]
+pub fn notifications_document_mentioned(document: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.document-mentioned"),
+        vec![("document", Value::Text(document.to_string()))],
+    )
+}
+
 /// The values of the message `old-records.delete-person-text`, by name.
 #[derive(Clone, Copy)]
 pub struct OldRecordsDeletePersonText<'a> {

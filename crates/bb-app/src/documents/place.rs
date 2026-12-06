@@ -400,6 +400,22 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
     }
 
+    /// Whether `person` sees `document`: the one rule of sight of documents (ADR-0051, decision 7)
+    /// for a document known by itself (a link, a notification), judged on the person.
+    ///
+    /// # Errors
+    /// An internal error when the engine or the store fails.
+    pub(crate) async fn person_sees_document(
+        &self,
+        person: UserId,
+        document: &Document,
+    ) -> Result<bool, AppError> {
+        Ok(self
+            .sight_of_person(person, document.project)
+            .await?
+            .is_some_and(|sight| sight.sees_document(document)))
+    }
+
     /// The documents among `documents` that `actor` sees, in their order: the one rule of sight of
     /// documents (ADR-0051, decision 7) for documents of any project, as an issue's *Documents*
     /// lists them, with each project judged once. What is left out is not counted.

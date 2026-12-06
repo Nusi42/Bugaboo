@@ -3,20 +3,17 @@
 
 use bb_core::ErrorCode;
 use bb_core::access::PeopleLevel;
-use bb_core::event::{FieldChange, RecordKind};
-use bb_core::follow::{FollowReason, Follower};
+use bb_core::follow::Follower;
 use bb_core::id::{IssueId, UserId};
 use bb_core::paging::window;
 use bb_core::people_kinds::PeopleKind;
 use bb_policy::{Authorized, PeopleContext};
-use serde_json::json;
 
+use super::followed::Followed;
 use super::types::{
     FollowIssue, Followers, FollowersQuery, FollowingQuery, FollowingState, UnfollowIssue,
 };
-use crate::auth::{AppError, AuthStore, Ctx, Done, by, entity, internal};
-use crate::member::follower as member;
-use crate::projects::Why;
+use crate::auth::{AppError, AuthStore, Ctx, Done, by, internal};
 
 impl<S: AuthStore> Ctx<'_, S> {
     /// The row of `person` among the followers of `issue`, if they follow it.
@@ -43,38 +40,13 @@ pub async fn follow_issue<S: AuthStore>(
 ) -> Result<Done, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
     let (issue, _) = ctx.visible_issue(&actor, &input.issue).await?;
-    let person = actor.person.id;
-    if ctx.follows(issue.id, person).await?.is_some() {
-        return Ok(Done);
+    let (followed, person) = (Followed::Issue(issue.id), actor.person.id);
+    if let Some(change) = ctx
+        .following_change(followed, person, true, by(person))
+        .await?
+    {
+        change.record_change(ctx.store()).await?;
     }
-    let now = ctx.now();
-    let event = ctx.event(
-        by(person),
-        entity(RecordKind::Follower, issue.id),
-        vec![FieldChange {
-            field: member::PERSON.to_owned(),
-            before: None,
-            after: Some(json!(person.to_string())),
-        }],
-    )?;
-    let issue_id = issue.id;
-    ctx.store()
-        .record_change(&event, move |transaction| {
-            Box::pin(async move {
-                S::add_followers(
-                    transaction,
-                    &[Follower {
-                        issue: issue_id,
-                        person,
-                        reason: FollowReason::Chose,
-                        since: now,
-                    }],
-                )
-                .await
-            })
-        })
-        .await
-        .map_err(|error| crate::auth::change_failed::<S>(&error, crate::auth::Stops::NONE))?;
     Ok(Done)
 }
 
@@ -90,31 +62,13 @@ pub async fn unfollow_issue<S: AuthStore>(
 ) -> Result<Done, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
     let (issue, _) = ctx.visible_issue(&actor, &input.issue).await?;
-    let person = actor.person.id;
-    if ctx.follows(issue.id, person).await?.is_none() {
-        return Ok(Done);
+    let (followed, person) = (Followed::Issue(issue.id), actor.person.id);
+    if let Some(change) = ctx
+        .following_change(followed, person, false, by(person))
+        .await?
+    {
+        change.record_change(ctx.store()).await?;
     }
-    let event = ctx.event(
-        by(person),
-        entity(RecordKind::Follower, issue.id),
-        vec![FieldChange {
-            field: member::PERSON.to_owned(),
-            before: Some(json!(person.to_string())),
-            after: None,
-        }],
-    )?;
-    let issue_id = issue.id;
-    let why = Why::default();
-    ctx.store()
-        .record_change(&event, move |transaction| {
-            Box::pin(async move {
-                S::remove_follower(transaction, issue_id, person)
-                    .await
-                    .map(|_| ())
-            })
-        })
-        .await
-        .map_err(|error| why.answer::<S>(&error, ErrorCode::NotFound))?;
     Ok(Done)
 }
 

@@ -174,6 +174,9 @@ pub(crate) struct DocumentItem {
     may_delete: bool,
     /// What the reader is told of its restrictions.
     restriction: DocumentRestrictionBody,
+    /// Whether the reader follows the document; left out for a folder, which nobody follows.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    following: Option<bool>,
     /// Counts up with every change. A change is made on the version that was looked at.
     version: i64,
 }
@@ -257,6 +260,7 @@ impl From<&DocumentView> for DocumentItem {
             may_change: view.may_change,
             may_delete: view.may_delete,
             restriction: DocumentRestrictionBody::from(&view.restriction),
+            following: view.following,
             version: view.version,
         }
     }

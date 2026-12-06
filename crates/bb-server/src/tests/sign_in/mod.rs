@@ -101,6 +101,7 @@ mod dashboards_more_http;
 mod document_links_http;
 mod document_pages_http;
 mod documents_http;
+mod documents_notify_http;
 mod documents_restricted_http;
 mod documents_restricted_property;
 mod documents_search_http;

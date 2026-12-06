@@ -62,6 +62,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: Some(&issue),
             record: Some(event.entity.id),
             keeps: Keeps::File,
+            document: None,
         };
         self.deliver(round, &subject, hears).await
     }
@@ -103,6 +104,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 issue: issue.as_ref(),
                 record: Some(event.entity.id),
                 keeps: Keeps::Nothing,
+                document: None,
             };
             let hears = vec![Hears {
                 person,
@@ -179,5 +181,6 @@ fn plain(event: &DomainEvent) -> Subject<'_> {
         issue: None,
         record: Some(event.entity.id),
         keeps: Keeps::Nothing,
+        document: None,
     }
 }

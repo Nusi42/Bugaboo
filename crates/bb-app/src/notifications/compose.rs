@@ -7,6 +7,7 @@
 //! there is news and where: no title, no comment, no value of a field.
 
 use bb_core::app_paths;
+use bb_core::document::links::DocumentNews;
 use bb_core::fields::Field;
 use bb_core::message::{self, Message};
 use bb_core::notification::{MAIL_ENTRIES_MAX, MAIL_TEXT_MAX, NotificationKind};
@@ -170,6 +171,9 @@ fn lines_of(item: &NotificationItem, short: bool, region: &Region) -> Vec<String
     if short && item.issue.is_some() {
         return vec![news()];
     }
+    if let NotificationWhat::Document { document, news } = &item.what {
+        return vec![document_sentence(&document.name, *news, short)];
+    }
     // A short e-mail names no project either.
     if short && matches!(item.what, NotificationWhat::IssueIdsFailed { .. }) {
         return vec![sentence_of(&Message::from(
@@ -177,6 +181,26 @@ fn lines_of(item: &NotificationItem, short: bool, region: &Region) -> Vec<String
         ))];
     }
     lines_about(item.by.as_ref(), &item.what, item.kind, region)
+}
+
+/// What happened to a document, as a line of an e-mail: a short e-mail leaves out its name
+/// (ADR-0033, amendment 2026-12-04).
+fn document_sentence(name: &str, news: DocumentNews, short: bool) -> String {
+    let said = match (news, short) {
+        (DocumentNews::Mentioned, true) => {
+            Message::from(message::NOTIFICATIONS_DOCUMENT_MENTIONED_SHORT)
+        }
+        (_, true) => Message::from(message::NOTIFICATIONS_DOCUMENT_NEWS),
+        (DocumentNews::NewVersion, false) => {
+            message::notifications_document_new_version(name.to_owned())
+        }
+        (DocumentNews::Renamed, false) => message::notifications_document_renamed(name.to_owned()),
+        (DocumentNews::Moved, false) => message::notifications_document_moved(name.to_owned()),
+        (DocumentNews::Mentioned, false) => {
+            message::notifications_document_mentioned(name.to_owned())
+        }
+    };
+    sentence_of(&said)
 }
 
 /// *There is news on this issue*, the sentence for what has no words of its own.
@@ -248,7 +272,8 @@ fn lines_about(
         NotificationWhat::ByAdministrator { reason } => {
             notice.administrators_reason.clone_from(reason);
         }
-        NotificationWhat::Plain => {}
+        // A document has a sentence of its own (`document_sentence`).
+        NotificationWhat::Plain | NotificationWhat::Document { .. } => {}
     }
     let sentences = notification_sentences(&notice)
         .into_iter()

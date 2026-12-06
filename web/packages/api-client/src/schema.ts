@@ -5020,6 +5020,24 @@ export interface paths {
     patch: operations["changeDocument"];
     trace?: never;
   };
+  "/api/v1/projects/{project}/documents/{document}/follow": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Makes the person a follower of the document. Following it already changes nothing. */
+    put: operations["followDocument"];
+    post?: never;
+    /** Takes the person out of the followers of the document. Not following changes nothing. */
+    delete: operations["unfollowDocument"];
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project}/documents/{document}/issues": {
     parameters: {
       query?: never;
@@ -9168,6 +9186,8 @@ export interface components {
       file?: components["schemas"]["DocumentFileBody"] | null;
       /** @description The address of the folder it sits in; left out at the top. */
       folder?: string | null;
+      /** @description Whether the reader follows the document; left out for a folder, which nobody follows. */
+      following?: boolean | null;
       /**
        * @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move
        *     keeps every link.
@@ -9201,6 +9221,11 @@ export interface components {
        */
       version: number;
     };
+    /**
+     * @description What happened to a document a notification is about: a new version, a new name, a new folder, or a mention of the person in a page.
+     * @enum {string}
+     */
+    DocumentNews: "new-version" | "renamed" | "moved" | "mentioned";
     /** @description The text of a page. */
     DocumentPageBody: {
       /**
@@ -11929,6 +11954,8 @@ export interface components {
       change?: components["schemas"]["FieldChangeBody"] | null;
       /** @description A comment: its ID, which *Open* goes to. */
       comment?: string | null;
+      document?: components["schemas"]["NotifiedDocument"] | null;
+      document_news?: components["schemas"]["DocumentNews"] | null;
       file_event?: components["schemas"]["FileEvent"] | null;
       /** @description A file of the issue: its name, when the file is still there. */
       file_name?: string | null;
@@ -12001,6 +12028,17 @@ export interface components {
      * @enum {string}
      */
     NotificationTab: "all" | "unread" | "mentions";
+    /** @description A document a notification is about. */
+    NotifiedDocument: {
+      /** @description Its address: `/p/<project>/docs/<id>/<name>`. */
+      id: string;
+      /** @description A page or a file. */
+      kind: components["schemas"]["EntryKind"];
+      /** @description What it is called now. */
+      name: string;
+      /** @description Its project. */
+      project: components["schemas"]["ProjectRef"];
+    };
     /** @description One place to change. */
     OfferChangeBody: {
       /**
@@ -13590,6 +13628,7 @@ export interface components {
       | "release"
       | "document-folder"
       | "document"
+      | "document-follower"
       | "layout"
       | "relation-kind"
       | "workflow"
@@ -26661,6 +26700,64 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  followDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The person follows the document. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  unfollowDocument: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The person does not follow the document. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

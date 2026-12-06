@@ -1,8 +1,10 @@
 //! The notifications of the in-memory store.
 
 use bb_core::event::DomainEvent;
-use bb_core::id::{IssueId, NotificationId, UserId};
-use bb_core::notification::{MailState, Notification, NotificationFilter, NotificationKind};
+use bb_core::id::{EntityId, NotificationId, UserId};
+use bb_core::notification::{
+    MailBatch, MailState, Notification, NotificationFilter, NotificationKind,
+};
 use jiff::Timestamp;
 use zeroize::Zeroizing;
 
@@ -19,6 +21,25 @@ fn shown_under(row: &Notification, filter: NotificationFilter) -> bool {
             NotificationFilter::Unread => row.read_at.is_none(),
             NotificationFilter::Mentions => row.kind == NotificationKind::Mentioned,
         }
+}
+
+/// Whether a row belongs to one batch of e-mail, as the store judges it.
+fn in_batch(state: &super::fake::State, row: &Notification, batch: MailBatch) -> bool {
+    let a_document = |record: Option<EntityId>| {
+        record.is_some_and(|record| {
+            state
+                .documents
+                .iter()
+                .any(|document| EntityId::from(document.id) == record)
+        })
+    };
+    match batch {
+        MailBatch::Issue(issue) => row.issue == Some(issue),
+        MailBatch::Document(document) => {
+            row.issue.is_none() && row.record == Some(EntityId::from(document))
+        }
+        MailBatch::Other => row.issue.is_none() && !a_document(row.record),
+    }
 }
 
 impl NotificationStore for FakeStore {
@@ -113,7 +134,7 @@ impl NotificationStore for FakeStore {
     async fn waiting_mail(
         &self,
         recipient: UserId,
-        issue: Option<IssueId>,
+        batch: MailBatch,
         until: Timestamp,
         limit: u64,
     ) -> Result<Vec<Notification>, FakeError> {
@@ -123,7 +144,7 @@ impl NotificationStore for FakeStore {
                 .iter()
                 .filter(|row| {
                     row.recipient == recipient
-                        && row.issue == issue
+                        && in_batch(state, row, batch)
                         && row.mail == MailState::Waiting
                         && row.at <= until
                 })
@@ -151,14 +172,21 @@ impl NotificationStore for FakeStore {
     async fn finish_mail(
         &self,
         recipient: UserId,
-        issue: Option<IssueId>,
+        batch: MailBatch,
         until: Timestamp,
         state: MailState,
     ) -> Result<u64, FakeError> {
         let mut finished = 0;
-        for row in &mut self.lock().state.notifications {
+        let mut shared = self.lock();
+        let found: Vec<bool> = shared
+            .state
+            .notifications
+            .iter()
+            .map(|row| in_batch(&shared.state, row, batch))
+            .collect();
+        for (row, in_it) in shared.state.notifications.iter_mut().zip(found) {
             if row.recipient == recipient
-                && row.issue == issue
+                && in_it
                 && row.mail == MailState::Waiting
                 && row.at <= until
             {

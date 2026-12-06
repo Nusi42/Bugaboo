@@ -9,6 +9,7 @@
 //! through `place.rs`; a folder or a document may be *Restricted* to chosen groups (`restrict.rs`).
 
 mod files;
+mod follow;
 mod links;
 mod links_store;
 mod page;
@@ -24,6 +25,7 @@ mod types;
 mod write;
 
 pub use files::{finish_document_upload, start_document_upload};
+pub use follow::{FollowDocument, follow_document, unfollow_document};
 pub use links::{
     DocumentIssuesQuery, IssueDocuments, IssueDocumentsQuery, LinkDocument, LinkedDocument,
     RelatedIssue, RelatedIssues, document_issues, issue_documents, link_document, unlink_document,

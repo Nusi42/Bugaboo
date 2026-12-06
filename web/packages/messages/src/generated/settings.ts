@@ -247,10 +247,10 @@ export const messages = {
     "How many letters and digits a random issue ID has after the dash. It grows by itself when the short ones run out.",
   "setting.notifications.mentioned-in-app.name": "You are mentioned: in the app",
   "setting.notifications.mentioned-in-app.help":
-    "Tells you under Notifications when a comment mentions you, or a group or role you are in.",
+    "Tells you under Notifications when a comment or a page mentions you, or a group or role you are in.",
   "setting.notifications.mentioned-by-mail.name": "You are mentioned: by e-mail",
   "setting.notifications.mentioned-by-mail.help":
-    "Sends you an e-mail when a comment mentions you, or a group or role you are in. E-mail goes only when your organization has switched it on.",
+    "Sends you an e-mail when a comment or a page mentions you, or a group or role you are in. E-mail goes only when your organization has switched it on.",
   "setting.notifications.assigned-in-app.name": "An issue is assigned to you: in the app",
   "setting.notifications.assigned-in-app.help":
     "Tells you under Notifications when an issue is assigned to you.",
@@ -260,11 +260,11 @@ export const messages = {
   "setting.notifications.followed-activity-in-app.name":
     "Status changes, comments and files on issues you follow: in the app",
   "setting.notifications.followed-activity-in-app.help":
-    "Tells you under Notifications when somebody else changes the status of an issue you follow, or comments on it or adds a file to it.",
+    "Tells you under Notifications when somebody else changes the status of an issue you follow, or comments on it or adds a file to it. It also tells you when somebody else saves a new version of a page or file you follow, renames it or moves it.",
   "setting.notifications.followed-activity-by-mail.name":
     "Status changes, comments and files on issues you follow: by e-mail",
   "setting.notifications.followed-activity-by-mail.help":
-    "Sends you an e-mail when somebody else changes the status of an issue you follow, or comments on it or adds a file to it. E-mail goes only when your organization has switched it on.",
+    "Sends you an e-mail when somebody else changes the status of an issue you follow, or comments on it or adds a file to it, and when somebody else saves a new version of a page or file you follow, renames it or moves it. E-mail goes only when your organization has switched it on.",
   "setting.notifications.followed-fields-in-app.name":
     "Other changes to issues you follow: in the app",
   "setting.notifications.followed-fields-in-app.help":

@@ -10,7 +10,7 @@
 use jiff::Timestamp;
 
 use crate::event::FieldChange;
-use crate::id::{CommentId, EntityId, EventId, IssueId, NotificationId, UserId};
+use crate::id::{CommentId, DocumentId, EntityId, EventId, IssueId, NotificationId, UserId};
 use crate::personal::Entity;
 use crate::settings::{self, Bool, Setting};
 
@@ -262,6 +262,18 @@ words! {
         /// It went.
         Sent => "sent",
     }
+}
+
+/// Which notifications of a person one e-mail gathers (M4-Q6; ADR-0033, amendment 2026-12-04): the
+/// changes to one issue, the news of one document, or the rest, which is about neither.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum MailBatch {
+    /// The changes to this issue.
+    Issue(IssueId),
+    /// The news of this document (the row names it as its record and no issue).
+    Document(DocumentId),
+    /// What is about no issue and no document: the end of a run, a file of the person's data.
+    Other,
 }
 
 /// What makes a notification once for a person: a second one with the same key is not made, so

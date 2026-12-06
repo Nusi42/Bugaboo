@@ -37,6 +37,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: Some(&issue),
             record: None,
             keeps: Keeps::Nothing,
+            document: None,
         };
         let hears = vec![Hears {
             person,

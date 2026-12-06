@@ -1,5 +1,7 @@
 //! Turning the tokens of a text into things (ISS-05, M3-Q7, ADR-0011): which `@name` names whom,
-//! which issue ID is an issue the reader may see, and who a comment puts into *Mentions*.
+//! which issue ID is an issue the reader may see, and who a comment or a page puts into *Mentions*.
+//! A page of the documents mentions people as a comment does, with the sight of the page in place
+//! of the sight of the issue (ADR-0033, amendment 2026-12-04).
 //!
 //! `bb-markdown` only says where the tokens are. This is the server's decision, made for one
 //! viewer, in one place:
@@ -16,7 +18,8 @@ use bb_core::access::PeopleLevel;
 use bb_core::comment::{
     MENTION_RECIPIENTS_MAX, Mention, MentionTarget, handle_of, names_the_handle,
 };
-use bb_core::id::{CommentId, GroupId, RoleId, UserId};
+use bb_core::document::Document;
+use bb_core::id::{CommentId, EntityId, GroupId, ProjectId, RoleId, UserId};
 use bb_core::issue::Issue;
 use bb_core::people_kinds::PeopleKind;
 use bb_markdown::{MAX_RESOLVED_MENTIONS, Options, Token, TokenKind, render};
@@ -27,6 +30,33 @@ use crate::auth::{AppError, AuthStore, Ctx, internal, locked};
 
 /// The most people a search for the people to offer after `@` reads (`mention_choices`).
 pub(super) const PEOPLE_LOOK_AT: u64 = 100;
+
+/// Where a text with mentions stands: who may be named in it and told of it is whoever sees it.
+#[derive(Clone, Copy, Debug)]
+pub(crate) enum TextPlace<'a> {
+    /// A comment or a long text of an issue.
+    Issue(&'a Issue),
+    /// A page of the documents.
+    Page(&'a Document),
+}
+
+impl TextPlace<'_> {
+    /// The record the place is, for what is kept for the request.
+    fn record(self) -> EntityId {
+        match self {
+            Self::Issue(issue) => issue.id.into(),
+            Self::Page(page) => page.id.into(),
+        }
+    }
+
+    /// The project it is in.
+    const fn project(self) -> ProjectId {
+        match self {
+            Self::Issue(issue) => issue.project,
+            Self::Page(page) => page.project,
+        }
+    }
+}
 
 /// What a handle names.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -59,22 +89,35 @@ pub(crate) struct Resolution {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
+    /// Whether `person` sees the issue or the page a text stands on.
+    async fn person_sees_place(
+        &self,
+        person: UserId,
+        place: TextPlace<'_>,
+    ) -> Result<bool, AppError> {
+        match place {
+            TextPlace::Issue(issue) => self.person_sees_issue(person, issue).await,
+            TextPlace::Page(page) => self.person_sees_document(person, page).await,
+        }
+    }
+
     /// What the handle names for a writer or reader who sees people of the kind *Mentions* at
-    /// `level` in the project of `issue`: exactly one thing, or nothing. A person is named only if
-    /// they may see the issue (`person_sees_issue`, the rule of every list of people on an issue),
-    /// so a name never tells who belongs to a project whose members the writer may not see.
+    /// `level` in the project of `place`: exactly one thing, or nothing. A person is named only if
+    /// they may see the issue or the page (`person_sees_issue`, the rule of every list of people
+    /// on an issue), so a name never tells who belongs to a project whose members the writer may
+    /// not see.
     async fn name_behind(
         &self,
         level: PeopleLevel,
-        issue: &Issue,
+        place: TextPlace<'_>,
         handle: &str,
     ) -> Result<Option<Named>, AppError> {
-        let key = (issue.id, level, handle.to_owned());
+        let key = (place.record(), level, handle.to_owned());
         let known = locked(&self.known.handles).get(&key).copied();
         if let Some(known) = known {
             return Ok(known);
         }
-        let named = self.look_up_handle(level, issue, handle).await?;
+        let named = self.look_up_handle(level, place, handle).await?;
         locked(&self.known.handles).insert(key, named);
         Ok(named)
     }
@@ -132,7 +175,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     async fn look_up_handle(
         &self,
         level: PeopleLevel,
-        issue: &Issue,
+        place: TextPlace<'_>,
         handle: &str,
     ) -> Result<Option<Named>, AppError> {
         let mut found: Vec<Named> = Vec::new();
@@ -145,7 +188,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 .person_with_current_handle(&handle.to_lowercase())
                 .await
                 .map_err(failed)?
-            && self.person_sees_issue(person, issue).await?
+            && self.person_sees_place(person, place).await?
         {
             found.push(Named::Person(person));
         }
@@ -199,7 +242,10 @@ impl<S: AuthStore> Ctx<'_, S> {
                 continue;
             }
             let handle = text[token.start..token.end].trim_start_matches('@');
-            match self.name_behind(level, issue, handle).await? {
+            match self
+                .name_behind(level, TextPlace::Issue(issue), handle)
+                .await?
+            {
                 Some(named) => {
                     if !resolution.named.contains(&named) {
                         resolution.named.push(named);
@@ -248,6 +294,31 @@ impl<S: AuthStore> Ctx<'_, S> {
         .html)
     }
 
+    /// What the mentions of `text` name, for a writer who sees people of the kind *Mentions* at
+    /// `level` where the text stands: each thing once, at most as many mentions as a text resolves.
+    pub(crate) async fn named_in_text(
+        &self,
+        level: PeopleLevel,
+        place: TextPlace<'_>,
+        text: &str,
+    ) -> Result<Vec<Named>, AppError> {
+        let mut named: Vec<Named> = Vec::new();
+        for token in render(text, &Options::default())
+            .tokens
+            .iter()
+            .filter(|token| token.kind == TokenKind::Mention)
+            .take(MAX_RESOLVED_MENTIONS)
+        {
+            let handle = text[token.start..token.end].trim_start_matches('@');
+            if let Some(found) = self.name_behind(level, place, handle).await?
+                && !named.contains(&found)
+            {
+                named.push(found);
+            }
+        }
+        Ok(named)
+    }
+
     /// The people a comment puts into *Mentions*: for each thing it names, the person, the members
     /// of the group, or the people who have the role where the issue is. Each person once, with
     /// the first thing that reached them; not the author; at most `MENTION_RECIPIENTS_MAX`.
@@ -258,6 +329,28 @@ impl<S: AuthStore> Ctx<'_, S> {
         issue: &Issue,
         named: &[Named],
     ) -> Result<Vec<Mention>, AppError> {
+        Ok(self
+            .people_reached(author, TextPlace::Issue(issue), named)
+            .await?
+            .into_iter()
+            .map(|(recipient, via)| Mention {
+                comment,
+                recipient,
+                via,
+            })
+            .collect())
+    }
+
+    /// The people a text reaches through what it names: for each thing, the person, the members of
+    /// the group, or the people who have the role where the text stands. Each person once, with
+    /// the first thing that reached them; not the author; only people who see where the text
+    /// stands; at most `MENTION_RECIPIENTS_MAX`.
+    pub(crate) async fn people_reached(
+        &self,
+        author: UserId,
+        place: TextPlace<'_>,
+        named: &[Named],
+    ) -> Result<Vec<(UserId, MentionTarget)>, AppError> {
         let failed = |error| internal::<S>(&error);
         // Everyone the comment reaches, each once with the first thing that reached them.
         let mut reached: Vec<(UserId, MentionTarget)> = Vec::new();
@@ -268,7 +361,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         };
         let chain = self
             .store()
-            .project_chain(issue.project)
+            .project_chain(place.project())
             .await
             .map_err(failed)?
             .unwrap_or_default();
@@ -306,17 +399,13 @@ impl<S: AuthStore> Ctx<'_, S> {
         // Only people who may see the issue get a mention: a name in a comment never puts the
         // comment, or the issue, into the *Mentions* of somebody who cannot see it. (Delivery by
         // e-mail in M4 checks again at the moment of sending, as access may change.)
-        let mut mentions: Vec<Mention> = Vec::new();
+        let mut mentions: Vec<(UserId, MentionTarget)> = Vec::new();
         for (person, via) in reached {
             if mentions.len() >= MENTION_RECIPIENTS_MAX {
                 break;
             }
-            if self.person_sees_issue(person, issue).await? {
-                mentions.push(Mention {
-                    comment,
-                    recipient: person,
-                    via,
-                });
+            if self.person_sees_place(person, place).await? {
+                mentions.push((person, via));
             }
         }
         Ok(mentions)

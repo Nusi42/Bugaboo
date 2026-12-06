@@ -13,7 +13,7 @@ use bb_core::event::{DomainEvent, FieldChange};
 use bb_core::id::{EntityId, EventId, IssueId, NotificationId, UserId};
 use bb_core::mail::PASSWORD_SECRET;
 use bb_core::notification::{
-    CONSUMER, MailState, Notification, NotificationFilter, NotificationKind, Once,
+    CONSUMER, MailBatch, MailState, Notification, NotificationFilter, NotificationKind, Once,
 };
 use bb_core::technical::TechnicalName;
 use jiff::Timestamp;
@@ -26,7 +26,7 @@ use crate::error::{SecretProblem, StoreError};
 use crate::events::{consumer_name, outbox_move};
 use crate::jobs::{NewJob, enqueue};
 use crate::keeping::delete_limited;
-use crate::schema::NotificationRow;
+use crate::schema::{DocumentRow, NotificationRow};
 use crate::walk_index::{Indexed, Written, index_rows};
 
 fn password_name() -> Result<TechnicalName, StoreError> {
@@ -197,6 +197,29 @@ pub(crate) fn past_notifications(before: Timestamp) -> Condition {
     Condition::all().add(Expr::col(NotificationRow::At).lt(to_micros(before)))
 }
 
+/// The condition that a notification belongs to one batch of e-mail: the changes to an issue, the
+/// news of a document (no issue, the document as its record), or the rest, about neither.
+fn in_batch(batch: MailBatch) -> Condition {
+    let no_issue = Expr::col(NotificationRow::Issue).is_null();
+    match batch {
+        MailBatch::Issue(issue) => {
+            Condition::all().add(Expr::col(NotificationRow::Issue).eq(issue.stored()))
+        }
+        MailBatch::Document(document) => Condition::all()
+            .add(no_issue)
+            .add(Expr::col(NotificationRow::Record).eq(document.stored())),
+        MailBatch::Other => {
+            let mut documents = Query::select();
+            documents.column(DocumentRow::Id).from(DocumentRow::Table);
+            Condition::all().add(no_issue).add(
+                Condition::any()
+                    .add(Expr::col(NotificationRow::Record).is_null())
+                    .add(Expr::col(NotificationRow::Record).not_in_subquery(documents)),
+            )
+        }
+    }
+}
+
 impl NotificationStore for AuthStorage {
     async fn notification_events(&self, limit: u64) -> Result<Vec<(i64, DomainEvent)>, StoreError> {
         self.database().outbox_events(CONSUMER, limit).await
@@ -267,7 +290,7 @@ impl NotificationStore for AuthStorage {
     async fn waiting_mail(
         &self,
         recipient: UserId,
-        issue: Option<IssueId>,
+        batch: MailBatch,
         until: Timestamp,
         limit: u64,
     ) -> Result<Vec<Notification>, StoreError> {
@@ -279,10 +302,7 @@ impl NotificationStore for AuthStorage {
             .order_by(NotificationRow::At, Order::Asc)
             .order_by(NotificationRow::Id, Order::Asc)
             .limit(limit);
-        match issue {
-            Some(issue) => select.and_where(Expr::col(NotificationRow::Issue).eq(issue.stored())),
-            None => select.and_where(Expr::col(NotificationRow::Issue).is_null()),
-        };
+        select.cond_where(in_batch(batch));
         self.database()
             .fetch_all(&select)
             .await?
@@ -311,7 +331,7 @@ impl NotificationStore for AuthStorage {
     async fn finish_mail(
         &self,
         recipient: UserId,
-        issue: Option<IssueId>,
+        batch: MailBatch,
         until: Timestamp,
         state: MailState,
     ) -> Result<u64, StoreError> {
@@ -322,10 +342,7 @@ impl NotificationStore for AuthStorage {
             .and_where(Expr::col(NotificationRow::Recipient).eq(recipient.stored()))
             .and_where(Expr::col(NotificationRow::Mail).eq(MailState::Waiting.code()))
             .and_where(Expr::col(NotificationRow::At).lte(to_micros(until)));
-        match issue {
-            Some(issue) => update.and_where(Expr::col(NotificationRow::Issue).eq(issue.stored())),
-            None => update.and_where(Expr::col(NotificationRow::Issue).is_null()),
-        };
+        update.cond_where(in_batch(batch));
         self.database().execute(&update).await
     }
 

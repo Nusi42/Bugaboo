@@ -153,6 +153,17 @@ impl<S: AuthStore> Ctx<'_, S> {
             Some(text) => Some(self.page_view(actor, text).await?),
             None => None,
         };
+        let following = match entry {
+            Entry::Folder(_) => None,
+            Entry::Document(document) => Some(
+                self.store()
+                    .document_followers(document.id)
+                    .await
+                    .map_err(failed)?
+                    .iter()
+                    .any(|follower| follower.person == actor.person.id),
+            ),
+        };
         let file = match &newest {
             Some(version) => self.file_view(actor, version).await?,
             None => None,
@@ -189,6 +200,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 above,
                 may_restrict,
             },
+            following,
             version,
         })
     }

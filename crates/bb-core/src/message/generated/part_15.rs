@@ -126,6 +126,10 @@ pub const LAYOUTS_NAV: MessageKey = MessageKey::new("layouts.nav");
 /// The message `layouts.not-customized`.
 pub const LAYOUTS_NOT_CUSTOMIZED: MessageKey = MessageKey::new("layouts.not-customized");
 
+/// The message `notifications.document-mentioned-short`.
+pub const NOTIFICATIONS_DOCUMENT_MENTIONED_SHORT: MessageKey =
+    MessageKey::new("notifications.document-mentioned-short");
+
 /// The message `people-kind.assigned-to`.
 pub const PEOPLE_KIND_ASSIGNED_TO: MessageKey = MessageKey::new("people-kind.assigned-to");
 

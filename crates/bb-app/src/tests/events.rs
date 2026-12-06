@@ -260,6 +260,8 @@ table! {
     "save_page" => sdo::save_page_scenario,
     "link_document" => sdl::link_document_scenario,
     "unlink_document" => sdl::unlink_document_scenario,
+    "follow_document" => sdl::follow_document_scenario,
+    "unfollow_document" => sdl::unfollow_document_scenario,
     "finish_document_upload" => sdo::finish_document_upload_scenario,
     "save_copy" => ss::save_copy_scenario,
     "set_project_list" => ss::set_project_list_scenario,

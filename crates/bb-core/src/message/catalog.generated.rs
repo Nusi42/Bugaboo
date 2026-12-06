@@ -5411,6 +5411,30 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "{who} corrected your name or e-mail address",
     ),
     (
+        "notifications.document-mentioned",
+        "You were mentioned in {document}",
+    ),
+    (
+        "notifications.document-mentioned-short",
+        "You were mentioned in a page",
+    ),
+    (
+        "notifications.document-moved",
+        "{document} was moved to another folder",
+    ),
+    (
+        "notifications.document-new-version",
+        "A new version of {document} was saved",
+    ),
+    (
+        "notifications.document-news",
+        "There is news on a document you follow",
+    ),
+    (
+        "notifications.document-renamed",
+        "A document was renamed to {document}",
+    ),
+    (
         "notifications.export-by-administrator",
         "{who} created a file of all your data to download",
     ),
@@ -9624,7 +9648,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "setting.notifications.followed-activity-by-mail.help",
-        "Sends you an e-mail when somebody else changes the status of an issue you follow, or comments on it or adds a file to it. E-mail goes only when your organization has switched it on.",
+        "Sends you an e-mail when somebody else changes the status of an issue you follow, or comments on it or adds a file to it, and when somebody else saves a new version of a page or file you follow, renames it or moves it. E-mail goes only when your organization has switched it on.",
     ),
     (
         "setting.notifications.followed-activity-by-mail.name",
@@ -9632,7 +9656,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "setting.notifications.followed-activity-in-app.help",
-        "Tells you under Notifications when somebody else changes the status of an issue you follow, or comments on it or adds a file to it.",
+        "Tells you under Notifications when somebody else changes the status of an issue you follow, or comments on it or adds a file to it. It also tells you when somebody else saves a new version of a page or file you follow, renames it or moves it.",
     ),
     (
         "setting.notifications.followed-activity-in-app.name",
@@ -9672,7 +9696,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "setting.notifications.mentioned-by-mail.help",
-        "Sends you an e-mail when a comment mentions you, or a group or role you are in. E-mail goes only when your organization has switched it on.",
+        "Sends you an e-mail when a comment or a page mentions you, or a group or role you are in. E-mail goes only when your organization has switched it on.",
     ),
     (
         "setting.notifications.mentioned-by-mail.name",
@@ -9680,7 +9704,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "setting.notifications.mentioned-in-app.help",
-        "Tells you under Notifications when a comment mentions you, or a group or role you are in.",
+        "Tells you under Notifications when a comment or a page mentions you, or a group or role you are in.",
     ),
     (
         "setting.notifications.mentioned-in-app.name",

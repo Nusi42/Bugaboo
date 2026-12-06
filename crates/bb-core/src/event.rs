@@ -205,6 +205,8 @@ words! {
         DocumentFolder => "document_folder",
         /// A document of a project, a page or a file (DOC-01).
         Document => "document",
+        /// Who follows a document (the record is the document, ISS-07).
+        DocumentFollower => "document_follower",
         /// A layout of the issue page or the new-issue form (CFG-01).
         Layout => "layout",
         /// A kind of relation.

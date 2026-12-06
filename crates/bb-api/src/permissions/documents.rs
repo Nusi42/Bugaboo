@@ -74,7 +74,7 @@ pub(super) const ROUTES: &[Route] = &[
         Declared::Permission(Permission::SeeDocuments),
         Answer::NeverStored,
     ),
-    // The links of documents (DOC-04): the *Related issues* of a document need
+    // The links and follows of documents (DOC-04, ISS-07): the *Related issues* of a document need
     // *See documents*; the *Documents* of an issue need sight of the issue, and each document is
     // judged by the one rule of documents. A link by hand needs *Change documents* on the document
     // or the right to change the issue: the use case judges which (`by-record`).
@@ -90,4 +90,14 @@ pub(super) const ROUTES: &[Route] = &[
     ),
     route("linkDocumentIssue", Declared::ByRecord, Answer::Ordinary),
     route("unlinkDocumentIssue", Declared::ByRecord, Answer::Ordinary),
+    route(
+        "followDocument",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::Ordinary,
+    ),
+    route(
+        "unfollowDocument",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::Ordinary,
+    ),
 ];

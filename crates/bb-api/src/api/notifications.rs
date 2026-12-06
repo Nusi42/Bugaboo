@@ -14,6 +14,7 @@ use bb_app::notifications::{
     MailServerQuery, NotificationItem, NotificationWhat, NotificationsQuery, ReadNotifications,
     SendTestEmail, SetMailPassword, UnreadQuery, Which,
 };
+use bb_core::document::links::DocumentNews;
 use bb_core::edit::NoticeKind;
 use bb_core::id::NotificationId;
 use bb_core::mail::MailServerReadiness;
@@ -43,7 +44,7 @@ const NOTIFICATIONS_LIST: &str = "notifications";
 
 /// The fields of an item of the list that can be asked for. An item holds only the ones that
 /// belong to what it says.
-const NOTIFICATION_FIELDS: [FieldSpec; 22] = [
+const NOTIFICATION_FIELDS: [FieldSpec; 24] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("kind"),
     FieldSpec::by_default("at"),
@@ -66,6 +67,8 @@ const NOTIFICATION_FIELDS: [FieldSpec; 22] = [
     FieldSpec::by_default("work_times_event"),
     FieldSpec::by_default("work_times_first"),
     FieldSpec::by_default("work_times_last"),
+    FieldSpec::by_default("document"),
+    FieldSpec::by_default("document_news"),
 ];
 
 /// One item of the list of notifications.
@@ -137,6 +140,26 @@ pub(crate) struct NotificationEntry {
     /// The last day of that away time.
     #[serde(skip_serializing_if = "Option::is_none")]
     work_times_last: Option<String>,
+    /// A document the person follows or that mentions them, as it is now: its project, address,
+    /// kind and name. Only when the person may see it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    document: Option<NotifiedDocument>,
+    /// What happened to that document.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    document_news: Option<DocumentNews>,
+}
+
+/// A document a notification is about.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct NotifiedDocument {
+    /// Its project.
+    project: super::projects::ProjectRef,
+    /// Its address: `/p/<project>/docs/<id>/<name>`.
+    id: String,
+    /// A page or a file.
+    kind: bb_core::document::EntryKind,
+    /// What it is called now.
+    name: String,
 }
 
 impl Masked for NotificationEntry {}
@@ -166,6 +189,8 @@ fn start(item: &NotificationItem) -> NotificationEntry {
         work_times_event: None,
         work_times_first: None,
         work_times_last: None,
+        document: None,
+        document_news: None,
     }
 }
 
@@ -228,6 +253,17 @@ fn entries_of(item: &NotificationItem) -> Vec<NotificationEntry> {
         NotificationWhat::ByAdministrator { reason } => {
             let mut entry = start(item);
             entry.reason.clone_from(reason);
+            vec![entry]
+        }
+        NotificationWhat::Document { document, news } => {
+            let mut entry = start(item);
+            entry.document = Some(NotifiedDocument {
+                project: super::projects::ProjectRef::from(&document.project),
+                id: document.id.to_string(),
+                kind: document.kind,
+                name: document.name.clone(),
+            });
+            entry.document_news = Some(*news);
             vec![entry]
         }
         NotificationWhat::Plain => vec![start(item)],
@@ -533,6 +569,13 @@ mod tests {
             work_times_event: Some(WorkTimesEvent::AwayEntered),
             work_times_first: Some(String::new()),
             work_times_last: Some(String::new()),
+            document: Some(NotifiedDocument {
+                project: issue().project,
+                id: String::new(),
+                kind: bb_core::document::EntryKind::Page,
+                name: String::new(),
+            }),
+            document_news: Some(DocumentNews::NewVersion),
         };
         crate::lean::assert_fields_are_the_keys_of(&NOTIFICATION_FIELDS, &item);
     }

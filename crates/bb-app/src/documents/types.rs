@@ -262,6 +262,8 @@ pub struct DocumentView {
     pub may_delete: bool,
     /// What the person is told of its restrictions.
     pub restriction: RestrictionsView,
+    /// Whether the person follows the document (ISS-07); none for a folder, which nobody follows.
+    pub following: Option<bool>,
     /// Counts up with every change.
     pub version: i64,
 }

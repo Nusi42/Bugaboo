@@ -10,13 +10,19 @@ use std::collections::{HashMap, HashSet};
 
 use bb_core::ErrorCode;
 use bb_core::comment::Comment;
+use bb_core::document::Document;
+use bb_core::document::links::DocumentNews;
 use bb_core::event::{FieldChange, RecordKind};
 use bb_core::files::Attachment;
 use bb_core::history::FileEvent;
-use bb_core::id::{AttachmentId, CommentId, EntityId, IssueId, NotificationId, ProjectId, UserId};
+use bb_core::id::{
+    AttachmentId, CommentId, DocumentId, EntityId, IssueId, NotificationId, ProjectId, UserId,
+};
 use bb_core::issue::Issue;
 use bb_core::many_changes::ManyChangeStatus;
-use bb_core::notification::{AT_ONCE_MAX, Notification, NotificationFilter, NotificationKind};
+use bb_core::notification::{
+    AT_ONCE_MAX, MailBatch, Notification, NotificationFilter, NotificationKind,
+};
 use bb_core::paging::{Cut, LOOKED_AT_MAX, page_len, read_len};
 use bb_core::people_kinds::PeopleKind;
 use bb_policy::{Authorized, Evaluation, PeopleContext, PersonRef, Place};
@@ -29,6 +35,7 @@ use super::types::{
 };
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, by, change_failed, entity, internal};
+use crate::documents::member as document_member;
 use crate::event_members::text_set;
 use crate::files::is_listed;
 use crate::files::member as file_member;
@@ -39,7 +46,7 @@ use crate::relations::LineMaker;
 /// The comment a row is about, if it is about one.
 fn comment_of(row: &Notification) -> Option<CommentId> {
     row.record
-        .filter(|_| file_of(row).is_none())
+        .filter(|_| file_of(row).is_none() && document_of(row).is_none())
         .and_then(|record| CommentId::from_bytes(record.to_bytes()).ok())
 }
 
@@ -51,6 +58,30 @@ fn file_of(row: &Notification) -> Option<AttachmentId> {
         .then_some(row.record)
         .flatten()
         .and_then(|record| AttachmentId::from_bytes(record.to_bytes()).ok())
+}
+
+/// The document a row is about, with what happened to it, if it is about one: the build marked it
+/// with the member `document-news`.
+fn document_of(row: &Notification) -> Option<(DocumentId, DocumentNews)> {
+    let news = row
+        .changes
+        .iter()
+        .find(|change| change.field == document_member::NEWS)?
+        .after
+        .as_ref()?
+        .as_str()
+        .and_then(DocumentNews::from_code)?;
+    let id = DocumentId::from_bytes(row.record?.to_bytes()).ok()?;
+    Some((id, news))
+}
+
+/// The batch of e-mail a row belongs to: its issue, its document, or the rest.
+pub(super) fn batch_of(row: &Notification) -> MailBatch {
+    match (row.issue, document_of(row)) {
+        (Some(issue), _) => MailBatch::Issue(issue),
+        (None, Some((document, _))) => MailBatch::Document(document),
+        (None, None) => MailBatch::Other,
+    }
 }
 
 /// What a page of notifications is shaped with: the person, the issue lines and the people shown
@@ -66,6 +97,8 @@ pub(super) struct Reading<'a> {
     comments: HashMap<CommentId, Comment>,
     /// The files the rows of a batch name.
     files: HashMap<AttachmentId, Attachment>,
+    /// The documents the rows of a batch name, each with its line (none when its project is gone).
+    documents: HashMap<DocumentId, (Document, Option<crate::documents::DocumentLine>)>,
     /// Everything that was looked for, found or not: an issue or a comment that is gone (purged) is
     /// not looked for again by every row that names it.
     looked_for: HashSet<EntityId>,
@@ -83,6 +116,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issues: HashMap::new(),
             comments: HashMap::new(),
             files: HashMap::new(),
+            documents: HashMap::new(),
             looked_for: HashSet::new(),
         })
     }
@@ -116,6 +150,29 @@ impl<S: AuthStore> Ctx<'_, S> {
             .collect();
         files.sort();
         files.dedup();
+        let mut documents: Vec<DocumentId> = rows
+            .iter()
+            .filter_map(document_of)
+            .map(|(id, _)| id)
+            .filter(|id| !reading.looked_for.contains(&EntityId::from(*id)))
+            .collect();
+        documents.sort();
+        documents.dedup();
+        reading
+            .looked_for
+            .extend(documents.iter().copied().map(EntityId::from));
+        if !documents.is_empty() {
+            let found = self
+                .store()
+                .documents_by_ids(documents)
+                .await
+                .map_err(|error| internal::<S>(&error))?;
+            // The lines of all of them, from one read of the projects (PERF-N1).
+            let lines = self.document_lines(&found).await?;
+            for (document, line) in found.into_iter().zip(lines) {
+                reading.documents.insert(document.id, (document, line));
+            }
+        }
         reading
             .looked_for
             .extend(files.iter().copied().map(EntityId::from));
@@ -183,20 +240,26 @@ impl<S: AuthStore> Ctx<'_, S> {
         // What a batch did not read first is read for this row alone.
         self.read_what_rows_name(reading, std::slice::from_ref(row))
             .await?;
-        let (issue_line, held) = match row.issue {
-            Some(id) => {
-                let Some(issue) = reading.issues.get(&id).cloned() else {
-                    return Ok(None);
-                };
-                let Some(line) = self.line_of(actor, &mut reading.maker, &issue).await? else {
-                    return Ok(None);
-                };
-                let held = self
-                    .evaluation_of(actor, Place::Project(issue.project))
-                    .await?;
-                (Some((line, issue)), held)
-            }
-            None => (None, self.evaluation_of(actor, Place::Organization).await?),
+        let (issue_line, held) = if let Some(id) = row.issue {
+            let Some(issue) = reading.issues.get(&id).cloned() else {
+                return Ok(None);
+            };
+            let Some(line) = self.line_of(actor, &mut reading.maker, &issue).await? else {
+                return Ok(None);
+            };
+            let held = self
+                .evaluation_of(actor, Place::Project(issue.project))
+                .await?;
+            (Some((line, issue)), held)
+        } else {
+            // A row about a document is judged in its project, as one about an issue: the author
+            // is shown as the reader sees people there.
+            let place = document_of(row)
+                .and_then(|(id, _)| reading.documents.get(&id))
+                .map_or(Place::Organization, |(document, _)| {
+                    Place::Project(document.project)
+                });
+            (None, self.evaluation_of(actor, place).await?)
         };
         let Some(what) = self
             .notification_what(reading, &held, issue_line.as_ref(), row)
@@ -250,6 +313,31 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(shown)
     }
 
+    /// What a row about a document says: the document as it is now, only when the person may
+    /// still see it (the one rule of sight of documents); one in the trash is no news.
+    async fn document_what(
+        &self,
+        reading: &Reading<'_>,
+        id: DocumentId,
+        news: DocumentNews,
+    ) -> Result<Option<NotificationWhat>, AppError> {
+        let Some((document, line)) = reading
+            .documents
+            .get(&id)
+            .filter(|(document, _)| document.deleted_at.is_none())
+            .cloned()
+        else {
+            return Ok(None);
+        };
+        if !self
+            .person_sees_document(reading.actor.person.id, &document)
+            .await?
+        {
+            return Ok(None);
+        }
+        Ok(line.map(|document| NotificationWhat::Document { document, news }))
+    }
+
     /// What the row says, read now.
     async fn notification_what(
         &self,
@@ -259,6 +347,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         row: &Notification,
     ) -> Result<Option<NotificationWhat>, AppError> {
         let actor = reading.actor;
+        if let Some((id, news)) = document_of(row) {
+            return self.document_what(reading, id, news).await;
+        }
         match row.kind {
             NotificationKind::EditNotice => {
                 Ok(

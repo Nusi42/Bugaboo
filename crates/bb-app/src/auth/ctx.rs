@@ -349,10 +349,11 @@ pub(crate) struct Known {
     /// The label of the first role of a person at a place, for a viewer who sees people by their
     /// role: filled for the people of a page in one read (`None` for a person with no role there).
     pub(crate) role_labels: Mutex<HashMap<(UserId, Place), Option<String>>>,
-    /// What the handle of a mention named, for a reader of an issue at a level of *Mentions*.
+    /// What the handle of a mention named, for a reader of an issue or a page at a level of
+    /// *Mentions*.
     pub(crate) handles: Mutex<
         HashMap<
-            (bb_core::id::IssueId, bb_core::access::PeopleLevel, String),
+            (bb_core::id::EntityId, bb_core::access::PeopleLevel, String),
             Option<crate::comments::Named>,
         >,
     >,

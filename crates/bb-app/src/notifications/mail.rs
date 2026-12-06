@@ -12,11 +12,11 @@
 
 use bb_core::ErrorCode;
 use bb_core::app_paths;
-use bb_core::id::{InvitationId, IssueId, UserId};
+use bb_core::id::{DocumentId, InvitationId, IssueId, UserId};
 use bb_core::mail::{MailSecurity, would_send_secrets_in_the_clear};
 use bb_core::message::{self, Message};
 use bb_core::notification::Notification;
-use bb_core::notification::{MAIL_ENTRIES_MAX, MailState, Via};
+use bb_core::notification::{MAIL_ENTRIES_MAX, MailBatch, MailState, Via};
 use bb_core::person::Person;
 use bb_core::settings::{
     Layers, MAIL_ENABLED, MAIL_FROM, MAIL_HOST, MAIL_PORT, MAIL_SECURITY, MAIL_SHORT, MAIL_USERNAME,
@@ -42,12 +42,17 @@ use bb_core::wording::Region;
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "what", rename_all = "snake_case")]
 pub(crate) enum MailJob {
-    /// The changes to one issue (or the notifications about no issue) that wait for a person.
+    /// The changes to one issue, the news of one document, or the other notifications about
+    /// neither, that wait for a person.
     Changes {
         /// Who they are for.
         recipient: UserId,
         /// The issue; none for the notifications that are about no issue.
         issue: Option<IssueId>,
+        /// The document, for the news of one document; none otherwise (and in the jobs queued
+        /// before documents had news).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        document: Option<DocumentId>,
     },
     /// The e-mail of somebody who signed up: the link that makes the account, or the word that
     /// the address has an account. The link is made when the job runs, so it is in no payload; the
@@ -82,6 +87,20 @@ pub(crate) enum MailJob {
 }
 
 impl MailJob {
+    /// The job that sends the e-mail of one batch of a person.
+    pub(crate) const fn changes(recipient: UserId, batch: MailBatch) -> Self {
+        let (issue, document) = match batch {
+            MailBatch::Issue(issue) => (Some(issue), None),
+            MailBatch::Document(document) => (None, Some(document)),
+            MailBatch::Other => (None, None),
+        };
+        Self::Changes {
+            recipient,
+            issue,
+            document,
+        }
+    }
+
     /// The payload of the job.
     pub(crate) fn to_value(&self) -> Value {
         // A payload of IDs and words always has a JSON form.
@@ -91,6 +110,15 @@ impl MailJob {
     /// The job a payload stands for.
     pub(crate) fn of_value(payload: &Value) -> Option<Self> {
         serde_json::from_value(payload.clone()).ok()
+    }
+}
+
+/// The batch a job of e-mail sends.
+const fn batch_of_job(issue: Option<IssueId>, document: Option<DocumentId>) -> MailBatch {
+    match (issue, document) {
+        (Some(issue), _) => MailBatch::Issue(issue),
+        (None, Some(document)) => MailBatch::Document(document),
+        (None, None) => MailBatch::Other,
     }
 }
 
@@ -186,8 +214,13 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// be reached).
     pub(crate) async fn run_mail_job(&self, payload: &Value) -> Result<(), AppError> {
         match MailJob::of_value(payload) {
-            Some(MailJob::Changes { recipient, issue }) => {
-                self.send_changes(recipient, issue).await
+            Some(MailJob::Changes {
+                recipient,
+                issue,
+                document,
+            }) => {
+                self.send_changes(recipient, batch_of_job(issue, document))
+                    .await
             }
             Some(MailJob::SignUp { email, invitation }) => {
                 self.send_sign_up_mail(&email, invitation).await
@@ -207,9 +240,19 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// What happens when an e-mail job is on the dead-letter list: no e-mail will go for the
     /// notifications that waited for it.
     pub(crate) async fn mail_job_gave_up(&self, payload: &Value) -> Result<(), AppError> {
-        if let Some(MailJob::Changes { recipient, issue }) = MailJob::of_value(payload) {
+        if let Some(MailJob::Changes {
+            recipient,
+            issue,
+            document,
+        }) = MailJob::of_value(payload)
+        {
             self.store()
-                .finish_mail(recipient, issue, self.now(), MailState::Never)
+                .finish_mail(
+                    recipient,
+                    batch_of_job(issue, document),
+                    self.now(),
+                    MailState::Never,
+                )
                 .await
                 .map_err(|error| internal::<S>(&error))?;
         }
@@ -224,7 +267,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     async fn mail_items(
         &self,
         person: &Person,
-        issue: Option<IssueId>,
+        batch: MailBatch,
         until: Timestamp,
     ) -> Result<(Vec<NotificationItem>, bool), AppError> {
         let failed = |error| internal::<S>(&error);
@@ -239,7 +282,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 .store()
                 .waiting_mail(
                     person.id,
-                    issue,
+                    batch,
                     until,
                     u64::try_from(MAIL_ENTRIES_MAX + 1).unwrap_or(u64::MAX),
                 )
@@ -283,16 +326,12 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// Sends the e-mail with the notifications of a person about one issue that wait. What does
     /// not fit in it is in the app: the e-mail says so, and every notification that waited up to
     /// now is done with, so a second e-mail does not repeat the first.
-    async fn send_changes(
-        &self,
-        recipient: UserId,
-        issue: Option<IssueId>,
-    ) -> Result<(), AppError> {
+    async fn send_changes(&self, recipient: UserId, batch: MailBatch) -> Result<(), AppError> {
         let failed = |error| internal::<S>(&error);
         let until = self.now();
         let finish = |state| async move {
             self.store()
-                .finish_mail(recipient, issue, until, state)
+                .finish_mail(recipient, batch, until, state)
                 .await
                 .map(|_| ())
                 .map_err(failed)
@@ -305,7 +344,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         let Some(known) = self.person_with_standing(recipient).await? else {
             return finish(MailState::Never).await;
         };
-        let (mut items, more) = self.mail_items(&known.person, issue, until).await?;
+        let (mut items, more) = self.mail_items(&known.person, batch, until).await?;
         // What waited for a person who was switched off or removed since does not go, but what
         // they still hear of (ADR-0044, decisions 4 and 5); the rest is not hinted at either.
         items.retain(|item| known.hears(item.kind));

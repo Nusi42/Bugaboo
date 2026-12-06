@@ -41,6 +41,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: None,
             record: Some(event.entity.id),
             keeps: Keeps::All,
+            document: None,
         };
         let hears = vec![Hears {
             person,

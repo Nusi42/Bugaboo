@@ -34,6 +34,26 @@ words_in_api!(
     "How a document and an issue are linked: the page names the issue, or a person linked them by hand."
 );
 
+words! {
+    /// What a notification about a document says happened (ISS-07, ISS-05; ADR-0033, amendment
+    /// 2026-12-04).
+    pub enum DocumentNews {
+        /// A new version was saved or uploaded.
+        NewVersion => "new-version",
+        /// It was renamed.
+        Renamed => "renamed",
+        /// It was moved to another folder.
+        Moved => "moved",
+        /// The person was mentioned in a new version of a page.
+        Mentioned => "mentioned",
+    }
+}
+
+words_in_api!(
+    DocumentNews,
+    "What happened to a document a notification is about: a new version, a new name, a new folder, or a mention of the person in a page."
+);
+
 /// One link between a document and an issue.
 #[derive(Clone, Debug, PartialEq, Eq, Entity)]
 pub struct DocumentIssueLink {

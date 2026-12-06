@@ -94,6 +94,14 @@ pub enum NotificationWhat {
         /// Why, in the words of the administrator.
         reason: Option<String>,
     },
+    /// A document the person follows changed, or a page mentions them (ISS-07, ISS-05): only when
+    /// they may see the document now.
+    Document {
+        /// The document, as it is now.
+        document: crate::documents::DocumentLine,
+        /// What happened.
+        news: bb_core::document::links::DocumentNews,
+    },
     /// Something about the issue that the person has no words for here (a mention of a comment
     /// that is gone, an assignment): the kind says what it is.
     Plain,

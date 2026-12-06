@@ -8,6 +8,7 @@
 //! pass.
 
 use bb_core::ErrorCode;
+use bb_core::document::links::DocumentFollower;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, clean_change_note,
     clean_document_name, folders_inside, is_inside,
@@ -51,6 +52,8 @@ pub(crate) mod member {
     pub(crate) const RESTRICTED_TO: &str = "restricted-to";
     /// Whether a restricted folder is also kept from AI.
     pub(crate) const KEPT_FROM_AI: &str = "kept-from-ai";
+    /// What happened to a document, in a notification about it (`DocumentNews`).
+    pub(crate) const NEWS: &str = "document-news";
 }
 
 /// How often a new address is drawn when the one drawn is taken in the project.
@@ -116,8 +119,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
-/// The new folder or page, with the first version of a page and the issues that version names
-/// (*Mentioned in*).
+/// The new folder or page, with the first version of a page, the issues that version names
+/// (*Mentioned in*) and its maker, who follows a page from the start (ISS-07).
 #[derive(Clone)]
 struct Made {
     entry: Entry,
@@ -253,6 +256,15 @@ impl Made {
                     document.id,
                     self.mentioned.clone(),
                     document.made_at,
+                )
+                .await?;
+                S::add_document_followers(
+                    transaction,
+                    &[DocumentFollower {
+                        document: document.id,
+                        person: document.made_by,
+                        since: document.made_at,
+                    }],
                 )
                 .await
             }

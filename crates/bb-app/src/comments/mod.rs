@@ -20,7 +20,7 @@ mod write;
 pub use read::{comment_versions, mention_choices};
 // The limits of one text, for the tests of the server that count what a text names.
 pub use bb_markdown::{MAX_RESOLVED_ISSUE_IDS, MAX_RESOLVED_MENTIONS};
-pub(crate) use resolve::Named;
+pub(crate) use resolve::{Named, TextPlace};
 pub use store::CommentStore;
 pub use types::*;
 pub(crate) use write::NEEDED_TO_COMMENT;

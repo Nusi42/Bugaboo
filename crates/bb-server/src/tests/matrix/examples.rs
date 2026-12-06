@@ -436,6 +436,8 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("listIssueDocuments", &[Quirk::AnIssueOfTheTarget]),
     Example::with("linkDocumentIssue", &DOCUMENT_LINK),
     Example::with("unlinkDocumentIssue", &DOCUMENT_LINK),
+    Example::with("followDocument", &[Quirk::SessionOnly]),
+    Example::with("unfollowDocument", &[Quirk::SessionOnly]),
     Example::route("listThemes"),
     Example::with("createTheme", &[Quirk::SessionOnly]),
     Example::route("getTheme"),

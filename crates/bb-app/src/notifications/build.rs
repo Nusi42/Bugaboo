@@ -23,7 +23,9 @@ use bb_core::event::{Actor as EventActor, DomainEvent, EntityKind, FieldChange, 
 use bb_core::id::{CommentId, EntityId, IssueId, JobId, NotificationId, UserId};
 use bb_core::issue::Issue;
 use bb_core::many_changes::ManyChangeStatus;
-use bb_core::notification::{FIELDS_MAX, MailState, Notification, NotificationKind, Once, Via};
+use bb_core::notification::{
+    FIELDS_MAX, MailBatch, MailState, Notification, NotificationKind, Once, Via,
+};
 use bb_core::person::{KnownPerson, Person};
 use bb_core::settings::Layers;
 use bb_policy::Evaluation;
@@ -35,18 +37,20 @@ use super::plan::{
     time_factor_for, wants,
 };
 use crate::access::Actor;
-use crate::auth::{AppError, AuthStore, Ctx, Stops, change_failed, entity, internal};
+use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::files::member as file_member;
+use crate::follow::Followed;
 use crate::history::{issue_in, visible_changes};
 use crate::issues::{Where, member as issue_member};
 use crate::jobs::{JobKind, QueuedJob};
-use crate::member::{comment, follower};
+use crate::member::comment;
 use crate::outbox_reader::read_all;
 
 mod agent_requests;
 mod agent_work;
 mod corrections;
 mod data_exports;
+mod documents;
 mod files;
 mod sign_in_capped;
 mod timer_job;
@@ -70,7 +74,7 @@ struct Round {
     /// The rows made so far.
     rows: Vec<Notification>,
     /// The followers who may not see the issue any more.
-    drops: Vec<(IssueId, UserId)>,
+    drops: Vec<(Followed, UserId)>,
     /// The projects with a standing rule where an issue changed: one job of matches for each.
     rule_projects: std::collections::BTreeSet<bb_core::id::ProjectId>,
     /// The projects where a standing rule works, read once for the round.
@@ -95,6 +99,8 @@ struct Hears {
 struct Subject<'a> {
     event: &'a DomainEvent,
     issue: Option<&'a Issue>,
+    /// The document it is about: a person who may not see it hears nothing of it.
+    document: Option<&'a bb_core::document::Document>,
     /// The record that is not the issue: the comment, the run.
     record: Option<EntityId>,
     /// What the rows keep of the changes of the event for a person: the fields they may see.
@@ -113,6 +119,9 @@ enum Keeps {
     Nothing,
     /// Only the mark that the row is about a file; the file is read when the row is shown.
     File,
+    /// Only what happened to a document; the document is read when the row is shown, and its name
+    /// and text are in no row.
+    Document(bb_core::document::links::DocumentNews),
 }
 
 /// Whether a person with these settings could want to hear of an event as `kind` in the app or by
@@ -250,13 +259,14 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(u64::try_from(events.len()).unwrap_or(u64::MAX))
     }
 
-    /// The jobs that send the e-mail of the rows that wait: one for each person and issue, to run
-    /// when the changes to the issue have had five minutes to come (M4-Q6).
+    /// The jobs that send the e-mail of the rows that wait: one for each person and batch (an
+    /// issue, a document, or the rest), to run when the changes have had five minutes to come
+    /// (M4-Q6).
     fn mail_jobs_for(&self, rows: &[Notification]) -> Result<Vec<QueuedJob>, AppError> {
         let mut jobs: Vec<QueuedJob> = Vec::new();
-        let mut seen: Vec<(UserId, Option<IssueId>)> = Vec::new();
+        let mut seen: Vec<(UserId, MailBatch)> = Vec::new();
         for row in rows.iter().filter(|row| row.mail == MailState::Waiting) {
-            let key = (row.recipient, row.issue);
+            let key = (row.recipient, super::read::batch_of(row));
             if seen.contains(&key) {
                 continue;
             }
@@ -269,11 +279,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 id: JobId::generate(&mut self.ids())
                     .map_err(|error| AppError::Internal(error.to_string()))?,
                 kind: JobKind::MailSend.name()?,
-                payload: MailJob::Changes {
-                    recipient: row.recipient,
-                    issue: row.issue,
-                }
-                .to_value(),
+                payload: MailJob::changes(key.0, key.1).to_value(),
                 run_at,
             });
         }
@@ -303,6 +309,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             RecordKind::ChangeRun => self.run_event(round, event).await,
             RecordKind::Project => self.renewal_event(round, event).await,
             RecordKind::Attachment => self.file_event(round, event).await,
+            RecordKind::Document => self.document_event(round, event).await,
             RecordKind::FileCheck => self.file_check_event(round, event).await,
             RecordKind::WorkDay => self.work_day_event(round, event).await,
             RecordKind::AwayTime | RecordKind::WorkTimes => {
@@ -329,9 +336,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             | RecordKind::Invitation
             | RecordKind::IssueType
             | RecordKind::Release
-            // Following documents and mentions in pages come later (ADR-0051, decision 12).
             | RecordKind::DocumentFolder
-            | RecordKind::Document
+            | RecordKind::DocumentFollower
             | RecordKind::Label
             | RecordKind::LabelGroup
             | RecordKind::Passkey
@@ -373,6 +379,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: None,
             record: Some(event.entity.id),
             keeps: Keeps::All,
+            document: None,
         };
         let hears = vec![Hears {
             person,
@@ -446,6 +453,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: Some(&issue),
             record: None,
             keeps: Keeps::VisibleFields,
+            document: None,
         };
         self.deliver(round, &subject, hears).await
     }
@@ -509,6 +517,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: Some(&issue),
             record: Some(id.into()),
             keeps: Keeps::Nothing,
+            document: None,
         };
         self.deliver(round, &subject, hears).await
     }
@@ -551,6 +560,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: Some(&issue),
             record: Some(event.entity.id),
             keeps: Keeps::All,
+            document: None,
         };
         let hears = vec![Hears {
             person: note.person,
@@ -585,6 +595,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: None,
             record: Some(event.entity.id),
             keeps: Keeps::All,
+            document: None,
         };
         let hears = vec![Hears {
             person: run.person,
@@ -633,11 +644,21 @@ impl<S: AuthStore> Ctx<'_, S> {
             else {
                 continue;
             };
+            if let Some(document) = subject.document
+                && !self.person_sees_document(person.id, document).await?
+            {
+                if hear.follows {
+                    round
+                        .drops
+                        .push((Followed::Document(document.id), hear.person));
+                }
+                continue;
+            }
             let mut visible: Vec<FieldChange> = Vec::new();
             if let Some(issue) = subject.issue {
                 let Some(held) = self.round_seen(round, person, issue).await? else {
                     if hear.follows {
-                        round.drops.push((issue.id, hear.person));
+                        round.drops.push((Followed::Issue(issue.id), hear.person));
                     }
                     continue;
                 };
@@ -660,6 +681,11 @@ impl<S: AuthStore> Ctx<'_, S> {
                     field: file_member::FILE.to_owned(),
                     before: None,
                     after: None,
+                }],
+                Keeps::Document(news) => vec![FieldChange {
+                    field: crate::documents::member::NEWS.to_owned(),
+                    before: None,
+                    after: Some(json!(news.code())),
                 }],
             };
             for kind in &hear.kinds {
@@ -720,44 +746,21 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(true)
     }
 
-    /// Takes the followers out who may not see their issue any more (M3-F132): Bugaboo itself
-    /// removes them, with an event of its own, and only those who still follow.
-    async fn drop_followers(&self, drops: &[(IssueId, UserId)]) -> Result<(), AppError> {
-        let mut done: Vec<(IssueId, UserId)> = Vec::new();
-        for &(issue, person) in drops {
-            if done.contains(&(issue, person)) {
+    /// Takes the followers out who may not see their issue or document any more (M3-F132):
+    /// Bugaboo itself removes them, with an event of its own, and only those who still follow.
+    async fn drop_followers(&self, drops: &[(Followed, UserId)]) -> Result<(), AppError> {
+        let mut done: Vec<(Followed, UserId)> = Vec::new();
+        for &(followed, person) in drops {
+            if done.contains(&(followed, person)) {
                 continue;
             }
-            done.push((issue, person));
-            let still = self
-                .store()
-                .followers_of(issue)
-                .await
-                .map_err(|error| internal::<S>(&error))?
-                .iter()
-                .any(|found| found.person == person);
-            if !still {
-                continue;
+            done.push((followed, person));
+            if let Some(change) = self
+                .following_change(followed, person, false, EventActor::System)
+                .await?
+            {
+                change.record_change(self.store()).await?;
             }
-            let event = self.event(
-                EventActor::System,
-                entity(RecordKind::Follower, issue),
-                vec![FieldChange {
-                    field: follower::PERSON.to_owned(),
-                    before: Some(json!(person.to_string())),
-                    after: None,
-                }],
-            )?;
-            self.store()
-                .record_change(&event, move |transaction| {
-                    Box::pin(async move {
-                        S::remove_follower(transaction, issue, person)
-                            .await
-                            .map(|_| ())
-                    })
-                })
-                .await
-                .map_err(|error| change_failed::<S>(&error, Stops::NONE))?;
         }
         Ok(())
     }

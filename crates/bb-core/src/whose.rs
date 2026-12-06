@@ -101,6 +101,7 @@ pub const fn whose(kind: RecordKind) -> Whose {
         | K::Release
         | K::DocumentFolder
         | K::Document
+        | K::DocumentFollower
         | K::Layout
         | K::RelationKind
         | K::Workflow
@@ -187,6 +188,7 @@ pub const IN_CHANGES: &[PersonInChanges] = {
         named(K::AwayTime, m::PERSON, Link::Subject),
         named(K::Share, m::PERSON, Link::Subject),
         named(K::Follower, m::FOLLOWER, Link::Subject),
+        named(K::DocumentFollower, m::FOLLOWER, Link::Subject),
         named(K::Issue, Field::ReportedBy.code(), Link::Author),
         named(K::Issue, Field::AssignedTo.code(), Link::Subject),
         named(K::Assignment, m::ASSIGNMENT, Link::Holder),

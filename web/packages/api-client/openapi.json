@@ -18187,6 +18187,106 @@
         "x-permission": "change-documents"
       }
     },
+    "/api/v1/projects/{project}/documents/{document}/follow": {
+      "put": {
+        "tags": ["documents"],
+        "summary": "Makes the person a follower of the document. Following it already changes nothing.",
+        "operationId": "followDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The person follows the document."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "see-documents"
+      },
+      "delete": {
+        "tags": ["documents"],
+        "summary": "Takes the person out of the followers of the document. Not following changes nothing.",
+        "operationId": "unfollowDocument",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "document",
+            "in": "path",
+            "description": "The address of the document.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "The person does not follow the document."
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "see-documents"
+      }
+    },
     "/api/v1/projects/{project}/documents/{document}/issues": {
       "get": {
         "tags": ["documents"],
@@ -29710,6 +29810,10 @@
             "type": ["string", "null"],
             "description": "The address of the folder it sits in; left out at the top."
           },
+          "following": {
+            "type": ["boolean", "null"],
+            "description": "Whether the reader follows the document; left out for a folder, which nobody follows."
+          },
           "id": {
             "type": "string",
             "description": "Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move\nkeeps every link."
@@ -29767,6 +29871,11 @@
             "description": "Counts up with every change. A change is made on the version that was looked at."
           }
         }
+      },
+      "DocumentNews": {
+        "type": "string",
+        "description": "What happened to a document a notification is about: a new version, a new name, a new folder, or a mention of the person in a page.",
+        "enum": ["new-version", "renamed", "moved", "mentioned"]
       },
       "DocumentPageBody": {
         "type": "object",
@@ -35112,6 +35221,28 @@
             "type": ["string", "null"],
             "description": "A comment: its ID, which *Open* goes to."
           },
+          "document": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NotifiedDocument",
+                "description": "A document the person follows or that mentions them, as it is now: its project, address,\nkind and name. Only when the person may see it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "document_news": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/DocumentNews",
+                "description": "What happened to that document."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "file_event": {
             "oneOf": [
               {
@@ -35256,6 +35387,29 @@
         "type": "string",
         "description": "Which notifications a list shows: all, the unread ones, or the ones that mention the person.",
         "enum": ["all", "unread", "mentions"]
+      },
+      "NotifiedDocument": {
+        "type": "object",
+        "description": "A document a notification is about.",
+        "required": ["project", "id", "kind", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its address: `/p/<project>/docs/<id>/<name>`."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/EntryKind",
+            "description": "A page or a file."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called now."
+          },
+          "project": {
+            "$ref": "#/components/schemas/ProjectRef",
+            "description": "Its project."
+          }
+        }
       },
       "OfferChangeBody": {
         "type": "object",
@@ -38498,6 +38652,7 @@
           "release",
           "document-folder",
           "document",
+          "document-follower",
           "layout",
           "relation-kind",
           "workflow",

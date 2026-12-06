@@ -16,6 +16,10 @@ macro_rules! each_document_use_case {
             link_document(LinkDocument) -> Done;
             /// Takes a link by hand between a document and an issue away.
             unlink_document(LinkDocument) -> Done;
+            /// Follows a document.
+            follow_document(FollowDocument) -> Done;
+            /// Stops following a document.
+            unfollow_document(FollowDocument) -> Done;
         }
     };
 }

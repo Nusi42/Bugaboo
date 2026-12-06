@@ -313,6 +313,15 @@ pub fn issues_total_left(length: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `notifications.document-renamed`.
+#[must_use]
+pub fn notifications_document_renamed(document: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.document-renamed"),
+        vec![("document", Value::Text(document.to_string()))],
+    )
+}
+
 /// The message `notifications.export-by-administrator`.
 #[must_use]
 pub fn notifications_export_by_administrator(who: impl std::fmt::Display) -> Message {

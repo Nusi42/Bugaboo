@@ -63,6 +63,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: Some(&issue),
             record: Some(event.entity.id),
             keeps: Keeps::Nothing,
+            document: None,
         };
         let hears = people
             .into_iter()
@@ -114,6 +115,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: None,
             record: Some(event.entity.id),
             keeps: Keeps::Nothing,
+            document: None,
         };
         let hears = vec![Hears {
             person: found.person,
@@ -223,6 +225,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             issue: None,
             record: Some(event.entity.id),
             keeps: Keeps::Nothing,
+            document: None,
         };
         let hears = vec![Hears {
             person: found.person,

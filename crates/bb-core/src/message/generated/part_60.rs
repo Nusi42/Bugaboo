@@ -353,6 +353,24 @@ pub fn many_changes_project_picked(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `notifications.document-moved`.
+#[must_use]
+pub fn notifications_document_moved(document: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.document-moved"),
+        vec![("document", Value::Text(document.to_string()))],
+    )
+}
+
+/// The message `notifications.document-new-version`.
+#[must_use]
+pub fn notifications_document_new_version(document: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("notifications.document-new-version"),
+        vec![("document", Value::Text(document.to_string()))],
+    )
+}
+
 /// The message `person.active`.
 #[must_use]
 pub fn person_active(name: impl std::fmt::Display) -> Message {

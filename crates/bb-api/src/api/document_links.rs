@@ -1,11 +1,13 @@
-//! The routes of the links between documents and issues (DOC-04, ADR-0051, decision 8): a
-//! document's *Related issues*, an issue's *Documents*, and *Link a document* and *Link an issue*
-//! (one link, so one pair of routes on the document). API v1 grows by these routes only (ARCH-API-FREEZE).
+//! The routes of the links between documents and issues and of following a document (DOC-04,
+//! ISS-07, ADR-0051, decisions 8 and 12): a document's *Related issues*, an issue's *Documents*,
+//! *Link a document* and *Link an issue* (one link, so one pair of routes on the document), and
+//! *Follow* of a page or a file. API v1 grows by these routes only (ARCH-API-FREEZE).
 
 use axum::extract::State;
 use axum::response::Response;
 use bb_app::documents::{
-    DocumentIssuesQuery, IssueDocuments, IssueDocumentsQuery, LinkDocument, RelatedIssues,
+    DocumentIssuesQuery, FollowDocument, IssueDocuments, IssueDocumentsQuery, LinkDocument,
+    RelatedIssues,
 };
 use bb_core::document::EntryKind;
 use bb_core::document::links::LinkKind;
@@ -249,7 +251,69 @@ async fn unlink_document_issue(
     Ok(done())
 }
 
-/// The routes of the links of documents.
+/// Makes the person a follower of the document. Following it already changes nothing.
+#[utoipa::path(
+    put,
+    path = "/api/v1/projects/{project}/documents/{document}/follow",
+    operation_id = "followDocument",
+    tag = "documents",
+    params(
+        ("project" = String, Path, description = "The ID or the short name of the project."),
+        ("document" = String, Path, description = "The address of the document.")
+    ),
+    responses((status = 204, description = "The person follows the document."), NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
+)]
+async fn follow_document(
+    State(auth): State<AuthHandle>,
+    Info(info): Info,
+    Session(session_token): Session,
+    ApiPath((project, document)): ApiPath<(String, String)>,
+) -> Result<Response, ApiError> {
+    auth.api()?
+        .follow_document(
+            info,
+            FollowDocument {
+                session_token,
+                project,
+                document,
+            },
+        )
+        .await?;
+    Ok(done())
+}
+
+/// Takes the person out of the followers of the document. Not following changes nothing.
+#[utoipa::path(
+    delete,
+    path = "/api/v1/projects/{project}/documents/{document}/follow",
+    operation_id = "unfollowDocument",
+    tag = "documents",
+    params(
+        ("project" = String, Path, description = "The ID or the short name of the project."),
+        ("document" = String, Path, description = "The address of the document.")
+    ),
+    responses((status = 204, description = "The person does not follow the document."), NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
+)]
+async fn unfollow_document(
+    State(auth): State<AuthHandle>,
+    Info(info): Info,
+    Session(session_token): Session,
+    ApiPath((project, document)): ApiPath<(String, String)>,
+) -> Result<Response, ApiError> {
+    auth.api()?
+        .unfollow_document(
+            info,
+            FollowDocument {
+                session_token,
+                project,
+                document,
+            },
+        )
+        .await?;
+    Ok(done())
+}
+
+/// The routes of links and follows of documents.
 pub(crate) fn routes<S>() -> OpenApiRouter<S>
 where
     S: Clone + Send + Sync + 'static,
@@ -259,4 +323,5 @@ where
         .routes(routes!(list_document_issues))
         .routes(routes!(list_issue_documents))
         .routes(routes!(link_document_issue, unlink_document_issue))
+        .routes(routes!(follow_document, unfollow_document))
 }

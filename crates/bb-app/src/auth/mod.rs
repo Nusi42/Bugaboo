@@ -94,12 +94,12 @@ use crate::comments::{
 use crate::documents::{
     ChangeDocument, CreateDocument, DeleteDocument, DocumentHitPage, DocumentIssuesQuery,
     DocumentQuery, DocumentSearchQuery, DocumentVersionsQuery, DocumentView, DocumentsPage,
-    DocumentsQuery, FinishDocumentUpload, IssueDocuments, IssueDocumentsQuery, LinkDocument,
-    RelatedIssues, RestrictDocument, SavePage, StartDocumentUploadQuery, VersionPage,
+    DocumentsQuery, FinishDocumentUpload, FollowDocument, IssueDocuments, IssueDocumentsQuery,
+    LinkDocument, RelatedIssues, RestrictDocument, SavePage, StartDocumentUploadQuery, VersionPage,
     change_document, create_document, delete_document, document, document_issues,
-    document_versions, documents, finish_document_upload, issue_documents, link_document,
-    restore_document, restrict_document, save_page, search_documents, start_document_upload,
-    unlink_document,
+    document_versions, documents, finish_document_upload, follow_document, issue_documents,
+    link_document, restore_document, restrict_document, save_page, search_documents,
+    start_document_upload, unfollow_document, unlink_document,
 };
 use crate::editing::{
     AskToFinish, CheckVersionsQuery, DraftSlot, DraftView, EditAnyway, HeartbeatAnswer,

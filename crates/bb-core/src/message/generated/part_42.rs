@@ -91,6 +91,9 @@ pub const LAYOUTS_TABS: MessageKey = MessageKey::new("layouts.tabs");
 /// The message `markdown.italic`.
 pub const MARKDOWN_ITALIC: MessageKey = MessageKey::new("markdown.italic");
 
+/// The message `notifications.document-news`.
+pub const NOTIFICATIONS_DOCUMENT_NEWS: MessageKey = MessageKey::new("notifications.document-news");
+
 /// The message `old-records.delete`.
 pub const OLD_RECORDS_DELETE: MessageKey = MessageKey::new("old-records.delete");
 

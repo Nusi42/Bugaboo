@@ -4,8 +4,8 @@
 use std::future::Future;
 
 use bb_core::event::DomainEvent;
-use bb_core::id::{IssueId, NotificationId, UserId};
-use bb_core::notification::{MailState, Notification, NotificationFilter};
+use bb_core::id::{NotificationId, UserId};
+use bb_core::notification::{MailBatch, MailState, Notification, NotificationFilter};
 use jiff::Timestamp;
 use zeroize::Zeroizing;
 
@@ -39,22 +39,23 @@ pub trait NotificationStore: FollowStore + CommentStore + 'static {
             before: Option<NotificationId>,
             limit: u64
         ) -> Vec<Notification>;
-        /// The notifications of a person about one issue (or about no issue) whose e-mail waits and
-        /// that happened at or before `until`, oldest first, at most `limit`.
+        /// The notifications of a person of one batch of e-mail (an issue, a document, or the rest)
+        /// whose e-mail waits and that happened at or before `until`, oldest first, at most
+        /// `limit`.
         fn waiting_mail(
             recipient: UserId,
-            issue: Option<IssueId>,
+            batch: MailBatch,
             until: Timestamp,
             limit: u64
         ) -> Vec<Notification>;
         /// Says where the e-mail of these notifications is. Bookkeeping, not a domain change.
         fn set_mail_state(ids: &[NotificationId], state: MailState) -> ();
-        /// Says where the e-mail is of every notification of a person about an issue (or no
-        /// issue) whose e-mail waits and that happened at or before `until`: it went, or it
-        /// never will (the job died, e-mail is off). Returns how many.
+        /// Says where the e-mail is of every notification of a person of one batch of e-mail whose
+        /// e-mail waits and that happened at or before `until`: it went, or it never will (the job
+        /// died, e-mail is off). Returns how many.
         fn finish_mail(
             recipient: UserId,
-            issue: Option<IssueId>,
+            batch: MailBatch,
             until: Timestamp,
             state: MailState
         ) -> u64;

@@ -11,7 +11,9 @@ use bb_core::event::FieldChange;
 use bb_core::id::{EventId, IssueId, JobId, NotificationId, SequentialIds, UserId};
 use bb_core::keeping::KeepKind;
 use bb_core::mail::PASSWORD_SECRET;
-use bb_core::notification::{MailState, Notification, NotificationFilter, NotificationKind, Once};
+use bb_core::notification::{
+    MailBatch, MailState, Notification, NotificationFilter, NotificationKind, Once,
+};
 use bb_core::technical::TechnicalName;
 use bb_testing::{TestResult, each_database};
 use jiff::SignedDuration;
@@ -350,35 +352,47 @@ async fn ntf_02_the_e_mail_that_waits_is_found_by_person_issue_and_time_and_can_
             .await?;
         // The job is in the queue in the same step as the rows.
         assert_eq!(storage.database().queued_job_count().await?, 1);
-        let found = storage.waiting_mail(ana, Some(issue), at(10), 10).await?;
+        let found = storage
+            .waiting_mail(ana, MailBatch::Issue(issue), at(10), 10)
+            .await?;
         assert_eq!(
             found,
             std::slice::from_ref(&a),
             "the one at 20 seconds is not due yet"
         );
-        let found = storage.waiting_mail(ana, Some(issue), at(30), 10).await?;
+        let found = storage
+            .waiting_mail(ana, MailBatch::Issue(issue), at(30), 10)
+            .await?;
         assert_eq!(found, [a.clone(), b.clone()]);
-        assert_eq!(storage.waiting_mail(ana, None, at(30), 10).await?.len(), 1);
+        assert_eq!(
+            storage
+                .waiting_mail(ana, MailBatch::Other, at(30), 10)
+                .await?
+                .len(),
+            1
+        );
         storage.set_mail_state(&[a.id], MailState::Sent).await?;
         assert_eq!(
-            storage.waiting_mail(ana, Some(issue), at(30), 10).await?,
+            storage
+                .waiting_mail(ana, MailBatch::Issue(issue), at(30), 10)
+                .await?,
             std::slice::from_ref(&b)
         );
         assert_eq!(
             storage
-                .finish_mail(ana, Some(issue), at(30), MailState::Never)
+                .finish_mail(ana, MailBatch::Issue(issue), at(30), MailState::Never)
                 .await?,
             1
         );
         assert!(
             storage
-                .waiting_mail(ana, Some(issue), at(30), 10)
+                .waiting_mail(ana, MailBatch::Issue(issue), at(30), 10)
                 .await?
                 .is_empty()
         );
         assert_eq!(
             storage
-                .waiting_mail(ana, Some(other), at(30), 10)
+                .waiting_mail(ana, MailBatch::Issue(other), at(30), 10)
                 .await?
                 .len(),
             1

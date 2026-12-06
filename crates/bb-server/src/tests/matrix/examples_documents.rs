@@ -239,7 +239,7 @@ pub(super) async fn document_request(
     }))
 }
 
-/// The request of a route of the links of documents, if the operation is one.
+/// The request of a route of the links and follows of documents, if the operation is one.
 async fn link_request(fixture: &Fixture<'_>, operation: &str) -> Result<Option<Request>, Failure> {
     let documents = documents(fixture);
     Ok(Some(match operation {
@@ -264,6 +264,15 @@ async fn link_request(fixture: &Fixture<'_>, operation: &str) -> Result<Option<R
                 a_page(fixture).await?,
                 an_issue(fixture).await?
             ),
+            None,
+        ),
+        "followDocument" | "unfollowDocument" => (
+            if operation == "followDocument" {
+                "PUT"
+            } else {
+                "DELETE"
+            },
+            format!("{documents}/{}/follow", a_page(fixture).await?),
             None,
         ),
         _ => return Ok(None),

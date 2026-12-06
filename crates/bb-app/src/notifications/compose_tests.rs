@@ -440,3 +440,26 @@ fn ntf_02_a_line_that_was_cut_short_ends_in_the_ellipsis_alone() {
     assert!(text.ends_with('\u{2026}'), "{text}");
     assert!(!text.ends_with("\u{2026}."), "{text}");
 }
+
+#[test]
+fn ntf_02_a_short_e_mail_leaves_out_the_name_of_a_document_for_a_mention_and_for_news() {
+    use bb_core::document::links::DocumentNews;
+
+    let name = "Salaries 2027";
+    for news in DocumentNews::ALL {
+        let long = document_sentence(name, *news, false);
+        assert!(long.contains(name), "{long}");
+        let short = document_sentence(name, *news, true);
+        assert!(!short.contains(name), "{short}");
+    }
+    assert_eq!(
+        document_sentence(name, DocumentNews::Mentioned, true),
+        sentence_of(&Message::from(
+            message::NOTIFICATIONS_DOCUMENT_MENTIONED_SHORT
+        ))
+    );
+    assert_eq!(
+        document_sentence(name, DocumentNews::NewVersion, true),
+        sentence_of(&Message::from(message::NOTIFICATIONS_DOCUMENT_NEWS))
+    );
+}
