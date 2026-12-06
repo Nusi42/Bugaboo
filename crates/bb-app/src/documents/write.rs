@@ -22,7 +22,7 @@ use bb_policy::{Authorized, Permission, Place, move_lifts_a_restriction};
 use jiff::Timestamp;
 use serde_json::json;
 
-use super::place::{Entry, Reached, not_found};
+use super::place::{Entry, Reached, Seen, not_found};
 use super::spot::{Own, Spot, room_for_a_document};
 use super::types::{ChangeDocument, CreateDocument, DeleteDocument, DocumentView};
 use crate::access::Actor;
@@ -262,14 +262,14 @@ pub async fn create_document<S: AuthStore>(
     input: CreateDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let Reached {
-        project,
+    let Reached { project, seen } = ctx
+        .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
+        .await?;
+    let Seen {
         held,
         sight,
         restrictions,
-    } = ctx
-        .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
-        .await?;
+    } = seen;
     let name = clean_document_name(&input.name).ok_or(ErrorCode::InvalidRequest)?;
     let folder = ctx
         .folder_named(&sight, input.folder.as_deref())
@@ -409,21 +409,18 @@ pub async fn change_document<S: AuthStore>(
     input: ChangeDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (
-        Reached {
-            project,
-            held,
-            sight,
-            restrictions,
-        },
-        current,
-    ) = ctx
+    let (Reached { project, seen }, current) = ctx
         .entry_reached(
             &actor,
             (&input.project, &input.entry),
             Permission::ChangeDocuments,
         )
         .await?;
+    let Seen {
+        held,
+        sight,
+        restrictions,
+    } = seen;
     if current.in_trash() {
         return Err(not_found());
     }
@@ -540,6 +537,25 @@ async fn judge_move<S: AuthStore>(
     Ok(lifts)
 }
 
+impl<S: AuthStore> Ctx<'_, S> {
+    /// The actor, the documents of the project they reach with *Delete documents*, and the folder
+    /// or document `input` names that they see: what a delete and a restore start from.
+    async fn entry_to_delete(
+        &self,
+        input: &DeleteDocument,
+    ) -> Result<(Actor, Reached, Entry), AppError> {
+        let actor = self.actor(&input.session_token).await?;
+        let (reached, entry) = self
+            .entry_reached(
+                &actor,
+                (&input.project, &input.entry),
+                Permission::DeleteDocuments,
+            )
+            .await?;
+        Ok((actor, reached, entry))
+    }
+}
+
 /// Puts a folder with everything in it, or a document, into the trash in one change; *Undo*
 /// ([`restore_document`]) takes it out again (ADR-0051, decision 11).
 ///
@@ -551,22 +567,10 @@ pub async fn delete_document<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
-    let actor = ctx.actor(&input.session_token).await?;
-    let (
-        Reached {
-            project,
-            held,
-            restrictions,
-            ..
-        },
-        current,
-    ) = ctx
-        .entry_reached(
-            &actor,
-            (&input.project, &input.entry),
-            Permission::DeleteDocuments,
-        )
-        .await?;
+    let (actor, Reached { project, seen }, current) = ctx.entry_to_delete(&input).await?;
+    let Seen {
+        held, restrictions, ..
+    } = seen;
     if current.in_trash() {
         return Err(not_found());
     }
@@ -634,22 +638,10 @@ pub async fn restore_document<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
-    let actor = ctx.actor(&input.session_token).await?;
-    let (
-        Reached {
-            project,
-            held,
-            restrictions,
-            ..
-        },
-        current,
-    ) = ctx
-        .entry_reached(
-            &actor,
-            (&input.project, &input.entry),
-            Permission::DeleteDocuments,
-        )
-        .await?;
+    let (actor, Reached { project, seen }, current) = ctx.entry_to_delete(&input).await?;
+    let Seen {
+        held, restrictions, ..
+    } = seen;
     if !current.deleted_on_its_own() {
         return Err(not_found());
     }

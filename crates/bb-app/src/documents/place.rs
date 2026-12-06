@@ -94,12 +94,8 @@ impl Entry {
 pub(crate) struct Reached {
     /// The project.
     pub(crate) project: Project,
-    /// What the person holds there.
-    pub(crate) held: Arc<Evaluation>,
-    /// What they see of its documents.
-    pub(crate) sight: DocumentSight,
-    /// The restrictions of the project, read once for the request.
-    pub(crate) restrictions: Restrictions,
+    /// What the person holds there, what they see of its documents, and its restrictions.
+    pub(crate) seen: Seen,
 }
 
 /// What a person reaches of the documents of a project known by its ID: what they hold there,
@@ -175,17 +171,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await?
             .map(|found| found.project)
             .ok_or_else(not_found)?;
-        let Seen {
-            held,
-            sight,
-            restrictions,
-        } = self.documents_at(actor, project.id, permission).await?;
-        Ok(Reached {
-            project,
-            held,
-            sight,
-            restrictions,
-        })
+        let seen = self.documents_at(actor, project.id, permission).await?;
+        Ok(Reached { project, seen })
     }
 
     /// The documents of the project a person names, as [`Self::documents_of`] reaches them with
@@ -201,7 +188,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         permission: Permission,
     ) -> Result<(Reached, Entry), AppError> {
         let reached = self.documents_of(actor, project, Some(permission)).await?;
-        let entry = self.entry_at(&reached.sight, entry).await?;
+        let entry = self.entry_at(&reached.seen.sight, entry).await?;
         Ok((reached, entry))
     }
 

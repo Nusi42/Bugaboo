@@ -4,8 +4,6 @@
 //! a new version of a file are each an upload that ends in a version with its author, time and
 //! change note (DOC-02).
 
-use std::sync::Arc;
-
 use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentVersion, EntryKind, clean_document_name};
 use bb_core::event::{FieldChange, RecordKind};
@@ -13,11 +11,11 @@ use bb_core::files::{StoredFile, Upload, UploadTarget};
 use bb_core::id::{DocumentId, DocumentVersionId, JobId, ProjectId, UserId};
 use bb_core::security_log::Digest;
 use bb_core::version::{FIRST_VERSION, Version, counted_up, next};
-use bb_policy::{Authorized, Evaluation, Permission};
+use bb_policy::{Authorized, Permission};
 use jiff::Timestamp;
 use serde_json::json;
 
-use super::place::{Entry, not_found};
+use super::place::{Entry, Reached, Seen, not_found};
 use super::spot::{Spot, room_for_a_document};
 use super::types::{DocumentView, FinishDocumentUpload, StartDocumentUploadQuery};
 use super::write::{member, note_of, version_changes};
@@ -29,14 +27,14 @@ use crate::jobs::JobKind;
 use crate::projects::Why;
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// The project of an upload of the documents and what the actor holds there, when they may
-    /// still add it: *See documents* and *Change documents*, and the folder or the file it is for
-    /// is still there outside the trash, and they see it.
+    /// The documents of the project of an upload as the actor reaches them, when they may still
+    /// add it: *See documents* and *Change documents*, and the folder or the file it is for is
+    /// still there outside the trash, and they see it.
     pub(crate) async fn document_upload_place(
         &self,
         actor: &Actor,
         target: UploadTarget,
-    ) -> Result<(ProjectId, Arc<Evaluation>), AppError> {
+    ) -> Result<Reached, AppError> {
         let failed = |error| internal::<S>(&error);
         let (project, entry) = match target {
             UploadTarget::Issue { .. } => return Err(not_found()),
@@ -75,7 +73,29 @@ impl<S: AuthStore> Ctx<'_, S> {
         if entry.is_some_and(|entry| !entry.seen_in(&seen.sight)) {
             return Err(not_found());
         }
-        Ok((project, seen.held))
+        let project = self
+            .store()
+            .project(project)
+            .await
+            .map_err(failed)?
+            .ok_or_else(not_found)?;
+        Ok(Reached { project, seen })
+    }
+
+    /// Where the actor's own upload of the documents goes, and the documents of its project as
+    /// [`Self::document_upload_place`] reaches them; a refusal ends the upload. An upload of an
+    /// issue is none of the documents.
+    async fn document_upload_reached(
+        &self,
+        actor: &Actor,
+        upload: &Upload,
+    ) -> Result<(UploadTarget, Reached), AppError> {
+        let target = upload
+            .target()
+            .filter(|target| !matches!(target, UploadTarget::Issue { .. }))
+            .ok_or_else(not_found)?;
+        let found = self.document_upload_place(actor, target).await;
+        Ok((target, self.ended_if_refused(upload, found).await?))
     }
 
     /// The version of a file and its document, when the person still sees the document and it is
@@ -124,14 +144,10 @@ pub async fn start_document_upload<S: AuthStore>(
     input: StartDocumentUploadQuery,
 ) -> Result<Authorized<UploadView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let super::place::Reached {
-        project,
-        held,
-        sight,
-        ..
-    } = ctx
+    let Reached { project, seen } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
+    let Seen { held, sight, .. } = seen;
     let target = match (&input.document, &input.folder) {
         (Some(_), Some(_)) => return Err(ErrorCode::InvalidRequest.into()),
         (Some(document), None) => {
@@ -353,18 +369,9 @@ pub async fn finish_document_upload<S: AuthStore>(
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let upload = ctx.own_upload(&actor, input.upload).await?;
-    let target = upload
-        .target()
-        .filter(|target| !matches!(target, UploadTarget::Issue { .. }))
-        .ok_or_else(not_found)?;
     let note = note_of(input.note.as_deref())?;
-    let (project_id, held) = ctx.upload_place_or_end(&actor, &upload).await?;
-    let project = ctx
-        .store()
-        .project(project_id)
-        .await
-        .map_err(|error| internal::<S>(&error))?
-        .ok_or_else(not_found)?;
+    let (target, Reached { project, seen }) = ctx.document_upload_reached(&actor, &upload).await?;
+    let (held, project_id) = (&seen.held, project.id);
     let inspected = ctx.inspect_to_finish(&upload, project_id).await?;
     // The file is held from the moment its bytes are put into the store until its version is there,
     // so the daily clean-up cannot take the bytes of a file that nothing points to yet.
@@ -451,7 +458,13 @@ pub async fn finish_document_upload<S: AuthStore>(
         .after_finish(written, (&upload, file.hash), held_back.is_some(), &version)
         .await?;
     let view = ctx
-        .fresh_document_view(&actor, &held, &project, &Entry::Document(document))
+        .document_view(
+            &actor,
+            held,
+            &project,
+            &seen.restrictions,
+            &Entry::Document(document),
+        )
         .await?;
     Ok(held.authorize(view))
 }

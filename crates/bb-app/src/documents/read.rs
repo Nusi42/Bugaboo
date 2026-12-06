@@ -230,21 +230,21 @@ pub async fn documents<S: AuthStore>(
     let actor = ctx.actor(&input.session_token).await?;
     let reached = ctx.documents_of(&actor, &input.project, None).await?;
     let folder = ctx
-        .folder_named(&reached.sight, input.folder.as_deref())
+        .folder_named(&reached.seen.sight, input.folder.as_deref())
         .await?
         .map(|found| found.id);
     let failed = |error| internal::<S>(&error);
     let folders = ctx
         .store()
-        .seen_child_folders(folder, reached.sight.clone())
+        .seen_child_folders(folder, reached.seen.sight.clone())
         .await
         .map_err(failed)?;
     let documents = ctx
         .store()
-        .seen_child_documents(folder, reached.sight)
+        .seen_child_documents(folder, reached.seen.sight)
         .await
         .map_err(failed)?;
-    let held = reached.held;
+    let held = reached.seen.held;
     let mut items: Vec<EntryView> = folders
         .iter()
         .map(EntryView::from)
@@ -272,17 +272,17 @@ pub async fn document<S: AuthStore>(
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let reached = ctx.documents_of(&actor, &input.project, None).await?;
-    let entry = ctx.entry_at(&reached.sight, &input.entry).await?;
+    let entry = ctx.entry_at(&reached.seen.sight, &input.entry).await?;
     let view = ctx
         .document_view(
             &actor,
-            &reached.held,
+            &reached.seen.held,
             &reached.project,
-            &reached.restrictions,
+            &reached.seen.restrictions,
             &entry,
         )
         .await?;
-    Ok(reached.held.authorize(view))
+    Ok(reached.seen.held.authorize(view))
 }
 
 /// The versions of a document, newest first, a page at a time: each with its author (as *Last
@@ -298,8 +298,9 @@ pub async fn document_versions<S: AuthStore>(
 ) -> Result<Authorized<VersionPage>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let reached = ctx.documents_of(&actor, &input.project, None).await?;
-    let held = reached.held;
-    let Entry::Document(document) = ctx.entry_at(&reached.sight, &input.document).await? else {
+    let held = reached.seen.held;
+    let Entry::Document(document) = ctx.entry_at(&reached.seen.sight, &input.document).await?
+    else {
         return Err(not_found());
     };
     let before = input

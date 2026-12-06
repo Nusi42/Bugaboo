@@ -96,11 +96,24 @@ impl<S: AuthStore> Ctx<'_, S> {
                 .upload_target(actor, &issue.to_string(), comment)
                 .await
                 .map(|(issue, held)| (issue.project, held)),
-            Some(target) => self.document_upload_place(actor, target).await,
+            Some(target) => self
+                .document_upload_place(actor, target)
+                .await
+                .map(|reached| (reached.project.id, reached.seen.held)),
             None => Err(AppError::Internal(
                 "an upload that names no target".to_owned(),
             )),
         };
+        self.ended_if_refused(upload, found).await
+    }
+
+    /// `found`, after the upload ends when it is a refusal: its bytes and its row are thrown away at
+    /// once and not left for the daily clean-up.
+    pub(crate) async fn ended_if_refused<T>(
+        &self,
+        upload: &Upload,
+        found: Result<T, AppError>,
+    ) -> Result<T, AppError> {
         if matches!(found, Err(AppError::Refused(_))) {
             self.drop_upload(upload.id).await;
         }

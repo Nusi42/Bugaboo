@@ -15,6 +15,7 @@ use bb_core::version::{Version, counted_up, next};
 use bb_policy::{Authorized, Permission, Place};
 
 use super::place::Entry;
+use super::place::{Reached, Seen};
 use super::types::{DocumentView, SavePage};
 use super::write::{member, note_of, version_changes};
 use crate::access::Actor;
@@ -136,14 +137,14 @@ pub async fn save_page<S: AuthStore>(
     input: SavePage,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let super::place::Reached {
-        project,
+    let Reached { project, seen } = ctx
+        .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
+        .await?;
+    let Seen {
         held,
         sight,
         restrictions,
-    } = ctx
-        .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
-        .await?;
+    } = seen;
     let document = ctx.document_named(&sight, &input.document).await?;
     if document.kind != EntryKind::Page {
         return Err(ErrorCode::NotFound.into());

@@ -15,7 +15,7 @@ use bb_core::version::counted_up;
 use bb_policy::{Authorized, Permission, Place, groups_allowed_at, may_restrict};
 use serde_json::json;
 
-use super::place::{Entry, Reached, Restrictions, not_found};
+use super::place::{Entry, Reached, Restrictions, Seen, not_found};
 use super::types::{DocumentView, RestrictDocument, RestrictionGroupView, RestrictionView};
 use super::write::{changed_entry, member, update_entry};
 use crate::auth::{AppError, AuthStore, Ctx, by, internal};
@@ -188,21 +188,16 @@ pub async fn restrict_document<S: AuthStore>(
     input: RestrictDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (
-        Reached {
-            project,
-            held,
-            restrictions,
-            ..
-        },
-        current,
-    ) = ctx
+    let (Reached { project, seen }, current) = ctx
         .entry_reached(
             &actor,
             (&input.project, &input.entry),
             Permission::DecideRoles,
         )
         .await?;
+    let Seen {
+        held, restrictions, ..
+    } = seen;
     if current.in_trash() {
         return Err(not_found());
     }
