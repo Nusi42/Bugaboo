@@ -445,6 +445,23 @@ route unlockOrganizationSetting api DELETE /api/v1/settings/{key}/lock change-or
 route uploadTheme api POST /api/v1/themes/upload by-record : nobody=not-signed-in no-role=allowed role-administrator=allowed role-project-lead=allowed role-team-member=allowed role-contributor=allowed role-viewer=allowed role-guest=allowed role-hr=allowed lead-on-parent=allowed lead-on-sibling-only=allowed no-access-on-target=allowed no-access-under-lead=allowed key-see-only=not-for-keys key-for-another-project=not-for-keys exactly-the-permission=allowed
 route useWorkflow api PUT /api/v1/workflows/uses manage-workflows : nobody=not-signed-in no-role=not-found role-administrator=allowed role-project-lead=allowed role-team-member=forbidden role-contributor=forbidden role-viewer=forbidden role-guest=forbidden role-hr=not-found lead-on-parent=allowed lead-on-sibling-only=not-found no-access-on-target=not-found no-access-under-lead=forbidden key-see-only=forbidden key-for-another-project=not-found exactly-the-permission=allowed
 member changeAgent switches api PATCH /api/v1/agents/{agent} own-account : nobody=not-signed-in role-administrator=not-found role-project-lead=not-found role-team-member=not-found role-contributor=not-found role-viewer=not-found role-guest=not-found role-hr=not-found key-of-the-agents-person=not-for-keys agent-without-work=not-for-keys the-agents-person=allowed
+restricted downloadDocumentFile : member=allowed outsider=not-found
+restricted finishDocumentUpload : member=allowed outsider=not-found
+restricted listDocuments : member=allowed outsider=not-found
+restricted createDocument : member=allowed outsider=not-found
+restricted startDocumentUpload : member=allowed outsider=not-found
+restricted getDocument : member=allowed outsider=not-found
+restricted deleteDocument : member=allowed outsider=not-found
+restricted changeDocument : member=allowed outsider=not-found
+restricted followDocument : member=allowed outsider=not-found
+restricted unfollowDocument : member=allowed outsider=not-found
+restricted listDocumentIssues : member=allowed outsider=not-found
+restricted linkDocumentIssue : member=allowed outsider=not-found
+restricted unlinkDocumentIssue : member=allowed outsider=not-found
+restricted savePage : member=allowed outsider=not-found
+restricted restoreDocument : member=allowed outsider=not-found
+restricted restrictDocument : member=allowed outsider=not-found
+restricted listDocumentVersions : member=allowed outsider=not-found
 ask assistant role-administrator : read=allowed mine=allowed status=shown estimate=shown assigned-to=names kept=held-back forged=proposal-invalid propose=allowed apply=allowed
 ask assistant role-project-lead : read=allowed mine=allowed status=shown estimate=shown assigned-to=names kept=held-back forged=proposal-invalid propose=allowed apply=allowed
 ask assistant role-team-member : read=allowed mine=allowed status=shown estimate=shown assigned-to=names kept=held-back forged=proposal-invalid propose=allowed apply=allowed
@@ -576,21 +593,3 @@ tool undo_my_run mcp changes agents : nobody=not-signed-in role-administrator=fo
 tool propose mcp changes agents : nobody=not-signed-in role-administrator=forbidden role-project-lead=forbidden role-team-member=forbidden role-contributor=forbidden role-viewer=forbidden role-guest=forbidden role-hr=forbidden person-via-app=forbidden agent-without-work=not-found agent-with-work=not-found agent-with-an-attempt=not-found agent-on-another-issue=not-found agent-under-a-rule=allowed agent-in-an-ai-off-project=not-found
 tool ask_for_agents mcp changes programs : nobody=not-signed-in role-administrator=allowed role-project-lead=allowed role-team-member=allowed role-contributor=forbidden role-viewer=forbidden role-guest=forbidden role-hr=forbidden person-via-app=allowed agent-without-work=forbidden agent-with-work=forbidden agent-with-an-attempt=forbidden agent-on-another-issue=forbidden agent-under-a-rule=forbidden agent-in-an-ai-off-project=forbidden
 tool collect_agent_keys mcp changes programs : nobody=not-signed-in role-administrator=not-found role-project-lead=not-found role-team-member=not-found role-contributor=not-found role-viewer=not-found role-guest=not-found role-hr=not-found person-via-app=not-found agent-without-work=forbidden agent-with-work=forbidden agent-with-an-attempt=forbidden agent-on-another-issue=forbidden agent-under-a-rule=forbidden agent-in-an-ai-off-project=forbidden
-restricted downloadDocumentFile : member=allowed outsider=not-found
-restricted finishDocumentUpload : member=allowed outsider=not-found
-restricted listIssueDocuments : member=allowed outsider=not-found
-restricted listDocuments : member=allowed outsider=not-found
-restricted createDocument : member=allowed outsider=not-found
-restricted startDocumentUpload : member=allowed outsider=not-found
-restricted getDocument : member=allowed outsider=not-found
-restricted deleteDocument : member=allowed outsider=not-found
-restricted changeDocument : member=allowed outsider=not-found
-restricted followDocument : member=allowed outsider=not-found
-restricted unfollowDocument : member=allowed outsider=not-found
-restricted listDocumentIssues : member=allowed outsider=not-found
-restricted linkDocumentIssue : member=allowed outsider=not-found
-restricted unlinkDocumentIssue : member=allowed outsider=not-found
-restricted savePage : member=allowed outsider=not-found
-restricted restoreDocument : member=allowed outsider=not-found
-restricted restrictDocument : member=allowed outsider=not-found
-restricted listDocumentVersions : member=allowed outsider=not-found

@@ -124,9 +124,8 @@ const UPLOAD: [Quirk; 4] = [
 /// (*See documents*, ADR-0051, decision 7).
 const DOCUMENTS_ALSO_SEEN: [Quirk; 1] = [Quirk::AlsoNeeds(Permission::SeeDocuments)];
 
-/// A link by hand of a page of the target project and an issue there: the matrix's issue is
-/// nobody's own, so it needs *Change documents* and the sight of the documents (ADR-0051,
-/// decision 8).
+/// A link by hand of a page and an issue of the target project: the issue is nobody's own, so it
+/// needs *Change documents* and the sight of the documents (ADR-0051, decision 8).
 const DOCUMENT_LINK: [Quirk; 2] = [
     Quirk::OnTheTargetProject(Permission::ChangeDocuments),
     Quirk::AlsoNeeds(Permission::SeeDocuments),
