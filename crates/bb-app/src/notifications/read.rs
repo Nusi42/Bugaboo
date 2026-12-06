@@ -75,14 +75,9 @@ fn document_of(row: &Notification) -> Option<(DocumentId, DocumentNews)> {
     Some((id, news))
 }
 
-/// The batch of e-mail a row belongs to: its issue, its document, or the rest. The store gathers a
-/// batch by the same columns (`bb-store`, `notifications.rs`).
+/// The batch of e-mail a row belongs to: its issue, its document, or the rest.
 pub(super) const fn batch_of(row: &Notification) -> MailBatch {
-    match (row.issue, row.document) {
-        (Some(issue), _) => MailBatch::Issue(issue),
-        (None, Some(document)) => MailBatch::Document(document),
-        (None, None) => MailBatch::Other,
-    }
+    MailBatch::of(row.issue, row.document)
 }
 
 /// What a page of notifications is shaped with: the person, the issue lines and the people shown

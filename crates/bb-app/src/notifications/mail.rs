@@ -113,15 +113,6 @@ impl MailJob {
     }
 }
 
-/// The batch a job of e-mail sends.
-const fn batch_of_job(issue: Option<IssueId>, document: Option<DocumentId>) -> MailBatch {
-    match (issue, document) {
-        (Some(issue), _) => MailBatch::Issue(issue),
-        (None, Some(document)) => MailBatch::Document(document),
-        (None, None) => MailBatch::Other,
-    }
-}
-
 /// What a failure to send says to the one who asked (the test e-mail).
 pub(crate) fn send_failure(failure: MailFailure) -> AppError {
     AppError::Refused(match failure {
@@ -219,7 +210,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 issue,
                 document,
             }) => {
-                self.send_changes(recipient, batch_of_job(issue, document))
+                self.send_changes(recipient, MailBatch::of(issue, document))
                     .await
             }
             Some(MailJob::SignUp { email, invitation }) => {
@@ -249,7 +240,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             self.store()
                 .finish_mail(
                     recipient,
-                    batch_of_job(issue, document),
+                    MailBatch::of(issue, document),
                     self.now(),
                     MailState::Never,
                 )

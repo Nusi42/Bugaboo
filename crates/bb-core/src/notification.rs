@@ -276,6 +276,19 @@ pub enum MailBatch {
     Other,
 }
 
+impl MailBatch {
+    /// The batch of a notification or of a job of e-mail about `issue` and `document`: the issue
+    /// first, then the document, else the rest. The store gathers a batch by the same columns.
+    #[must_use]
+    pub const fn of(issue: Option<IssueId>, document: Option<DocumentId>) -> Self {
+        match (issue, document) {
+            (Some(issue), _) => Self::Issue(issue),
+            (None, Some(document)) => Self::Document(document),
+            (None, None) => Self::Other,
+        }
+    }
+}
+
 /// What makes a notification once for a person: a second one with the same key is not made, so
 /// reading an event again, or an edited comment that still mentions the person, changes nothing.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
