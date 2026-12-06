@@ -1,15 +1,16 @@
 //! *Search documents* (DOC-05, ADR-0016, amendment 2026-12-04, ADR-0051, decision 13): the folders
 //! and documents whose names, newest pages or file texts hold every word, in one project or in every
 //! project whose documents the reader sees, and Quick search by names. The one rule of sight of
-//! documents is turned into a condition of the statement once, here ([`Ctx::document_sight`]), and
-//! the store puts it beside the words, so a hit never comes from a document the reader may not see;
+//! documents ([`Ctx::document_sight`]) gives a sight for each project, and the store puts its one
+//! condition beside the words, so a hit never comes from a document the reader may not see;
 //! a page has no total.
 
 use std::collections::HashMap;
 
 use bb_core::ErrorCode;
 use bb_core::document::Folder;
-use bb_core::document_search::{DocumentSearch, DocumentSight, HitCursor};
+use bb_core::document_restriction::DocumentSight;
+use bb_core::document_search::{DocumentSearch, HitCursor};
 use bb_core::id::FolderId;
 use bb_core::paging::page_size;
 use bb_policy::{Authorized, Permission, Place};
@@ -22,34 +23,48 @@ use crate::projects::Shown;
 use crate::search::stopped;
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// What the reader sees of the documents, as a statement of the store takes it: the projects
-    /// where they hold *See documents* (all they see, or the one named), with the view they were
-    /// judged from. The one place a read of documents that filters in the database gets its sight.
+    /// What the actor sees of the documents of the project named, or of every project whose
+    /// documents they see, as the statements of search take it: one sight for each project, by the
+    /// one rule of sight of documents ([`Ctx::document_sight`], as the actor reads them: AI never
+    /// sees a restricted folder kept from AI), with the view of the tree they were judged from.
     ///
     /// # Errors
-    /// For a project named: `resource.not-found` when the person may not know it, `access.forbidden`
-    /// without *See documents* there.
-    pub(crate) async fn document_sight(
+    /// For a project named: `resource.not-found` when the person may not know it or see its
+    /// documents, `access.forbidden` without *See documents* there.
+    async fn search_sights(
         &self,
         actor: &Actor,
         project: Option<&str>,
-    ) -> Result<(DocumentSight, Shown), AppError> {
+    ) -> Result<(Vec<DocumentSight>, Shown), AppError> {
         let shown = self.shown_to(actor).await?;
-        let projects = match project {
-            Some(project) => vec![self.documents_of(actor, project, None).await?.0.id],
-            None => shown
-                .holding(Permission::SeeDocuments)
-                .into_iter()
-                .filter(|project| shown.sees(*project))
-                .collect(),
-        };
-        Ok((
-            DocumentSight {
-                projects,
-                person: actor.person.id,
-            },
-            shown,
-        ))
+        if let Some(project) = project {
+            return Ok((
+                vec![self.documents_of(actor, project, None).await?.seen.sight],
+                shown,
+            ));
+        }
+        let mut sights = Vec::new();
+        for project in shown.holding(Permission::SeeDocuments) {
+            let Some(held) = shown
+                .held_in(project)
+                .filter(|held| shown.sees(project) && held.sees_documents())
+            else {
+                continue;
+            };
+            let restrictions = self.restrictions_of_project(project).await?;
+            if let Some(sight) = self
+                .document_sight(
+                    actor.person.id,
+                    &held,
+                    actor.document_reader(),
+                    &restrictions,
+                )
+                .await?
+            {
+                sights.push(sight);
+            }
+        }
+        Ok((sights, shown))
     }
 }
 
@@ -100,7 +115,7 @@ pub async fn search_documents<S: AuthStore>(
         .map(str::parse::<HitCursor>)
         .transpose()
         .map_err(|_| AppError::Refused(ErrorCode::InvalidRequest))?;
-    let (sight, shown) = ctx.document_sight(&actor, input.project.as_deref()).await?;
+    let (sight, shown) = ctx.search_sights(&actor, input.project.as_deref()).await?;
     let paths_sight = sight.clone();
     let wanted = u64::from(page_size(Some(input.limit)));
     let began = std::time::Instant::now();

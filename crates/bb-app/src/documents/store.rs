@@ -6,7 +6,8 @@
 use std::future::Future;
 
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
-use bb_core::document_search::{DocumentSearch, DocumentSight, FoundEntry, HitPiece};
+use bb_core::document_restriction::DocumentSight;
+use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
@@ -77,7 +78,7 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// The folders above these, up to the top or to the first one the reader may not see, which
         /// is left out with everything above it: the paths of the hits of a search. One statement
         /// for each level, whatever the number of hits.
-        fn folders_above(parents: Vec<FolderId>, sight: &DocumentSight) -> Vec<Folder>;
+        fn folders_above(parents: Vec<FolderId>, sights: &[DocumentSight]) -> Vec<Folder>;
         /// The stored contents of the newest versions of documents outside the trash that have no
         /// text read from them yet, each once.
         fn newest_files_without_text() -> Vec<Digest>;

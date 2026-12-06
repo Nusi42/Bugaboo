@@ -311,7 +311,8 @@ impl Shown {
             .is_some_and(|held| held.allows(permission))
     }
 
-    fn held_in(&self, project: ProjectId) -> Option<std::sync::Arc<Evaluation>> {
+    /// What the person holds in the project, narrowed like every other decision of the view.
+    pub(crate) fn held_in(&self, project: ProjectId) -> Option<std::sync::Arc<Evaluation>> {
         self.held_at(Place::Project(project))
     }
 

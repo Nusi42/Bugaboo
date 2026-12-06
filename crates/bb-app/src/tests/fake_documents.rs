@@ -2,7 +2,8 @@
 
 use crate::search::SearchFailure;
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
-use bb_core::document_search::{DocumentSearch, DocumentSight, FoundEntry, HitPiece};
+use bb_core::document_restriction::DocumentSight;
+use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
@@ -191,12 +192,14 @@ impl DocumentStore for FakeStore {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
-        sight: &DocumentSight,
+        sights: &[DocumentSight],
     ) -> Result<Vec<Folder>, FakeError> {
         let shared = self.lock();
         let seen = |id: FolderId| {
             shared.state.folders.iter().find(|each| {
-                each.id == id && sight.projects.contains(&each.project) && each.deleted_at.is_none()
+                each.id == id
+                    && each.deleted_at.is_none()
+                    && sights.iter().any(|sight| sight.sees_folder(each))
             })
         };
         let mut found: Vec<Folder> = Vec::new();

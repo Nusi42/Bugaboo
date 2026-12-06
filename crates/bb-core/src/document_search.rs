@@ -9,7 +9,8 @@ use std::str::FromStr;
 use jiff::Timestamp;
 
 use crate::document::{DocumentAddress, EntryKind};
-use crate::id::{EntityId, FolderId, ProjectId, UserId};
+use crate::document_restriction::DocumentSight;
+use crate::id::{EntityId, FolderId, ProjectId};
 use crate::security_log::Digest;
 use crate::text_index::TextSource;
 use crate::text_words::SearchWord;
@@ -27,18 +28,6 @@ pub const PIECE_WINDOW_BEFORE_CHARS: u32 = 160;
 
 /// How many characters of a text the store reads for the piece in all.
 pub const PIECE_WINDOW_CHARS: u32 = 480;
-
-/// What a reader sees of the documents, for a statement of the store: the one rule of sight of
-/// documents (ADR-0051, decision 7) as data. A folder or a document is seen when it is in one of
-/// `projects` (where the reader holds *See documents*) and not in the trash. The reader is named,
-/// so the condition can narrow by the groups of a restricted folder or document.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct DocumentSight {
-    /// The projects whose documents the reader sees.
-    pub projects: Vec<ProjectId>,
-    /// The reader.
-    pub person: UserId,
-}
 
 words! {
     /// Where a hit of *Search documents* was found: where the first word of the search stands,
@@ -153,8 +142,9 @@ pub struct DocumentSearch {
     /// The words as typed; the store prepares them (`text_words::search_words`), and every one
     /// must be in the folder or the document. No words find nothing.
     pub text: String,
-    /// What the reader sees.
-    pub sight: DocumentSight,
+    /// What the reader sees of the documents of each project they see documents in (the one rule
+    /// of sight, ADR-0051, decision 7).
+    pub sight: Vec<DocumentSight>,
     /// Only names: Quick search.
     pub only_names: bool,
     /// The hits after this one, for the next page.

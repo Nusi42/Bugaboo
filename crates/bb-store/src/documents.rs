@@ -4,13 +4,14 @@
 //! A read of a folder is two statements, one for its folders and one for its documents, however
 //! many it holds; a page with its newest version is one more (PERF-N1).
 
-use crate::sight::{Entries, document_sight_condition};
+use crate::document_sight::folder_sight_condition;
 use bb_app::documents::DocumentStore;
 use bb_app::search::SearchFailure;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, FolderTree,
 };
-use bb_core::document_search::{DocumentSearch, DocumentSight, FoundEntry, HitPiece};
+use bb_core::document_restriction::DocumentSight;
+use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
@@ -500,7 +501,7 @@ impl DocumentStore for AuthStorage {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
-        sight: &DocumentSight,
+        sights: &[DocumentSight],
     ) -> Result<Vec<Folder>, StoreError> {
         let mut found: Vec<Folder> = Vec::new();
         let mut level = parents;
@@ -513,7 +514,8 @@ impl DocumentStore for AuthStorage {
                     Expr::col((FolderRow::Table, FolderRow::Id))
                         .is_in(level.iter().map(|folder| folder.stored())),
                 )
-                .cond_where(document_sight_condition(sight, Entries::Folders));
+                .cond_where(folder_sight_condition(sights))
+                .and_where(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null());
             let folders = self
                 .database()
                 .fetch_all(&select)

@@ -15,6 +15,7 @@
 
 use bb_app::search::SearchFailure;
 use bb_core::document::{DocumentAddress, EntryKind};
+use bb_core::document_restriction::DocumentSight;
 use bb_core::document_search::{
     DocumentSearch, FoundEntry, FoundText, HitCursor, HitPiece, PIECE_WINDOW_BEFORE_CHARS,
     PIECE_WINDOW_CHARS, TextOwnerId, found_in,
@@ -29,10 +30,10 @@ use sea_query::{
 };
 
 use crate::db::{Database, Dialect, Row, StoredId as _, to_micros};
+use crate::document_sight::{document_sight_condition, folder_sight_condition};
 use crate::error::StoreError;
 use crate::schema::{DocumentRow, DocumentVersionRow, FileTextRow, FolderRow, TextIndexRow};
 use crate::search::{failed, stopped, time_left};
-use crate::sight::{Entries, document_sight_condition};
 use crate::text_index::{
     TextOwner, TextScope, newest_version_of_document, reindex_contents, row_has_word, words_in_any,
 };
@@ -76,10 +77,14 @@ impl Table {
         }
     }
 
-    const fn entries(self) -> Entries {
+    /// The records of the table the reader sees (the one condition of sight of documents) that are
+    /// not in the trash.
+    fn seen(self, sights: &[DocumentSight]) -> Cond {
         match self {
-            Self::Folders => Entries::Folders,
-            Self::Documents => Entries::Documents,
+            Self::Folders => folder_sight_condition(sights)
+                .add(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null()),
+            Self::Documents => document_sight_condition(sights)
+                .add(Expr::col((DocumentRow::Table, DocumentRow::DeletedAt)).is_null()),
         }
     }
 
@@ -241,7 +246,7 @@ fn hits_select(
         .expr_as(id.clone(), Hit::Id)
         .expr_as(table.changed_at(), Hit::ChangedAt)
         .expr_as(in_name.clone(), Hit::InName)
-        .cond_where(document_sight_condition(&search.sight, table.entries()));
+        .cond_where(table.seen(&search.sight));
     for condition in words_in_any(dialect, words, &table.owners(search.only_names)) {
         select.and_where(condition);
     }
@@ -521,8 +526,7 @@ impl Database {
 
 #[cfg(test)]
 mod tests {
-    use bb_core::document_search::DocumentSight;
-    use bb_core::id::{SequentialIds, UserId};
+    use bb_core::id::SequentialIds;
     use bb_testing::{TestResult, each_database};
 
     use super::*;
@@ -542,10 +546,11 @@ mod tests {
                 .ok_or("the clock started too short a time ago")?;
             let search = DocumentSearch {
                 text: "beacon".to_owned(),
-                sight: DocumentSight {
-                    projects: vec![ProjectId::generate(&mut ids)?],
-                    person: UserId::generate(&mut ids),
-                },
+                sight: vec![DocumentSight {
+                    project: ProjectId::generate(&mut ids)?,
+                    hidden_folders: std::collections::BTreeSet::new(),
+                    hidden_documents: std::collections::BTreeSet::new(),
+                }],
                 only_names: false,
                 after: None,
                 limit: 5,
