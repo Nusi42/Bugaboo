@@ -133,15 +133,20 @@ async fn {name}() {{}}
     }
 
     /// The suite as a crate: the folder declares each file of `declared`, and holds all of
-    /// `files`; every required test is in `editing/all.rs`.
+    /// `files`; every required test is in `editing/all.rs`, on both databases where the list asks.
     fn suite(declared: &[&str], files: &[&str]) -> Vec<(String, String)> {
         let folder = format!("{SUITE}/");
         let mut tests = String::new();
         for each in &REQUIRED {
+            let body = if each.both_databases {
+                "each_database(\"x\", async |_| Ok(())).await"
+            } else {
+                ""
+            };
             let _ = writeln!(
                 tests,
                 "#[tokio::test]
-async fn {}() {{}}",
+async fn {}() {{ {body} }}",
                 each.name
             );
         }
