@@ -143,6 +143,22 @@ pub mod sec_matrix {
     pub const MAP_OF_SEARCH: &str = "search";
     /// Every kind of map the matrix reads.
     pub const MAP_KINDS: [&str; 2] = [MAP_OF_ISSUE, MAP_OF_SEARCH];
+    /// The documents of a restricted folder (DOC-03, PRIV-13) are an entry point of their own: a
+    /// line of the record that starts like this is a `restricted` row, one for every route of
+    /// documents, saying what it answered a [`RESTRICTED_MEMBER`] and a [`RESTRICTED_OUTSIDER`] of
+    /// the folder's group, who otherwise hold the same role.
+    pub const RESTRICTED_LINE: &str = "restricted ";
+    /// A project lead in the group of the restricted folder.
+    pub const RESTRICTED_MEMBER: &str = "member";
+    /// A project lead in no group of the restricted folder.
+    pub const RESTRICTED_OUTSIDER: &str = "outsider";
+    /// Whether a route of the API description is one of the documents of a project: below
+    /// `/projects/{project}/documents`, or the finish of an upload and the download of a file of
+    /// the documents.
+    #[must_use]
+    pub fn is_document_route(path: &str) -> bool {
+        path.contains("/documents") || path.contains("/document-")
+    }
     /// A `map` line says that nothing of an issue was on the map.
     pub const ABSENT: &str = "absent";
     /// See [`ABSENT`].

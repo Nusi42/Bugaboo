@@ -24,6 +24,9 @@
 //! - the relation map (`sec_matrix_map`): every starting role has a `map` line for the map of an
 //!   issue and of a search that says nothing hidden was on it, and the property tests of the map
 //!   are there and run;
+//! - restricted documents (`sec_matrix_documents`): every route of documents has a `restricted`
+//!   line that lets the member of a restricted folder's group in and tells an outsider nothing is
+//!   there, and the property test of random restricted trees is there and runs;
 //! - no line names a route that does not exist, and the answers are well formed: nobody signed in is
 //!   `not-signed-in` for every route that is not public.
 
@@ -39,6 +42,7 @@ use serde_json::Value;
 
 use super::api_spec;
 use super::sec_matrix_assistant::assistant_findings;
+use super::sec_matrix_documents as documents;
 use super::sec_matrix_map::{PROPERTY_PATH, TESTS_PATH, map_findings};
 use super::sec_matrix_tools::tool_findings;
 use super::{Check, Context, Finding};
@@ -84,6 +88,10 @@ impl Check for SecMatrix {
             let modules = read(TESTS_PATH).ok();
             let tests = property.as_deref().zip(modules.as_deref());
             findings.extend(map_findings(record, tests));
+            let property = read(documents::PROPERTY_PATH).ok();
+            let modules = read(documents::TESTS_PATH).ok();
+            let tests = property.as_deref().zip(modules.as_deref());
+            findings.extend(documents::restricted_findings(&spec, record, tests));
         }
         Ok(findings)
     }

@@ -1,0 +1,254 @@
+//! A restricted folder in the permission matrix (SEC-MATRIX, DOC-03, PRIV-13): every route of
+//! documents, run on a folder, page, file or upload inside a folder restricted to one group, as a
+//! project lead in that group (the member) and as a project lead in no group of it (the outsider).
+//! The member is let in everywhere; the outsider is told on every route that what it names does not
+//! exist. The lines of the record start with `restricted`. Beside it, the property test
+//! `doc_03_nothing_tells_of_a_restricted_document` (`sign_in_tests`) tries random trees.
+
+use axum::Router;
+use bb_api::openapi::operations;
+use bb_api_words::sec_matrix as words;
+use bb_app::access::StartingRole;
+use bb_testing::{Failure, TestDatabase};
+use serde_json::{Value, json};
+
+use super::examples_editing::NO_LOCK_TOKEN;
+use super::record::{matches_the_repository_for, word};
+use super::routes::{Expect, seen};
+use crate::sign_in_tests::documents_http::{created, documents, upload};
+use crate::sign_in_tests::documents_restricted_http::restrict;
+use crate::sign_in_tests::http::{Browser, rig_and_app};
+use crate::sign_in_tests::issues_site::{Site, ok, text_in};
+
+/// The words of the files the scene uploads.
+const BYTES: &[u8] = b"Inside a restricted folder.";
+
+/// What one route answered the member and the outsider.
+pub(super) struct Answered {
+    route: String,
+    member: Expect,
+    outsider: Expect,
+}
+
+impl Answered {
+    /// The line of the record.
+    pub(super) fn line(&self) -> String {
+        format!(
+            "{}{} : {}={} {}={}",
+            words::RESTRICTED_LINE,
+            self.route,
+            words::RESTRICTED_MEMBER,
+            word(self.member),
+            words::RESTRICTED_OUTSIDER,
+            word(self.outsider),
+        )
+    }
+}
+
+/// The restricted folder of the scene, and Ada who makes what each route works on.
+struct Scene<'a> {
+    project: &'a str,
+    folder: &'a str,
+    numbers: std::cell::Cell<u32>,
+}
+
+impl Scene<'_> {
+    fn next(&self) -> u32 {
+        let number = self.numbers.get() + 1;
+        self.numbers.set(number);
+        number
+    }
+
+    /// A new page in the folder.
+    async fn page(&self, ada: &mut Browser) -> Result<String, Failure> {
+        let name = format!("Page {}", self.next());
+        text_in(
+            &created(ada, self.project, "page", &name, Some(self.folder)).await?,
+            "id",
+        )
+    }
+
+    /// A new file in the folder.
+    async fn file(&self, ada: &mut Browser) -> Result<String, Failure> {
+        let name = format!("file-{}.txt", self.next());
+        let made = upload(
+            ada,
+            self.project,
+            ("folder", Some(self.folder)),
+            &name,
+            BYTES,
+            None,
+        )
+        .await?;
+        text_in(ok(&made)?, "id")
+    }
+
+    /// An upload of the member into the folder, with all its bytes.
+    async fn upload_of(&self, member: &mut Browser) -> Result<String, Failure> {
+        let base = documents(self.project);
+        let started = member
+            .send(
+                "POST",
+                &format!("{base}/uploads"),
+                Some(json!({"name": format!("up-{}.txt", self.next()), "size": BYTES.len(), "folder": self.folder})),
+            )
+            .await?;
+        let id = text_in(ok(&started)?, "id")?;
+        ok(&member
+            .send_bytes(
+                "PUT",
+                &format!("/api/v1/uploads/{id}?offset=0"),
+                BYTES.to_vec(),
+            )
+            .await?)?;
+        Ok(id)
+    }
+
+    /// The request of `route` for one call, made fresh: what it names was made for it.
+    async fn request(
+        &self,
+        route: &str,
+        (ada, member): (&mut Browser, &mut Browser),
+    ) -> Result<(&'static str, String, Option<Value>), Failure> {
+        let base = documents(self.project);
+        let folder = self.folder;
+        Ok(match route {
+            "listDocuments" => ("GET", format!("{base}?folder={folder}"), None),
+            "getDocument" => ("GET", format!("{base}/{}", self.page(ada).await?), None),
+            "listDocumentVersions" => (
+                "GET",
+                format!("{base}/{}/versions", self.page(ada).await?),
+                None,
+            ),
+            "createDocument" => (
+                "POST",
+                base,
+                Some(
+                    json!({"kind": "page", "name": format!("New {}", self.next()), "folder": folder}),
+                ),
+            ),
+            "changeDocument" => (
+                "PATCH",
+                format!("{base}/{}", self.page(ada).await?),
+                Some(json!({"version": 1, "name": format!("Renamed {}", self.next())})),
+            ),
+            "savePage" => (
+                "PUT",
+                format!("{base}/{}/page", self.page(ada).await?),
+                Some(json!({"version": 1, "lock_token": NO_LOCK_TOKEN, "text": "Typed"})),
+            ),
+            "deleteDocument" => ("DELETE", format!("{base}/{}", self.page(ada).await?), None),
+            "restoreDocument" => {
+                let page = self.page(ada).await?;
+                ok(&ada.send("DELETE", &format!("{base}/{page}"), None).await?)?;
+                ("POST", format!("{base}/{page}/restore"), None)
+            }
+            "restrictDocument" => (
+                "PUT",
+                format!("{base}/{}/restriction", self.page(ada).await?),
+                Some(json!({"version": 1, "groups": []})),
+            ),
+            "startDocumentUpload" => (
+                "POST",
+                format!("{base}/uploads"),
+                Some(json!({"name": "a.txt", "size": BYTES.len(), "folder": folder})),
+            ),
+            "finishDocumentUpload" => (
+                "POST",
+                format!(
+                    "/api/v1/document-uploads/{}/finish",
+                    self.upload_of(member).await?
+                ),
+                Some(json!({})),
+            ),
+            "downloadDocumentFile" => {
+                let file = self.file(ada).await?;
+                let seen = ok(&member.send("GET", &format!("{base}/{file}"), None).await?)?.clone();
+                let link = seen["file"]["download_url"]
+                    .as_str()
+                    .ok_or("the member gets no link")?;
+                ("GET", link.to_owned(), None)
+            }
+            other => return Err(format!("{other}: no request of a restricted folder").into()),
+        })
+    }
+}
+
+/// What `route`, made fresh, answers the outsider when one is given, else the member.
+async fn ask(
+    scene: &Scene<'_>,
+    route: &str,
+    (ada, member): (&mut Browser, &mut Browser),
+    outsider: Option<&mut Browser>,
+) -> Result<Expect, Failure> {
+    let (method, address, body) = scene.request(route, (ada, &mut *member)).await?;
+    let browser = match outsider {
+        Some(outsider) => outsider,
+        None => member,
+    };
+    Ok(seen(&browser.send(method, &address, body).await?))
+}
+
+/// Every route of documents for the member and the outsider of a restricted folder.
+///
+/// # Errors
+/// The server answers something the scene does not expect.
+pub(super) async fn run(db: &TestDatabase) -> Result<Vec<Answered>, Failure> {
+    let (rig, app): (_, Router) = rig_and_app(db).await?;
+    let (site, mut ada) = Site::start(&rig, &app).await?;
+    let design = site.org.group("Design").await?;
+    site.org.add_to_group(design, site.org.admin.id).await?;
+    let (mut member, member_id) = site
+        .person_in_acme(StartingRole::ProjectLead, "member")
+        .await?;
+    site.org.add_to_group(design, member_id).await?;
+    let (mut outsider, _) = site
+        .person_in_acme(StartingRole::ProjectLead, "outsider")
+        .await?;
+    let folder = text_in(
+        &created(&mut ada, &site.acme, "folder", "Restricted", None).await?,
+        "id",
+    )?;
+    ok(&restrict(&mut ada, &site.acme, &folder, 1, &[design], false).await?)?;
+    let scene = Scene {
+        project: &site.acme,
+        folder: &folder,
+        numbers: std::cell::Cell::new(0),
+    };
+    let mut answered = Vec::new();
+    for route in operations()
+        .iter()
+        .filter(|route| words::is_document_route(&route.path))
+    {
+        let member_said = ask(&scene, &route.id, (&mut ada, &mut member), None).await?;
+        let outsider_said = ask(
+            &scene,
+            &route.id,
+            (&mut ada, &mut member),
+            Some(&mut outsider),
+        )
+        .await?;
+        answered.push(Answered {
+            route: route.id.clone(),
+            member: member_said,
+            outsider: outsider_said,
+        });
+    }
+    Ok(answered)
+}
+
+#[tokio::test]
+async fn sec_01_a_restricted_folder_lets_its_member_in_and_is_not_there_for_an_outsider()
+-> bb_testing::TestResult {
+    bb_testing::each_database("sec_matrix_restricted", async |db| {
+        let answered = run(db).await?;
+        assert!(answered.len() >= 12, "the routes of documents");
+        for each in &answered {
+            assert_eq!(each.member, Expect::Allowed, "{}", each.line());
+            assert_eq!(each.outsider, Expect::NotFound, "{}", each.line());
+        }
+        let lines: Vec<String> = answered.iter().map(Answered::line).collect();
+        matches_the_repository_for(words::RESTRICTED_LINE, &lines)
+    })
+    .await
+}

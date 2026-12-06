@@ -30,6 +30,7 @@ use jiff as _;
 use known_folders as _;
 #[cfg(unix)]
 use nix as _;
+use proptest as _;
 use rustls as _;
 use serde_json as _;
 use sha2 as _;

@@ -17,6 +17,7 @@ mod agent_switches;
 mod assistant;
 mod declared;
 mod delivery;
+mod documents;
 mod examples;
 mod examples_agent_work;
 mod examples_ai;

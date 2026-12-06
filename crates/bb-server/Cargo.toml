@@ -76,6 +76,7 @@ bb-jobs = { path = "../bb-jobs", features = ["testing"] }
 bb-store = { path = "../bb-store", features = ["testing"] }
 bb-testing = { path = "../bb-testing" }
 h2 = { workspace = true }
+proptest = { workspace = true }
 rustls = { workspace = true }
 serde_json = { workspace = true }
 tempfile = { workspace = true }

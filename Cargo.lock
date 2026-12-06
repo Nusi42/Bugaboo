@@ -695,6 +695,7 @@ dependencies = [
  "jiff",
  "known-folders",
  "nix",
+ "proptest",
  "rustls",
  "serde_json",
  "sha2 0.11.0",

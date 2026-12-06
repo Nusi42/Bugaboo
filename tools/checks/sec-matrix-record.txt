@@ -563,3 +563,15 @@ tool undo_my_run mcp changes agents : nobody=not-signed-in role-administrator=fo
 tool propose mcp changes agents : nobody=not-signed-in role-administrator=forbidden role-project-lead=forbidden role-team-member=forbidden role-contributor=forbidden role-viewer=forbidden role-guest=forbidden role-hr=forbidden person-via-app=forbidden agent-without-work=not-found agent-with-work=not-found agent-with-an-attempt=not-found agent-on-another-issue=not-found agent-under-a-rule=allowed agent-in-an-ai-off-project=not-found
 tool ask_for_agents mcp changes programs : nobody=not-signed-in role-administrator=allowed role-project-lead=allowed role-team-member=allowed role-contributor=forbidden role-viewer=forbidden role-guest=forbidden role-hr=forbidden person-via-app=allowed agent-without-work=forbidden agent-with-work=forbidden agent-with-an-attempt=forbidden agent-on-another-issue=forbidden agent-under-a-rule=forbidden agent-in-an-ai-off-project=forbidden
 tool collect_agent_keys mcp changes programs : nobody=not-signed-in role-administrator=not-found role-project-lead=not-found role-team-member=not-found role-contributor=not-found role-viewer=not-found role-guest=not-found role-hr=not-found person-via-app=not-found agent-without-work=forbidden agent-with-work=forbidden agent-with-an-attempt=forbidden agent-on-another-issue=forbidden agent-under-a-rule=forbidden agent-in-an-ai-off-project=forbidden
+restricted downloadDocumentFile : member=allowed outsider=not-found
+restricted finishDocumentUpload : member=allowed outsider=not-found
+restricted listDocuments : member=allowed outsider=not-found
+restricted createDocument : member=allowed outsider=not-found
+restricted startDocumentUpload : member=allowed outsider=not-found
+restricted getDocument : member=allowed outsider=not-found
+restricted deleteDocument : member=allowed outsider=not-found
+restricted changeDocument : member=allowed outsider=not-found
+restricted savePage : member=allowed outsider=not-found
+restricted restoreDocument : member=allowed outsider=not-found
+restricted restrictDocument : member=allowed outsider=not-found
+restricted listDocumentVersions : member=allowed outsider=not-found
