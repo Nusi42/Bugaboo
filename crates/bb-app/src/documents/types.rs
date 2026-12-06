@@ -273,8 +273,9 @@ pub struct RestrictionsView {
 /// The restriction of a folder or a document (ADR-0051, decision 6).
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct RestrictionView {
-    /// Its groups, by name.
-    pub groups: Vec<RestrictionGroupView>,
+    /// Its groups, by name: only for a person who may restrict it; the others are told only that
+    /// it is restricted.
+    pub groups: Option<Vec<RestrictionGroupView>>,
     /// Whether a folder is also kept from AI.
     pub kept_from_ai: bool,
 }

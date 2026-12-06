@@ -29036,22 +29036,22 @@
       "DocumentRestrictionBody": {
         "type": "object",
         "description": "The restrictions of a folder or a document as the reader is told them: only the people in one of\nthe groups of every restriction, among those who see the project's documents, see it and what\nis inside.",
-        "required": ["groups", "kept_from_ai", "restricted_above", "may_restrict"],
+        "required": ["restricted_above", "may_restrict"],
         "properties": {
-          "groups": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/NamedRef"
-            },
-            "description": "The groups it is restricted to itself, by name; empty when it is not restricted itself."
-          },
-          "kept_from_ai": {
-            "type": "boolean",
-            "description": "Whether a restricted folder is also kept from AI."
-          },
           "may_restrict": {
             "type": "boolean",
             "description": "Whether the reader may restrict it (*Decide who has which role*)."
+          },
+          "own": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OwnRestrictionBody",
+                "description": "Its own restriction; left out when it is not restricted itself."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "restricted_above": {
             "type": "boolean",
@@ -34846,6 +34846,24 @@
           "project": {
             "type": "string",
             "description": "The ID of the project."
+          }
+        }
+      },
+      "OwnRestrictionBody": {
+        "type": "object",
+        "description": "The restriction of a folder or a document itself.",
+        "required": ["kept_from_ai"],
+        "properties": {
+          "groups": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "description": "Its groups, by name: only for a reader who may restrict it; left out for the others, who\nare told only that it is restricted."
+          },
+          "kept_from_ai": {
+            "type": "boolean",
+            "description": "Whether a restricted folder is also kept from AI."
           }
         }
       },

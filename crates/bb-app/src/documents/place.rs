@@ -10,9 +10,9 @@ use std::sync::Arc;
 
 use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentAddress, Folder, FolderTree};
-use bb_core::document_restriction::DocumentSight;
+use bb_core::document_restriction::{DocumentSight, Restriction};
 use bb_core::event::{EntityRef, RecordKind};
-use bb_core::id::{FolderId, ProjectId, UserId};
+use bb_core::id::{FolderId, GroupId, ProjectId, UserId};
 use bb_core::project::Project;
 use bb_policy::{DocumentReader, Evaluation, Permission, Place};
 
@@ -98,6 +98,29 @@ pub(crate) struct Reached {
     pub(crate) held: Arc<Evaluation>,
     /// What they see of its documents.
     pub(crate) sight: DocumentSight,
+    /// The restrictions of the project, read once for the request.
+    pub(crate) restrictions: Restrictions,
+}
+
+/// What a person reaches of the documents of a project known by its ID: what they hold there,
+/// what they see of its documents, and its restrictions.
+pub(crate) struct Seen {
+    /// What the person holds there.
+    pub(crate) held: Arc<Evaluation>,
+    /// What they see of its documents.
+    pub(crate) sight: DocumentSight,
+    /// The restrictions of the project.
+    pub(crate) restrictions: Restrictions,
+}
+
+/// The restrictions of a project and, when it has one, where all its folders sit (those in the
+/// trash too): what the rule of sight and *Restricted* read, once for a request.
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Restrictions {
+    /// The restricted folders and documents.
+    pub(crate) list: Vec<Restriction>,
+    /// Where every folder sits; empty when nothing is restricted.
+    pub(crate) tree: FolderTree,
 }
 
 impl Entry {
@@ -139,11 +162,16 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await?
             .map(|found| found.project)
             .ok_or_else(not_found)?;
-        let (held, sight) = self.documents_at(actor, project.id, permission).await?;
+        let Seen {
+            held,
+            sight,
+            restrictions,
+        } = self.documents_at(actor, project.id, permission).await?;
         Ok(Reached {
             project,
             held,
             sight,
+            restrictions,
         })
     }
 
@@ -175,22 +203,55 @@ impl<S: AuthStore> Ctx<'_, S> {
         actor: &Actor,
         project: ProjectId,
         permission: Option<Permission>,
-    ) -> Result<(Arc<Evaluation>, DocumentSight), AppError> {
+    ) -> Result<Seen, AppError> {
         let place = Place::Project(project);
         let mut held = self.require(actor, Permission::SeeDocuments, place).await?;
         if let Some(permission) = permission {
             held = self.require(actor, permission, place).await?;
         }
+        let restrictions = self.restrictions_of_project(project).await?;
         let sight = self
-            .document_sight(actor.person.id, &held, DocumentReader::Person)
+            .document_sight(
+                actor.person.id,
+                &held,
+                DocumentReader::Person,
+                &restrictions,
+            )
             .await?
             .ok_or_else(not_found)?;
-        Ok((held, sight))
+        Ok(Seen {
+            held,
+            sight,
+            restrictions,
+        })
     }
 
-    /// What `person`, who holds `held` in a project, sees of its documents, as `reader` reads them:
-    /// none without *See documents* there. Three reads: the person's groups, the restrictions of
-    /// the project, and where its folders sit when one is restricted.
+    /// The restrictions of the project, with where its folders sit when one is restricted: one
+    /// read, two when the project has a restriction.
+    ///
+    /// # Errors
+    /// An internal error when the store fails.
+    pub(crate) async fn restrictions_of_project(
+        &self,
+        project: ProjectId,
+    ) -> Result<Restrictions, AppError> {
+        let failed = |error| internal::<S>(&error);
+        let list = self
+            .store()
+            .restrictions_of(project)
+            .await
+            .map_err(failed)?;
+        let tree = if list.is_empty() {
+            FolderTree::new()
+        } else {
+            self.store().folder_places(project).await.map_err(failed)?
+        };
+        Ok(Restrictions { list, tree })
+    }
+
+    /// What `person`, who holds `held` in a project with `restrictions`, sees of its documents, as
+    /// `reader` reads them: none where they do not see its documents. The person's groups are read
+    /// only when the project has a restriction.
     ///
     /// # Errors
     /// An internal error when the store fails.
@@ -199,36 +260,23 @@ impl<S: AuthStore> Ctx<'_, S> {
         person: UserId,
         held: &Evaluation,
         reader: DocumentReader,
+        restrictions: &Restrictions,
     ) -> Result<Option<DocumentSight>, AppError> {
-        let Some(project) = held.place().project() else {
-            return Ok(None);
-        };
-        if !held.allows(Permission::SeeDocuments) {
+        if !held.sees_documents() {
             return Ok(None);
         }
-        let failed = |error| internal::<S>(&error);
-        let restrictions = self
-            .store()
-            .restrictions_of(project)
-            .await
-            .map_err(failed)?;
-        let (groups, tree) = if restrictions.is_empty() {
-            (BTreeSet::new(), FolderTree::new())
+        let groups: BTreeSet<GroupId> = if restrictions.list.is_empty() {
+            BTreeSet::new()
         } else {
-            let groups = self
-                .store()
+            self.store()
                 .groups_of(person)
                 .await
-                .map_err(failed)?
+                .map_err(|error| internal::<S>(&error))?
                 .into_iter()
                 .map(|group| group.id)
-                .collect();
-            (
-                groups,
-                self.store().folder_places(project).await.map_err(failed)?,
-            )
+                .collect()
         };
-        Ok(held.document_sight(&groups, &tree, &restrictions, reader))
+        Ok(held.document_sight(&groups, &restrictions.tree, &restrictions.list, reader))
     }
 
     /// Whether `person` sees the folder or document `entry`, judged on the person (not on the
@@ -244,8 +292,12 @@ impl<S: AuthStore> Ctx<'_, S> {
         let held = self
             .evaluate(person, Place::Project(entry.project()))
             .await?;
+        if !held.sees_documents() {
+            return Ok(false);
+        }
+        let restrictions = self.restrictions_of_project(entry.project()).await?;
         Ok(self
-            .document_sight(person, &held, DocumentReader::Person)
+            .document_sight(person, &held, DocumentReader::Person, &restrictions)
             .await?
             .is_some_and(|sight| entry.seen_in(&sight)))
     }

@@ -14,7 +14,7 @@ use bb_core::project::Project;
 use bb_markdown::{Options, render};
 use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, PersonRef};
 
-use super::place::{Entry, not_found};
+use super::place::{Entry, Restrictions, not_found};
 use super::types::{
     DocumentQuery, DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery, EntryView,
     FileView, PageView, RestrictionsView, VersionPage, VersionView,
@@ -122,12 +122,27 @@ impl<S: AuthStore> Ctx<'_, S> {
         .await
     }
 
+    /// The same as [`Self::document_view`], with the restrictions of the project read now: after a
+    /// change that may have changed them, or where they were not read for the request.
+    pub(crate) async fn fresh_document_view(
+        &self,
+        actor: &Actor,
+        held: &Evaluation,
+        project: &Project,
+        entry: &Entry,
+    ) -> Result<DocumentView, AppError> {
+        let restrictions = self.restrictions_of_project(project.id).await?;
+        self.document_view(actor, held, project, &restrictions, entry)
+            .await
+    }
+
     /// A folder or document as `actor`, who holds `held` in its project, sees it.
     pub(crate) async fn document_view(
         &self,
         actor: &Actor,
         held: &Evaluation,
         project: &Project,
+        restrictions: &Restrictions,
         entry: &Entry,
     ) -> Result<DocumentView, AppError> {
         let failed = |error| internal::<S>(&error);
@@ -171,7 +186,10 @@ impl<S: AuthStore> Ctx<'_, S> {
                 document.version,
             ),
         };
-        let (own, above) = self.restriction_of(project.id, entry).await?;
+        let may_restrict = held.allows(Permission::DecideRoles);
+        let (own, above) = self
+            .restriction_of(restrictions, entry, may_restrict)
+            .await?;
         Ok(DocumentView {
             id: address,
             record: entry.record(),
@@ -190,7 +208,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             restriction: RestrictionsView {
                 own,
                 above,
-                may_restrict: held.allows(Permission::DecideRoles),
+                may_restrict,
             },
             version,
         })
@@ -256,7 +274,13 @@ pub async fn document<S: AuthStore>(
     let reached = ctx.documents_of(&actor, &input.project, None).await?;
     let entry = ctx.entry_at(&reached.sight, &input.entry).await?;
     let view = ctx
-        .document_view(&actor, &reached.held, &reached.project, &entry)
+        .document_view(
+            &actor,
+            &reached.held,
+            &reached.project,
+            &reached.restrictions,
+            &entry,
+        )
         .await?;
     Ok(reached.held.authorize(view))
 }

@@ -76,6 +76,12 @@ impl RestrictionStore for FakeStore {
         Ok(())
     }
 
+    async fn groups_there(tx: &mut Tx, groups: Vec<GroupId>) -> Result<bool, FakeError> {
+        Ok(groups
+            .iter()
+            .all(|group| tx.state.groups.iter().any(|each| each.id == *group)))
+    }
+
     async fn group_restricts_documents(tx: &mut Tx, group: GroupId) -> Result<bool, FakeError> {
         Ok(tx
             .state

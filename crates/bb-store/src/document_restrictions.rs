@@ -19,7 +19,7 @@ use crate::db::{Row, StoredId, Transaction};
 use crate::document_sight::{document_sight_condition, folder_sight_condition};
 use crate::documents::{Trashed, child_documents_where, child_folders_where, folder_places};
 use crate::error::StoreError;
-use crate::schema::{RestrictionGroupRow, RestrictionRow};
+use crate::schema::{GroupRow, RestrictionGroupRow, RestrictionRow};
 
 /// What a row of the restrictions or of their groups is on.
 fn restricted(
@@ -214,6 +214,19 @@ impl RestrictionStore for AuthStorage {
         ));
         transaction.execute(&row).await?;
         Ok(())
+    }
+
+    async fn groups_there(
+        transaction: &mut Transaction,
+        groups: Vec<GroupId>,
+    ) -> Result<bool, StoreError> {
+        let wanted = groups.len();
+        let mut select = Query::select();
+        select
+            .column(GroupRow::Id)
+            .from(GroupRow::Table)
+            .and_where(Expr::col(GroupRow::Id).is_in(groups.into_iter().map(StoredId::stored)));
+        Ok(transaction.fetch_all(&select).await?.len() == wanted)
     }
 
     async fn group_restricts_documents(

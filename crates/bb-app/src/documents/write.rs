@@ -265,6 +265,7 @@ pub async fn create_document<S: AuthStore>(
         project,
         held,
         sight,
+        restrictions,
     } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
@@ -308,7 +309,7 @@ pub async fn create_document<S: AuthStore>(
         .await
         .map_err(|error| why.said_or_failed::<S>(&error))?;
     let view = ctx
-        .document_view(&actor, &held, &project, &made.entry)
+        .document_view(&actor, &held, &project, &restrictions, &made.entry)
         .await?;
     Ok(held.authorize(view))
 }
@@ -361,6 +362,23 @@ pub(super) fn changed_entry(
     }
 }
 
+/// The members of the event of a rename or a move of `current` to `name` in `folder`: what
+/// differs, and the version counted up. Only the count when nothing differs.
+fn renamed_and_moved(current: &Entry, name: &str, folder: Option<FolderId>) -> Vec<FieldChange> {
+    [
+        difference(member::NAME, json!(current.name()), json!(name)),
+        difference(
+            member::FOLDER,
+            folder_value(current.parent()),
+            folder_value(folder),
+        ),
+    ]
+    .into_iter()
+    .flatten()
+    .chain(std::iter::once(counted_up(current.version())))
+    .collect()
+}
+
 /// Writes the entry on the version it had; `false` when it was changed since.
 pub(super) async fn update_entry<S: AuthStore>(
     transaction: &mut S::Transaction,
@@ -394,6 +412,7 @@ pub async fn change_document<S: AuthStore>(
             project,
             held,
             sight,
+            restrictions,
         },
         current,
     ) = ctx
@@ -426,20 +445,11 @@ pub async fn change_document<S: AuthStore>(
             .await?
             .map(|folder| folder.id),
     };
-    let changes: Vec<FieldChange> = [
-        difference(member::NAME, json!(current.name()), json!(name)),
-        difference(
-            member::FOLDER,
-            folder_value(current.parent()),
-            folder_value(folder),
-        ),
-    ]
-    .into_iter()
-    .flatten()
-    .chain(std::iter::once(counted_up(current.version())))
-    .collect();
+    let changes = renamed_and_moved(&current, &name, folder);
     if changes.len() == 1 {
-        let view = ctx.document_view(&actor, &held, &project, &current).await?;
+        let view = ctx
+            .document_view(&actor, &held, &project, &restrictions, &current)
+            .await?;
         return Ok(held.authorize(view));
     }
     let after = changed_entry(&current, name, folder, None, &actor, ctx.now());
@@ -481,7 +491,9 @@ pub async fn change_document<S: AuthStore>(
                 actor.person.id,
             )
         })?;
-    let view = ctx.document_view(&actor, &held, &project, &after).await?;
+    let view = ctx
+        .document_view(&actor, &held, &project, &restrictions, &after)
+        .await?;
     Ok(held.authorize(view))
 }
 
@@ -497,7 +509,15 @@ pub async fn delete_document<S: AuthStore>(
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (Reached { project, held, .. }, current) = ctx
+    let (
+        Reached {
+            project,
+            held,
+            restrictions,
+            ..
+        },
+        current,
+    ) = ctx
         .entry_reached(
             &actor,
             (&input.project, &input.entry),
@@ -552,7 +572,9 @@ pub async fn delete_document<S: AuthStore>(
                 actor.person.id,
             )
         })?;
-    let view = ctx.document_view(&actor, &held, &project, &after).await?;
+    let view = ctx
+        .document_view(&actor, &held, &project, &restrictions, &after)
+        .await?;
     Ok(held.authorize(view))
 }
 
@@ -570,7 +592,15 @@ pub async fn restore_document<S: AuthStore>(
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (Reached { project, held, .. }, current) = ctx
+    let (
+        Reached {
+            project,
+            held,
+            restrictions,
+            ..
+        },
+        current,
+    ) = ctx
         .entry_reached(
             &actor,
             (&input.project, &input.entry),
@@ -644,6 +674,8 @@ pub async fn restore_document<S: AuthStore>(
                 actor.person.id,
             )
         })?;
-    let view = ctx.document_view(&actor, &held, &project, &after).await?;
+    let view = ctx
+        .document_view(&actor, &held, &project, &restrictions, &after)
+        .await?;
     Ok(held.authorize(view))
 }

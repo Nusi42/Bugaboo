@@ -69,13 +69,13 @@ impl<S: AuthStore> Ctx<'_, S> {
                 (project, Some(Entry::Document(document)))
             }
         };
-        let (held, sight) = self
+        let seen = self
             .documents_at(actor, project, Some(Permission::ChangeDocuments))
             .await?;
-        if entry.is_some_and(|entry| !entry.seen_in(&sight)) {
+        if entry.is_some_and(|entry| !entry.seen_in(&seen.sight)) {
             return Err(not_found());
         }
-        Ok((project, held))
+        Ok((project, seen.held))
     }
 
     /// The version of a file and its document, when the person still sees the document and it is
@@ -100,11 +100,11 @@ impl<S: AuthStore> Ctx<'_, S> {
             .map_err(failed)?
             .filter(|document| document.deleted_at.is_none())
             .ok_or_else(not_found)?;
-        let (_, sight) = self
+        let seen = self
             .documents_at(actor, document.project, None)
             .await
             .map_err(|_| not_found())?;
-        if !sight.sees_document(&document) {
+        if !seen.sight.sees_document(&document) {
             return Err(not_found());
         }
         Ok(version)
@@ -128,6 +128,7 @@ pub async fn start_document_upload<S: AuthStore>(
         project,
         held,
         sight,
+        ..
     } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
@@ -450,7 +451,7 @@ pub async fn finish_document_upload<S: AuthStore>(
         .after_finish(written, (&upload, file.hash), held_back.is_some(), &version)
         .await?;
     let view = ctx
-        .document_view(&actor, &held, &project, &Entry::Document(document))
+        .fresh_document_view(&actor, &held, &project, &Entry::Document(document))
         .await?;
     Ok(held.authorize(view))
 }

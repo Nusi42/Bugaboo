@@ -9,13 +9,13 @@ use std::collections::BTreeSet;
 use bb_core::ErrorCode;
 use bb_core::document_restriction::{RESTRICTION_GROUPS_MAX, Restricted, Restriction};
 use bb_core::event::FieldChange;
-use bb_core::id::{GroupId, ProjectId};
+use bb_core::id::GroupId;
 use bb_core::sign_in::SecurityAction;
 use bb_core::version::counted_up;
 use bb_policy::{Authorized, Permission, Place, groups_allowed_at, may_restrict};
 use serde_json::json;
 
-use super::place::{Entry, Reached, not_found};
+use super::place::{Entry, Reached, Restrictions, not_found};
 use super::types::{DocumentView, RestrictDocument, RestrictionGroupView, RestrictionView};
 use super::write::{changed_entry, member, update_entry};
 use crate::auth::{AppError, AuthStore, Ctx, by, internal};
@@ -38,42 +38,41 @@ fn groups_value(groups: &BTreeSet<GroupId>) -> serde_json::Value {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// What the reader of a folder or document is told of restrictions: its own, with the names of
-    /// its groups, and whether a folder above it is restricted.
+    /// What the reader of a folder or document is told of the `restrictions` of its project: its
+    /// own restriction, with its groups by name only for a person who may restrict it (the others
+    /// are told only that it is restricted), and whether a folder above it is restricted.
     pub(crate) async fn restriction_of(
         &self,
-        project: ProjectId,
+        restrictions: &Restrictions,
         entry: &Entry,
+        may_restrict: bool,
     ) -> Result<(Option<RestrictionView>, bool), AppError> {
-        let failed = |error| internal::<S>(&error);
-        let restrictions = self
-            .store()
-            .restrictions_of(project)
-            .await
-            .map_err(failed)?;
-        if restrictions.is_empty() {
-            return Ok((None, false));
-        }
-        let tree = self.store().folder_places(project).await.map_err(failed)?;
-        let above = groups_allowed_at(&tree, &restrictions, entry.parent()).is_some();
+        let above =
+            groups_allowed_at(&restrictions.tree, &restrictions.list, entry.parent()).is_some();
         let Some(own) = restrictions
-            .into_iter()
+            .list
+            .iter()
             .find(|restriction| restriction.on == entry.restricted())
         else {
             return Ok((None, above));
         };
-        let groups = self
-            .store()
-            .groups()
-            .await
-            .map_err(failed)?
-            .into_iter()
-            .filter(|group| own.groups.contains(&group.id))
-            .map(|group| RestrictionGroupView {
-                id: group.id,
-                name: group.name,
-            })
-            .collect();
+        let groups = if may_restrict {
+            Some(
+                self.store()
+                    .groups()
+                    .await
+                    .map_err(|error| internal::<S>(&error))?
+                    .into_iter()
+                    .filter(|group| own.groups.contains(&group.id))
+                    .map(|group| RestrictionGroupView {
+                        id: group.id,
+                        name: group.name,
+                    })
+                    .collect(),
+            )
+        } else {
+            None
+        };
         Ok((
             Some(RestrictionView {
                 groups,
@@ -150,6 +149,31 @@ fn restriction_changes(
     .collect()
 }
 
+/// Judges a restriction inside its change, after the locks, on what is stored: every group is still
+/// there (none was deleted meanwhile), and a folder above that changed its groups meanwhile counts.
+///
+/// # Errors
+/// The store's "aborted" error with `resource.not-found` or `document.restriction-too-wide` said in
+/// `stopped`; the error of the store.
+async fn judge_restriction<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    restriction: &Restriction,
+    parent: Option<bb_core::id::FolderId>,
+    stopped: &Why,
+) -> Result<(), S::Error> {
+    let chosen: Vec<GroupId> = restriction.groups.iter().copied().collect();
+    if !S::groups_there(transaction, chosen).await? {
+        return Err(stopped.stop::<S>(ErrorCode::NotFound));
+    }
+    let restrictions = S::restrictions_of_in(transaction, restriction.project).await?;
+    let tree = S::folder_places_in(transaction, restriction.project).await?;
+    if may_restrict(&tree, &restrictions, parent, &restriction.groups) {
+        Ok(())
+    } else {
+        Err(stopped.stop::<S>(ErrorCode::DocumentRestrictionTooWide))
+    }
+}
+
 /// Restricts a folder or a document to chosen groups, changes its groups, or takes the restriction
 /// away when no group is given. What is inside a restricted folder is restricted with it.
 ///
@@ -164,7 +188,15 @@ pub async fn restrict_document<S: AuthStore>(
     input: RestrictDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let (Reached { project, held, .. }, current) = ctx
+    let (
+        Reached {
+            project,
+            held,
+            restrictions,
+            ..
+        },
+        current,
+    ) = ctx
         .entry_reached(
             &actor,
             (&input.project, &input.entry),
@@ -182,16 +214,16 @@ pub async fn restrict_document<S: AuthStore>(
     let wanted = ctx
         .restriction_asked((&input.groups, input.kept_from_ai), &current)
         .await?;
-    let before = ctx
-        .store()
-        .restrictions_of(project.id)
-        .await
-        .map_err(|error| internal::<S>(&error))?
-        .into_iter()
-        .find(|restriction| restriction.on == current.restricted());
+    let before = restrictions
+        .list
+        .iter()
+        .find(|restriction| restriction.on == current.restricted())
+        .cloned();
     let changes = restriction_changes(before.as_ref(), wanted.as_ref(), current.version());
     if changes.len() == 1 {
-        let view = ctx.document_view(&actor, &held, &project, &current).await?;
+        let view = ctx
+            .document_view(&actor, &held, &project, &restrictions, &current)
+            .await?;
         return Ok(held.authorize(view));
     }
     let now = ctx.now();
@@ -215,15 +247,13 @@ pub async fn restrict_document<S: AuthStore>(
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 let project = written.project();
+                // The policy lock first (the order of the locks): a group cannot be deleted while
+                // it is checked here, and a group deleted before is no group (`delete_group`).
+                S::lock_policy(transaction).await?;
                 S::lock_documents(transaction, project).await?;
                 if let Some(restriction) = &wanted {
-                    // Judged on what is stored, after the lock: a folder above that changed its
-                    // groups meanwhile counts.
-                    let restrictions = S::restrictions_of_in(transaction, project).await?;
-                    let tree = S::folder_places_in(transaction, project).await?;
-                    if !may_restrict(&tree, &restrictions, written.parent(), &restriction.groups) {
-                        return Err(stopped.stop::<S>(ErrorCode::DocumentRestrictionTooWide));
-                    }
+                    judge_restriction::<S>(transaction, restriction, written.parent(), &stopped)
+                        .await?;
                 }
                 if !update_entry::<S>(transaction, &written, version).await? {
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
@@ -248,6 +278,8 @@ pub async fn restrict_document<S: AuthStore>(
         Some(record),
     )
     .await;
-    let view = ctx.document_view(&actor, &held, &project, &after).await?;
+    let view = ctx
+        .fresh_document_view(&actor, &held, &project, &after)
+        .await?;
     Ok(held.authorize(view))
 }

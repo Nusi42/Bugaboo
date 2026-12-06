@@ -178,29 +178,41 @@ pub(crate) struct DocumentItem {
 /// is inside.
 #[derive(Serialize, ToSchema)]
 pub(crate) struct DocumentRestrictionBody {
-    /// The groups it is restricted to itself, by name; empty when it is not restricted itself.
-    groups: Vec<NamedRef>,
-    /// Whether a restricted folder is also kept from AI.
-    kept_from_ai: bool,
+    /// Its own restriction; left out when it is not restricted itself.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    own: Option<OwnRestrictionBody>,
     /// Whether a folder above it is restricted, which holds for it too.
     restricted_above: bool,
     /// Whether the reader may restrict it (*Decide who has which role*).
     may_restrict: bool,
 }
 
+/// The restriction of a folder or a document itself.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct OwnRestrictionBody {
+    /// Its groups, by name: only for a reader who may restrict it; left out for the others, who
+    /// are told only that it is restricted.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    groups: Option<Vec<NamedRef>>,
+    /// Whether a restricted folder is also kept from AI.
+    kept_from_ai: bool,
+}
+
 impl From<&RestrictionsView> for DocumentRestrictionBody {
     fn from(view: &RestrictionsView) -> Self {
         Self {
-            groups: view
-                .own
-                .iter()
-                .flat_map(|own| &own.groups)
-                .map(|group| NamedRef {
-                    id: group.id.to_string(),
-                    name: group.name.clone(),
-                })
-                .collect(),
-            kept_from_ai: view.own.as_ref().is_some_and(|own| own.kept_from_ai),
+            own: view.own.as_ref().map(|own| OwnRestrictionBody {
+                groups: own.groups.as_ref().map(|groups| {
+                    groups
+                        .iter()
+                        .map(|group| NamedRef {
+                            id: group.id.to_string(),
+                            name: group.name.clone(),
+                        })
+                        .collect()
+                }),
+                kept_from_ai: own.kept_from_ai,
+            }),
             restricted_above: view.above,
             may_restrict: view.may_restrict,
         }

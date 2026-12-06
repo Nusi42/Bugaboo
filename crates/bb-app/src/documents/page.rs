@@ -140,6 +140,7 @@ pub async fn save_page<S: AuthStore>(
         project,
         held,
         sight,
+        restrictions,
     } = ctx
         .documents_of(&actor, &input.project, Some(Permission::ChangeDocuments))
         .await?;
@@ -221,7 +222,13 @@ pub async fn save_page<S: AuthStore>(
         )
         .await?;
     let view = ctx
-        .document_view(&actor, &held, &project, &Entry::Document(saved))
+        .document_view(
+            &actor,
+            &held,
+            &project,
+            &restrictions,
+            &Entry::Document(saved),
+        )
         .await?;
     Ok(held.authorize(view))
 }

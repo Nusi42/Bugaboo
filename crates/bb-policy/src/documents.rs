@@ -46,6 +46,13 @@ fn children(tree: &FolderTree) -> HashMap<FolderId, Vec<FolderId>> {
 }
 
 impl Evaluation {
+    /// Whether the person sees the documents of the project of this evaluation at all: *See
+    /// documents* there, before any restriction narrows it.
+    #[must_use]
+    pub fn sees_documents(&self) -> bool {
+        self.place.project().is_some() && self.allows(Permission::SeeDocuments)
+    }
+
     /// What the person sees of the documents of the project of this evaluation, when they hold
     /// *See documents* there; none otherwise (also at the organization). `groups` are the groups
     /// the person is in, `tree` where every folder of the project sits (those in the trash too) and
@@ -58,10 +65,7 @@ impl Evaluation {
         restrictions: &[Restriction],
         reader: DocumentReader,
     ) -> Option<DocumentSight> {
-        let project = self.place.project()?;
-        if !self.allows(Permission::SeeDocuments) {
-            return None;
-        }
+        let project = self.place.project().filter(|_| self.sees_documents())?;
         let failed = |restriction: &&Restriction| {
             restriction.project == project && !passes(restriction, groups, reader)
         };

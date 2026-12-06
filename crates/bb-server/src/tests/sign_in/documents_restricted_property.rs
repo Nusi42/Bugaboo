@@ -131,8 +131,8 @@ fn shared(item: &Value) -> Value {
         item["note"],
         item["page"]["text"],
         item["file"]["name"],
-        item["restriction"]["groups"],
-        item["restriction"]["kept_from_ai"],
+        json!(item["restriction"]["own"].is_object()),
+        item["restriction"]["own"]["kept_from_ai"],
         item["restriction"]["restricted_above"],
         item["in_trash"],
     ])

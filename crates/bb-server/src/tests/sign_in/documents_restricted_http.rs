@@ -93,13 +93,24 @@ async fn doc_03_a_restriction_narrows_and_never_gives_more_than_the_project() ->
         )?;
         created(&mut ada, acme, "page", "Handbook", None).await?;
         let answer = restricted(&mut ada, acme, &specs, &[design]).await?;
-        assert_eq!(answer["restriction"]["groups"][0]["id"], design.to_string());
+        assert_eq!(
+            answer["restriction"]["own"]["groups"][0]["id"],
+            design.to_string()
+        );
         assert_eq!(answer["restriction"]["may_restrict"], true);
         // Bob is in the group: he sees the folder and what is inside, and that it comes from above.
         assert_eq!(names_in(&mut bob, acme, None).await?, ["Specs", "Handbook"]);
         let seen = ok(&get(&mut bob, acme, &page).await?)?.clone();
         assert_eq!(seen["restriction"]["restricted_above"], true, "{seen}");
         assert_eq!(seen["restriction"]["may_restrict"], false, "{seen}");
+        // A reader who may not restrict is told that the folder is restricted, not by which groups.
+        let folder = ok(&get(&mut bob, acme, &specs).await?)?.clone();
+        assert!(folder["restriction"]["own"].is_object(), "{folder}");
+        assert_eq!(
+            folder["restriction"]["own"]["groups"],
+            Value::Null,
+            "{folder}"
+        );
         // Cleo is not: no name, no count, and every address answers as one that does not exist.
         assert_eq!(names_in(&mut cleo, acme, None).await?, ["Handbook"]);
         for id in [&specs, &inner, &page] {
@@ -112,7 +123,7 @@ async fn doc_03_a_restriction_narrows_and_never_gives_more_than_the_project() ->
         // Taking the last group away takes the restriction away.
         let version = version_of(&mut ada, acme, &specs).await?;
         let open = restrict(&mut ada, acme, &specs, version, &[], false).await?;
-        assert_eq!(ok(&open)?["restriction"]["groups"], json!([]));
+        assert_eq!(ok(&open)?["restriction"]["own"], Value::Null);
         assert_eq!(
             names_in(&mut cleo, acme, None).await?,
             ["Specs", "Handbook"]
@@ -171,7 +182,7 @@ async fn doc_03_a_sub_folder_may_narrow_its_folders_groups_and_not_widen_them() 
         assert_eq!(kept.status, StatusCode::BAD_REQUEST, "{}", kept.body);
         let version = version_of(&mut ada, acme, &specs).await?;
         let kept = restrict(&mut ada, acme, &specs, version, &[design, legal], true).await?;
-        assert_eq!(ok(&kept)?["restriction"]["kept_from_ai"], true);
+        assert_eq!(ok(&kept)?["restriction"]["own"]["kept_from_ai"], true);
         Ok(())
     })
     .await

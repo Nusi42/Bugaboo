@@ -36,6 +36,8 @@ pub trait RestrictionStore: super::DocumentStore {
         fn set_restriction(restriction: &Restriction) -> ();
         /// Takes the restriction of a folder or a document away.
         fn remove_restriction(on: Restricted) -> ();
+        /// Whether every one of the groups is there (none was deleted).
+        fn groups_there(groups: Vec<GroupId>) -> bool;
         /// Whether the group restricts a folder or a document.
         fn group_restricts_documents(group: GroupId) -> bool;
     }

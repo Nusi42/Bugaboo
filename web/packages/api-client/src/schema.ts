@@ -9109,12 +9109,9 @@ export interface components {
      *     is inside.
      */
     DocumentRestrictionBody: {
-      /** @description The groups it is restricted to itself, by name; empty when it is not restricted itself. */
-      groups: components["schemas"]["NamedRef"][];
-      /** @description Whether a restricted folder is also kept from AI. */
-      kept_from_ai: boolean;
       /** @description Whether the reader may restrict it (*Decide who has which role*). */
       may_restrict: boolean;
+      own?: components["schemas"]["OwnRestrictionBody"] | null;
       /** @description Whether a folder above it is restricted, which holds for it too. */
       restricted_above: boolean;
     };
@@ -12048,6 +12045,16 @@ export interface components {
       permissions: components["schemas"]["Permission"][];
       /** @description The ID of the project. */
       project: string;
+    };
+    /** @description The restriction of a folder or a document itself. */
+    OwnRestrictionBody: {
+      /**
+       * @description Its groups, by name: only for a reader who may restrict it; left out for the others, who
+       *     are told only that it is restricted.
+       */
+      groups?: components["schemas"]["NamedRef"][] | null;
+      /** @description Whether a restricted folder is also kept from AI. */
+      kept_from_ai: boolean;
     };
     /** @description The values of the own fields, by the key (ID) of the field. A value has the form of its field's type. */
     OwnValues: {
