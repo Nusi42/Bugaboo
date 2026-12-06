@@ -65,7 +65,10 @@ impl Evaluation {
         restrictions: &[Restriction],
         reader: DocumentReader,
     ) -> Option<DocumentSight> {
-        let project = self.place.project().filter(|_| self.sees_documents())?;
+        if !self.sees_documents() {
+            return None;
+        }
+        let project = self.place.project()?;
         let failed = |restriction: &&Restriction| {
             restriction.project == project && !passes(restriction, groups, reader)
         };
