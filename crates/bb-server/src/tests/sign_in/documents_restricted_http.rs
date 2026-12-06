@@ -20,13 +20,15 @@ use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
 use super::ai_mcp_rig::an_agent_with_a_key;
-use super::documents_http::{BOB_EDITOR, created, documents, get, lock, names_in, upload};
+use super::documents_http::{BOB_EDITOR, created, documents, get, names_in, upload};
 use super::http::{Browser, Reply, called, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
 use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
 
 /// An address no folder or document has.
 const NOWHERE: &str = "ZZZZZZZZ";
+/// The ID of a record that does not exist.
+const NOBODYS_RECORD: &str = "0190e6b2-0000-7000-8000-000000000000";
 
 /// Restricts a folder or document to `groups` (none: takes the restriction away); the answer.
 pub(super) async fn restrict(
@@ -374,6 +376,74 @@ async fn every_answer(
     Ok(answers)
 }
 
+/// Every route of the editing code that names the record of a page (`record`): its edit lock and
+/// its renewal, *Ask … to finish*, *Edit anyway*, the drafts and the check of versions. The status
+/// and the code of each, and the body of the check of versions with the record named as `{record}`.
+async fn every_record_answer(
+    browser: &mut Browser,
+    record: &str,
+) -> Result<Vec<(String, StatusCode, String)>, Failure> {
+    let target = json!({"record": {"kind": "document", "id": record}, "part": "page"});
+    let draft = json!({"text": "Typed", "base_version": 1});
+    let calls: Vec<(&str, String, Option<Value>)> = vec![
+        (
+            "POST",
+            "/api/v1/edit-locks".to_owned(),
+            Some(json!({"target": target, "editor_id": BOB_EDITOR})),
+        ),
+        (
+            "POST",
+            "/api/v1/edit-locks/renew".to_owned(),
+            Some(json!({"target": target, "lock_token": BOB_EDITOR, "draft": draft})),
+        ),
+        (
+            "POST",
+            "/api/v1/edit-locks/ask-to-finish".to_owned(),
+            Some(json!({"target": target})),
+        ),
+        (
+            "POST",
+            "/api/v1/edit-locks/edit-anyway".to_owned(),
+            Some(json!({"target": target, "editor_id": BOB_EDITOR})),
+        ),
+        (
+            "PUT",
+            "/api/v1/drafts".to_owned(),
+            Some(json!({"target": target, "draft": draft})),
+        ),
+        (
+            "GET",
+            format!("/api/v1/drafts?record_kind=document&record_id={record}&part=page"),
+            None,
+        ),
+        (
+            "POST",
+            "/api/v1/drafts/throw-away".to_owned(),
+            Some(json!({"record": {"kind": "document", "id": record}, "part": "page"})),
+        ),
+        (
+            "POST",
+            "/api/v1/versions/check".to_owned(),
+            Some(json!({"records": [{"kind": "document", "id": record}]})),
+        ),
+    ];
+    let mut answers = Vec::new();
+    for (method, address, body) in calls {
+        let reply = browser.send(method, &address, body).await?;
+        let said = if address.ends_with("/versions/check") {
+            reply.body.to_string().replace(record, "{record}")
+        } else {
+            reply.code().to_owned()
+        };
+        answers.push((
+            format!("{method} {}", address.replace(record, "{record}")),
+            reply.status,
+            said,
+        ));
+    }
+    Ok(answers)
+}
+
 #[tokio::test]
 async fn doc_03_a_hidden_document_answers_not_found_as_one_that_does_not_exist() -> TestResult {
     each_database("doc_03_hidden_not_found", async |db| {
@@ -416,20 +486,29 @@ async fn doc_03_a_hidden_document_answers_not_found_as_one_that_does_not_exist()
                 "{route}: a hidden one answers as a missing one"
             );
         }
-        // The edit lock of a hidden page is refused as that of a page that does not exist.
+        // The editing code answers for a hidden page as for a page that does not exist.
         let record = text_in(&page_reply, "record_id")?;
-        let locked = lock(&mut cleo, &record, BOB_EDITOR).await?;
-        let nothing = lock(
-            &mut cleo,
-            "0190e6b2-0000-7000-8000-000000000000",
-            BOB_EDITOR,
-        )
-        .await?;
+        let hidden = every_record_answer(&mut cleo, &record).await?;
+        let missing = every_record_answer(&mut cleo, NOBODYS_RECORD).await?;
+        for (hidden, missing) in hidden.iter().zip(&missing) {
+            assert_eq!(hidden, missing, "a hidden page answers as a missing one");
+        }
+        // A move into a hidden folder is refused as a move into one that does not exist.
+        let open = text_in(&created(&mut ada, acme, "page", "Open", None).await?, "id")?;
+        let into =
+            async |cleo: &mut Browser, folder: &str| -> Result<(StatusCode, String), Failure> {
+                let reply = cleo
+                    .send(
+                        "PATCH",
+                        &format!("{}/{open}", documents(acme)),
+                        Some(json!({"version": 1, "folder": folder})),
+                    )
+                    .await?;
+                Ok((reply.status, reply.code().to_owned()))
+            };
         assert_eq!(
-            (locked.status, locked.code()),
-            (nothing.status, nothing.code()),
-            "{}",
-            locked.body
+            into(&mut cleo, &specs).await?,
+            into(&mut cleo, NOWHERE).await?
         );
         // A signed link judges the reader again: Bob's link opens nothing once he left the group.
         let seen = ok(&get(&mut bob, acme, &file).await?)?.clone();
