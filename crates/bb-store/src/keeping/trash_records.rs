@@ -21,7 +21,7 @@ use crate::error::StoreError;
 use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentRow, DocumentVersionRow, FolderRow,
     IssueFoundInRow, IssueRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow,
-    SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow,
+    SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow,
 };
 
 /// A kind of record that has a trash, besides issues and their files.
@@ -120,11 +120,23 @@ impl TrashedKind {
                     DashboardShareRow::Dashboard.into_column_ref(),
                 ),
             ],
-            Self::Document => vec![part(
-                DocumentVersionRow::Table.into_table_ref(),
-                DocumentVersionRow::Document.into_column_ref(),
+            // The rows of the text index go with their document (DOC-05); the reader of the
+            // outbox took them out when it went into the trash, unless it has not come so far yet.
+            Self::Document => vec![
+                part(
+                    DocumentVersionRow::Table.into_table_ref(),
+                    DocumentVersionRow::Document.into_column_ref(),
+                ),
+                part(
+                    TextIndexRow::Table.into_table_ref(),
+                    TextIndexRow::Document.into_column_ref(),
+                ),
+            ],
+            Self::Folder => vec![part(
+                TextIndexRow::Table.into_table_ref(),
+                TextIndexRow::Folder.into_column_ref(),
             )],
-            Self::Release | Self::Folder => Vec::new(),
+            Self::Release => Vec::new(),
         }
     }
 

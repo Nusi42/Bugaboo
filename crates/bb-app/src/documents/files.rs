@@ -17,12 +17,13 @@ use serde_json::json;
 
 use super::place::{Entry, Reached, Seen, not_found};
 use super::spot::{Spot, room_for_a_document};
+use super::text::QueuedJob;
 use super::types::{DocumentView, FinishDocumentUpload, StartDocumentUploadQuery};
 use super::write::{member, note_of, version_changes};
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, by, entity, internal, set_to};
 use crate::files::UploadView;
-use crate::files::{FileOf, first_preview_status, preview_payload, stored_file_of};
+use crate::files::{CheckOfNew, FileOf, first_preview_status, preview_payload, stored_file_of};
 use crate::jobs::JobKind;
 use crate::projects::Why;
 
@@ -276,6 +277,27 @@ fn finish_changes(
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
+    /// The jobs of a new version of a file: its preview and the reading of its text for search,
+    /// each once the file may be given; while it waits, the check queues them.
+    fn jobs_of_version(
+        &self,
+        check: &CheckOfNew,
+        version: &DocumentVersion,
+        preview_job: JobId,
+        file: &StoredFile,
+    ) -> Result<Vec<QueuedJob>, AppError> {
+        let mut jobs = Vec::new();
+        if check.previews_now(version.preview) {
+            jobs.push((
+                preview_job,
+                JobKind::PreviewFile.name()?,
+                preview_payload(version.id),
+            ));
+        }
+        jobs.extend(self.text_job_for(check.state().is_given(), file)?);
+        Ok(jobs)
+    }
+
     /// The IDs of a new version and of the job of its preview.
     fn version_and_job(&self) -> Result<(DocumentVersionId, JobId), AppError> {
         let mut ids = self.ids();
@@ -408,6 +430,7 @@ pub async fn finish_document_upload<S: AuthStore>(
         ),
     };
     let file = stored_file_of(inspected, now);
+    let jobs = ctx.jobs_of_version(&check, &version, job, &file)?;
     let changes = finish_changes(project_id, &finished, &version);
     let mut events = vec![ctx.event(
         by(actor.person.id),
@@ -417,7 +440,6 @@ pub async fn finish_document_upload<S: AuthStore>(
     if let Some(known) = &held_back {
         events.push(ctx.held_back_event(FileOf::Version(&version), known)?);
     }
-    let (queue, payload) = (JobKind::PreviewFile.name()?, preview_payload(version.id));
     let (why, upload_id) = (Why::default(), upload.id);
     let stopped = why.clone();
     let (stored_file, stored_version, writing) = (file.clone(), version.clone(), finished.clone());
@@ -446,8 +468,8 @@ pub async fn finish_document_upload<S: AuthStore>(
                 S::insert_document_version(transaction, &stored_version).await?;
                 // Every version of a file has a job of its own, also one of a file that is stored
                 // already, so the answer is the same for a new file and for one that exists.
-                if check.previews_now(stored_version.preview) {
-                    S::enqueue_job(transaction, job, &queue, &payload, now, now).await?;
+                for (id, kind, payload) in &jobs {
+                    S::enqueue_job(transaction, *id, kind, payload, now, now).await?;
                 }
                 Ok(document)
             })

@@ -149,6 +149,8 @@ pub(crate) struct State {
     pub(crate) attachments: Vec<bb_core::files::Attachment>,
     pub(crate) uploads: Vec<bb_core::files::Upload>,
     pub(crate) folders: Vec<bb_core::document::Folder>,
+    /// The texts read from stored files for search.
+    pub(crate) file_texts: Vec<bb_core::text_index::FileText>,
     pub(crate) documents: Vec<bb_core::document::Document>,
     pub(crate) document_versions: Vec<bb_core::document::DocumentVersion>,
     pub(crate) restrictions: Vec<bb_core::document_restriction::Restriction>,

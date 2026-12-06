@@ -211,6 +211,8 @@ macro_rules! each_use_case {
             document(DocumentQuery) -> Authorized<DocumentView>;
             /// The versions of a document, newest first.
             document_versions(DocumentVersionsQuery) -> Authorized<VersionPage>;
+            /// The folders and documents that hold some words, a page at a time.
+            search_documents(DocumentSearchQuery) -> Authorized<DocumentHitPage>;
             /// Makes a folder or a page.
             create_document(CreateDocument) -> Authorized<DocumentView>;
             /// Renames or moves a folder or a document.

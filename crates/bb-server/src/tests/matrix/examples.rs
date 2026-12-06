@@ -465,6 +465,7 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("groupSearchedIssues", &GROUPED_BY_PRIORITY),
     Example::with("totalSearchedIssues", &SUMMED_BY_ESTIMATE),
     Example::with("listSearchFields", &[Quirk::KeysActAsThePerson]),
+    Example::with("searchDocuments", &[Quirk::KeysActAsThePerson]),
     Example::with("listSearchNames", &[Quirk::KeysActAsThePerson]),
     Example::with("listAssignablePeople", &[Quirk::HidesUnseen]),
     Example::with("createIssue", &[Quirk::NeedsToSeeTheProject]),

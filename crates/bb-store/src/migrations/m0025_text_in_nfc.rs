@@ -10,9 +10,9 @@
 //! and puts the place of the reader at that head (`TextIndexStore::rebuild_text_index_if_wanted`).
 //! Until it has come to the end the index is empty or partial, so a search finds less; the jobs
 //! do not wait for it, and the reader of the outbox reads nothing until it has finished, then
-//! reads what came after the head. The name of the reader and the mark are the ones of `bb_core`,
-//! and so is the number of this migration (`RULE_MIGRATION`, which the list of migrations takes as
-//! its number), so a tool that keeps an index of its own can compare its marker with it.
+//! reads what came after the head. The name of the reader and the mark are the ones of `bb_core`.
+//! Migration 81 changed the index again and is the number a tool that keeps an index of its own
+//! compares its marker with (`RULE_MIGRATION`).
 //!
 //! The databases only store and compare the words Rust prepared: the FTS5 table is made again with
 //! the `ascii` tokenizer, which splits at the spaces between the words and nowhere else (a word
@@ -36,12 +36,12 @@ use crate::db::FixedSql;
 use crate::schema::{OutboxPosition, TextIndexRow};
 
 /// The FTS5 table made again (SQLite): external content, the tokenizer that splits at spaces.
-const FTS_TABLE: &str = "CREATE VIRTUAL TABLE text_index_fts USING fts5(words, content='text_index', \
+pub(super) const FTS_TABLE: &str = "CREATE VIRTUAL TABLE text_index_fts USING fts5(words, content='text_index', \
      content_rowid='id', prefix='2 3', tokenize='ascii')";
 
 /// The vector made from the stored words split at spaces, with no parser of the locale
 /// (PostgreSQL). Its lexemes are the words as they are stored.
-const TSVECTOR_COLUMN: &str = "ALTER TABLE text_index ADD COLUMN words_tsv tsvector GENERATED ALWAYS AS \
+pub(super) const TSVECTOR_COLUMN: &str = "ALTER TABLE text_index ADD COLUMN words_tsv tsvector GENERATED ALWAYS AS \
      (array_to_tsvector(array_remove(string_to_array(words, ' '), ''))) STORED";
 
 pub(super) fn steps() -> Vec<Step> {
@@ -67,11 +67,14 @@ pub(super) fn steps() -> Vec<Step> {
 
 #[cfg(test)]
 mod tests {
+    /// The number of this migration.
+    const VERSION: i64 = 25;
+
     use bb_app::ports::ChangeStore;
     use bb_app::text_index::{TextIndexStore as _, catch_up};
     use bb_core::event::{EntityKind, RecordKind};
     use bb_core::id::EntityId;
-    use bb_core::text_index::{RULE_MIGRATION, TextSource};
+    use bb_core::text_index::TextSource;
     use bb_testing::{TestResult, each_database};
     use sea_query::{Expr, ExprTrait as _, Query};
 
@@ -97,7 +100,7 @@ mod tests {
     -> TestResult {
         each_database("migration_25_text_in_nfc", async |db| {
             let database = Database::connect(db.url()).await?;
-            database.migrate_until(RULE_MIGRATION - 1, at(0)).await?;
+            database.migrate_until(VERSION - 1, at(0)).await?;
             let folder = tempfile::tempdir()?;
             let keys = std::sync::Arc::new(database.open_keys(&folder.path().join("keys")).await?);
             let seal = LogSeal::new(&keys, folder.path().join("head.log"));
@@ -179,7 +182,7 @@ mod tests {
             );
 
             let applied = database.migrate(at(3)).await?;
-            assert_eq!(applied.first(), Some(&RULE_MIGRATION));
+            assert_eq!(applied.first(), Some(&VERSION));
             // The migration itself prepares nothing: the index is empty, and the reader reads no
             // event until the index has been made again.
             assert!(found(&storage, "muller", everywhere).await?.is_empty());

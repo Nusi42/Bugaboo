@@ -5865,6 +5865,28 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/search/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The folders and documents whose names, newest pages or the text inside their newest files hold
+     *     every word, in one project or in every project whose documents the person sees: names that hold
+     *     the words first, then the newest change. Nothing in the trash, nothing the person may not see,
+     *     and no total. Counts as a search.
+     */
+    get: operations["searchDocuments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/search/fields": {
     parameters: {
       query?: never;
@@ -9048,6 +9070,25 @@ export interface components {
        */
       size: number;
     };
+    /** @description One folder or document that holds the words. */
+    DocumentHitItem: {
+      /**
+       * Format: date-time
+       * @description When it was changed last.
+       */
+      changed_at?: string | null;
+      found_in?: components["schemas"]["FoundIn"] | null;
+      /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
+      id?: string | null;
+      kind?: components["schemas"]["EntryKind"] | null;
+      /** @description What it is called. */
+      name?: string | null;
+      /** @description The folders above it, the top first; empty at the top. */
+      path?: components["schemas"]["FolderStepItem"][] | null;
+      /** @description The words around the first word, as the index keeps them (lower case, without marks). */
+      piece?: string | null;
+      project?: components["schemas"]["ProjectRef"] | null;
+    };
     /** @description A folder or a document, as a person who may see the documents of its project sees it. */
     DocumentItem: {
       /**
@@ -9775,6 +9816,13 @@ export interface components {
      * @enum {string}
      */
     FolderAccess: "private" | "open" | "unknown";
+    /** @description A folder above a hit. */
+    FolderStepItem: {
+      /** @description Its address. */
+      id: string;
+      /** @description What it is called. */
+      name: string;
+    };
     /**
      * @description Why a person follows an issue: they reported it, were assigned to it, commented on it or chose to.
      * @enum {string}
@@ -9805,6 +9853,11 @@ export interface components {
       /** @description Its title; may be empty. */
       title: string;
     };
+    /**
+     * @description Where a hit of Search documents was found: in the name, in the page or in the file.
+     * @enum {string}
+     */
+    FoundIn: "name" | "page" | "file";
     /**
      * @description Whether a hand-over or a standing rule still gives work.
      * @enum {string}
@@ -12135,6 +12188,13 @@ export interface components {
     Page_DocumentEntryItem: {
       /** @description The items of this page. */
       items: components["schemas"]["DocumentEntryItem"][];
+      /** @description The cursor of the next page; `null` on the last page. */
+      next_cursor: string | null;
+    };
+    /** @description One page of a list: its items, and where the next page starts. */
+    Page_DocumentHitItem: {
+      /** @description The items of this page. */
+      items: components["schemas"]["DocumentHitItem"][];
       /** @description The cursor of the next page; `null` on the last page. */
       next_cursor: string | null;
     };
@@ -28340,6 +28400,54 @@ export interface operations {
       };
       304: components["responses"]["NotModified"];
       401: components["responses"]["NotSignedIn"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  searchDocuments: {
+    parameters: {
+      query?: {
+        /** @description The words; a word may end in `*` to find every word that starts with it. */
+        q?: string;
+        /**
+         * @description The ID or the short name of a project; left out for every project whose documents the
+         *     person sees.
+         */
+        project?: string;
+        /**
+         * @description `true` to look in the names only (Quick search); left out or `false` for the names, the
+         *     pages and the text inside files.
+         */
+        names?: boolean;
+        /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
+        fields?: components["parameters"]["Fields"];
+        /** @description Where the page starts: the `next_cursor` of the page before. */
+        cursor?: components["parameters"]["Cursor"];
+        /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The folders and documents found. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_DocumentHitItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

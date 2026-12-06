@@ -6,8 +6,11 @@
 use std::future::Future;
 
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
+use bb_core::document_search::{DocumentHits, DocumentSearch};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
+use bb_core::security_log::Digest;
+use bb_core::text_index::FileText;
 use bb_core::version::Version;
 use jiff::Timestamp;
 
@@ -53,6 +56,18 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// (they cannot be restored any more), with the versions of the documents, at most
         /// `limit` of each, and says how many folders and documents went.
         fn purge_trashed_documents(before: Timestamp, limit: u64) -> u64;
+        /// The folders and documents the reader sees that have every word of the search, at most
+        /// its limit of each kind after its cursor, in its order, with their texts that hold the
+        /// first word (DOC-05).
+        fn search_documents(search: &DocumentSearch) -> DocumentHits;
+        /// The folders of these projects that are not in the trash: where the hits of a search sit.
+        fn folders_of_projects(projects: Vec<ProjectId>) -> Vec<Folder>;
+        /// The text read from a stored content for search, if it was read.
+        fn file_text(hash: Digest) -> Option<FileText>;
+        /// Keeps the text read from a stored content (a second reading of the same content keeps
+        /// the first), and makes the rows of the index of the documents that point to it again, in
+        /// one change.
+        fn store_file_text(text: &FileText) -> ();
     }
 
     writes! {

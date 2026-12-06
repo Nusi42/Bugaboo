@@ -1,0 +1,395 @@
+//! *Search documents* over HTTP on SQLite and PostgreSQL (DOC-05, ADR-0016, amendment 2026-12-04):
+//! words inside a PDF and a text file, read by the child of the previews; only the newest version;
+//! nothing from a file that waits for its virus check or is held back; nothing from a document the
+//! reader may not see; the same hits in the same order on both databases; Quick search by names;
+//! and a page of forty hits that runs as many statements as a page of five (PERF-N1).
+
+use bb_files::fixtures::text_pdf;
+use bb_policy::StartingRole;
+use bb_testing::clamd::{FakeClamd, TEST_HARMFUL};
+use bb_testing::{Failure, TestResult, each_database};
+use serde_json::Value;
+
+use super::documents_http::{ADA_EDITOR, created, documents, lock, save, token_of, upload};
+use super::files_http::run_jobs;
+use super::files_http_check::check_on;
+use super::http::{Browser, rig_and_app};
+use super::issues_site::{Site, ok, text_in};
+use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
+
+/// The route of the search.
+const SEARCH: &str = "/api/v1/search/documents";
+
+/// The address of a search for `words`, with more of the query after it (`&project=…`).
+fn search_path(words: &str, more: &str) -> String {
+    format!("{SEARCH}?q={}{more}", words.replace(' ', "%20"))
+}
+
+/// The hits of a search: each its name, where it was found and its piece of text.
+async fn hits(browser: &mut Browser, words: &str, more: &str) -> Result<Vec<Value>, Failure> {
+    let found = browser.send("GET", &search_path(words, more), None).await?;
+    Ok(ok(&found)?["items"].as_array().cloned().unwrap_or_default())
+}
+
+/// The names of the hits, in their order.
+async fn names(browser: &mut Browser, words: &str, more: &str) -> Result<Vec<String>, Failure> {
+    Ok(hits(browser, words, more)
+        .await?
+        .iter()
+        .filter_map(|hit| hit["name"].as_str().map(str::to_owned))
+        .collect())
+}
+
+/// The names of the hits, sorted: where the order is not what a test is about.
+async fn sorted_names(
+    browser: &mut Browser,
+    words: &str,
+    more: &str,
+) -> Result<Vec<String>, Failure> {
+    let mut found = names(browser, words, more).await?;
+    found.sort();
+    Ok(found)
+}
+
+/// Uploads a file to the top of the documents of a project and runs the jobs that read its text;
+/// its address.
+async fn uploaded(
+    browser: &mut Browser,
+    rig: &super::rig::Rig,
+    project: &str,
+    (name, bytes): (&str, &[u8]),
+) -> Result<String, Failure> {
+    let file = upload(browser, project, ("folder", None), name, bytes, None).await?;
+    let id = text_in(ok(&file)?, "id")?;
+    run_jobs(rig).await?;
+    Ok(id)
+}
+
+/// Saves a new text of a page under its edit lock.
+async fn saved(
+    browser: &mut Browser,
+    project: &str,
+    page: &Value,
+    (version, text): (i64, &str),
+) -> Result<(), Failure> {
+    let (id, record) = (text_in(page, "id")?, text_in(page, "record_id")?);
+    let token = token_of(&lock(browser, &record, ADA_EDITOR).await?)?;
+    ok(&save(browser, project, &id, (version, &token), text, None).await?)?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn doc_05_a_word_inside_a_pdf_is_found() -> TestResult {
+    each_database("doc_05_pdf", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let pdf = text_pdf(&["Wireframes of the login", "Zephyrus colours"]);
+        uploaded(&mut ada, &rig, &site.acme, ("wireframes.pdf", &pdf)).await?;
+        let found = hits(&mut ada, "zephyrus", "").await?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["name"], "wireframes.pdf");
+        assert_eq!(found[0]["kind"], "file");
+        assert_eq!(found[0]["found_in"], "file");
+        assert_eq!(
+            found[0]["piece"],
+            "wireframes of the login zephyrus colours"
+        );
+        assert_eq!(found[0]["project"]["short_name"], "ACME");
+        assert!(found[0]["path"].as_array().is_some_and(Vec::is_empty));
+        // A word that starts another, and two words in one text.
+        assert_eq!(names(&mut ada, "zeph*", "").await?, ["wireframes.pdf"]);
+        assert_eq!(
+            names(&mut ada, "login colours", "").await?,
+            ["wireframes.pdf"]
+        );
+        assert!(names(&mut ada, "login nowhere", "").await?.is_empty());
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_a_word_inside_a_text_file_is_found() -> TestResult {
+    each_database("doc_05_text_file", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let folder = created(&mut ada, &site.acme, "folder", "Specs", None).await?;
+        let folder_id = text_in(&folder, "id")?;
+        let file = upload(
+            &mut ada,
+            &site.acme,
+            ("folder", Some(&folder_id)),
+            "notes.txt",
+            "Größe der Kacheln: Quokka".as_bytes(),
+            None,
+        )
+        .await?;
+        ok(&file)?;
+        run_jobs(&rig).await?;
+        let found = hits(&mut ada, "quokka", "").await?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["found_in"], "file");
+        assert_eq!(found[0]["path"][0]["name"], "Specs");
+        assert_eq!(found[0]["path"][0]["id"], folder["id"]);
+        assert_eq!(names(&mut ada, "größe", "").await?, ["notes.txt"]);
+        // The search of one project finds it too.
+        let acme = format!("&project={}", site.acme);
+        assert_eq!(names(&mut ada, "quokka", &acme).await?, ["notes.txt"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_only_the_newest_version_is_searched() -> TestResult {
+    each_database("doc_05_newest", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let page = created(&mut ada, acme, "page", "Runbook", None).await?;
+        saved(&mut ada, acme, &page, (1, "Restart the **ocelot** service")).await?;
+        run_jobs(&rig).await?;
+        let found = hits(&mut ada, "ocelot", "").await?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["found_in"], "page");
+        assert_eq!(found[0]["piece"], "restart the ocelot service");
+        saved(&mut ada, acme, &page, (2, "Restart the lynx service")).await?;
+        let file_id = uploaded(&mut ada, &rig, acme, ("plan.txt", b"first narwhal")).await?;
+        assert_eq!(names(&mut ada, "narwhal", "").await?, ["plan.txt"]);
+        let again = upload(
+            &mut ada,
+            acme,
+            ("document", Some(&file_id)),
+            "plan.txt",
+            b"second walrus",
+            None,
+        )
+        .await?;
+        ok(&again)?;
+        run_jobs(&rig).await?;
+        assert!(names(&mut ada, "ocelot", "").await?.is_empty());
+        assert_eq!(names(&mut ada, "lynx", "").await?, ["Runbook"]);
+        assert!(names(&mut ada, "narwhal", "").await?.is_empty());
+        assert_eq!(names(&mut ada, "walrus", "").await?, ["plan.txt"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_a_file_waiting_for_its_check_or_held_back_is_not_read() -> TestResult {
+    each_database("doc_05_checked", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let fake = FakeClamd::start().await?;
+        check_on(&mut ada, &fake).await?;
+        fake.behave(bb_testing::clamd::Behaviour::Hang);
+        upload(
+            &mut ada,
+            acme,
+            ("folder", None),
+            "wait.txt",
+            b"pangolin",
+            None,
+        )
+        .await?;
+        run_jobs(&rig).await?;
+        assert!(names(&mut ada, "pangolin", "").await?.is_empty());
+        // Held back: never read, its name is still found.
+        upload(
+            &mut ada,
+            acme,
+            ("folder", None),
+            "bad.txt",
+            TEST_HARMFUL.as_bytes(),
+            None,
+        )
+        .await?;
+        fake.behave(bb_testing::clamd::Behaviour::Answer);
+        rig.clock.advance(60);
+        run_jobs(&rig).await?;
+        // The stand-in is one word of the index: `bugaboo`, `harmless`, … never come from it.
+        assert!(names(&mut ada, "harmless", "").await?.is_empty());
+        assert_eq!(names(&mut ada, "bad", "&names=true").await?, ["bad.txt"]);
+        // The waiting file was found clean meanwhile and is read now.
+        assert_eq!(names(&mut ada, "pangolin", "").await?, ["wait.txt"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_the_same_documents_in_the_same_order_on_both_databases() -> TestResult {
+    each_database("doc_05_order", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        // Made one after the other, so each is newer than the one before.
+        let older = created(&mut ada, acme, "page", "Old notes", None).await?;
+        saved(&mut ada, acme, &older, (1, "about the beacon")).await?;
+        rig.clock.advance(1);
+        created(&mut ada, acme, "folder", "Beacon", None).await?;
+        rig.clock.advance(1);
+        let newer = created(&mut ada, acme, "page", "New notes", None).await?;
+        saved(&mut ada, acme, &newer, (1, "the beacon again")).await?;
+        rig.clock.advance(1);
+        created(&mut ada, acme, "page", "Beacon plan", None).await?;
+        run_jobs(&rig).await?;
+        // Names first, the newest first among them; then the newest change.
+        let expected = ["Beacon plan", "Beacon", "New notes", "Old notes"];
+        assert_eq!(names(&mut ada, "beacon", "").await?, expected);
+        // A page at a time gives the same.
+        let mut paged = Vec::new();
+        let mut cursor: Option<String> = None;
+        loop {
+            let more = cursor
+                .as_ref()
+                .map_or("&limit=1".to_owned(), |at| format!("&limit=1&cursor={at}"));
+            let page = ada.send("GET", &search_path("beacon", &more), None).await?;
+            let page = ok(&page)?.clone();
+            paged.extend(
+                page["items"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .filter_map(|hit| hit["name"].as_str().map(str::to_owned)),
+            );
+            assert!(page.get("total").is_none(), "no total");
+            match page["next_cursor"].as_str() {
+                Some(next) => cursor = Some(next.to_owned()),
+                None => break,
+            }
+        }
+        assert_eq!(paged, expected);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_quick_search_finds_a_document_by_its_name() -> TestResult {
+    each_database("doc_05_quick", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let page = created(&mut ada, acme, "page", "Login flow", None).await?;
+        saved(&mut ada, acme, &page, (1, "Steps of the signin")).await?;
+        created(&mut ada, acme, "page", "Release checklist", None).await?;
+        run_jobs(&rig).await?;
+        let found = hits(&mut ada, "login", "&names=true").await?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["name"], "Login flow");
+        assert_eq!(found[0]["found_in"], "name");
+        assert_eq!(
+            names(&mut ada, "log*", "&names=true").await?,
+            ["Login flow"]
+        );
+        // A word only in the page is not a name.
+        assert!(names(&mut ada, "signin", "&names=true").await?.is_empty());
+        assert_eq!(names(&mut ada, "signin", "").await?, ["Login flow"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_a_hit_never_comes_from_a_restricted_or_hidden_document() -> TestResult {
+    each_database("doc_05_hidden", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let other = ok(&ada
+            .send(
+                "POST",
+                super::issues_site::PROJECTS,
+                Some(serde_json::json!({"short_name": "HIDE", "name": "Secret"})),
+            )
+            .await?)?
+        .clone();
+        let secret = text_in(&other, "id")?;
+        let seen = created(&mut ada, acme, "page", "Seen axolotl", None).await?;
+        created(&mut ada, &secret, "page", "Hidden axolotl", None).await?;
+        let trashed = created(&mut ada, acme, "page", "Trashed axolotl", None).await?;
+        let folder = created(&mut ada, acme, "folder", "Old", None).await?;
+        let folder_id = text_in(&folder, "id")?;
+        created(&mut ada, acme, "page", "Inside axolotl", Some(&folder_id)).await?;
+        for id in [text_in(&trashed, "id")?, folder_id.clone()] {
+            let deleted = ada
+                .send("DELETE", &format!("{}/{id}", documents(acme)), None)
+                .await?;
+            ok(&deleted)?;
+        }
+        run_jobs(&rig).await?;
+        // Ada sees both projects; nothing in the trash.
+        assert_eq!(
+            sorted_names(&mut ada, "axolotl", "").await?,
+            ["Hidden axolotl", "Seen axolotl"]
+        );
+        // Bob is a Viewer of ACME only: the other project tells him nothing, by name or by count.
+        let (mut bob, _) = site.person_in_acme(StartingRole::Viewer, "bob").await?;
+        assert_eq!(names(&mut bob, "axolotl", "").await?, ["Seen axolotl"]);
+        assert_eq!(
+            names(&mut bob, "hidden", "&names=true").await?,
+            Vec::<String>::new()
+        );
+        let refused = bob
+            .send(
+                "GET",
+                &search_path("axolotl", &format!("&project={secret}")),
+                None,
+            )
+            .await?;
+        assert_eq!(
+            refused.status,
+            axum::http::StatusCode::NOT_FOUND,
+            "{}",
+            refused.body
+        );
+        // A folder that comes back brings its pages back into the search.
+        let restored = ada
+            .send(
+                "POST",
+                &format!("{}/{folder_id}/restore", documents(acme)),
+                None,
+            )
+            .await?;
+        ok(&restored)?;
+        run_jobs(&rig).await?;
+        assert_eq!(
+            sorted_names(&mut bob, "axolotl", "").await?,
+            ["Inside axolotl", "Seen axolotl"]
+        );
+        assert_eq!(text_in(&seen, "kind")?, "page");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn perf_05_a_page_of_forty_documents_found_runs_as_many_statements_as_five() -> TestResult {
+    each_database("doc_05_perf", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let folder = created(&mut ada, &site.acme, "folder", "Many", None).await?;
+        let folder_id = text_in(&folder, "id")?;
+        for number in 0..45 {
+            created(
+                &mut ada,
+                &site.acme,
+                "page",
+                &format!("Gecko {number}"),
+                Some(&folder_id),
+            )
+            .await?;
+        }
+        run_jobs(&rig).await?;
+        let (on_five, on_forty) = five_and_forty(&mut ada, &rig.database, |limit| {
+            format!("{}&limit={limit}", search_path("gecko", ""))
+        })
+        .await?;
+        assert_as_many_statements(on_five, on_forty, LIST_AT_MOST, "a page of documents found");
+        Ok(())
+    })
+    .await
+}

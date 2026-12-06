@@ -26,6 +26,7 @@ mod data_exports;
 mod dataset;
 mod db;
 mod document_restrictions;
+mod document_search;
 mod document_sight;
 mod documents;
 mod editing;

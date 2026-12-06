@@ -144,6 +144,7 @@ crate::entities! {
     crate::tags::LabelGroup,
     crate::tags::Tag,
     crate::text_index::IndexedText,
+    crate::text_index::FileText,
     crate::walk_index::HistoryRowNamingPerson,
     crate::walk_index::RowNamingPerson,
     crate::tags::TagProject,

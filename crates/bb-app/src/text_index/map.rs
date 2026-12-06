@@ -4,7 +4,7 @@
 //! changes nothing.
 
 use bb_core::event::{DomainEvent, EntityKind, RecordKind};
-use bb_core::id::{AttachmentId, CommentId, IssueId};
+use bb_core::id::{AttachmentId, CommentId, DocumentId, FolderId, IssueId};
 
 use crate::files::member as file_member;
 use crate::history::issue_in;
@@ -19,6 +19,10 @@ pub enum Touched {
     Comment(CommentId),
     /// A file whose issue the event does not name.
     File(AttachmentId),
+    /// A document: its name, a new version, its trash (DOC-05).
+    Document(DocumentId),
+    /// A folder: its name, and its trash, which takes what it holds along.
+    Folder(FolderId),
 }
 
 /// The record an event touches, if it is one whose text a search looks into.
@@ -38,6 +42,12 @@ pub fn touched(event: &DomainEvent) -> Option<Touched> {
         return issue_in(&event.changes, file_member::ISSUE, true)
             .map(Touched::Issue)
             .or_else(|| AttachmentId::from_bytes(bytes).ok().map(Touched::File));
+    }
+    if kind_is(RecordKind::Document) {
+        return DocumentId::from_bytes(bytes).ok().map(Touched::Document);
+    }
+    if kind_is(RecordKind::DocumentFolder) {
+        return FolderId::from_bytes(bytes).ok().map(Touched::Folder);
     }
     None
 }
@@ -122,6 +132,29 @@ mod tests {
         assert_eq!(touched(&with_issue), Some(Touched::Issue(issue)));
         let alone = event_about(RecordKind::Attachment, file.into(), Vec::new());
         assert_eq!(touched(&alone), Some(Touched::File(file)));
+    }
+
+    #[test]
+    fn doc_05_an_event_about_a_document_or_a_folder_touches_it() {
+        let mut source = SequentialIds::default();
+        let document = DocumentId::generate(&mut source).unwrap();
+        let folder = FolderId::generate(&mut source).unwrap();
+        assert_eq!(
+            touched(&event_about(
+                RecordKind::Document,
+                document.into(),
+                Vec::new()
+            )),
+            Some(Touched::Document(document))
+        );
+        assert_eq!(
+            touched(&event_about(
+                RecordKind::DocumentFolder,
+                folder.into(),
+                Vec::new()
+            )),
+            Some(Touched::Folder(folder))
+        );
     }
 
     #[test]

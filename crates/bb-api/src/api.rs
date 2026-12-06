@@ -231,6 +231,7 @@ where
         .merge(relation_map::routes(limits))
         .merge(releases::routes())
         .merge(documents::routes())
+        .merge(documents::search_routes(limits))
         .merge(tags::routes())
         .merge(many_changes::routes())
         .merge(runs::routes())

@@ -491,5 +491,5 @@ fn the_rule_migration_of_the_text_index_is_a_migration_that_exists() {
         .iter()
         .find(|definition| definition.version == bb_core::text_index::RULE_MIGRATION)
         .unwrap();
-    assert_eq!(definition.name, "text_in_nfc");
+    assert_eq!(definition.name, "document_texts");
 }

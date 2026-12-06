@@ -78,6 +78,10 @@ bb_core::words! {
         /// Checking the files stored before the virus check was switched on, and any that still
         /// wait, a step at a time in the quiet hour (`files::check`, ADR-0052, decision 6).
         CheckStoredFiles => "files.check-stored",
+        /// Reading the text inside a stored file of the documents for search, in the child process
+        /// of the previews (`documents::text`, ADR-0016, amendment 2026-12-04); the payload names
+        /// the content.
+        ReadDocumentText => "documents.read-text",
         /// Deleting the codes and tokens of AI apps that ran out, the grants that ended long ago and
         /// the apps nobody allowed (ADR-0042): `oauth::clean_old_grants`.
         CleanOldGrants => "oauth.clean-old-grants",
@@ -162,6 +166,7 @@ impl JobKind {
             | Self::RenewIds
             | Self::MailSend
             | Self::PreviewFile
+            | Self::ReadDocumentText
             | Self::CheckFile
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
@@ -203,6 +208,7 @@ impl JobKind {
             | Self::RenewIds
             | Self::MailSend
             | Self::PreviewFile
+            | Self::ReadDocumentText
             | Self::CheckFile
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
@@ -446,6 +452,24 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// The jobs that are queued by the work that needs them and do not come back by themselves
     /// (the kinds for which [`JobKind::is_daily`] is false).
+    /// A job of the child process of the previews: the preview of a file, or the text of a file
+    /// read for search (`documents::text`). A failure is logged and tried again.
+    async fn child_job(&self, job: &Job, kind: JobKind) -> Result<(), JobFailure> {
+        let done = if kind == JobKind::ReadDocumentText {
+            Box::pin(self.run_read_text_step(&job.payload)).await
+        } else {
+            Box::pin(self.run_preview_step(&job.payload)).await
+        };
+        done.map_err(|error| {
+            if kind == JobKind::ReadDocumentText {
+                tracing::warn!(cause = %error, "the text of a file could not be read");
+            } else {
+                tracing::warn!(cause = %error, "the preview of a file could not be created");
+            }
+            JobFailure::of(&error, FAILED, job)
+        })
+    }
+
     async fn do_one_off_job(&self, job: &Job, kind: JobKind) -> Result<(), JobFailure> {
         match kind {
             JobKind::ManyChangesStep => Box::pin(self.run_many_changes_step(&job.payload))
@@ -462,12 +486,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                         JobFailure::of(&error, FAILED, job)
                     })
             }
-            JobKind::PreviewFile => Box::pin(self.run_preview_step(&job.payload)).await.map_err(
-                |error| {
-                    tracing::warn!(cause = %error, "the preview of a file could not be created");
-                    JobFailure::of(&error, FAILED, job)
-                },
-            ),
+            JobKind::PreviewFile | JobKind::ReadDocumentText => self.child_job(job, kind).await,
             JobKind::CheckFile => self.do_check_file(job).await,
             JobKind::MailSend => Box::pin(self.run_mail_job(&job.payload))
                 .await
@@ -596,6 +615,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::RenewIds
             | JobKind::MailSend
             | JobKind::PreviewFile
+            | JobKind::ReadDocumentText
             | JobKind::CheckFile
             | JobKind::TimersLongRunning
             | JobKind::HandOverRunsOut
@@ -623,6 +643,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             }
             Some(JobKind::MailSend) => self.mail_job_gave_up(&job.payload).await,
             Some(JobKind::PreviewFile) => self.preview_gave_up(&job.payload).await,
+            Some(JobKind::ReadDocumentText) => self.read_text_gave_up(&job.payload).await,
             Some(JobKind::DataExport) => self.export_gave_up(&job.payload).await,
             // The dead job is the failure the list of backups shows; nothing was made.
             Some(JobKind::BackupNow) => {

@@ -66,6 +66,10 @@ async fn finds_through(
             TextSource::Title | TextSource::Description => EntityId::from(issue[0]),
             TextSource::Field => field.into(),
             TextSource::Comment | TextSource::File => EntityId::from(IssueId::generate(&mut ids)?),
+            // The sources of documents are never the texts of an issue.
+            TextSource::Name | TextSource::Page | TextSource::FileText => {
+                return Err("not a source of an issue".into());
+            }
         };
         let mut tx = fixture.storage.database().begin().await?;
         index_text(&mut tx, issue[0], source, reference, text).await?;

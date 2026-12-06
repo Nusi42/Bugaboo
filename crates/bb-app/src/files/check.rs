@@ -465,10 +465,18 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// Queues the previews the attachments and the versions of a content waited for while it
-    /// waited for its check.
+    /// waited for its check, and the reading of its text for search when a document has it
+    /// (DOC-05).
     async fn queue_waiting_previews(&self, hash: Digest) -> Result<(), AppError> {
         let kind = JobKind::PreviewFile.name()?;
-        for file in self.files_of(hash).await? {
+        let files = self.files_of(hash).await?;
+        if files
+            .iter()
+            .any(|file| matches!(file, HeldFile::Version(_)))
+        {
+            self.queue_text_read(hash).await?;
+        }
+        for file in files {
             let file = file.as_ref();
             if file.preview() != PreviewStatus::Pending {
                 continue;

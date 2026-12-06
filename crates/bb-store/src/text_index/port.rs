@@ -47,8 +47,34 @@ pub enum TextScope {
     /// statement, that the field is readable in the project and shown for the type of the issue.
     Field(FieldId),
     /// `title contains` and `description contains`: the rows of that one built-in source of an
-    /// issue. Every word must be in that one text.
+    /// issue, or the names of folders and documents ([`TextSource::Name`]). Every word must be in
+    /// that one text.
     Source(TextSource),
+    /// *Search documents*: the names of folders and documents, the pages and the texts inside
+    /// files (DOC-05). Who may see a folder or a document is the search's, as for issues.
+    Documents,
+}
+
+/// Whose texts a search finds: the column of the row of the index that names them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextOwner {
+    /// Issues.
+    Issue,
+    /// Folders of documents.
+    Folder,
+    /// Pages and files.
+    Document,
+}
+
+impl TextOwner {
+    /// The column of a row of the index that names the owner.
+    const fn column(self) -> TextIndexRow {
+        match self {
+            Self::Issue => TextIndexRow::Issue,
+            Self::Folder => TextIndexRow::Folder,
+            Self::Document => TextIndexRow::Document,
+        }
+    }
 }
 
 /// What to find.
@@ -64,10 +90,10 @@ pub struct TextSearch<'a> {
 /// One word as it is looked up: the text, and whether it matches by its start.
 type Lookup<'a> = (&'a str, bool);
 
-/// The conditions on a row of the index that make it one of the texts of an issue that has the
-/// first word in the scope and whose issue also has every other word in the scope. No words match
+/// The conditions on a row of the index that make it one of the texts of an owner that has the
+/// first word in the scope and that also has every other word in the scope. No words match
 /// nothing.
-fn row_conditions(dialect: Dialect, search: &TextSearch<'_>) -> Vec<SimpleExpr> {
+fn row_conditions(dialect: Dialect, search: &TextSearch<'_>, owner: TextOwner) -> Vec<SimpleExpr> {
     let words = lookups(search.words);
     // A word the index does not keep (`MAX_WORD_BYTES`) is in no text, and the issue must have every
     // word: nothing matches. The database never sees it, for PostgreSQL refuses a lexeme that long.
@@ -81,10 +107,11 @@ fn row_conditions(dialect: Dialect, search: &TextSearch<'_>) -> Vec<SimpleExpr> 
     };
     let mut conditions = vec![word_matches(dialect, *first), in_scope(search.scope)];
     for word in rest {
-        conditions.push(Expr::col(TextIndexRow::Issue).in_subquery(issues_with(
+        conditions.push(Expr::col(owner.column()).in_subquery(owners_with(
             dialect,
             *word,
             &in_scope(search.scope),
+            owner,
         )));
     }
     conditions
@@ -95,12 +122,34 @@ fn row_conditions(dialect: Dialect, search: &TextSearch<'_>) -> Vec<SimpleExpr> 
 /// database makes the set once. An issue is in it as often as it has texts that match.
 #[must_use]
 pub fn text_issues(dialect: Dialect, search: &TextSearch<'_>) -> SelectStatement {
+    text_owners(dialect, search, TextOwner::Issue)
+}
+
+/// The owners of one kind that match (`SELECT <owner> FROM text_index WHERE …`), as
+/// [`text_issues`] answers the issues.
+#[must_use]
+pub fn text_owners(dialect: Dialect, search: &TextSearch<'_>, owner: TextOwner) -> SelectStatement {
     let mut select = Query::select();
-    select.column(TextIndexRow::Issue).from(TextIndexRow::Table);
-    for condition in row_conditions(dialect, search) {
+    // The rows of the other owners have none here: a `NOT IN` over a set with a NULL in it holds
+    // for nothing.
+    select
+        .column(owner.column())
+        .from(TextIndexRow::Table)
+        .and_where(Expr::col(owner.column()).is_not_null());
+    for condition in row_conditions(dialect, search, owner) {
         select.and_where(condition);
     }
     select
+}
+
+/// The condition that a row of the index has this word and is of the scope: the texts of the hits
+/// that hold the first word, which the piece of a hit is cut from.
+#[must_use]
+pub fn row_has_word(dialect: Dialect, word: &SearchWord, scope: TextScope) -> SimpleExpr {
+    if word.is_too_long() {
+        return Expr::val(1).eq(0);
+    }
+    word_matches(dialect, lookup_of(word)).and(in_scope(scope))
 }
 
 /// The same search asked of one issue: `SELECT 1 FROM text_index WHERE issue = <that issue> AND …`
@@ -117,7 +166,7 @@ pub fn text_of_issue(
         .expr(Expr::val(1))
         .from(TextIndexRow::Table)
         .and_where(Expr::col(TextIndexRow::Issue).eq(issue));
-    for condition in row_conditions(dialect, search) {
+    for condition in row_conditions(dialect, search, TextOwner::Issue) {
         select.and_where(condition);
     }
     select
@@ -182,10 +231,18 @@ fn lookups(words: &[SearchWord]) -> Vec<Lookup<'_>> {
         .collect()
 }
 
-/// The condition that a row is from the scope, and of no comment in the trash
-/// (`comments::trashed_comments`): the comments a removal hid stay in the index until its job
+/// The condition that a row is from the scope, and, for the texts of issues, of no comment in the
+/// trash (`comments::trashed_comments`): the comments a removal hid stay in the index until its job
 /// deletes them.
 fn in_scope(scope: TextScope) -> SimpleExpr {
+    let of_documents = match scope {
+        TextScope::Documents => true,
+        TextScope::Source(source) => TextSource::OF_DOCUMENTS.contains(&source),
+        TextScope::Everywhere | TextScope::EverywhereBut(_) | TextScope::Field(_) => false,
+    };
+    if of_documents {
+        return of_scope(scope);
+    }
     of_scope(scope).and(Expr::col(TextIndexRow::SourceRef).not_in_subquery(trashed_comments()))
 }
 
@@ -198,6 +255,12 @@ fn of_scope(scope: TextScope) -> SimpleExpr {
         TextScope::Field(field) => {
             in_source(TextSource::Field).and(Expr::col(TextIndexRow::SourceRef).eq(field.stored()))
         }
+        TextScope::Documents => Expr::col(TextIndexRow::Source).is_in(
+            TextSource::OF_DOCUMENTS
+                .iter()
+                .map(|source| source.code())
+                .collect::<Vec<_>>(),
+        ),
     }
 }
 
@@ -220,11 +283,16 @@ fn in_source(source: TextSource) -> SimpleExpr {
     Expr::col(TextIndexRow::Source).eq(source.code())
 }
 
-/// The issues that have a text of the scope with this word.
-fn issues_with(dialect: Dialect, word: Lookup<'_>, scope: &SimpleExpr) -> SelectStatement {
+/// The owners that have a text of the scope with this word.
+fn owners_with(
+    dialect: Dialect,
+    word: Lookup<'_>,
+    scope: &SimpleExpr,
+    owner: TextOwner,
+) -> SelectStatement {
     let mut select = Query::select();
     select
-        .column(TextIndexRow::Issue)
+        .column(owner.column())
         .from(TextIndexRow::Table)
         .and_where(word_matches(dialect, word))
         .and_where(scope.clone());

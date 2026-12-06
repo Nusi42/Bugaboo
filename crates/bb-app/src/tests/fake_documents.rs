@@ -1,8 +1,11 @@
 //! The document part of the in-memory store (DOC-01, DOC-02).
 
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
+use bb_core::document_search::{DocumentHits, DocumentSearch};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
+use bb_core::security_log::Digest;
+use bb_core::text_index::FileText;
 use bb_core::version::{Version, next};
 use jiff::Timestamp;
 
@@ -166,6 +169,48 @@ impl DocumentStore for FakeStore {
             .iter_mut()
             .find(|each| each.id == id);
         Ok(found.map(|version| version.preview = state).is_some())
+    }
+
+    async fn search_documents(&self, _search: &DocumentSearch) -> Result<DocumentHits, FakeError> {
+        // The statements of the search are the store's, proved on both databases.
+        Ok(DocumentHits::default())
+    }
+
+    async fn folders_of_projects(
+        &self,
+        projects: Vec<ProjectId>,
+    ) -> Result<Vec<Folder>, FakeError> {
+        Ok(self
+            .lock()
+            .state
+            .folders
+            .iter()
+            .filter(|each| projects.contains(&each.project) && each.deleted_at.is_none())
+            .cloned()
+            .collect())
+    }
+
+    async fn file_text(&self, hash: Digest) -> Result<Option<FileText>, FakeError> {
+        Ok(self
+            .lock()
+            .state
+            .file_texts
+            .iter()
+            .find(|each| each.hash == hash)
+            .cloned())
+    }
+
+    async fn store_file_text(&self, text: &FileText) -> Result<(), FakeError> {
+        let mut shared = self.lock();
+        if !shared
+            .state
+            .file_texts
+            .iter()
+            .any(|each| each.hash == text.hash)
+        {
+            shared.state.file_texts.push(text.clone());
+        }
+        Ok(())
     }
 
     async fn purge_trashed_documents(

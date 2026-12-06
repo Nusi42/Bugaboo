@@ -126,7 +126,7 @@ pub(super) const ALL: &[Definition] = &[
         steps: || Ok(super::m0024_saved_searches::steps()),
     },
     Definition {
-        version: bb_core::text_index::RULE_MIGRATION,
+        version: 25,
         name: "text_in_nfc",
         steps: || Ok(super::m0025_text_in_nfc::steps()),
     },
@@ -394,5 +394,10 @@ pub(super) const ALL: &[Definition] = &[
         version: 79,
         name: "restricted_documents",
         steps: || Ok(super::m0079_restricted_documents::steps()),
+    },
+    Definition {
+        version: bb_core::text_index::RULE_MIGRATION,
+        name: "document_texts",
+        steps: || Ok(super::m0081_document_texts::steps()),
     },
 ];

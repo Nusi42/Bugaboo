@@ -31,6 +31,9 @@ use crate::errors::{ApiError, ApiJson, ApiPath, ApiQuery};
 use crate::lean::{ListParams, Listed, Page};
 
 mod items;
+mod search;
+
+pub(crate) use search::routes as search_routes;
 
 use items::{
     ChangeDocumentBody, DOCUMENTS_LIST, DocumentEntryItem, DocumentItem, DocumentVersionItem,

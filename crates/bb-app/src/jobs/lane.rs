@@ -46,6 +46,7 @@ impl JobKind {
     pub const fn lane(self) -> Lane {
         match self {
             Self::PreviewFile
+            | Self::ReadDocumentText
             | Self::CheckFile
             | Self::CheckStoredFiles
             | Self::DataExport

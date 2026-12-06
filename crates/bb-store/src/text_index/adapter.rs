@@ -2,21 +2,22 @@
 //! has not read, the update of the rows and the place the consumer has come to (ISS-13,
 //! ADR-0007), and the rebuild from the stored texts.
 //!
-//! The rows of an issue are made from its texts as they are stored when the consumer runs, in the
-//! same transaction that moves the place of the consumer, so a consumer that stops reads the same
-//! events again and makes the same rows. Which issue a comment or a file belongs to is looked up
-//! for a whole batch at once.
+//! The rows of an issue, a folder or a document are made from its texts as they are stored when the
+//! consumer runs, in the same transaction that moves the place of the consumer, so a consumer that
+//! stops reads the same events again and makes the same rows. Which issue a comment or a file
+//! belongs to is looked up for a whole batch at once.
 
 use std::collections::BTreeSet;
 
 use bb_app::text_index::{TextIndexStore, Touched};
 use bb_core::event::DomainEvent;
-use bb_core::id::IssueId;
+use bb_core::id::{DocumentId, FolderId, IssueId};
 use bb_core::text_index::{CONSUMER, REBUILD_WANTED};
 use jiff::Timestamp;
-use sea_query::{Expr, ExprTrait as _, Order, Query};
+use sea_query::{Expr, ExprTrait as _, Query};
 
-use super::write::{ISSUES_PER_STEP, reindex_issues};
+use super::documents::{rebuild_documents, rebuild_table, reindex_documents, reindex_folder_trees};
+use super::write::reindex_issues;
 use crate::auth::AuthStorage;
 use crate::db::{Database, STATEMENT_ITEMS, StoredId as _, Transaction};
 use crate::error::StoreError;
@@ -39,6 +40,7 @@ async fn issues_of(
             }
             Touched::Comment(comment) => comments.push(comment.stored()),
             Touched::File(file) => files.push(file.stored()),
+            Touched::Document(_) | Touched::Folder(_) => {}
         }
     }
     let kinds = (CommentRow::Table, CommentRow::Id, CommentRow::Issue);
@@ -56,6 +58,27 @@ async fn issues_of(
                 .map_err(|_| StoreError::Corrupt("an issue of the text index"))
         })
         .collect()
+}
+
+/// The documents and the folders a batch of events touches, each once.
+fn documents_of(touched: &[Touched]) -> (Vec<DocumentId>, Vec<FolderId>) {
+    let mut documents = BTreeSet::new();
+    let mut folders = BTreeSet::new();
+    for one in touched {
+        match one {
+            Touched::Document(document) => {
+                documents.insert(*document);
+            }
+            Touched::Folder(folder) => {
+                folders.insert(*folder);
+            }
+            Touched::Issue(_) | Touched::Comment(_) | Touched::File(_) => {}
+        }
+    }
+    (
+        documents.into_iter().collect(),
+        folders.into_iter().collect(),
+    )
 }
 
 /// The issues of the records with these IDs, from the table of one kind of record (comments or
@@ -95,6 +118,9 @@ impl TextIndexStore for AuthStorage {
         let mut transaction = self.database().begin().await?;
         let issues = issues_of(&mut transaction, touched).await?;
         reindex_issues(&mut transaction, &issues).await?;
+        let (documents, folders) = documents_of(touched);
+        reindex_folder_trees(&mut transaction, &folders).await?;
+        reindex_documents(&mut transaction, &documents).await?;
         outbox_move(&mut transaction, &consumer_name(CONSUMER)?, position, now).await?;
         transaction.commit().await
     }
@@ -107,6 +133,8 @@ impl TextIndexStore for AuthStorage {
             .outbox_position(&consumer_name(OUTBOX_HEAD)?)
             .await?;
         let read = rebuild_pages(database).await?;
+        // The folders and documents are made again with the issues; the count stays the issues'.
+        rebuild_documents(database).await?;
         move_reader_to(database, head, now).await?;
         Ok(read)
     }
@@ -130,39 +158,18 @@ impl TextIndexStore for AuthStorage {
 
 /// Makes the rows of every issue what the stored texts say now, a page of issues and a
 /// transaction at a time, without moving the place of the reader. Returns how many issues it
-/// read. The one loop of the rebuild.
+/// read.
 async fn rebuild_pages(database: &Database) -> Result<u64, StoreError> {
-    let mut after: Option<Vec<u8>> = None;
-    let mut read = 0_u64;
-    loop {
-        let mut transaction = database.begin().await?;
-        let mut select = Query::select();
-        select
-            .column(IssueRow::Id)
-            .from(IssueRow::Table)
-            .order_by(IssueRow::Id, Order::Asc)
-            .limit(u64::try_from(ISSUES_PER_STEP).unwrap_or(u64::MAX));
-        if let Some(after) = &after {
-            select.and_where(Expr::col(IssueRow::Id).gt(after.clone()));
-        }
-        let ids: Vec<Vec<u8>> = transaction
-            .fetch_all(&select)
-            .await?
-            .iter()
-            .map(|row| row.get(IssueRow::Id))
-            .collect::<Result<_, _>>()?;
-        let issues = ids
-            .iter()
-            .map(|bytes| IssueId::read(bytes.clone()))
-            .collect::<Result<Vec<_>, _>>()?;
-        reindex_issues(&mut transaction, &issues).await?;
-        transaction.commit().await?;
-        read = read.saturating_add(u64::try_from(ids.len()).unwrap_or(u64::MAX));
-        match ids.last() {
-            Some(last) if ids.len() == ISSUES_PER_STEP => after = Some(last.clone()),
-            _ => return Ok(read),
-        }
-    }
+    rebuild_table(database, (IssueRow::Table, IssueRow::Id), |tx, ids| {
+        Box::pin(async move {
+            let ids = ids
+                .into_iter()
+                .map(IssueId::read)
+                .collect::<Result<Vec<_>, _>>()?;
+            reindex_issues(tx, &ids).await
+        })
+    })
+    .await
 }
 
 /// Puts the place of the reader at `head`, if that is further than where it is, and clears the mark

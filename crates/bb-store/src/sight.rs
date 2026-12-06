@@ -1,12 +1,46 @@
 //! The visibility predicate of ADR-0004 as a condition on the table `issue`: the one place that says
 //! which issues a person reads (SEC-06). Tags, offers and the search all build their statements on
-//! it, so no statement has its own idea of what a person may see.
+//! it, so no statement has its own idea of what a person may see. The sight of folders and
+//! documents (ADR-0051, decision 7) is here too, as one condition beside it.
 
+use bb_core::document_search::DocumentSight;
 use bb_core::tags::IssueSight;
 use sea_query::{Alias, Cond, DynIden, Expr, ExprTrait as _, IntoIden as _};
 
 use crate::db::StoredId as _;
-use crate::schema::IssueRow;
+use crate::schema::{DocumentRow, FolderRow, IssueRow};
+
+/// The table of folders or of documents, for the condition of sight of documents.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Entries {
+    /// `document_folder`.
+    Folders,
+    /// `document`.
+    Documents,
+}
+
+/// The condition that a folder or a document (the table `entries`) is one the reader sees: in a
+/// project where they hold *See documents*, and not in the trash. The one condition of sight of
+/// documents in a statement (ADR-0051, decision 7); every read of documents that filters in the
+/// database puts it beside its own conditions, and a restriction to groups narrows it here.
+pub(crate) fn document_sight_condition(sight: &DocumentSight, entries: Entries) -> Cond {
+    let (project, deleted_at) = match entries {
+        Entries::Folders => (
+            Expr::col((FolderRow::Table, FolderRow::Project)),
+            Expr::col((FolderRow::Table, FolderRow::DeletedAt)),
+        ),
+        Entries::Documents => (
+            Expr::col((DocumentRow::Table, DocumentRow::Project)),
+            Expr::col((DocumentRow::Table, DocumentRow::DeletedAt)),
+        ),
+    };
+    let seen = if sight.projects.is_empty() {
+        Expr::val(1).eq(2)
+    } else {
+        project.is_in(sight.projects.iter().map(|project| project.stored()))
+    };
+    Cond::all().add(seen).add(deleted_at.is_null())
+}
 
 /// The condition that an issue (table `issue`) is one the person reads (SEC-06): in a project where
 /// they see every issue, or one they reported where they see only their own; not in the trash unless

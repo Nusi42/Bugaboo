@@ -21357,6 +21357,103 @@
         "x-permission": "signed-in"
       }
     },
+    "/api/v1/search/documents": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "The folders and documents whose names, newest pages or the text inside their newest files hold\nevery word, in one project or in every project whose documents the person sees: names that hold\nthe words first, then the newest change. Nothing in the trash, nothing the person may not see,\nand no total. Counts as a search.",
+        "operationId": "searchDocuments",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "The words; a word may end in `*` to find every word that starts with it.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "description": "The ID or the short name of a project; left out for every project whose documents the\nperson sees.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "names",
+            "in": "query",
+            "description": "`true` to look in the names only (Quick search); left out or `false` for the names, the\npages and the text inside files.",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The folders and documents found.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentHitItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "signed-in"
+      }
+    },
     "/api/v1/search/fields": {
       "get": {
         "tags": ["search"],
@@ -28917,6 +29014,69 @@
           }
         }
       },
+      "DocumentHitItem": {
+        "type": "object",
+        "description": "One folder or document that holds the words.",
+        "properties": {
+          "changed_at": {
+            "type": ["string", "null"],
+            "description": "When it was changed last.",
+            "format": "date-time"
+          },
+          "found_in": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FoundIn",
+                "description": "Where the first word was found: `name`, `page` or `file`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": ["string", "null"],
+            "description": "Its address: only this counts in `/p/<project>/docs/<id>/<name>`."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntryKind",
+                "description": "A folder, a page or a file."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "What it is called."
+          },
+          "path": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/FolderStepItem"
+            },
+            "description": "The folders above it, the top first; empty at the top."
+          },
+          "piece": {
+            "type": ["string", "null"],
+            "description": "The words around the first word, as the index keeps them (lower case, without marks)."
+          },
+          "project": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRef",
+                "description": "Its project."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        }
+      },
       "DocumentItem": {
         "type": "object",
         "description": "A folder or a document, as a person who may see the documents of its project sees it.",
@@ -30274,6 +30434,21 @@
         "description": "Whether other accounts on this computer can open a part of the data folder.",
         "enum": ["private", "open", "unknown"]
       },
+      "FolderStepItem": {
+        "type": "object",
+        "description": "A folder above a hit.",
+        "required": ["id", "name"],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Its address."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called."
+          }
+        }
+      },
       "FollowReason": {
         "type": "string",
         "description": "Why a person follows an issue: they reported it, were assigned to it, commented on it or chose to.",
@@ -30340,6 +30515,11 @@
             "description": "Its title; may be empty."
           }
         }
+      },
+      "FoundIn": {
+        "type": "string",
+        "description": "Where a hit of Search documents was found: in the name, in the page or in the file.",
+        "enum": ["name", "page", "file"]
       },
       "GivingState": {
         "type": "string",
@@ -35062,6 +35242,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentEntryItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
+      "Page_DocumentHitItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentHitItem"
             },
             "description": "The items of this page."
           },

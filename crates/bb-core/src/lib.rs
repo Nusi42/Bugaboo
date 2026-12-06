@@ -25,6 +25,7 @@ pub mod data_export;
 pub mod data_folder;
 pub mod document;
 pub mod document_restriction;
+pub mod document_search;
 pub mod e_mail_change;
 pub mod edit;
 pub mod entities;

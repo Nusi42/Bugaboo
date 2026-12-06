@@ -90,11 +90,12 @@ use crate::comments::{
     delete_comment, mention_choices, restore_comment, save_comment,
 };
 use crate::documents::{
-    ChangeDocument, CreateDocument, DeleteDocument, DocumentQuery, DocumentVersionsQuery,
-    DocumentView, DocumentsPage, DocumentsQuery, FinishDocumentUpload, RestrictDocument, SavePage,
-    StartDocumentUploadQuery, VersionPage, change_document, create_document, delete_document,
-    document, document_versions, documents, finish_document_upload, restore_document,
-    restrict_document, save_page, start_document_upload,
+    ChangeDocument, CreateDocument, DeleteDocument, DocumentHitPage, DocumentQuery,
+    DocumentSearchQuery, DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery,
+    FinishDocumentUpload, RestrictDocument, SavePage, StartDocumentUploadQuery, VersionPage,
+    change_document, create_document, delete_document, document, document_versions, documents,
+    finish_document_upload, restore_document, restrict_document, save_page, search_documents,
+    start_document_upload,
 };
 use crate::editing::{
     AskToFinish, CheckVersionsQuery, DraftSlot, DraftView, EditAnyway, HeartbeatAnswer,

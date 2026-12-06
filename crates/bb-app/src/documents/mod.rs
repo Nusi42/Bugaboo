@@ -14,8 +14,10 @@ mod place;
 mod read;
 mod restrict;
 mod restriction_store;
+mod search;
 mod spot;
 mod store;
+mod text;
 mod types;
 mod write;
 
@@ -25,6 +27,7 @@ pub(crate) use place::Entry;
 pub use read::{document, document_versions, documents};
 pub use restrict::restrict_document;
 pub use restriction_store::RestrictionStore;
+pub use search::search_documents;
 pub use store::DocumentStore;
 pub use types::*;
 pub(crate) use write::member;

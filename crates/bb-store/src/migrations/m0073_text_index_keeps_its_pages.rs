@@ -12,7 +12,7 @@ use super::Step;
 use crate::db::FixedSql;
 
 /// The setting of the table that keeps its empty pages (PostgreSQL).
-const KEEP_PAGES: &str = "ALTER TABLE text_index SET (vacuum_truncate = off)";
+pub(super) const KEEP_PAGES: &str = "ALTER TABLE text_index SET (vacuum_truncate = off)";
 
 pub(super) fn steps() -> Vec<Step> {
     vec![Step::Sql(FixedSql {

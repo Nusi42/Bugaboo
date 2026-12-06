@@ -8,9 +8,11 @@ use bb_app::documents::DocumentStore;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, FolderTree,
 };
+use bb_core::document_search::{DocumentHits, DocumentSearch};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
+use bb_core::text_index::FileText;
 use bb_core::version::Version;
 use jiff::Timestamp;
 use sea_query::{Cond, Expr, ExprTrait as _, Order, Query, SelectStatement, SimpleExpr};
@@ -476,6 +478,40 @@ impl DocumentStore for AuthStorage {
         limit: u64,
     ) -> Result<u64, StoreError> {
         purge(self.database(), &TrashedKind::OF_DOCUMENTS, before, limit).await
+    }
+
+    async fn search_documents(&self, search: &DocumentSearch) -> Result<DocumentHits, StoreError> {
+        crate::document_search::search_documents(self.database(), search).await
+    }
+
+    async fn folders_of_projects(
+        &self,
+        projects: Vec<ProjectId>,
+    ) -> Result<Vec<Folder>, StoreError> {
+        if projects.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut select = folder_select();
+        select
+            .and_where(
+                Expr::col(FolderRow::Project)
+                    .is_in(projects.iter().map(|project| project.stored())),
+            )
+            .and_where(Expr::col(FolderRow::DeletedAt).is_null());
+        self.database()
+            .fetch_all(&select)
+            .await?
+            .iter()
+            .map(read_folder)
+            .collect()
+    }
+
+    async fn file_text(&self, hash: Digest) -> Result<Option<FileText>, StoreError> {
+        crate::document_search::file_text(self.database(), hash).await
+    }
+
+    async fn store_file_text(&self, text: &FileText) -> Result<(), StoreError> {
+        crate::document_search::store_file_text(self.database(), text).await
     }
 
     async fn lock_documents(

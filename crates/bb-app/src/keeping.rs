@@ -84,6 +84,7 @@ impl JobKind {
             | Self::RenewIds
             | Self::MailSend
             | Self::PreviewFile
+            | Self::ReadDocumentText
             | Self::CheckFile
             | Self::CheckStoredFiles
             | Self::TimersLongRunning
@@ -178,6 +179,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::RenewIds
             | JobKind::MailSend
             | JobKind::PreviewFile
+            | JobKind::ReadDocumentText
             | JobKind::CheckFile
             | JobKind::CheckStoredFiles
             | JobKind::TimersLongRunning

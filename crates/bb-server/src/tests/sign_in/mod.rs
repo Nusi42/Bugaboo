@@ -101,6 +101,7 @@ mod dashboards_more_http;
 mod documents_http;
 mod documents_restricted_http;
 mod documents_restricted_property;
+mod documents_search_http;
 mod documents_versions_http;
 mod list_labels_http;
 #[path = "../matrix/mod.rs"]

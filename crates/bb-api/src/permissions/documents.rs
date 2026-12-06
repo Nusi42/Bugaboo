@@ -60,6 +60,10 @@ pub(super) const ROUTES: &[Route] = &[
         Declared::Permission(Permission::DeleteDocuments),
         Answer::Ordinary,
     ),
+    // Search documents shows what every project the person sees holds: what they may read is
+    // decided in the statement (the one condition of sight of documents), as for a search of
+    // issues; a project named needs *See documents* there.
+    route("searchDocuments", Declared::SignedIn, Answer::NeverStored),
     route(
         "restrictDocument",
         Declared::Permission(Permission::DecideRoles),

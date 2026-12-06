@@ -203,6 +203,10 @@ reason = "Counts only issues the viewer may see and read: the groups are made by
 folder = "crates/bb-store/src/migrations/m0022_text_index.rs"
 reason = "The row number of the index of the text search: a row number that stays when a file is compacted, which the external-content table of SQLite needs. It is never shown, never in an answer and names no public record (ADR-0016)."
 
+[[counting]]
+folder = "crates/bb-store/src/migrations/m0081_document_texts.rs"
+reason = "Makes the table of the index of the text search again with room for folders and documents: the same row number as migration 22, never shown, never in an answer, naming no public record (ADR-0016, amendment 2026-12-04)."
+
 [[exempt]]
 route = "GET /api/v1/me/work-days"
 property = "totals"

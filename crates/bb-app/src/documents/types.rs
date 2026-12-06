@@ -305,3 +305,66 @@ pub struct VersionPage {
 }
 
 impl Masked for VersionPage {}
+
+/// Ask for the folders and documents that hold some words (DOC-05): in one project, or in every
+/// project whose documents the person sees.
+pub struct DocumentSearchQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The words, as typed; a word may end in `*`.
+    pub words: String,
+    /// The project, by its ID or short name; none for every project.
+    pub project: Option<String>,
+    /// Only the names: Quick search.
+    pub only_names: bool,
+    /// Where the page starts.
+    pub cursor: Option<String>,
+    /// How many to give at most.
+    pub limit: u32,
+}
+
+/// A folder above a hit, as the reader may see it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct FolderStep {
+    /// Its address.
+    pub id: DocumentAddress,
+    /// What it is called.
+    pub name: String,
+}
+
+impl Masked for FolderStep {}
+
+/// One hit of *Search documents*: the folder or document, where it sits, where the words were
+/// found and a short piece of text around the first word.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DocumentHitView {
+    /// Its address.
+    pub id: DocumentAddress,
+    /// What it is.
+    pub kind: EntryKind,
+    /// What it is called.
+    pub name: String,
+    /// Its project.
+    pub project: ProjectRef,
+    /// The folders above it, the top first; empty at the top.
+    pub path: Vec<FolderStep>,
+    /// Where the first word was found.
+    pub found_in: bb_core::document_search::FoundIn,
+    /// The words around it, as the index keeps them.
+    pub piece: String,
+    /// When it changed last.
+    pub changed_at: Timestamp,
+}
+
+impl Masked for DocumentHitView {}
+
+/// A page of hits, in the order of the search, with no total.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DocumentHitPage {
+    /// The hits.
+    pub items: Vec<DocumentHitView>,
+    /// Where the next page starts; none at the end.
+    pub next_cursor: Option<String>,
+}
+
+impl Masked for DocumentHitPage {}
