@@ -31,7 +31,7 @@ pub use catalogue::{
     Counts, Kind, NOT_FOR_AGENTS, NOT_FOR_KEYS, OF_WORKING_HOURS, Permission, PermissionBits, Topic,
 };
 pub use changers::{Changer, roles_that_change};
-pub use documents::{DocumentReader, groups_allowed_at, may_restrict};
+pub use documents::{DocumentReader, groups_allowed_at, may_restrict, move_lifts_a_restriction};
 pub use evaluate::{
     Evaluation, HeldRole, Inputs, Place, RoleData, Row, RowStatus, RowTrace, Who, evaluate,
     row_reaches,

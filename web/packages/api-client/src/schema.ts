@@ -9337,6 +9337,7 @@ export interface components {
       | "document.too-many"
       | "document.folder-full"
       | "document.restriction-too-wide"
+      | "document.restriction-would-lift"
       | "group.restricts-documents"
       | "workflow.no-such-change"
       | "workflow.not-for-you"

@@ -770,6 +770,8 @@ export const messages = {
     "A folder holds at most {most, number} folders and documents. Create a new folder for more.",
   "error.document.restriction-too-wide":
     "A folder above this one is restricted to fewer groups. Choose only groups of the folder above.",
+  "error.document.restriction-would-lift":
+    "Moving it there takes it out of a restricted folder, so more people would see it. Only someone who decides who has which role in this project can do that.",
   "error.group.restricts-documents":
     "This group restricts folders or documents. Change their restriction first, then delete the group.",
   "release-state.planned": "Planned",

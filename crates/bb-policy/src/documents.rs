@@ -94,6 +94,31 @@ impl Evaluation {
     }
 }
 
+/// The restrictions of the restricted folders from `parent` (none: the top) up, nearest first:
+/// what holds for a folder or a document that sits in `parent`.
+fn restrictions_above<'a>(
+    tree: &FolderTree,
+    restrictions: &'a [Restriction],
+    parent: Option<FolderId>,
+) -> Vec<&'a Restriction> {
+    let mut found = Vec::new();
+    let mut seen = BTreeSet::new();
+    let mut at = parent;
+    while let Some(folder) = at {
+        // A broken tree with a circle stops the walk, as `is_inside` does.
+        if !seen.insert(folder) {
+            break;
+        }
+        found.extend(
+            restrictions
+                .iter()
+                .find(|restriction| restriction.on == Restricted::Folder(folder)),
+        );
+        at = tree.get(&folder).copied().flatten();
+    }
+    found
+}
+
 /// The groups a folder or a document in `parent` (none: at the top) may be restricted to: only the
 /// groups that every restricted folder above it has, so a restriction inside a restricted folder
 /// narrows it and never widens it (ADR-0051, decision 6). None when no folder above is restricted:
@@ -104,26 +129,30 @@ pub fn groups_allowed_at(
     restrictions: &[Restriction],
     parent: Option<FolderId>,
 ) -> Option<BTreeSet<GroupId>> {
-    let mut allowed: Option<BTreeSet<GroupId>> = None;
-    let mut seen = BTreeSet::new();
-    let mut at = parent;
-    while let Some(folder) = at {
-        // A broken tree with a circle stops the walk, as `is_inside` does.
-        if !seen.insert(folder) {
-            break;
-        }
-        if let Some(restriction) = restrictions
-            .iter()
-            .find(|restriction| restriction.on == Restricted::Folder(folder))
-        {
-            allowed = Some(match allowed {
-                None => restriction.groups.clone(),
-                Some(before) => before.intersection(&restriction.groups).copied().collect(),
-            });
-        }
-        at = tree.get(&folder).copied().flatten();
-    }
-    allowed
+    restrictions_above(tree, restrictions, parent)
+        .into_iter()
+        .map(|restriction| restriction.groups.clone())
+        .reduce(|allowed, groups| allowed.intersection(&groups).copied().collect())
+}
+
+/// Whether moving a folder or a document from `from` to `to` (each a folder, none: the top) leaves
+/// behind a restriction that held for it: a restricted folder above the old place that is not above
+/// the new one. Such a move shows it to more people, so it needs *Decide who has which role*
+/// (ADR-0051, decision 6).
+#[must_use]
+pub fn move_lifts_a_restriction(
+    tree: &FolderTree,
+    restrictions: &[Restriction],
+    from: Option<FolderId>,
+    to: Option<FolderId>,
+) -> bool {
+    let kept: Vec<Restricted> = restrictions_above(tree, restrictions, to)
+        .into_iter()
+        .map(|restriction| restriction.on)
+        .collect();
+    restrictions_above(tree, restrictions, from)
+        .into_iter()
+        .any(|restriction| !kept.contains(&restriction.on))
 }
 
 /// Whether a folder or a document in `parent` may be restricted to `groups`: they are among the

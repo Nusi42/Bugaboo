@@ -516,6 +516,72 @@ async fn perf_n1_a_folder_with_restrictions_runs_a_fixed_number_of_statements() 
 }
 
 #[tokio::test]
+async fn doc_03_a_move_out_of_a_restricted_folder_needs_a_person_who_decides_roles() -> TestResult {
+    each_database("doc_03_move_out", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut tom, tom_id) = site.person_in_acme(StartingRole::TeamMember, "tom").await?;
+        let (mut pat, pat_id) = site
+            .person_in_acme(StartingRole::ProjectLead, "pat")
+            .await?;
+        site.org.add_to_group(design, tom_id).await?;
+        site.org.add_to_group(design, pat_id).await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let inner = text_in(
+            &created(&mut ada, acme, "folder", "Inner", Some(&specs)).await?,
+            "id",
+        )?;
+        let page = text_in(
+            &created(&mut ada, acme, "page", "Plan", Some(&specs)).await?,
+            "id",
+        )?;
+        restricted(&mut ada, acme, &specs, &[design]).await?;
+        let move_to = async |who: &mut Browser, id: &str, to: Value| -> Result<Reply, Failure> {
+            let version = version_of(who, acme, id).await?;
+            who.send(
+                "PATCH",
+                &format!("{}/{id}", documents(acme)),
+                Some(json!({"version": version, "folder": to})),
+            )
+            .await
+        };
+        // Tom may change documents, not decide roles: out of the folder is refused, for a page and a
+        // folder; inside it is fine.
+        let out = move_to(&mut tom, &page, Value::Null).await?;
+        assert_eq!(out.status, StatusCode::FORBIDDEN, "{}", out.body);
+        assert_eq!(out.code(), "document.restriction-would-lift");
+        let out = move_to(&mut tom, &inner, Value::Null).await?;
+        assert_eq!(
+            out.code(),
+            "document.restriction-would-lift",
+            "{}",
+            out.body
+        );
+        ok(&move_to(&mut tom, &page, json!(inner)).await?)?;
+        // Pat decides roles: the move is made and the security log says so.
+        let before = rig.database.security_log_entries(0, 1000).await?.len();
+        ok(&move_to(&mut pat, &page, Value::Null).await?)?;
+        let entries = rig.database.security_log_entries(0, 1000).await?;
+        let lifted: Vec<_> = entries[before..]
+            .iter()
+            .filter(|entry| {
+                entry.action.as_str() == SecurityAction::DocumentRestrictionLifted.code()
+            })
+            .collect();
+        assert_eq!(lifted.len(), 1);
+        assert_eq!(lifted[0].person, Some(pat_id));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn doc_03_an_agent_reads_no_restricted_folder_kept_from_ai() -> TestResult {
     each_database("doc_03_kept_from_ai_agent", async |db| {
         let (rig, app) = rig_and_app(db).await?;

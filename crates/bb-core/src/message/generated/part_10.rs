@@ -55,6 +55,10 @@ pub const DASHBOARDS_DONE: MessageKey = MessageKey::new("dashboards.done");
 /// The message `error.auth.passkey-rejected`.
 pub const ERROR_AUTH_PASSKEY_REJECTED: MessageKey = MessageKey::new("error.auth.passkey-rejected");
 
+/// The message `error.document.restriction-would-lift`.
+pub const ERROR_DOCUMENT_RESTRICTION_WOULD_LIFT: MessageKey =
+    MessageKey::new("error.document.restriction-would-lift");
+
 /// The message `error.timer.start-in-the-future`.
 pub const ERROR_TIMER_START_IN_THE_FUTURE: MessageKey =
     MessageKey::new("error.timer.start-in-the-future");

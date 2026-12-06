@@ -2640,6 +2640,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "A folder above this one is restricted to fewer groups. Choose only groups of the folder above.",
     ),
     (
+        "error.document.restriction-would-lift",
+        "Moving it there takes it out of a restricted folder, so more people would see it. Only someone who decides who has which role in this project can do that.",
+    ),
+    (
         "error.document.too-many",
         "A project holds at most {most, number} documents outside the trash. Delete some first.",
     ),

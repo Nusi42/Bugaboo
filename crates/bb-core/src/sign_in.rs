@@ -195,6 +195,9 @@ words! {
         /// restriction was taken away; the entry points to the folder or document and names who
         /// did it (DOC-03, ADR-0051, decision 6).
         DocumentRestricted => "document.restricted",
+        /// A folder or a document was moved out of a restricted folder, so that restriction no
+        /// longer holds for it; the entry points to it and names who moved it (DOC-03).
+        DocumentRestrictionLifted => "document.restriction_lifted",
         /// An administrator switched the virus check on, changed its scanner, or switched it off
         /// (and let the waiting files through) (ATT-05).
         VirusCheckChanged => "virus_check.changed",

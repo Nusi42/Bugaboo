@@ -180,6 +180,10 @@ error_codes! {
     /// folder above it does not have: a restriction narrows and never widens (ADR-0051, decision
     /// 6).
     DocumentRestrictionTooWide => ("document.restriction-too-wide", 409),
+    /// A move would take a folder or a document out of a restricted folder, and so show it to more
+    /// people, and the person may not decide who has which role in the project (ADR-0051, decision
+    /// 6).
+    DocumentRestrictionWouldLift => ("document.restriction-would-lift", 403),
     /// The group restricts a folder or a document: deleting it would open them to the whole
     /// project, so the restriction is changed first (ADR-0051, decision 6).
     GroupRestrictsDocuments => ("group.restricts-documents", 409),

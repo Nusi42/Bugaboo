@@ -7,7 +7,10 @@ use std::collections::{BTreeSet, HashMap};
 use bb_core::document::{Document, EntryKind, FolderTree};
 use bb_core::document_restriction::{Restricted, Restriction};
 use bb_core::id::{DocumentId, FolderId, GroupId, ProjectId, SequentialIds, UserId};
-use bb_policy::{DocumentReader, Permission, StartingRole, groups_allowed_at, may_restrict};
+use bb_policy::{
+    DocumentReader, Permission, StartingRole, groups_allowed_at, may_restrict,
+    move_lifts_a_restriction,
+};
 use proptest::prelude::*;
 
 use crate::common::World;
@@ -215,6 +218,27 @@ fn doc_03_a_sub_folder_may_narrow_its_folders_groups_and_not_widen_them() {
         groups_allowed_at(&tree.folders, &restricted, Some(tree.low)),
         Some(BTreeSet::from([design]))
     );
+}
+
+#[test]
+fn doc_03_a_move_that_leaves_a_restricted_folder_lifts_its_restriction() {
+    let tree = tree();
+    let mut world = World::new();
+    let design = world.group();
+    let restricted = [restriction(
+        world.web,
+        Restricted::Folder(tree.middle),
+        &[design],
+    )];
+    let lifts = |from, to| move_lifts_a_restriction(&tree.folders, &restricted, from, to);
+    // Out of the middle, to the top or beside it: the restriction no longer holds.
+    assert!(lifts(Some(tree.low), None));
+    assert!(lifts(Some(tree.middle), Some(tree.top)));
+    assert!(lifts(Some(tree.low), Some(tree.beside)));
+    // Inside the middle, or into it: nothing is lifted.
+    assert!(!lifts(Some(tree.middle), Some(tree.low)));
+    assert!(!lifts(None, Some(tree.middle)));
+    assert!(!lifts(Some(tree.top), Some(tree.beside)));
 }
 
 #[test]

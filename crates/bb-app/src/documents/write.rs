@@ -16,8 +16,9 @@ use bb_core::event::FieldChange;
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
+use bb_core::sign_in::SecurityAction;
 use bb_core::version::{FIRST_VERSION, Version, counted_up, next};
-use bb_policy::{Authorized, Permission, Place};
+use bb_policy::{Authorized, Permission, Place, move_lifts_a_restriction};
 use jiff::Timestamp;
 use serde_json::json;
 
@@ -399,7 +400,8 @@ pub(super) async fn update_entry<S: AuthStore>(
 /// # Errors
 /// `resource.not-found` for a project the person does not see, an address that names nothing
 /// outside the trash, or a folder to move to that is not there; `access.forbidden` without *See
-/// documents* and *Change documents*; `request.invalid` when nothing is asked or for a name that
+/// documents* and *Change documents*; `document.restriction-would-lift` for a move out of a
+/// restricted folder without *Decide who has which role*; `request.invalid` when nothing is asked or for a name that
 /// cannot be one; `document.name-taken`, `document.folder-full`, `document.into-itself`, and
 /// `edit.version-changed` when somebody changed it since it was looked at.
 pub async fn change_document<S: AuthStore>(
@@ -463,21 +465,18 @@ pub async fn change_document<S: AuthStore>(
     };
     let (why, written, version) = (Why::default(), after.clone(), current.version());
     let stopped = why.clone();
-    ctx.store()
+    let (from, may_lift) = (current.parent(), held.allows(Permission::DecideRoles));
+    let lifted = ctx
+        .store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 S::lock_documents(transaction, spot.project).await?;
-                if let Entry::Folder(moved) = &written
-                    && spot.joins
-                {
-                    let tree = S::folder_tree_in(transaction, spot.project).await?;
-                    if is_inside(&tree, moved.id, spot.folder) {
-                        return Err(stopped.stop::<S>(ErrorCode::DocumentIntoItself));
-                    }
-                }
+                let lifted =
+                    judge_move::<S>(transaction, (&spot, &written), (from, may_lift), &stopped)
+                        .await?;
                 spot.judge::<S>(transaction, &stopped).await?;
                 if update_entry::<S>(transaction, &written, version).await? {
-                    Ok(())
+                    Ok(lifted)
                 } else {
                     Err(stopped.stop::<S>(ErrorCode::VersionChanged))
                 }
@@ -491,10 +490,54 @@ pub async fn change_document<S: AuthStore>(
                 actor.person.id,
             )
         })?;
+    if lifted {
+        ctx.note(
+            SecurityAction::DocumentRestrictionLifted,
+            Some(actor.person.id),
+            Some(record),
+        )
+        .await;
+    }
     let view = ctx
         .document_view(&actor, &held, &project, &restrictions, &after)
         .await?;
     Ok(held.authorize(view))
+}
+
+/// Judges, inside the change after the lock of the project's documents, a move of `moved` from
+/// `from` to the place of `spot`: a folder never goes into itself (ADR-0051, decision 1), and a move
+/// out of a restricted folder, which shows it to more people, is refused unless the person may
+/// decide who has which role (`may_lift`, decision 6). Says whether the move takes it out of a
+/// restricted folder, for the security log.
+///
+/// # Errors
+/// The store's "aborted" error with `document.into-itself` or `document.restriction-would-lift`
+/// said in `stopped`; the error of the store.
+async fn judge_move<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    (spot, moved): (&Spot, &Entry),
+    (from, may_lift): (Option<FolderId>, bool),
+    stopped: &Why,
+) -> Result<bool, S::Error> {
+    if !spot.joins {
+        return Ok(false);
+    }
+    if let Entry::Folder(folder) = moved {
+        let tree = S::folder_tree_in(transaction, spot.project).await?;
+        if is_inside(&tree, folder.id, spot.folder) {
+            return Err(stopped.stop::<S>(ErrorCode::DocumentIntoItself));
+        }
+    }
+    let restrictions = S::restrictions_of_in(transaction, spot.project).await?;
+    if restrictions.is_empty() {
+        return Ok(false);
+    }
+    let tree = S::folder_places_in(transaction, spot.project).await?;
+    let lifts = move_lifts_a_restriction(&tree, &restrictions, from, spot.folder);
+    if lifts && !may_lift {
+        return Err(stopped.stop::<S>(ErrorCode::DocumentRestrictionWouldLift));
+    }
+    Ok(lifts)
 }
 
 /// Puts a folder with everything in it, or a document, into the trash in one change; *Undo*
