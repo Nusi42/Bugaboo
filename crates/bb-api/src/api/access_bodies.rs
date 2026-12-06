@@ -16,8 +16,9 @@ use utoipa::ToSchema;
 
 use crate::errors::ApiError;
 
-/// A role or a group named in an answer: its ID and what it is called (empty when it was deleted
-/// meanwhile). One schema for everything that is only an ID and a name.
+/// A role, a group or a folder above a hit of a search named in an answer: its ID (a folder's
+/// address) and what it is called (empty when it was deleted meanwhile). One schema for everything
+/// that is only an ID and a name.
 #[derive(Serialize, ToSchema)]
 pub(crate) struct NamedRef {
     /// The ID.

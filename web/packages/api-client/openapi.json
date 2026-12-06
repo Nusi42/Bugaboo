@@ -30119,7 +30119,7 @@
           "path": {
             "type": ["array", "null"],
             "items": {
-              "$ref": "#/components/schemas/FolderStepItem"
+              "$ref": "#/components/schemas/NamedRef"
             },
             "description": "The folders above it, the top first; empty at the top."
           },
@@ -31517,21 +31517,6 @@
         "type": "string",
         "description": "Whether other accounts on this computer can open a part of the data folder.",
         "enum": ["private", "open", "unknown"]
-      },
-      "FolderStepItem": {
-        "type": "object",
-        "description": "A folder above a hit.",
-        "required": ["id", "name"],
-        "properties": {
-          "id": {
-            "type": "string",
-            "description": "Its address."
-          },
-          "name": {
-            "type": "string",
-            "description": "What it is called."
-          }
-        }
       },
       "FollowReason": {
         "type": "string",
@@ -34789,7 +34774,7 @@
       },
       "NamedRef": {
         "type": "object",
-        "description": "A role or a group named in an answer: its ID and what it is called (empty when it was deleted\nmeanwhile). One schema for everything that is only an ID and a name.",
+        "description": "A role, a group or a folder above a hit of a search named in an answer: its ID (a folder's\naddress) and what it is called (empty when it was deleted meanwhile). One schema for everything\nthat is only an ID and a name.",
         "required": ["id", "name"],
         "properties": {
           "id": {

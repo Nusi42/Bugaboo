@@ -19,7 +19,7 @@ use utoipa::ToSchema;
 use utoipa_axum::router::OpenApiRouter;
 use utoipa_axum::routes;
 
-use super::super::access_bodies::cursor_error;
+use super::super::access_bodies::{NamedRef, cursor_error};
 use super::super::auth::{
     AuthHandle, ForbiddenAnswer, Info, InvalidAnswer, NotFoundAnswer, NotSignedInAnswer, Session,
     answer,
@@ -56,16 +56,8 @@ pub(crate) struct DocumentSearchParams {
     names: Option<bool>,
 }
 
-/// A folder above a hit.
-#[derive(Serialize, ToSchema)]
-pub(crate) struct FolderStepItem {
-    /// Its address.
-    id: String,
-    /// What it is called.
-    name: String,
-}
-
-impl From<&FolderStep> for FolderStepItem {
+/// A folder above a hit, as the one schema of an ID and a name: its address and its name.
+impl From<&FolderStep> for NamedRef {
     fn from(step: &FolderStep) -> Self {
         Self {
             id: step.id.to_string(),
@@ -91,7 +83,7 @@ pub(crate) struct DocumentHitItem {
     project: Option<ProjectRef>,
     /// The folders above it, the top first; empty at the top.
     #[serde(skip_serializing_if = "Option::is_none")]
-    path: Option<Vec<FolderStepItem>>,
+    path: Option<Vec<NamedRef>>,
     /// Where the first word was found: `name`, `page` or `file`.
     #[serde(skip_serializing_if = "Option::is_none")]
     found_in: Option<FoundIn>,
@@ -112,7 +104,7 @@ impl From<&DocumentHitView> for DocumentHitItem {
             kind: Some(hit.kind),
             name: Some(hit.name.clone()),
             project: Some(ProjectRef::from(&hit.project)),
-            path: Some(hit.path.iter().map(FolderStepItem::from).collect()),
+            path: Some(hit.path.iter().map(NamedRef::from).collect()),
             found_in: Some(hit.found_in),
             piece: Some(hit.piece.clone()),
             changed_at: Some(hit.changed_at.to_string()),

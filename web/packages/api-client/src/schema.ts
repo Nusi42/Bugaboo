@@ -9251,7 +9251,7 @@ export interface components {
       /** @description What it is called. */
       name?: string | null;
       /** @description The folders above it, the top first; empty at the top. */
-      path?: components["schemas"]["FolderStepItem"][] | null;
+      path?: components["schemas"]["NamedRef"][] | null;
       /** @description The words around the first word, as the index keeps them (lower case, without marks). */
       piece?: string | null;
       project?: components["schemas"]["ProjectRef"] | null;
@@ -10000,13 +10000,6 @@ export interface components {
      * @enum {string}
      */
     FolderAccess: "private" | "open" | "unknown";
-    /** @description A folder above a hit. */
-    FolderStepItem: {
-      /** @description Its address. */
-      id: string;
-      /** @description What it is called. */
-      name: string;
-    };
     /**
      * @description Why a person follows an issue: they reported it, were assigned to it, commented on it or chose to.
      * @enum {string}
@@ -11657,8 +11650,9 @@ export interface components {
       name: string;
     };
     /**
-     * @description A role or a group named in an answer: its ID and what it is called (empty when it was deleted
-     *     meanwhile). One schema for everything that is only an ID and a name.
+     * @description A role, a group or a folder above a hit of a search named in an answer: its ID (a folder's
+     *     address) and what it is called (empty when it was deleted meanwhile). One schema for everything
+     *     that is only an ID and a name.
      */
     NamedRef: {
       /** @description The ID. */
