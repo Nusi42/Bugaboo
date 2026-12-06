@@ -88,10 +88,15 @@ impl Check for SecMatrix {
             let modules = read(TESTS_PATH).ok();
             let tests = property.as_deref().zip(modules.as_deref());
             findings.extend(map_findings(record, tests));
-            let property = read(documents::PROPERTY_PATH).ok();
-            let modules = read(documents::TESTS_PATH).ok();
-            let tests = property.as_deref().zip(modules.as_deref());
-            findings.extend(documents::restricted_findings(&spec, record, tests));
+            let tests = |wanted: &documents::PropertyTest| {
+                (read(wanted.path).ok(), read(wanted.modules).ok())
+            };
+            let (property, modules) = tests(&documents::RESTRICTED);
+            let restricted = property.as_deref().zip(modules.as_deref());
+            findings.extend(documents::restricted_findings(&spec, record, restricted));
+            let (property, modules) = tests(&documents::CHIPS);
+            let chips = property.as_deref().zip(modules.as_deref());
+            findings.extend(documents::property_findings(&documents::CHIPS, chips));
         }
         Ok(findings)
     }
