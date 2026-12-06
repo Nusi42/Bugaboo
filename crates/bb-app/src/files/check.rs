@@ -399,23 +399,6 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(())
     }
 
-    /// Queues the reading of the text of a content that may be given now, for search, when a
-    /// version of a document has it (DOC-05).
-    pub(crate) async fn queue_text_reads_of(&self, hash: Digest) -> Result<(), AppError> {
-        let files = self.files_of(hash).await?;
-        self.queue_text_read_of(&files, hash).await
-    }
-
-    async fn queue_text_read_of(&self, files: &[HeldFile], hash: Digest) -> Result<(), AppError> {
-        if files
-            .iter()
-            .any(|file| matches!(file, HeldFile::Version(_)))
-        {
-            self.queue_text_read(hash).await?;
-        }
-        Ok(())
-    }
-
     /// The attachments and the versions of documents whose file is this content.
     async fn files_of(&self, hash: Digest) -> Result<Vec<HeldFile>, AppError> {
         let failed = |error| internal::<S>(&error);
@@ -482,12 +465,17 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// Queues the previews the attachments and the versions of a content waited for while it
-    /// waited for its check, and the reading of its text for search when a document has it
+    /// waited for its check (found clean, or let through when the check went off), and the reading of its text for search when a document has it
     /// (DOC-05).
-    async fn queue_waiting_previews(&self, hash: Digest) -> Result<(), AppError> {
+    pub(crate) async fn queue_waiting_previews(&self, hash: Digest) -> Result<(), AppError> {
         let kind = JobKind::PreviewFile.name()?;
         let files = self.files_of(hash).await?;
-        self.queue_text_read_of(&files, hash).await?;
+        if files
+            .iter()
+            .any(|file| matches!(file, HeldFile::Version(_)))
+        {
+            self.queue_text_read(hash).await?;
+        }
         for file in files {
             let file = file.as_ref();
             if file.preview() != PreviewStatus::Pending {

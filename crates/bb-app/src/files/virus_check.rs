@@ -314,9 +314,10 @@ pub async fn change_virus_check<S: AuthStore>(
                 actor.person.id,
             )
         })?;
-    // What went through may be given now: the text of a file of the documents is read for search.
+    // What went through may be given now: its previews, and the text of a file of the documents
+    // for search.
     for hash in through {
-        ctx.queue_text_reads_of(hash).await?;
+        ctx.queue_waiting_previews(hash).await?;
     }
     ctx.note(
         SecurityAction::VirusCheckChanged,

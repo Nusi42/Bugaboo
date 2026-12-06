@@ -412,6 +412,29 @@ async fn att_05_files_stored_before_are_checked_once_when_the_check_is_switched_
     .await
 }
 
+#[tokio::test]
+async fn att_04_a_picture_let_through_when_the_check_goes_off_gets_its_preview() -> TestResult {
+    each_database("att_04_let_through_preview", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let issue = key_of(&site.create(&mut ada, "Printer jams").await?)?;
+        let fake = FakeClamd::start().await?;
+        check_on(&mut ada, &fake).await?;
+        fake.behave(Behaviour::Hang);
+        upload(&mut ada, &issue, "shot.png", &picture(40, 30, Format::Png)).await?;
+        run(&rig).await?;
+        assert!(files(&mut ada, &issue).await?[0]["preview_url"].is_null());
+        let off = set_check(&mut ada, "", Some(1)).await?;
+        assert_eq!(off.status, StatusCode::OK, "{}", off.body);
+        run(&rig).await?;
+        let item = files(&mut ada, &issue).await?.remove(0);
+        assert_eq!(item["check"], "unchecked");
+        assert!(item["preview_url"].is_string(), "{item}");
+        Ok(())
+    })
+    .await
+}
+
 /// The file of a document as its page has it now: the link of the download and the preview.
 async fn document_file(ada: &mut Browser, project: &str, id: &str) -> Result<Value, Failure> {
     let seen = super::documents_http::get(ada, project, id).await?;
