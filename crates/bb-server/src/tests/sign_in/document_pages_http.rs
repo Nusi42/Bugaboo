@@ -39,6 +39,71 @@ async fn chips_of(
 }
 
 #[tokio::test]
+async fn doc_04_a_chip_and_the_address_of_an_issue_read_old_names_and_old_codes_alike() -> TestResult
+{
+    each_database("doc_04_chips_old_names", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let made = site.create(&mut ada, "Moves away").await?;
+        let (moved_from, version) = (key_of(&made)?, made.body["version"].clone());
+        let beta = ada
+            .send(
+                "POST",
+                PROJECTS,
+                Some(json!({"short_name": "BETA", "name": "Beta"})),
+            )
+            .await?;
+        let beta = ok(&beta)?["id"].clone();
+        let moved = ada
+            .send(
+                "POST",
+                &format!("/api/v1/issues/{moved_from}/move"),
+                Some(json!({"project": beta, "version": version})),
+            )
+            .await?;
+        let moved_to = key_of(&moved)?;
+        let stays = key_of(&site.create(&mut ada, "Stays").await?)?;
+        // ACME is renamed SITE: its old short name keeps naming its issues.
+        let acme = format!("{PROJECTS}/{}", site.acme);
+        let version = ok(&ada.send("GET", &acme, None).await?)?["project"]["version"].clone();
+        let renamed = ada
+            .send(
+                "PATCH",
+                &acme,
+                Some(json!({"version": version, "short_name": "SITE", "name": "Site"})),
+            )
+            .await?;
+        ok(&renamed)?;
+        let stays_now = stays.replacen("ACME-", "SITE-", 1);
+        let named = [&moved_from, &moved_to, &stays, &stays_now];
+        let mut by_address = Vec::new();
+        for key in named {
+            let found = ada
+                .send("GET", &format!("/api/v1/issues/{key}"), None)
+                .await?;
+            let shown = ok(&found)?["issue"]["readable_id"]
+                .as_str()
+                .map(str::to_owned);
+            by_address.push(shown.ok_or("no readable ID")?);
+        }
+        let text = named.map(String::as_str).join(" and ");
+        let page = page_with(&mut ada, &site.acme, "Old names", &text).await?;
+        let (mut chips, count) = chips_of(&mut ada, &site.acme, &text_in(&page, "id")?).await?;
+        assert_eq!(count, named.len(), "each old name and old code is a chip");
+        chips.sort();
+        chips.dedup();
+        by_address.sort();
+        by_address.dedup();
+        assert_eq!(
+            chips, by_address,
+            "a chip names the issue its address opens"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn doc_04_a_chip_shows_only_an_issue_the_reader_sees() -> TestResult {
     each_database("doc_04_chips", async |db| {
         let (rig, app) = rig_and_app(db).await?;
