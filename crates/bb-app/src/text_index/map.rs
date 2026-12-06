@@ -6,6 +6,7 @@
 use bb_core::event::{DomainEvent, EntityKind, RecordKind};
 use bb_core::id::{AttachmentId, CommentId, DocumentId, FolderId, IssueId};
 
+use crate::documents::member as document_member;
 use crate::files::member as file_member;
 use crate::history::issue_in;
 use crate::member::comment as comment_member;
@@ -21,8 +22,15 @@ pub enum Touched {
     File(AttachmentId),
     /// A document: its name, a new version, its trash (DOC-05).
     Document(DocumentId),
-    /// A folder: its name, and its trash, which takes what it holds along.
-    Folder(FolderId),
+    /// A folder: its name, or its trash or restore, which takes what it holds along
+    /// (`with_what_it_holds`).
+    Folder {
+        /// The folder.
+        folder: FolderId,
+        /// Whether the event put it into the trash or took it out: then everything inside it is
+        /// touched too.
+        with_what_it_holds: bool,
+    },
 }
 
 /// The record an event touches, if it is one whose text a search looks into.
@@ -47,7 +55,16 @@ pub fn touched(event: &DomainEvent) -> Option<Touched> {
         return DocumentId::from_bytes(bytes).ok().map(Touched::Document);
     }
     if kind_is(RecordKind::DocumentFolder) {
-        return FolderId::from_bytes(bytes).ok().map(Touched::Folder);
+        let with_what_it_holds = event
+            .changes
+            .iter()
+            .any(|change| change.field == document_member::DELETED_AT);
+        return FolderId::from_bytes(bytes)
+            .ok()
+            .map(|folder| Touched::Folder {
+                folder,
+                with_what_it_holds,
+            });
     }
     None
 }
@@ -147,13 +164,31 @@ mod tests {
             )),
             Some(Touched::Document(document))
         );
+        // A rename touches the folder alone; the trash takes what it holds along.
         assert_eq!(
             touched(&event_about(
                 RecordKind::DocumentFolder,
                 folder.into(),
-                Vec::new()
+                vec![set(document_member::NAME, &json!("Specs"))]
             )),
-            Some(Touched::Folder(folder))
+            Some(Touched::Folder {
+                folder,
+                with_what_it_holds: false
+            })
+        );
+        assert_eq!(
+            touched(&event_about(
+                RecordKind::DocumentFolder,
+                folder.into(),
+                vec![set(
+                    document_member::DELETED_AT,
+                    &json!("2026-12-06T10:00:00Z")
+                )]
+            )),
+            Some(Touched::Folder {
+                folder,
+                with_what_it_holds: true
+            })
         );
     }
 

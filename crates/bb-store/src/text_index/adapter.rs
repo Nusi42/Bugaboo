@@ -16,7 +16,9 @@ use bb_core::text_index::{CONSUMER, REBUILD_WANTED};
 use jiff::Timestamp;
 use sea_query::{Expr, ExprTrait as _, Query};
 
-use super::documents::{rebuild_documents, rebuild_table, reindex_documents, reindex_folder_trees};
+use super::documents::{
+    rebuild_documents, rebuild_table, reindex_documents, reindex_folder_trees, reindex_folders,
+};
 use super::write::reindex_issues;
 use crate::auth::AuthStorage;
 use crate::db::{Database, STATEMENT_ITEMS, StoredId as _, Transaction};
@@ -40,7 +42,7 @@ async fn issues_of(
             }
             Touched::Comment(comment) => comments.push(comment.stored()),
             Touched::File(file) => files.push(file.stored()),
-            Touched::Document(_) | Touched::Folder(_) => {}
+            Touched::Document(_) | Touched::Folder { .. } => {}
         }
     }
     let kinds = (CommentRow::Table, CommentRow::Id, CommentRow::Issue);
@@ -60,25 +62,37 @@ async fn issues_of(
         .collect()
 }
 
-/// The documents and the folders a batch of events touches, each once.
-fn documents_of(touched: &[Touched]) -> (Vec<DocumentId>, Vec<FolderId>) {
-    let mut documents = BTreeSet::new();
-    let mut folders = BTreeSet::new();
+/// What of the documents a batch of events touches, each once.
+#[derive(Default)]
+struct DocumentsTouched {
+    documents: BTreeSet<DocumentId>,
+    /// Folders renamed or moved: their own name only.
+    folders: BTreeSet<FolderId>,
+    /// Folders that went into the trash or came back: with everything inside them.
+    trees: BTreeSet<FolderId>,
+}
+
+fn documents_of(touched: &[Touched]) -> DocumentsTouched {
+    let mut found = DocumentsTouched::default();
     for one in touched {
-        match one {
+        match *one {
             Touched::Document(document) => {
-                documents.insert(*document);
+                found.documents.insert(document);
             }
-            Touched::Folder(folder) => {
-                folders.insert(*folder);
+            Touched::Folder {
+                folder,
+                with_what_it_holds,
+            } => {
+                if with_what_it_holds {
+                    found.trees.insert(folder);
+                } else {
+                    found.folders.insert(folder);
+                }
             }
             Touched::Issue(_) | Touched::Comment(_) | Touched::File(_) => {}
         }
     }
-    (
-        documents.into_iter().collect(),
-        folders.into_iter().collect(),
-    )
+    found
 }
 
 /// The issues of the records with these IDs, from the table of one kind of record (comments or
@@ -118,8 +132,12 @@ impl TextIndexStore for AuthStorage {
         let mut transaction = self.database().begin().await?;
         let issues = issues_of(&mut transaction, touched).await?;
         reindex_issues(&mut transaction, &issues).await?;
-        let (documents, folders) = documents_of(touched);
-        reindex_folder_trees(&mut transaction, &folders).await?;
+        let found = documents_of(touched);
+        let folders: Vec<FolderId> = found.folders.into_iter().collect();
+        let trees: Vec<FolderId> = found.trees.into_iter().collect();
+        let documents: Vec<DocumentId> = found.documents.into_iter().collect();
+        reindex_folders(&mut transaction, &folders).await?;
+        reindex_folder_trees(&mut transaction, &trees).await?;
         reindex_documents(&mut transaction, &documents).await?;
         outbox_move(&mut transaction, &consumer_name(CONSUMER)?, position, now).await?;
         transaction.commit().await
