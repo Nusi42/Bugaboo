@@ -50,21 +50,32 @@ impl Restricted {
 }
 
 /// A restricted folder or document: only the people in one of its groups, among those who may see
-/// the project's documents, see it and what is inside (ADR-0051, decision 6).
-#[derive(Clone, Debug, PartialEq, Eq, Entity)]
+/// the project's documents, see it and what is inside (ADR-0051, decision 6). It is stored as a
+/// [`RestrictionRecord`] with a [`RestrictionGroup`] for each of its groups.
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Restriction {
+    /// The folder or document.
+    pub on: Restricted,
+    /// The project it belongs to.
+    pub project: ProjectId,
+    /// The groups whose people may see it; never empty (removing the last group removes the
+    /// restriction).
+    pub groups: BTreeSet<GroupId>,
+    /// Whether a restricted folder is also kept from AI, as a project can be (AI-03); never for a
+    /// document.
+    pub kept_from_ai: bool,
+}
+
+/// A restricted folder or document as it is stored, without its groups.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Entity)]
+pub struct RestrictionRecord {
     /// The folder or document.
     #[not_personal]
     pub on: Restricted,
     /// The project it belongs to.
     #[not_personal]
     pub project: ProjectId,
-    /// The groups whose people may see it; never empty (removing the last group removes the
-    /// restriction).
-    #[not_personal]
-    pub groups: BTreeSet<GroupId>,
-    /// Whether a restricted folder is also kept from AI, as a project can be (AI-03); never for a
-    /// document.
+    /// Whether a restricted folder is also kept from AI (AI-03); never for a document.
     #[not_personal]
     pub kept_from_ai: bool,
 }

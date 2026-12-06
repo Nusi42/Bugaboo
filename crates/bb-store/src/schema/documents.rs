@@ -124,7 +124,7 @@ stored_tables! {
         FileName => file_name,
         Preview => preview,
     },
-    RestrictionRow => bb_core::document_restriction::Restriction {
+    RestrictionRow => bb_core::document_restriction::RestrictionRecord {
         Project => project,
         Folder => on,
         Document => on,
