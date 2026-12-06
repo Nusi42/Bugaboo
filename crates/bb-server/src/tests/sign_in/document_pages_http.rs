@@ -75,29 +75,20 @@ async fn doc_04_a_chip_and_the_address_of_an_issue_read_old_names_and_old_codes_
             .await?;
         ok(&renamed)?;
         let stays_now = stays.replacen("ACME-", "SITE-", 1);
-        let named = [&moved_from, &moved_to, &stays, &stays_now];
-        let mut by_address = Vec::new();
-        for key in named {
+        // Each name on a page of its own: its chip names the issue its address opens.
+        for key in [&moved_from, &moved_to, &stays, &stays_now] {
             let found = ada
                 .send("GET", &format!("/api/v1/issues/{key}"), None)
                 .await?;
-            let shown = ok(&found)?["issue"]["readable_id"]
+            let opened = ok(&found)?["issue"]["readable_id"]
                 .as_str()
-                .map(str::to_owned);
-            by_address.push(shown.ok_or("no readable ID")?);
+                .ok_or("no readable ID")?
+                .to_owned();
+            let page = page_with(&mut ada, &site.acme, &format!("Names {key}"), key).await?;
+            let (chips, count) = chips_of(&mut ada, &site.acme, &text_in(&page, "id")?).await?;
+            assert_eq!(count, 1, "{key} is a chip");
+            assert_eq!(chips, [opened], "the chip of {key}");
         }
-        let text = named.map(String::as_str).join(" and ");
-        let page = page_with(&mut ada, &site.acme, "Old names", &text).await?;
-        let (mut chips, count) = chips_of(&mut ada, &site.acme, &text_in(&page, "id")?).await?;
-        assert_eq!(count, named.len(), "each old name and old code is a chip");
-        chips.sort();
-        chips.dedup();
-        by_address.sort();
-        by_address.dedup();
-        assert_eq!(
-            chips, by_address,
-            "a chip names the issue its address opens"
-        );
         Ok(())
     })
     .await

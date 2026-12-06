@@ -274,6 +274,9 @@ async fn doc_04_an_issues_documents_go_past_hidden_ones_and_never_name_one() -> 
         )?;
         ok(&restrict(&mut ada, &site.acme, &folder, 1, &[design], false).await?)?;
         let issue = key_of(&site.create(&mut ada, "Named by hidden pages").await?)?;
+        // One page everybody in ACME sees, older than the hidden ones, so it comes after them.
+        let seen = page_with(&mut ada, &site.acme, "Seen", &format!("See {issue}")).await?;
+        let seen = text_in(&seen, "id")?;
         let mut hidden = Vec::new();
         for number in 0..3 {
             let body = json!({
@@ -285,8 +288,8 @@ async fn doc_04_an_issues_documents_go_past_hidden_ones_and_never_name_one() -> 
             let made = ada.send("POST", &documents(&site.acme), Some(body)).await?;
             hidden.push(text_in(ok(&made)?, "id")?);
         }
-        // A project lead in no group of the folder sees the issue, not the pages: more of them
-        // than one page holds.
+        // A project lead in no group of the folder sees the issue and the older page, not the
+        // hidden pages: more of them than one page holds.
         let (mut lead, _) = site
             .person_in_acme(StartingRole::ProjectLead, "outsider")
             .await?;
@@ -298,7 +301,18 @@ async fn doc_04_an_issues_documents_go_past_hidden_ones_and_never_name_one() -> 
             )
             .await?;
         let body = ok(&answer)?;
-        assert_eq!(body, &json!({"items": []}), "no item, no cursor");
+        let items: Vec<&str> = body["items"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|item| item["id"].as_str())
+            .collect();
+        assert_eq!(
+            items,
+            [seen.as_str()],
+            "the walk goes past the hidden pages"
+        );
+        assert!(body.get("next_cursor").is_none(), "no cursor: {body}");
         let text = body.to_string();
         for page in &hidden {
             assert!(!text.contains(page.as_str()), "{page} is named");
