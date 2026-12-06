@@ -238,16 +238,16 @@ impl<S: AuthStore> Ctx<'_, S> {
         kind: KeepKind,
         project: Option<&str>,
     ) -> Result<OldPlace, AppError> {
-        match (kind, project) {
-            (KeepKind::Documents, Some(project)) => {
+        match (rule(kind).by_project(), project) {
+            (true, Some(project)) => {
                 let Reached { project, seen } = self.documents_of(actor, project, None).await?;
                 Ok(OldPlace {
                     layers: self.project_layers(project.id).await?,
                     sight: Some(seen.sight),
                 })
             }
-            (KeepKind::Documents, None) | (_, Some(_)) => Err(ErrorCode::InvalidRequest.into()),
-            (_, None) => Ok(OldPlace {
+            (true, None) | (false, Some(_)) => Err(ErrorCode::InvalidRequest.into()),
+            (false, None) => Ok(OldPlace {
                 layers: self.setting_layers_of(None).await?,
                 sight: None,
             }),

@@ -210,6 +210,15 @@ impl KeepRule {
     pub const fn fixed_end(&self) -> bool {
         !matches!(self.period, Period::Rotation { .. })
     }
+
+    /// Whether what is past the period is counted and deleted one project at a time: the
+    /// documents, whose period is the project's (ADR-0045, amendment 2026-12-04). The one source of
+    /// *Delete them*, which asks for the project, and of the page of the rules, which leaves such a
+    /// kind to the project.
+    #[must_use]
+    pub const fn by_project(&self) -> bool {
+        matches!(self.kind, KeepKind::Documents)
+    }
 }
 
 /// How long a session lives at most, from the hours of `security.session-absolute-hours`: the one

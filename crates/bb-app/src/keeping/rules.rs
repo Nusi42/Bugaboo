@@ -31,6 +31,8 @@ pub struct KeepRuleView {
     pub setting: Option<&'static str>,
     /// The shortest period the setting allows; none for a fixed period.
     pub floor: Option<i64>,
+    /// Whether what is past the period is counted and deleted one project at a time.
+    pub by_project: bool,
 }
 
 /// Every row of the rules, in the order of the page.
@@ -62,6 +64,7 @@ pub async fn keep_rules<S: AuthStore>(
             fixed_end: row.fixed_end(),
             setting: row.setting().map(|setting| setting.definition().key()),
             floor: row.floor(),
+            by_project: row.by_project(),
         })
         .collect();
     Ok(evaluation.authorize(KeepRules { rules }))

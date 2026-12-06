@@ -10921,6 +10921,11 @@ export interface components {
     /** @description One row of the rules. */
     KeepRuleBody: {
       /**
+       * @description Whether what is past the period is counted and deleted one project at a time (the
+       *     documents): *Delete them* then names the project.
+       */
+      by_project: boolean;
+      /**
        * @description Whether a record goes when the period is over; false for backups, which the rotation keeps
        *     whatever their age, so the period is only how far back they reach while a backup is
        *     created every day.

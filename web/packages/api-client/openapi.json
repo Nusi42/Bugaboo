@@ -33258,8 +33258,12 @@
       "KeepRuleBody": {
         "type": "object",
         "description": "One row of the rules.",
-        "required": ["kind", "group", "period", "fixed_end"],
+        "required": ["kind", "group", "period", "fixed_end", "by_project"],
         "properties": {
+          "by_project": {
+            "type": "boolean",
+            "description": "Whether what is past the period is counted and deleted one project at a time (the\ndocuments): *Delete them* then names the project."
+          },
           "fixed_end": {
             "type": "boolean",
             "description": "Whether a record goes when the period is over; false for backups, which the rotation keeps\nwhatever their age, so the period is only how far back they reach while a backup is\ncreated every day."

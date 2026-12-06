@@ -55,6 +55,9 @@ pub(crate) struct KeepRuleBody {
     /// The shortest period the setting allows; left out for a fixed period.
     #[serde(skip_serializing_if = "Option::is_none")]
     floor: Option<i64>,
+    /// Whether what is past the period is counted and deleted one project at a time (the
+    /// documents): *Delete them* then names the project.
+    by_project: bool,
 }
 
 /// The rules, in the order of the page.
@@ -82,6 +85,7 @@ impl From<&KeepRules> for KeepRulesBody {
                     fixed_end: row.fixed_end,
                     setting: row.setting,
                     floor: row.floor,
+                    by_project: row.by_project,
                 })
                 .collect(),
         }

@@ -13,7 +13,8 @@ import { OldRecords } from "./OldRecords.tsx";
  * *Organization settings › Privacy › Keep and delete rules* (PRIV-05, UX §5.7, ADR-0045): every kind of data in two
  * tables, what Bugaboo deletes by itself and what an administrator deletes; the periods, each saying what a change
  * would delete before it is saved; and, for each kind an administrator deletes, what is past its period with *Delete
- * them*. The rules come from the server's list, so no period is written in the browser.
+ * them*; a kind counted one project at a time (the documents) is left to its project. The rules come from the server's
+ * list, so no period is written in the browser.
  */
 export function KeepRulesPage() {
   usePageTitle(t("nav.keep-rules"));
@@ -32,7 +33,7 @@ export function KeepRulesPage() {
             <KeepRulesTables rules={found} />
             <KeepPeriods rules={found} />
             {found
-              .filter((rule) => rule.group === "by-an-administrator")
+              .filter((rule) => rule.group === "by-an-administrator" && !rule.by_project)
               .map((rule) => (
                 <OldRecords key={rule.kind} kind={rule.kind} />
               ))}
