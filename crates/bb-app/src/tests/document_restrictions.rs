@@ -50,3 +50,37 @@ async fn doc_03_a_group_deleted_while_a_folder_is_restricted_to_it_is_no_group()
     assert!(world.store.read(|state| state.restrictions.is_empty()));
     Ok(())
 }
+
+#[tokio::test]
+async fn doc_03_an_agent_and_an_ai_app_read_documents_as_ai_and_a_persons_key_does_not()
+-> Result<(), String> {
+    use bb_core::id::{AccessKeyId, AgentId, GrantId};
+    use bb_policy::{DocumentReader, Narrowing};
+
+    use crate::access::{CredentialSource, KeyInUse};
+
+    let world = World::new().await?;
+    let person = world.ctx().actor(&token(&world)).await.map_err(text)?;
+    assert_eq!(person.document_reader(), DocumentReader::Person);
+    let with = |source: CredentialSource, agent: Option<AgentId>| {
+        let mut actor = person.clone();
+        actor.key = Some(KeyInUse {
+            source,
+            narrowing: Narrowing::everything(),
+            agent,
+        });
+        actor.document_reader()
+    };
+    let key = || CredentialSource::Key(AccessKeyId::from_random([1; 16]));
+    assert_eq!(with(key(), None), DocumentReader::Person);
+    assert_eq!(
+        with(key(), Some(AgentId::from_random([2; 16]))),
+        DocumentReader::Ai
+    );
+    let app = CredentialSource::App {
+        grant: GrantId::from_random([3; 16]),
+        name: "Claude Code".to_owned(),
+    };
+    assert_eq!(with(app, None), DocumentReader::Ai);
+    Ok(())
+}

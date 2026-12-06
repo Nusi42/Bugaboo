@@ -661,7 +661,8 @@ async fn doc_03_a_move_out_of_a_restricted_folder_needs_a_person_who_decides_rol
 }
 
 #[tokio::test]
-async fn doc_03_an_agent_reads_no_restricted_folder_kept_from_ai() -> TestResult {
+async fn doc_03_an_agent_reads_no_restricted_folder_kept_from_ai_and_a_persons_key_does()
+-> TestResult {
     each_database("doc_03_kept_from_ai_agent", async |db| {
         let (rig, app) = rig_and_app(db).await?;
         rig.set_organization_switch(AGENTS_ENABLED.definition().key(), true)
@@ -696,7 +697,24 @@ async fn doc_03_an_agent_reads_no_restricted_folder_kept_from_ai() -> TestResult
         let hidden = agent
             .send("GET", &format!("{}/{handbook}", documents(acme)), None)
             .await?;
-        assert!(!hidden.status.is_success(), "{}", hidden.body);
+        assert_eq!(hidden.status, StatusCode::NOT_FOUND, "{}", hidden.body);
+        assert_eq!(hidden.code(), "resource.not-found");
+        // Ada's own access key reads as Ada, not as AI: it sees the folder.
+        let made = ada
+            .send(
+                "POST",
+                "/api/v1/access-keys",
+                Some(json!({"password": super::rig::PASSWORD, "name": "Script", "choice": "see-only"})),
+            )
+            .await?;
+        let secret = text_in(ok(&made)?, "secret")?;
+        let mut script = Browser::new(&app, &called());
+        script.set_header("authorization", &format!("Bearer {secret}"));
+        assert_eq!(names_in(&mut script, acme, None).await?, ["Handbook", "Open"]);
+        let seen = script
+            .send("GET", &format!("{}/{handbook}", documents(acme)), None)
+            .await?;
+        assert_eq!(seen.status, StatusCode::OK, "{}", seen.body);
         Ok(())
     })
     .await
