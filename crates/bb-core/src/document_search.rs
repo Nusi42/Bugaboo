@@ -10,6 +10,7 @@ use jiff::Timestamp;
 
 use crate::document::{DocumentAddress, EntryKind};
 use crate::id::{EntityId, FolderId, ProjectId, UserId};
+use crate::security_log::Digest;
 use crate::text_index::TextSource;
 use crate::text_words::SearchWord;
 
@@ -18,6 +19,14 @@ pub const PIECE_WORDS: usize = 16;
 
 /// How many of them stand before the first word of the search.
 pub const PIECE_WORDS_BEFORE: usize = 5;
+
+/// How many characters of a text the store reads before the first word of the search, for the
+/// piece: enough for [`PIECE_WORDS_BEFORE`] words of the longest the index keeps rarely, of usual
+/// words always. The store never reads a whole text, which can be 1 MiB, for a piece.
+pub const PIECE_WINDOW_BEFORE_CHARS: u32 = 160;
+
+/// How many characters of a text the store reads for the piece in all.
+pub const PIECE_WINDOW_CHARS: u32 = 480;
 
 /// What a reader sees of the documents, for a statement of the store: the one rule of sight of
 /// documents (ADR-0051, decision 7) as data. A folder or a document is seen when it is in one of
@@ -152,6 +161,9 @@ pub struct DocumentSearch {
     pub after: Option<HitCursor>,
     /// How many hits of each kind (folders, documents) the store gives at most.
     pub limit: u64,
+    /// When the search began: its statements, the pieces of its hits included, share the time of
+    /// one search (SEC-17).
+    pub began: std::time::Instant,
 }
 
 /// A folder or a document that has every word.
@@ -173,44 +185,58 @@ pub struct FoundEntry {
     pub changed_at: Timestamp,
     /// Whether its name holds every word.
     pub in_name: bool,
+    /// The stored content of the newest version of a file, whose text inside is found for it.
+    pub content: Option<Digest>,
 }
 
-/// A text of a hit that holds the first word, as the index keeps it.
+/// Whose text a row of the index is: a folder or a document, or a stored content.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TextOwnerId {
+    /// A folder or a document.
+    Entry(EntityId),
+    /// The content of a file.
+    Content(Digest),
+}
+
+/// The part of a text of a hit around the first word, as the store read it.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct FoundText {
-    /// The folder or document it belongs to.
-    pub owner: EntityId,
+    /// Whose text it is.
+    pub owner: TextOwnerId,
     /// Where it stands.
     pub source: TextSource,
-    /// Its prepared words.
+    /// The prepared words of the part that was read.
     pub words: String,
+    /// Whether the part starts inside the text, so its first word may be cut.
+    pub cut_before: bool,
+    /// Whether the part ends inside the text, so its last word may be cut.
+    pub cut_after: bool,
 }
 
-/// What the store finds: at most `limit` folders and `limit` documents after the cursor, each kind
-/// in the order of the search, and their texts that hold the first word.
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct DocumentHits {
-    /// The first word of the search, as it was looked up: the piece of a hit is cut around it.
-    pub first: Option<SearchWord>,
-    /// The folders and documents.
-    pub entries: Vec<FoundEntry>,
-    /// Their texts that hold the first word.
-    pub texts: Vec<FoundText>,
+/// Where a hit was found and the piece of text it shows.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HitPiece {
+    /// The folder or document.
+    pub id: EntityId,
+    /// Where the first word was found.
+    pub found_in: FoundIn,
+    /// The words around it.
+    pub piece: String,
 }
 
 /// Where a hit was found and the piece of text it shows: the name when it holds every word, else the
 /// first of the page and the file whose text holds the first word, else the name. The piece is cut
 /// from the stored words of that text around the first word of the search.
 #[must_use]
-pub fn found_in(
-    entry: &FoundEntry,
-    texts: &[FoundText],
-    first: Option<&SearchWord>,
-) -> (FoundIn, String) {
+pub fn found_in(entry: &FoundEntry, texts: &[FoundText], first: Option<&SearchWord>) -> HitPiece {
+    let owns = |owner: TextOwnerId| match owner {
+        TextOwnerId::Entry(id) => id == entry.id,
+        TextOwnerId::Content(hash) => entry.content == Some(hash),
+    };
     let of = |source: TextSource| {
         texts
             .iter()
-            .find(|text| text.owner == entry.id && text.source == source)
+            .find(|text| owns(text.owner) && text.source == source)
     };
     let order = if entry.in_name {
         [TextSource::Name, TextSource::Page, TextSource::FileText]
@@ -221,15 +247,30 @@ pub fn found_in(
     let at = text.map_or(FoundIn::Name, |text| {
         FoundIn::of_source(text.source).unwrap_or(FoundIn::Name)
     });
-    let piece = text.map_or_else(String::new, |text| piece(&text.words, first));
-    (at, piece)
+    let piece = text.map_or_else(String::new, |text| piece(text, first));
+    HitPiece {
+        id: entry.id,
+        found_in: at,
+        piece,
+    }
 }
 
-/// At most [`PIECE_WORDS`] of the stored `words`, from [`PIECE_WORDS_BEFORE`] before the first that
-/// `first` matches (by its start, when it is looked up so), or from the start.
+/// At most [`PIECE_WORDS`] of the words of a part of a text, from [`PIECE_WORDS_BEFORE`] before
+/// the first that `first` matches (by its start, when it is looked up so), or from the start. A
+/// word that the edge of the part may have cut is left out.
 #[must_use]
-pub fn piece(words: &str, first: Option<&SearchWord>) -> String {
-    let all: Vec<&str> = words.split(' ').filter(|word| !word.is_empty()).collect();
+pub fn piece(text: &FoundText, first: Option<&SearchWord>) -> String {
+    let mut all: Vec<&str> = text
+        .words
+        .split(' ')
+        .filter(|word| !word.is_empty())
+        .collect();
+    if text.cut_after {
+        all.pop();
+    }
+    if text.cut_before && !all.is_empty() {
+        all.remove(0);
+    }
     let at = first
         .and_then(|first| {
             all.iter().position(|word| {
@@ -267,6 +308,17 @@ mod tests {
             parent: None,
             changed_at: Timestamp::UNIX_EPOCH,
             in_name,
+            content: None,
+        }
+    }
+
+    fn whole(words: &str) -> FoundText {
+        FoundText {
+            owner: TextOwnerId::Entry(entry(false).id),
+            source: TextSource::Page,
+            words: words.to_owned(),
+            cut_before: false,
+            cut_after: false,
         }
     }
 
@@ -278,36 +330,66 @@ mod tests {
             .join(" ");
         let first = search_words("w20");
         assert_eq!(
-            piece(&words, first.first()),
+            piece(&whole(&words), first.first()),
             "w15 w16 w17 w18 w19 w20 w21 w22 w23 w24 w25 w26 w27 w28 w29 w30"
         );
         let start = search_words("w2*");
-        assert!(piece(&words, start.first()).starts_with("w1 w2 "));
-        assert!(piece(&words, None).starts_with("w1 w2 "));
+        assert!(piece(&whole(&words), start.first()).starts_with("w1 w2 "));
+        assert!(piece(&whole(&words), None).starts_with("w1 w2 "));
+        // The words the edges of a part may have cut are left out.
+        let part = FoundText {
+            cut_before: true,
+            cut_after: true,
+            ..whole("rt of the first word and its ta")
+        };
+        assert_eq!(piece(&part, None), "of the first word and its");
     }
 
     #[test]
     fn doc_05_a_hit_says_where_it_was_found() {
         let first = search_words("zephyr");
-        let hit = entry(false);
-        let text = |source, words: &str| FoundText {
-            owner: hit.id,
+        let content = Digest::from_slice(&[9; 32]).unwrap();
+        let hit = FoundEntry {
+            content: Some(content),
+            ..entry(false)
+        };
+        let text = |owner, source, words: &str| FoundText {
+            owner,
             source,
             words: words.to_owned(),
+            cut_before: false,
+            cut_after: false,
         };
         let texts = [
-            text(TextSource::FileText, "made for zephyr"),
-            text(TextSource::Name, "zephyr notes"),
+            text(
+                TextOwnerId::Content(content),
+                TextSource::FileText,
+                "made for zephyr",
+            ),
+            text(TextOwnerId::Entry(hit.id), TextSource::Name, "zephyr notes"),
         ];
+        let found = found_in(&hit, &texts, first.first());
         assert_eq!(
-            found_in(&hit, &texts, first.first()),
-            (FoundIn::File, "made for zephyr".to_owned())
+            (found.found_in, found.piece.as_str()),
+            (FoundIn::File, "made for zephyr")
         );
         let named = FoundEntry {
             in_name: true,
             ..hit.clone()
         };
-        assert_eq!(found_in(&named, &texts, first.first()).0, FoundIn::Name);
+        assert_eq!(
+            found_in(&named, &texts, first.first()).found_in,
+            FoundIn::Name
+        );
+        // The text of another content is not this hit's.
+        let other = FoundEntry {
+            content: None,
+            ..hit
+        };
+        assert_eq!(
+            found_in(&other, &texts, first.first()).found_in,
+            FoundIn::Name
+        );
     }
 
     #[test]

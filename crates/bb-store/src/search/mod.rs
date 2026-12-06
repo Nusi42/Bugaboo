@@ -168,6 +168,20 @@ pub(crate) fn nothing() -> Cond {
 /// How long a search may run on the database (SEC-17, architecture §7 *Search limits*).
 pub(crate) const SEARCH_TIME: std::time::Duration = std::time::Duration::from_secs(2);
 
+/// What is left of the time of a search that began at `began`, for its next statement: one deadline
+/// for every statement of one search.
+///
+/// # Errors
+/// `TooSlow` when nothing is left.
+pub(crate) fn time_left(began: std::time::Instant) -> Result<std::time::Duration, SearchFailure> {
+    let left = SEARCH_TIME.saturating_sub(began.elapsed());
+    if left.is_zero() {
+        Err(SearchFailure::TooSlow)
+    } else {
+        Ok(left)
+    }
+}
+
 pub(crate) fn failed(error: impl std::fmt::Display) -> SearchFailure {
     SearchFailure::Failed(error.to_string())
 }

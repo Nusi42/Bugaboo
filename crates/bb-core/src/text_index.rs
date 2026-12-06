@@ -46,7 +46,8 @@ words! {
         Name => "name",
         /// The Markdown of the newest version of a page, as words.
         Page => "page",
-        /// The text inside the file of the newest version of a file, as the child read it.
+        /// The text inside a stored file, as the child read it: a row of the content, found for
+        /// every document whose newest version is that file.
         FileText => "file-text",
     }
 }
@@ -56,8 +57,8 @@ impl TextSource {
     pub const OF_DOCUMENTS: [Self; 3] = [Self::Name, Self::Page, Self::FileText];
 }
 
-/// One text of an issue, a folder or a document, as the index keeps it: exactly one of the three
-/// is named.
+/// One text of an issue, a folder, a document or a stored content, as the index keeps it: exactly
+/// one of the four is named.
 #[derive(Clone, Debug, PartialEq, Eq, Entity)]
 pub struct IndexedText {
     /// The number of the row.
@@ -72,11 +73,17 @@ pub struct IndexedText {
     /// The document the text belongs to.
     #[not_personal]
     pub document: Option<DocumentId>,
+    /// The stored content whose text inside it is: once, whatever number of documents point to
+    /// it.
+    #[not_personal]
+    pub content: Option<Digest>,
     /// Where the text comes from.
     #[not_personal]
     pub source: TextSource,
     /// The record the text comes from: the comment, the file or the own field; the issue itself for
-    /// its title and description; the folder or the document itself for its name, page and file.
+    /// its title and description; the folder or the document itself for its name and page; for the
+    /// text inside a file, the first half of the hash of its content (a row of a content has no
+    /// record of its own).
     #[not_personal]
     #[names_no_person]
     pub source_ref: EntityId,

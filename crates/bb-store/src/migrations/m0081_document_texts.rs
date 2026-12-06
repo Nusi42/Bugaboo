@@ -2,8 +2,10 @@
 //! each page and the text inside the newest version of PDF and plain-text files (DOC-05, ADR-0016,
 //! amendment 2026-12-04).
 //!
-//! A row of the index was the text of an issue; now it is the text of an issue, a folder or a
-//! document, so its issue may be empty and it gets a folder and a document. SQLite cannot let a
+//! A row of the index was the text of an issue; now it is the text of an issue, a folder, a
+//! document or a stored content, so its issue may be empty and it gets a folder, a document and a
+//! content. The text inside a file is a row of its content, once however many documents point to
+//! it, and goes with the text read from it. SQLite cannot let a
 //! column go of `NOT NULL`, and the index is made again from the stored texts anyway, so the table
 //! is dropped and made again on both databases, with what each adds of its own: the FTS5 table and
 //! its triggers (SQLite, as migration 25 made them), the vector of the words and its index, and the
@@ -69,6 +71,7 @@ fn text_index() -> Vec<Step> {
                 .col(ColumnDef::new(TextIndexRow::Issue).blob())
                 .col(ColumnDef::new(TextIndexRow::Folder).blob())
                 .col(ColumnDef::new(TextIndexRow::Document).blob())
+                .col(ColumnDef::new(TextIndexRow::Content).blob())
                 .col(ColumnDef::new(TextIndexRow::Source).text().not_null())
                 .col(id_column(TextIndexRow::SourceRef))
                 .col(ColumnDef::new(TextIndexRow::Words).text().not_null())
@@ -87,11 +90,18 @@ fn text_index() -> Vec<Step> {
                         .from(TextIndexRow::Table, TextIndexRow::Document)
                         .to(DocumentRow::Table, DocumentRow::Id),
                 )
+                .foreign_key(
+                    ForeignKey::create()
+                        .from(TextIndexRow::Table, TextIndexRow::Content)
+                        .to(FileTextRow::Table, FileTextRow::Hash)
+                        .on_delete(ForeignKeyAction::Cascade),
+                )
                 .to_owned(),
         ),
         one_row_for_each_text("text_index_by_text", TextIndexRow::Issue),
         one_row_for_each_text("text_index_by_folder_text", TextIndexRow::Folder),
         one_row_for_each_text("text_index_by_document_text", TextIndexRow::Document),
+        one_row_for_each_text("text_index_by_content_text", TextIndexRow::Content),
         Step::Sql(FixedSql {
             sqlite: [FTS_TABLE].into_iter().chain(FTS_TRIGGERS).collect(),
             postgres: vec![TSVECTOR_COLUMN, TSVECTOR_INDEX, KEEP_PAGES],
@@ -123,8 +133,9 @@ fn file_text() -> Step {
 }
 
 pub(super) fn steps() -> Vec<Step> {
-    let mut steps = text_index();
-    steps.push(file_text());
+    // The text of files first: the rows of a content point to it.
+    let mut steps = vec![file_text()];
+    steps.extend(text_index());
     steps.push(Step::Update(
         Query::update()
             .table(OutboxPosition::Table)

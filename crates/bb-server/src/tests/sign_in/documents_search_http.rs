@@ -150,6 +150,57 @@ async fn doc_05_a_word_inside_a_text_file_is_found() -> TestResult {
 }
 
 #[tokio::test]
+async fn doc_05_the_text_of_one_content_is_kept_once_for_every_document_of_it() -> TestResult {
+    each_database("doc_05_one_content", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let bytes = b"the same capybara notes";
+        uploaded(&mut ada, &rig, acme, ("first.txt", bytes)).await?;
+        uploaded(&mut ada, &rig, acme, ("second.txt", bytes)).await?;
+        assert_eq!(
+            sorted_names(&mut ada, "capybara", "").await?,
+            ["first.txt", "second.txt"]
+        );
+        assert_eq!(rig.database.file_text_rows().await?, (1, 1));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_the_piece_of_a_long_text_is_cut_around_its_word() -> TestResult {
+    each_database("doc_05_long_text", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        // A text of nearly 1 MiB, the most of a file that is read, with the word near its end.
+        let mut text = String::new();
+        let mut number = 0_u32;
+        while text.len() < 1_000_000 {
+            text.push_str("word");
+            text.push_str(&number.to_string());
+            text.push(' ');
+            number += 1;
+        }
+        text.push_str("before the needle after");
+        uploaded(&mut ada, &rig, &site.acme, ("long.txt", text.as_bytes())).await?;
+        let found = hits(&mut ada, "needle", "").await?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        let piece = found[0]["piece"].as_str().ok_or("no piece")?;
+        assert!(piece.ends_with("before the needle after"), "{piece}");
+        assert!(piece.split(' ').count() <= 16, "{piece}");
+        // A word the edge of the part read cut in two is left out.
+        assert!(
+            piece.split(' ').all(|word| word.starts_with("word")
+                || ["before", "the", "needle", "after"].contains(&word)),
+            "{piece}"
+        );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn doc_05_only_the_newest_version_is_searched() -> TestResult {
     each_database("doc_05_newest", async |db| {
         let (rig, app) = rig_and_app(db).await?;

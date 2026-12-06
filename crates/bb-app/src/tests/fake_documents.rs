@@ -1,7 +1,8 @@
 //! The document part of the in-memory store (DOC-01, DOC-02).
 
+use crate::search::SearchFailure;
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
-use bb_core::document_search::{DocumentHits, DocumentSearch};
+use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
@@ -171,9 +172,20 @@ impl DocumentStore for FakeStore {
         Ok(found.map(|version| version.preview = state).is_some())
     }
 
-    async fn search_documents(&self, _search: &DocumentSearch) -> Result<DocumentHits, FakeError> {
-        // The statements of the search are the store's, proved on both databases.
-        Ok(DocumentHits::default())
+    // The statements of the search are the store's, proved on both databases.
+    async fn search_documents(
+        &self,
+        _search: &DocumentSearch,
+    ) -> Result<Vec<FoundEntry>, SearchFailure> {
+        Ok(Vec::new())
+    }
+
+    async fn pieces_of(
+        &self,
+        _hits: &[FoundEntry],
+        _search: (&str, std::time::Instant),
+    ) -> Result<Vec<HitPiece>, SearchFailure> {
+        Ok(Vec::new())
     }
 
     async fn folders_of_projects(

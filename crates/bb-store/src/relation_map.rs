@@ -79,10 +79,7 @@ impl AuthStorage {
             return Ok(Vec::new());
         };
         // One deadline for the whole walk: the step gets the time of a search that is left.
-        let left = crate::search::SEARCH_TIME.saturating_sub(map.began.elapsed());
-        if left.is_zero() {
-            return Err(SearchFailure::TooSlow);
-        }
+        let left = crate::search::time_left(map.began)?;
         let rows = self
             .database()
             .fetch_all_within(Statement::Select(&select), left)

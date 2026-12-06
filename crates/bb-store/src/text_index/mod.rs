@@ -7,11 +7,11 @@ mod documents;
 mod port;
 mod write;
 
-pub(crate) use documents::{documents_with_file, reindex_documents};
+pub(crate) use documents::{newest_version_of_document, reindex_contents};
 
 pub use port::{
-    TextOwner, TextScope, TextSearch, row_has_word, text_issues, text_of_issue, text_owners,
-    text_rows_up_to,
+    TextOwner, TextScope, TextSearch, row_has_word, text_issues, text_of_issue, text_rows_up_to,
+    words_in_any,
 };
 #[cfg(any(test, feature = "testing"))]
 pub use write::index_text;

@@ -9,7 +9,7 @@ use std::collections::HashMap;
 
 use bb_core::ErrorCode;
 use bb_core::document::Folder;
-use bb_core::document_search::{DocumentSearch, DocumentSight, HitCursor, found_in};
+use bb_core::document_search::{DocumentSearch, DocumentSight, HitCursor};
 use bb_core::id::FolderId;
 use bb_core::paging::page_size;
 use bb_policy::{Authorized, Permission, Place};
@@ -19,6 +19,7 @@ use super::types::{DocumentHitPage, DocumentHitView, DocumentSearchQuery, Folder
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::projects::Shown;
+use crate::search::stopped;
 
 impl<S: AuthStore> Ctx<'_, S> {
     /// What the reader sees of the documents, as a statement of the store takes it: the projects
@@ -100,55 +101,55 @@ pub async fn search_documents<S: AuthStore>(
         .map_err(|_| AppError::Refused(ErrorCode::InvalidRequest))?;
     let (sight, shown) = ctx.document_sight(&actor, input.project.as_deref()).await?;
     let wanted = u64::from(page_size(Some(input.limit)));
-    let failed = |error| internal::<S>(&error);
+    let began = std::time::Instant::now();
     let mut hits = ctx
         .store()
         .search_documents(&DocumentSearch {
-            text: input.words,
+            text: input.words.clone(),
             sight,
             only_names: input.only_names,
             after,
             limit: wanted + 1,
+            began,
         })
         .await
-        .map_err(failed)?;
+        .map_err(stopped)?;
     // Folders and documents come apart, each in the order of the search: put together and cut.
-    hits.entries
-        .sort_by(|one, other| HitCursor::of(other).key().cmp(&HitCursor::of(one).key()));
-    let more = hits.entries.len() as u64 > wanted;
-    hits.entries
-        .truncate(usize::try_from(wanted).unwrap_or(usize::MAX));
+    hits.sort_by(|one, other| HitCursor::of(other).key().cmp(&HitCursor::of(one).key()));
+    let more = hits.len() as u64 > wanted;
+    hits.truncate(usize::try_from(wanted).unwrap_or(usize::MAX));
     let next_cursor = more
-        .then(|| {
-            hits.entries
-                .last()
-                .map(|last| HitCursor::of(last).to_string())
-        })
+        .then(|| hits.last().map(|last| HitCursor::of(last).to_string()))
         .flatten();
-    let mut projects: Vec<_> = hits.entries.iter().map(|entry| entry.project).collect();
+    // The pieces are read for the hits the page keeps only.
+    let pieces = ctx
+        .store()
+        .pieces_of(&hits, (&input.words, began))
+        .await
+        .map_err(stopped)?;
+    let mut projects: Vec<_> = hits.iter().map(|entry| entry.project).collect();
     projects.sort();
     projects.dedup();
     let folders = ctx
         .store()
         .folders_of_projects(projects)
         .await
-        .map_err(failed)?;
+        .map_err(|error| internal::<S>(&error))?;
     let by_id: HashMap<FolderId, &Folder> =
         folders.iter().map(|folder| (folder.id, folder)).collect();
-    let mut items = Vec::with_capacity(hits.entries.len());
-    for entry in &hits.entries {
+    let mut items = Vec::with_capacity(hits.len());
+    for (entry, piece) in hits.iter().zip(pieces) {
         let Some(project) = shown.reference(entry.project) else {
             continue;
         };
-        let (found, piece) = found_in(entry, &hits.texts, hits.first.as_ref());
         items.push(DocumentHitView {
             id: entry.address.clone(),
             kind: entry.kind,
             name: entry.name.clone(),
             project,
             path: path_of(entry.parent, &by_id),
-            found_in: found,
-            piece,
+            found_in: piece.found_in,
+            piece: piece.piece,
             changed_at: entry.changed_at,
         });
     }

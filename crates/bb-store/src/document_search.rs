@@ -1,33 +1,43 @@
 //! The statements of *Search documents* (DOC-05, ADR-0016, amendment 2026-12-04): the folders and
 //! the documents that have every word, each kind in one statement with the words, the one condition
-//! of sight of documents and the order of the search in it; and one statement for the texts of the
-//! hits that hold the first word, which the piece of a hit is cut from. A page of five hits and one
-//! of forty cost the same three statements (PERF-N1).
+//! of sight of documents and the order of the search in it; then, for the hits a page keeps, one
+//! statement that reads the part of each of their texts around the first word, which the piece of a
+//! hit is cut from. A page of five hits and one of forty cost the same three statements (PERF-N1),
+//! each held to the time of a search (SEC-17), and no whole text, which can be 1 MiB, is read.
+//!
+//! A document has a word when its name or its newest page has it, or the text inside the stored
+//! content of its newest version: that text is one row of its content, however many documents point
+//! to it.
 //!
 //! The order is by three keys, the greatest first: whether the name holds the words (an expression,
 //! `CASE WHEN …`, or always for a search of names), when it changed last, and its ID. A page goes on
 //! after the keys of the last hit of the page before.
 
+use bb_app::search::SearchFailure;
 use bb_core::document::{DocumentAddress, EntryKind};
-use bb_core::document_search::{DocumentHits, DocumentSearch, FoundEntry, FoundText, HitCursor};
+use bb_core::document_search::{
+    DocumentSearch, FoundEntry, FoundText, HitCursor, HitPiece, PIECE_WINDOW_BEFORE_CHARS,
+    PIECE_WINDOW_CHARS, TextOwnerId, found_in,
+};
 use bb_core::id::{EntityId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
 use bb_core::text_index::{FileText, TextSource};
 use bb_core::text_words::{SearchWord, search_words};
 use sea_query::{
-    Cond, Expr, ExprTrait as _, Iden, OnConflict, Order, Query, SelectStatement, SimpleExpr,
+    Alias, BinOper, Cond, Expr, ExprTrait as _, Func, Iden, OnConflict, Order, Query,
+    SelectStatement, SimpleExpr,
 };
 
-use crate::db::{Database, Dialect, StoredId as _, to_micros};
+use crate::db::{Database, Dialect, Row, StoredId as _, to_micros};
 use crate::error::StoreError;
-use crate::schema::{DocumentRow, FileTextRow, FolderRow, TextIndexRow};
+use crate::schema::{DocumentRow, DocumentVersionRow, FileTextRow, FolderRow, TextIndexRow};
+use crate::search::{failed, stopped, time_left};
 use crate::sight::{Entries, document_sight_condition};
 use crate::text_index::{
-    TextOwner, TextScope, TextSearch, documents_with_file, reindex_documents, row_has_word,
-    text_owners,
+    TextOwner, TextScope, newest_version_of_document, reindex_contents, row_has_word, words_in_any,
 };
 
-/// The names of what a statement of hits answers.
+/// The names of what the statements answer.
 #[derive(Clone, Copy, Iden)]
 enum Hit {
     Id,
@@ -38,23 +48,20 @@ enum Hit {
     Parent,
     ChangedAt,
     InName,
+    Content,
+    Start,
+    Part,
+    Length,
 }
 
-/// The columns of one table of entries, as the statement of its hits reads them.
-struct Columns {
-    entries: Entries,
-    owner: TextOwner,
-    table: DocumentTable,
-}
-
-/// The table of folders or documents and its columns.
+/// The table of folders or of documents.
 #[derive(Clone, Copy)]
-enum DocumentTable {
+enum Table {
     Folders,
     Documents,
 }
 
-impl DocumentTable {
+impl Table {
     fn id(self) -> SimpleExpr {
         match self {
             Self::Folders => Expr::col((FolderRow::Table, FolderRow::Id)),
@@ -68,62 +75,87 @@ impl DocumentTable {
             Self::Documents => Expr::col((DocumentRow::Table, DocumentRow::ChangedAt)),
         }
     }
+
+    const fn entries(self) -> Entries {
+        match self {
+            Self::Folders => Entries::Folders,
+            Self::Documents => Entries::Documents,
+        }
+    }
+
+    /// Where its records have their words: a folder in its name, a document in its name and page
+    /// and in the text inside the content of its newest version; only the names for Quick search.
+    fn owners(self, only_names: bool) -> Vec<(SimpleExpr, TextOwner, TextScope)> {
+        let scope = if only_names {
+            TextScope::Source(TextSource::Name)
+        } else {
+            TextScope::Documents
+        };
+        match self {
+            Self::Folders => vec![(self.id(), TextOwner::Folder, scope)],
+            Self::Documents if only_names => vec![(self.id(), TextOwner::Document, scope)],
+            Self::Documents => vec![
+                (self.id(), TextOwner::Document, scope),
+                (
+                    Expr::col((DocumentVersionRow::Table, DocumentVersionRow::File)),
+                    TextOwner::Content,
+                    scope,
+                ),
+            ],
+        }
+    }
 }
 
-const FOLDERS: Columns = Columns {
-    entries: Entries::Folders,
-    owner: TextOwner::Folder,
-    table: DocumentTable::Folders,
-};
-
-const DOCUMENTS: Columns = Columns {
-    entries: Entries::Documents,
-    owner: TextOwner::Document,
-    table: DocumentTable::Documents,
-};
-
 /// The folders and documents that have every word, at most `limit` of each kind after the cursor,
-/// and their texts that hold the first word.
+/// each kind in the order of the search.
 ///
 /// # Errors
-/// Fails when the database fails.
+/// `TooSlow` past the time of a search; `Failed` when the database fails.
 pub(crate) async fn search_documents(
     database: &Database,
     search: &DocumentSearch,
-) -> Result<DocumentHits, StoreError> {
+) -> Result<Vec<FoundEntry>, SearchFailure> {
     let words = search_words(&search.text);
-    let Some(first) = words.first() else {
-        return Ok(DocumentHits::default());
-    };
+    if words.is_empty() {
+        return Ok(Vec::new());
+    }
     let dialect = database.dialect();
     let mut entries = Vec::new();
-    for columns in [FOLDERS, DOCUMENTS] {
-        let select = hits_select(dialect, search, &words, &columns);
-        for row in database.fetch_all(&select).await? {
-            entries.push(FoundEntry {
-                kind: match columns.table {
-                    DocumentTable::Folders => EntryKind::Folder,
-                    DocumentTable::Documents => {
-                        EntryKind::from_code(&row.get::<String>(Hit::Kind)?)
-                            .ok_or(StoreError::Corrupt("the kind of a document"))?
-                    }
-                },
-                id: row.id::<EntityId>(Hit::Id)?,
-                address: DocumentAddress::try_from(row.get::<String>(Hit::Address)?)
-                    .map_err(|_| StoreError::Corrupt("the address of a document"))?,
-                name: row.get(Hit::Name)?,
-                project: row.id::<ProjectId>(Hit::Project)?,
-                parent: row.optional_id::<FolderId>(Hit::Parent)?,
-                changed_at: row.time(Hit::ChangedAt)?,
-                in_name: row.get::<i64>(Hit::InName)? == 1,
-            });
+    for table in [Table::Folders, Table::Documents] {
+        let select = hits_select(dialect, search, &words, table);
+        let rows = database
+            .fetch_all_within(&select, time_left(search.began)?)
+            .await
+            .map_err(stopped)?;
+        for row in &rows {
+            entries.push(read_entry(row, table).map_err(failed)?);
         }
     }
-    let texts = texts_of(database, dialect, &entries, first).await?;
-    Ok(DocumentHits {
-        first: Some(first.clone()),
-        entries,
-        texts,
+    Ok(entries)
+}
+
+fn read_entry(row: &Row, table: Table) -> Result<FoundEntry, StoreError> {
+    Ok(FoundEntry {
+        kind: match table {
+            Table::Folders => EntryKind::Folder,
+            Table::Documents => EntryKind::from_code(&row.get::<String>(Hit::Kind)?)
+                .ok_or(StoreError::Corrupt("the kind of a document"))?,
+        },
+        id: row.id::<EntityId>(Hit::Id)?,
+        address: DocumentAddress::try_from(row.get::<String>(Hit::Address)?)
+            .map_err(|_| StoreError::Corrupt("the address of a document"))?,
+        name: row.get(Hit::Name)?,
+        project: row.id::<ProjectId>(Hit::Project)?,
+        parent: row.optional_id::<FolderId>(Hit::Parent)?,
+        changed_at: row.time(Hit::ChangedAt)?,
+        in_name: row.get::<i64>(Hit::InName)? == 1,
+        content: match table {
+            Table::Folders => None,
+            Table::Documents => row
+                .get::<Option<Vec<u8>>>(Hit::Content)?
+                .map(|bytes| Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("a file hash")))
+                .transpose()?,
+        },
     })
 }
 
@@ -131,34 +163,34 @@ pub(crate) async fn search_documents(
 fn hits_select(
     dialect: Dialect,
     search: &DocumentSearch,
-    prepared: &[SearchWord],
-    columns: &Columns,
+    words: &[SearchWord],
+    table: Table,
 ) -> SelectStatement {
-    let words = |scope| TextSearch {
-        words: prepared,
-        scope,
-    };
-    let id = columns.table.id();
-    let scope = if search.only_names {
-        TextScope::Source(TextSource::Name)
-    } else {
-        TextScope::Documents
-    };
+    let id = table.id();
     // Whether the name holds every word: always, when only names are searched.
     let name_hit = (!search.only_names).then(|| {
-        Cond::all().add(id.clone().in_subquery(text_owners(
+        words_in_any(
             dialect,
-            &words(TextScope::Source(TextSource::Name)),
-            columns.owner,
-        )))
+            words,
+            &[(
+                id.clone(),
+                match table {
+                    Table::Folders => TextOwner::Folder,
+                    Table::Documents => TextOwner::Document,
+                },
+                TextScope::Source(TextSource::Name),
+            )],
+        )
+        .into_iter()
+        .fold(Cond::all(), Cond::add)
     });
     let in_name: SimpleExpr = match &name_hit {
         Some(hit) => Expr::case(hit.clone(), 1_i64).finally(0_i64).into(),
         None => Expr::val(1_i64),
     };
     let mut select = Query::select();
-    match columns.table {
-        DocumentTable::Folders => {
+    match table {
+        Table::Folders => {
             select
                 .expr_as(
                     Expr::col((FolderRow::Table, FolderRow::Address)),
@@ -175,7 +207,7 @@ fn hits_select(
                 )
                 .from(FolderRow::Table);
         }
-        DocumentTable::Documents => {
+        Table::Documents => {
             select
                 .expr_as(
                     Expr::col((DocumentRow::Table, DocumentRow::Address)),
@@ -197,31 +229,35 @@ fn hits_select(
                     Expr::col((DocumentRow::Table, DocumentRow::Folder)),
                     Hit::Parent,
                 )
-                .from(DocumentRow::Table);
+                .expr_as(
+                    Expr::col((DocumentVersionRow::Table, DocumentVersionRow::File)),
+                    Hit::Content,
+                )
+                .from(DocumentRow::Table)
+                .left_join(DocumentVersionRow::Table, newest_version_of_document());
         }
     }
     select
         .expr_as(id.clone(), Hit::Id)
-        .expr_as(columns.table.changed_at(), Hit::ChangedAt)
+        .expr_as(table.changed_at(), Hit::ChangedAt)
         .expr_as(in_name.clone(), Hit::InName)
-        .cond_where(document_sight_condition(&search.sight, columns.entries))
-        .and_where(
-            id.clone()
-                .in_subquery(text_owners(dialect, &words(scope), columns.owner)),
-        );
+        .cond_where(document_sight_condition(&search.sight, table.entries()));
+    for condition in words_in_any(dialect, words, &table.owners(search.only_names)) {
+        select.and_where(condition);
+    }
     if let Some(after) = &search.after {
-        select.cond_where(after_cursor(after, name_hit, columns.table));
+        select.cond_where(after_cursor(after, name_hit, table));
     }
     select
         .order_by_expr(in_name, Order::Desc)
-        .order_by_expr(columns.table.changed_at(), Order::Desc)
+        .order_by_expr(table.changed_at(), Order::Desc)
         .order_by_expr(id, Order::Desc)
         .limit(search.limit);
     select
 }
 
 /// The hits that come after the last hit of a page, by the order of the search.
-fn after_cursor(after: &HitCursor, name_hit: Option<Cond>, table: DocumentTable) -> Cond {
+fn after_cursor(after: &HitCursor, name_hit: Option<Cond>, table: Table) -> Cond {
     let at = to_micros(after.changed_at);
     let later = Cond::any().add(table.changed_at().lt(at)).add(
         table
@@ -242,51 +278,118 @@ fn after_cursor(after: &HitCursor, name_hit: Option<Cond>, table: DocumentTable)
     }
 }
 
-/// The texts of the hits that hold the first word, one statement for all of them.
-async fn texts_of(
+/// Where each of the hits a page keeps was found and the piece of text it shows, from the parts of
+/// their texts around the first word, in one statement.
+///
+/// # Errors
+/// `TooSlow` past the time of a search; `Failed` when the database fails.
+pub(crate) async fn pieces_of(
     database: &Database,
-    dialect: Dialect,
-    entries: &[FoundEntry],
-    first: &SearchWord,
-) -> Result<Vec<FoundText>, StoreError> {
-    if entries.is_empty() {
+    hits: &[FoundEntry],
+    (text, began): (&str, std::time::Instant),
+) -> Result<Vec<HitPiece>, SearchFailure> {
+    let words = search_words(text);
+    let Some(first) = words.first() else {
+        return Ok(Vec::new());
+    };
+    if hits.is_empty() {
         return Ok(Vec::new());
     }
-    let ids = |kind: fn(EntryKind) -> bool| -> Vec<Vec<u8>> {
-        entries
-            .iter()
-            .filter(|entry| kind(entry.kind))
-            .map(|entry| entry.id.stored())
+    let select = parts_select(database.dialect(), hits, first);
+    let rows = database
+        .fetch_all_within(&select, time_left(began)?)
+        .await
+        .map_err(stopped)?;
+    let texts = rows
+        .iter()
+        .map(read_part)
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(failed)?;
+    Ok(hits
+        .iter()
+        .map(|hit| found_in(hit, &texts, Some(first)))
+        .collect())
+}
+
+/// The statement that reads, of every text of the hits that holds the first word, the part from a
+/// little before that word: `substr` from where `instr` (SQLite) or `strpos` (PostgreSQL) finds the
+/// word after a space, so the database cuts it and no whole text leaves it.
+fn parts_select(dialect: Dialect, hits: &[FoundEntry], first: &SearchWord) -> SelectStatement {
+    let ids = |document: bool| -> Vec<Vec<u8>> {
+        hits.iter()
+            .filter(|hit| hit.kind.is_document() == document)
+            .map(|hit| hit.id.stored())
             .collect()
     };
+    let contents: Vec<Vec<u8>> = hits
+        .iter()
+        .filter_map(|hit| hit.content.map(|hash| hash.as_bytes().to_vec()))
+        .collect();
     let owners = Cond::any()
-        .add(Expr::col(TextIndexRow::Folder).is_in(ids(|kind| !kind.is_document())))
-        .add(Expr::col(TextIndexRow::Document).is_in(ids(EntryKind::is_document)));
+        .add(Expr::col(TextIndexRow::Folder).is_in(ids(false)))
+        .add(Expr::col(TextIndexRow::Document).is_in(ids(true)))
+        .add(Expr::col(TextIndexRow::Content).is_in(contents));
+    let words = Expr::col(TextIndexRow::Words);
+    let spaced = Expr::val(" ").binary(BinOper::Custom("||"), words.clone());
+    let word = Expr::val([" ", first.text()].concat());
+    let (find, larger) = match dialect {
+        Dialect::Sqlite => ("instr", "max"),
+        Dialect::Postgres => ("strpos", "greatest"),
+    };
+    let found = Func::cust(find).arg(spaced).arg(word);
+    // PostgreSQL's `substr` takes whole numbers of the type `integer`, not the `bigint` a bound
+    // number is.
+    let whole = |number: SimpleExpr| Func::cast_as(number, Alias::new("integer"));
+    let start: SimpleExpr = whole(
+        Func::cust(larger)
+            .arg(Expr::val(1))
+            .arg(Expr::expr(found).sub(i64::from(PIECE_WINDOW_BEFORE_CHARS)))
+            .into(),
+    )
+    .into();
+    let part: SimpleExpr = Func::cust("substr")
+        .arg(words.clone())
+        .arg(start.clone())
+        .arg(whole(Expr::val(i64::from(PIECE_WINDOW_CHARS))))
+        .into();
     let mut select = Query::select();
     select
         .columns([
             TextIndexRow::Folder,
             TextIndexRow::Document,
+            TextIndexRow::Content,
             TextIndexRow::Source,
-            TextIndexRow::Words,
         ])
+        .expr_as(start, Hit::Start)
+        .expr_as(part, Hit::Part)
+        .expr_as(Func::char_length(words), Hit::Length)
         .from(TextIndexRow::Table)
         .cond_where(owners)
         .and_where(row_has_word(dialect, first, TextScope::Documents));
-    let mut texts = Vec::new();
-    for row in database.fetch_all(&select).await? {
-        let owner = match row.optional_id::<EntityId>(TextIndexRow::Document)? {
+    select
+}
+
+fn read_part(row: &Row) -> Result<FoundText, StoreError> {
+    let owner = if let Some(hash) = row.get::<Option<Vec<u8>>>(TextIndexRow::Content)? {
+        TextOwnerId::Content(Digest::from_slice(&hash).ok_or(StoreError::Corrupt("a file hash"))?)
+    } else {
+        TextOwnerId::Entry(match row.optional_id::<EntityId>(TextIndexRow::Document)? {
             Some(document) => document,
             None => row.id::<EntityId>(TextIndexRow::Folder)?,
-        };
-        texts.push(FoundText {
-            owner,
-            source: TextSource::from_code(&row.get::<String>(TextIndexRow::Source)?)
-                .ok_or(StoreError::Corrupt("the source of a text"))?,
-            words: row.get(TextIndexRow::Words)?,
-        });
-    }
-    Ok(texts)
+        })
+    };
+    // Whole numbers of the type `integer` on PostgreSQL, as `substr` and `char_length` take and
+    // give them.
+    let start = i64::from(row.get::<i32>(Hit::Start)?);
+    let length = i64::from(row.get::<i32>(Hit::Length)?);
+    Ok(FoundText {
+        owner,
+        source: TextSource::from_code(&row.get::<String>(TextIndexRow::Source)?)
+            .ok_or(StoreError::Corrupt("the source of a text"))?,
+        words: row.get(Hit::Part)?,
+        cut_before: start > 1,
+        cut_after: start - 1 + i64::from(PIECE_WINDOW_CHARS) < length,
+    })
 }
 
 /// The text read from a stored content, if it was read.
@@ -342,7 +445,74 @@ pub(crate) async fn store_file_text(
                 .to_owned(),
         );
     transaction.execute(&insert).await?;
-    let documents = documents_with_file(&mut transaction, text.hash).await?;
-    reindex_documents(&mut transaction, &documents).await?;
+    reindex_contents(&mut transaction, &[text.hash]).await?;
     transaction.commit().await
+}
+
+#[cfg(any(test, feature = "testing"))]
+impl Database {
+    /// For the tests: how many rows of the text index hold the text inside files, and how many
+    /// texts read from files are kept.
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    pub async fn file_text_rows(&self) -> Result<(usize, usize), StoreError> {
+        let mut rows = Query::select();
+        rows.column(TextIndexRow::Id)
+            .from(TextIndexRow::Table)
+            .and_where(Expr::col(TextIndexRow::Content).is_not_null());
+        let mut texts = Query::select();
+        texts.column(FileTextRow::Hash).from(FileTextRow::Table);
+        Ok((
+            self.fetch_all(&rows).await?.len(),
+            self.fetch_all(&texts).await?.len(),
+        ))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use bb_core::document_search::DocumentSight;
+    use bb_core::id::{SequentialIds, UserId};
+    use bb_testing::{TestResult, each_database};
+
+    use super::*;
+    use crate::search::SEARCH_TIME;
+    use crate::test_support::at;
+
+    // The statements of one search share its time: a search whose time is over runs none of them
+    // and answers too slow (SEC-17), as a step of the relation map does.
+    #[tokio::test]
+    async fn sec_17_a_search_of_documents_past_its_time_answers_too_slow() -> TestResult {
+        each_database("documents_too_slow", async |db| {
+            let database = Database::connect(db.url()).await?;
+            database.migrate(at(0)).await?;
+            let mut ids = SequentialIds::default();
+            let late = std::time::Instant::now()
+                .checked_sub(SEARCH_TIME)
+                .ok_or("the clock started too short a time ago")?;
+            let search = DocumentSearch {
+                text: "beacon".to_owned(),
+                sight: DocumentSight {
+                    projects: vec![ProjectId::generate(&mut ids)?],
+                    person: UserId::generate(&mut ids),
+                },
+                only_names: false,
+                after: None,
+                limit: 5,
+                began: late,
+            };
+            assert_eq!(
+                search_documents(&database, &search).await.err(),
+                Some(SearchFailure::TooSlow)
+            );
+            let in_time = DocumentSearch {
+                began: std::time::Instant::now(),
+                ..search
+            };
+            assert_eq!(search_documents(&database, &in_time).await, Ok(Vec::new()));
+            Ok(())
+        })
+        .await
+    }
 }

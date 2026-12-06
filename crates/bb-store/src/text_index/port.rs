@@ -62,8 +62,10 @@ pub enum TextOwner {
     Issue,
     /// Folders of documents.
     Folder,
-    /// Pages and files.
+    /// Pages and files: their names and pages.
     Document,
+    /// The contents of files: the text inside them.
+    Content,
 }
 
 impl TextOwner {
@@ -73,6 +75,7 @@ impl TextOwner {
             Self::Issue => TextIndexRow::Issue,
             Self::Folder => TextIndexRow::Folder,
             Self::Document => TextIndexRow::Document,
+            Self::Content => TextIndexRow::Content,
         }
     }
 }
@@ -125,10 +128,46 @@ pub fn text_issues(dialect: Dialect, search: &TextSearch<'_>) -> SelectStatement
     text_owners(dialect, search, TextOwner::Issue)
 }
 
+/// One condition for each word of a search on a record of an outer statement: that the record has
+/// the word in a text of one of `owners`, each a column of the outer statement (the ID of a folder
+/// or document, the content of a file), the kind of owner it names, and the scope. A record has
+/// every word when all of them hold, each in any of its texts (a name with "login" and a file with
+/// "error" find `login error`). The words are bounded as for issues; no words, or one the index does
+/// not keep, match nothing.
+#[must_use]
+pub fn words_in_any(
+    dialect: Dialect,
+    words: &[SearchWord],
+    owners: &[(SimpleExpr, TextOwner, TextScope)],
+) -> Vec<SimpleExpr> {
+    let kept = words
+        .iter()
+        .take(MAX_CONTAINS_WORDS)
+        .all(|word| !word.is_too_long());
+    let looked_up = lookups(words);
+    if !kept || looked_up.is_empty() {
+        return vec![Expr::val(1).eq(0)];
+    }
+    looked_up
+        .into_iter()
+        .map(|word| {
+            owners
+                .iter()
+                .map(|(outer, owner, scope)| {
+                    outer
+                        .clone()
+                        .in_subquery(owners_with(dialect, word, &in_scope(*scope), *owner))
+                })
+                .reduce(sea_query::ExprTrait::or)
+                .unwrap_or_else(|| Expr::val(1).eq(0))
+        })
+        .collect()
+}
+
 /// The owners of one kind that match (`SELECT <owner> FROM text_index WHERE …`), as
 /// [`text_issues`] answers the issues.
 #[must_use]
-pub fn text_owners(dialect: Dialect, search: &TextSearch<'_>, owner: TextOwner) -> SelectStatement {
+fn text_owners(dialect: Dialect, search: &TextSearch<'_>, owner: TextOwner) -> SelectStatement {
     let mut select = Query::select();
     // The rows of the other owners have none here: a `NOT IN` over a set with a NULL in it holds
     // for nothing.
@@ -290,12 +329,15 @@ fn owners_with(
     scope: &SimpleExpr,
     owner: TextOwner,
 ) -> SelectStatement {
+    // The rows of the other owners have none here: a `NOT IN` over a set with a NULL in it holds
+    // for nothing.
     let mut select = Query::select();
     select
         .column(owner.column())
         .from(TextIndexRow::Table)
         .and_where(word_matches(dialect, word))
-        .and_where(scope.clone());
+        .and_where(scope.clone())
+        .and_where(Expr::col(owner.column()).is_not_null());
     select
 }
 

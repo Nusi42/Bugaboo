@@ -6,7 +6,7 @@
 use std::future::Future;
 
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
-use bb_core::document_search::{DocumentHits, DocumentSearch};
+use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
@@ -15,10 +15,28 @@ use bb_core::version::Version;
 use jiff::Timestamp;
 
 use crate::files::AttachmentStore;
+use crate::search::SearchFailure;
 use crate::store_macros::{queries, reads, writes};
 
 /// What the document use cases need from storage.
 pub trait DocumentStore: AttachmentStore + 'static {
+    /// The folders and documents the reader sees that have every word of the search, at most its
+    /// limit of each kind after its cursor, each kind in its order (DOC-05), within the time of a
+    /// search.
+    fn search_documents(
+        &self,
+        search: &DocumentSearch,
+    ) -> impl Future<Output = Result<Vec<FoundEntry>, SearchFailure>> + Send;
+
+    /// Where each hit was found and the words around the first word of the search, read only for
+    /// these hits and only around that word, within what is left of the time of the search that
+    /// began at the moment given with its words.
+    fn pieces_of(
+        &self,
+        hits: &[FoundEntry],
+        search: (&str, std::time::Instant),
+    ) -> impl Future<Output = Result<Vec<HitPiece>, SearchFailure>> + Send;
+
     queries! {
         /// The folder of the project at this address, also one in the trash.
         fn folder_at(project: ProjectId, address: DocumentAddress) -> Option<Folder> = folder_at_in;
@@ -56,17 +74,12 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// (they cannot be restored any more), with the versions of the documents, at most
         /// `limit` of each, and says how many folders and documents went.
         fn purge_trashed_documents(before: Timestamp, limit: u64) -> u64;
-        /// The folders and documents the reader sees that have every word of the search, at most
-        /// its limit of each kind after its cursor, in its order, with their texts that hold the
-        /// first word (DOC-05).
-        fn search_documents(search: &DocumentSearch) -> DocumentHits;
         /// The folders of these projects that are not in the trash: where the hits of a search sit.
         fn folders_of_projects(projects: Vec<ProjectId>) -> Vec<Folder>;
         /// The text read from a stored content for search, if it was read.
         fn file_text(hash: Digest) -> Option<FileText>;
         /// Keeps the text read from a stored content (a second reading of the same content keeps
-        /// the first), and makes the rows of the index of the documents that point to it again, in
-        /// one change.
+        /// the first), and makes the row of the index of that content, in one change.
         fn store_file_text(text: &FileText) -> ();
     }
 

@@ -5,10 +5,11 @@
 //! many it holds; a page with its newest version is one more (PERF-N1).
 
 use bb_app::documents::DocumentStore;
+use bb_app::search::SearchFailure;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, FolderTree,
 };
-use bb_core::document_search::{DocumentHits, DocumentSearch};
+use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
@@ -480,8 +481,19 @@ impl DocumentStore for AuthStorage {
         purge(self.database(), &TrashedKind::OF_DOCUMENTS, before, limit).await
     }
 
-    async fn search_documents(&self, search: &DocumentSearch) -> Result<DocumentHits, StoreError> {
+    async fn search_documents(
+        &self,
+        search: &DocumentSearch,
+    ) -> Result<Vec<FoundEntry>, SearchFailure> {
         crate::document_search::search_documents(self.database(), search).await
+    }
+
+    async fn pieces_of(
+        &self,
+        hits: &[FoundEntry],
+        search: (&str, std::time::Instant),
+    ) -> Result<Vec<HitPiece>, SearchFailure> {
+        crate::document_search::pieces_of(self.database(), hits, search).await
     }
 
     async fn folders_of_projects(

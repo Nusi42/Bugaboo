@@ -1,47 +1,42 @@
-//! Keeping the rows of folders and documents in the index (DOC-05, ADR-0016, amendment
-//! 2026-12-04): the name of a folder; the name of a document, the Markdown of the newest version of
-//! a page, and the text inside the file of the newest version of a file, when the child read one and
-//! the file may be given (ADR-0052, decision 3). As for issues, the rows of a record are made from
-//! what is stored when this runs, so reading an event twice, a reader that stops half way and the
-//! rebuild all write the same rows. A folder or a document in the trash, or one that is not there,
-//! has no rows afterwards.
+//! Keeping the rows of folders, documents and stored contents in the index (DOC-05, ADR-0016,
+//! amendment 2026-12-04): the name of a folder; the name of a document and the Markdown of the
+//! newest version of a page; and the text inside a stored file, once for its content however many
+//! documents point to it, while the child's reading of it is kept (it goes when the file is held
+//! back, ADR-0052, decision 3). As for issues, the rows of a record are made from what is stored
+//! when this runs, so reading an event twice, a reader that stops half way and the rebuild all write
+//! the same rows. A folder or a document in the trash, or one that is not there, has no rows
+//! afterwards.
 
 use std::collections::BTreeSet;
 
 use bb_app::ports::BoxFuture;
 
-use bb_core::file_check::CheckState;
-use bb_core::id::{DocumentId, EntityId, FolderId};
+use bb_core::id::{DocumentId, FolderId};
 use bb_core::security_log::Digest;
 use bb_core::text_index::TextSource;
 use bb_core::text_words::prepare_joined;
-use sea_query::{Alias, Expr, ExprTrait as _, Iden, Order, Query};
+use sea_query::{Expr, ExprTrait as _, Iden, Order, Query, SimpleExpr};
 
 use super::write::ISSUES_PER_STEP;
 use crate::db::{Database, STATEMENT_ITEMS, StoredId as _, Transaction, rows_per_insert};
 use crate::error::StoreError;
 use crate::locks::LockClass;
-use crate::schema::{
-    DocumentRow, DocumentVersionRow, FileCheckRow, FileTextRow, FolderRow, TextIndexRow,
-};
+use crate::schema::{DocumentRow, DocumentVersionRow, FileTextRow, FolderRow, TextIndexRow};
 
-/// The names of what the read of the texts of documents answers.
+/// The name the newest version of a document has in a statement that joins it.
 #[derive(Clone, Copy, Iden)]
-enum Read {
-    Id,
-    Name,
-    Page,
-    FileText,
-    Checked,
-    /// The newest version of each document, as the statement names it.
-    Newest,
+enum Newest {
+    /// The versions a sub-select reads to find the newest one.
+    #[iden = "newest"]
+    Versions,
 }
 
-/// The owner of a row of the index among the folders and documents.
+/// The owner of a row of the index among the folders, documents and contents.
 #[derive(Clone, Copy)]
 enum Owner {
     Folder(FolderId),
     Document(DocumentId),
+    Content(Digest),
 }
 
 /// One row to write.
@@ -51,10 +46,38 @@ struct Row {
     words: String,
 }
 
-/// How many columns a row of a folder or document binds when it is written.
-const WRITTEN_COLUMNS: usize = 4;
+/// The columns a row of a folder, a document or a content binds when it is written.
+const WRITTEN: [TextIndexRow; 6] = [
+    TextIndexRow::Folder,
+    TextIndexRow::Document,
+    TextIndexRow::Content,
+    TextIndexRow::Source,
+    TextIndexRow::SourceRef,
+    TextIndexRow::Words,
+];
 
-/// Makes the rows of these documents what their stored texts say now.
+/// The condition that joins the newest version of a document (the table `document`) as
+/// `document_version`: the version with the highest number of the document. The one place that
+/// says which version of a document search reads.
+pub(crate) fn newest_version_of_document() -> SimpleExpr {
+    let mut newest = Query::select();
+    newest
+        .expr(Expr::col((Newest::Versions, DocumentVersionRow::RecordVersion)).max())
+        .from_as(DocumentVersionRow::Table, Newest::Versions)
+        .and_where(
+            Expr::col((Newest::Versions, DocumentVersionRow::Document))
+                .equals((DocumentRow::Table, DocumentRow::Id)),
+        );
+    Expr::col((DocumentVersionRow::Table, DocumentVersionRow::Document))
+        .equals((DocumentRow::Table, DocumentRow::Id))
+        .and(
+            Expr::col((DocumentVersionRow::Table, DocumentVersionRow::RecordVersion))
+                .in_subquery(newest),
+        )
+}
+
+/// Makes the rows of these documents what their stored texts say now: the name, and the Markdown
+/// of the newest version of a page. The text inside a file is a row of its content.
 ///
 /// # Errors
 /// Fails when the database fails.
@@ -68,34 +91,24 @@ pub(crate) async fn reindex_documents(
     transaction.advisory_lock(LockClass::TextIndex, 0).await?;
     for chunk in documents.chunks(ISSUES_PER_STEP) {
         let bound: Vec<Vec<u8>> = chunk.iter().map(|id| id.stored()).collect();
+        let mut select = Query::select();
+        select
+            .columns([
+                (DocumentRow::Table, DocumentRow::Id),
+                (DocumentRow::Table, DocumentRow::Name),
+            ])
+            .column((DocumentVersionRow::Table, DocumentVersionRow::Text))
+            .from(DocumentRow::Table)
+            .left_join(DocumentVersionRow::Table, newest_version_of_document())
+            .and_where(Expr::col((DocumentRow::Table, DocumentRow::Id)).is_in(bound.clone()))
+            .and_where(Expr::col((DocumentRow::Table, DocumentRow::DeletedAt)).is_null());
         let mut rows = Vec::new();
-        for row in transaction
-            .fetch_all(&documents_select(bound.clone()))
-            .await?
-        {
-            let document = row.id::<DocumentId>(Read::Id)?;
-            let given = row
-                .get::<Option<String>>(Read::Checked)?
-                .map_or(Some(CheckState::Unchecked), |code| {
-                    CheckState::from_code(&code)
-                })
-                .is_some_and(CheckState::is_given);
-            let texts = [
-                (TextSource::Name, Some(row.get::<String>(Read::Name)?)),
-                (TextSource::Page, row.get::<Option<String>>(Read::Page)?),
-                (
-                    TextSource::FileText,
-                    row.get::<Option<String>>(Read::FileText)?.filter(|_| given),
-                ),
-            ];
-            for (source, text) in texts {
-                push(
-                    &mut rows,
-                    Owner::Document(document),
-                    source,
-                    text.as_deref(),
-                );
-            }
+        for row in transaction.fetch_all(&select).await? {
+            let owner = Owner::Document(row.id::<DocumentId>(DocumentRow::Id)?);
+            let name: String = row.get(DocumentRow::Name)?;
+            push(&mut rows, owner, TextSource::Name, Some(&name));
+            let page = row.get::<Option<String>>(DocumentVersionRow::Text)?;
+            push(&mut rows, owner, TextSource::Page, page.as_deref());
         }
         let mut delete = Query::delete();
         delete
@@ -107,60 +120,46 @@ pub(crate) async fn reindex_documents(
     Ok(())
 }
 
-/// The statement that reads the name of each document outside the trash, the Markdown or the file
-/// text of its newest version, and the state of the check of that file.
-fn documents_select(bound: Vec<Vec<u8>>) -> sea_query::SelectStatement {
-    let newest = Alias::new(Read::Newest.to_string());
-    let mut newest_version = Query::select();
-    newest_version
-        .expr(Expr::col((newest.clone(), DocumentVersionRow::RecordVersion)).max())
-        .from_as(DocumentVersionRow::Table, newest.clone())
-        .and_where(
-            Expr::col((newest, DocumentVersionRow::Document))
-                .equals((DocumentRow::Table, DocumentRow::Id)),
-        );
-    let mut select = Query::select();
-    select
-        .expr_as(Expr::col((DocumentRow::Table, DocumentRow::Id)), Read::Id)
-        .expr_as(
-            Expr::col((DocumentRow::Table, DocumentRow::Name)),
-            Read::Name,
-        )
-        .expr_as(
-            Expr::col((DocumentVersionRow::Table, DocumentVersionRow::Text)),
-            Read::Page,
-        )
-        .expr_as(
-            Expr::col((FileTextRow::Table, FileTextRow::Text)),
-            Read::FileText,
-        )
-        .expr_as(
-            Expr::col((FileCheckRow::Table, FileCheckRow::State)),
-            Read::Checked,
-        )
-        .from(DocumentRow::Table)
-        .left_join(
-            DocumentVersionRow::Table,
-            Expr::col((DocumentVersionRow::Table, DocumentVersionRow::Document))
-                .equals((DocumentRow::Table, DocumentRow::Id))
-                .and(
-                    Expr::col((DocumentVersionRow::Table, DocumentVersionRow::RecordVersion))
-                        .in_subquery(newest_version),
-                ),
-        )
-        .left_join(
-            FileTextRow::Table,
-            Expr::col((FileTextRow::Table, FileTextRow::Hash))
-                .equals((DocumentVersionRow::Table, DocumentVersionRow::File)),
-        )
-        .left_join(
-            FileCheckRow::Table,
-            Expr::col((FileCheckRow::Table, FileCheckRow::Hash))
-                .equals((DocumentVersionRow::Table, DocumentVersionRow::File)),
-        )
-        .and_where(Expr::col((DocumentRow::Table, DocumentRow::Id)).is_in(bound))
-        .and_where(Expr::col((DocumentRow::Table, DocumentRow::DeletedAt)).is_null());
-    select
+/// Makes the rows of these stored contents what the text read from them says now: one row for the
+/// text inside each, none for a content whose text was not read, gave none, or went.
+///
+/// # Errors
+/// Fails when the database fails.
+pub(crate) async fn reindex_contents(
+    transaction: &mut Transaction,
+    contents: &[Digest],
+) -> Result<(), StoreError> {
+    if contents.is_empty() {
+        return Ok(());
+    }
+    transaction.advisory_lock(LockClass::TextIndex, 0).await?;
+    for chunk in contents.chunks(ISSUES_PER_STEP) {
+        let bound: Vec<Vec<u8>> = chunk.iter().map(|hash| hash.as_bytes().to_vec()).collect();
+        let mut select = Query::select();
+        select
+            .columns([FileTextRow::Hash, FileTextRow::Text])
+            .from(FileTextRow::Table)
+            .and_where(Expr::col(FileTextRow::Hash).is_in(bound.clone()));
+        let mut rows = Vec::new();
+        for row in transaction.fetch_all(&select).await? {
+            let hash = Digest::from_slice(&row.get::<Vec<u8>>(FileTextRow::Hash)?)
+                .ok_or(StoreError::Corrupt("a file hash"))?;
+            let text = row.get::<Option<String>>(FileTextRow::Text)?;
+            push(
+                &mut rows,
+                Owner::Content(hash),
+                TextSource::FileText,
+                text.as_deref(),
+            );
+        }
+        let mut delete = Query::delete();
+        delete
+            .from_table(TextIndexRow::Table)
+            .and_where(Expr::col(TextIndexRow::Content).is_in(bound));
+        transaction.execute(&delete).await?;
+        insert_rows(transaction, &rows).await?;
+    }
+    Ok(())
 }
 
 /// Makes the rows of these folders what their names say now.
@@ -253,30 +252,7 @@ pub(crate) async fn reindex_folder_trees(
     reindex_documents(transaction, &documents).await
 }
 
-/// The documents with a version that points to the stored content: whose rows may change once its
-/// text is read.
-///
-/// # Errors
-/// Fails when the database fails.
-pub(crate) async fn documents_with_file(
-    transaction: &mut Transaction,
-    hash: Digest,
-) -> Result<Vec<DocumentId>, StoreError> {
-    let mut select = Query::select();
-    select
-        .distinct()
-        .column(DocumentVersionRow::Document)
-        .from(DocumentVersionRow::Table)
-        .and_where(Expr::col(DocumentVersionRow::File).eq(hash.as_bytes().to_vec()));
-    transaction
-        .fetch_all(&select)
-        .await?
-        .iter()
-        .map(|row| row.id::<DocumentId>(DocumentVersionRow::Document))
-        .collect()
-}
-
-/// Makes the rows of every folder and document what the stored texts say now, a page and a
+/// Makes the rows of every folder, document and stored content what the stored texts say now, a page and a
 /// transaction at a time. Returns how many it read.
 pub(super) async fn rebuild_documents(database: &Database) -> Result<u64, StoreError> {
     let folders = rebuild_table(database, (FolderRow::Table, FolderRow::Id), |tx, ids| {
@@ -303,7 +279,23 @@ pub(super) async fn rebuild_documents(database: &Database) -> Result<u64, StoreE
         },
     )
     .await?;
-    Ok(folders.saturating_add(documents))
+    let contents = rebuild_table(
+        database,
+        (FileTextRow::Table, FileTextRow::Hash),
+        |tx, hashes| {
+            Box::pin(async move {
+                let hashes = hashes
+                    .iter()
+                    .map(|bytes| {
+                        Digest::from_slice(bytes).ok_or(StoreError::Corrupt("a file hash"))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                reindex_contents(tx, &hashes).await
+            })
+        },
+    )
+    .await?;
+    Ok(folders.saturating_add(documents).saturating_add(contents))
 }
 
 /// What one page of the rebuild does with the IDs it read.
@@ -365,26 +357,27 @@ fn push(rows: &mut Vec<Row>, owner: Owner, source: TextSource, text: Option<&str
 
 /// Adds rows, as many to a statement as one may bind.
 async fn insert_rows(transaction: &mut Transaction, rows: &[Row]) -> Result<(), StoreError> {
-    for chunk in rows.chunks(rows_per_insert(WRITTEN_COLUMNS)) {
+    for chunk in rows.chunks(rows_per_insert(WRITTEN.len())) {
         let mut insert = Query::insert();
-        insert.into_table(TextIndexRow::Table).columns([
-            TextIndexRow::Folder,
-            TextIndexRow::Document,
-            TextIndexRow::Source,
-            TextIndexRow::SourceRef,
-            TextIndexRow::Words,
-        ]);
+        insert.into_table(TextIndexRow::Table).columns(WRITTEN);
         for row in chunk {
-            let (folder, document, own) = match row.owner {
-                Owner::Folder(id) => (Some(id.stored()), None, EntityId::from(id)),
-                Owner::Document(id) => (None, Some(id.stored()), EntityId::from(id)),
+            let (folder, document, content, source_ref) = match row.owner {
+                Owner::Folder(id) => (Some(id.stored()), None, None, id.stored()),
+                Owner::Document(id) => (None, Some(id.stored()), None, id.stored()),
+                // A content has no record of its own: the first half of its hash stands for it.
+                Owner::Content(hash) => {
+                    let bytes = hash.as_bytes().to_vec();
+                    let half = bytes.get(..16).map(<[u8]>::to_vec).unwrap_or_default();
+                    (None, None, Some(bytes), half)
+                }
             };
             insert
                 .values([
                     Expr::val(folder),
                     Expr::val(document),
+                    Expr::val(content),
                     Expr::val(row.source.code()),
-                    Expr::val(own.stored()),
+                    Expr::val(source_ref),
                     Expr::val(row.words.as_str()),
                 ])
                 .map_err(|_| StoreError::Corrupt("a row of the text index"))?;

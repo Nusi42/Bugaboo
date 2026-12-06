@@ -3,7 +3,7 @@
 use super::{Iden, StoredTable};
 
 /// One text of an issue, a folder or a document that a search may look into, with its prepared
-/// words: exactly one of `issue`, `folder` and `document` is named. On SQLite a table
+/// words: exactly one of `issue`, `folder`, `document` and `content` is named. On SQLite a table
 /// `text_index_fts` (FTS5) follows it, on PostgreSQL the column `words_tsv` does; both are made by
 /// the migration and read only by the search port (`text_index::port`).
 #[derive(Clone, Copy, Iden)]
@@ -14,6 +14,7 @@ pub(crate) enum TextIndexRow {
     Issue,
     Folder,
     Document,
+    Content,
     Source,
     SourceRef,
     Words,
@@ -47,6 +48,7 @@ stored_tables! {
         Issue => issue,
         Folder => folder,
         Document => document,
+        Content => content,
         Source => source,
         SourceRef => source_ref,
         Words => words,
