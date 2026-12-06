@@ -99,6 +99,8 @@ pub enum NotificationWhat {
     FileLock {
         /// Which of the three.
         note: bb_core::document::FileLockNote,
+        /// The file, as it is now: only when the person may see it.
+        document: crate::documents::DocumentLine,
     },
     /// A document the person follows changed, or a page mentions them (ISS-07, ISS-05): only when
     /// they may see the document now.

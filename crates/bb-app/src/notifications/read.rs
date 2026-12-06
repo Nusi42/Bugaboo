@@ -46,7 +46,7 @@ use crate::relations::LineMaker;
 /// The comment a row is about, if it is about one.
 fn comment_of(row: &Notification) -> Option<CommentId> {
     row.record
-        .filter(|_| file_of(row).is_none() && document_of(row).is_none())
+        .filter(|_| file_of(row).is_none() && document_id_of(row).is_none())
         .and_then(|record| CommentId::from_bytes(record.to_bytes()).ok())
 }
 
@@ -73,6 +73,18 @@ fn document_of(row: &Notification) -> Option<(DocumentId, DocumentNews)> {
         .as_str()
         .and_then(DocumentNews::from_code)?;
     Some((id, news))
+}
+
+/// The document a row is about, if it is about one: news of a document, or the lock of a file
+/// (the build made both with the document).
+fn document_id_of(row: &Notification) -> Option<DocumentId> {
+    row.changes
+        .iter()
+        .any(|change| {
+            change.field == document_member::NEWS || change.field == document_member::FILE_LOCK_NOTE
+        })
+        .then_some(row.document)
+        .flatten()
 }
 
 /// The batch of e-mail a row belongs to: its issue, its document, or the rest.
@@ -148,8 +160,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         files.dedup();
         let mut documents: Vec<DocumentId> = rows
             .iter()
-            .filter_map(document_of)
-            .map(|(id, _)| id)
+            .filter_map(document_id_of)
             .filter(|id| !reading.looked_for.contains(&EntityId::from(*id)))
             .collect();
         documents.sort();
@@ -317,6 +328,37 @@ impl<S: AuthStore> Ctx<'_, S> {
         id: DocumentId,
         news: DocumentNews,
     ) -> Result<Option<NotificationWhat>, AppError> {
+        Ok(self
+            .document_seen_now(reading, id)
+            .await?
+            .map(|document| NotificationWhat::Document { document, news }))
+    }
+
+    /// What a row about the lock of a file says: what happened to the lock, and the file as it
+    /// is now, read as every row about a document is.
+    async fn file_lock_what(
+        &self,
+        reading: &Reading<'_>,
+        row: &Notification,
+    ) -> Result<Option<NotificationWhat>, AppError> {
+        let (Some((note, _)), Some(id)) = (file_lock_note_of(&row.changes), document_id_of(row))
+        else {
+            return Ok(None);
+        };
+        Ok(self
+            .document_seen_now(reading, id)
+            .await?
+            .map(|document| NotificationWhat::FileLock { note, document }))
+    }
+
+    /// The line of a document a row names, as it is now: only when the person may still see it
+    /// (the one rule of sight of documents) and it is not in the trash. Every row about a document
+    /// is read through it.
+    async fn document_seen_now(
+        &self,
+        reading: &Reading<'_>,
+        id: DocumentId,
+    ) -> Result<Option<crate::documents::DocumentLine>, AppError> {
         let Some((document, line)) = reading
             .documents
             .get(&id)
@@ -331,7 +373,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         {
             return Ok(None);
         }
-        Ok(line.map(|document| NotificationWhat::Document { document, news }))
+        Ok(line)
     }
 
     /// What the row says, read now.
@@ -383,8 +425,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | NotificationKind::FileHeldBack
             | NotificationKind::FilesWaitForCheck
             | NotificationKind::ExportReady => Ok(Some(NotificationWhat::Plain)),
-            NotificationKind::FileLock => Ok(file_lock_note_of(&row.changes)
-                .map(|(note, _)| NotificationWhat::FileLock { note })),
+            NotificationKind::FileLock => self.file_lock_what(reading, row).await,
             NotificationKind::ExportByAdministrator | NotificationKind::DetailsCorrected => {
                 Ok(Some(NotificationWhat::ByAdministrator {
                     reason: text_set(&row.changes, crate::member::REASON).map(str::to_owned),

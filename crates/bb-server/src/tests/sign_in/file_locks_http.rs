@@ -57,15 +57,23 @@ pub(super) async fn file(
     text_in(ok(&made)?, "id")
 }
 
-/// The notifications of a person about locks of files: what each tells.
-async fn lock_notes(browser: &mut Browser) -> Result<Vec<String>, Failure> {
+/// The notifications of a person about locks of files.
+async fn lock_items(browser: &mut Browser) -> Result<Vec<serde_json::Value>, Failure> {
     let listed = browser.send("GET", NOTIFICATIONS, None).await?;
     Ok(ok(&listed)?["items"]
         .as_array()
         .cloned()
         .unwrap_or_default()
-        .iter()
+        .into_iter()
         .filter(|item| item["kind"] == "file-lock")
+        .collect())
+}
+
+/// The notifications of a person about locks of files: what each tells.
+async fn lock_notes(browser: &mut Browser) -> Result<Vec<String>, Failure> {
+    Ok(lock_items(browser)
+        .await?
+        .iter()
         .filter_map(|item| item["file_lock"].as_str().map(str::to_owned))
         .collect())
 }
@@ -254,6 +262,8 @@ async fn doc_07_a_file_lock_ends_after_seven_days_and_tells_its_holder() -> Test
             .await?;
         let plan = file(&mut ada, acme, "plan.pdf").await?;
         ok(&lock(&mut bob, acme, &plan).await?)?;
+        let board = site.org.group("Board").await?;
+        site.org.add_to_group(board, site.org.admin.id).await?;
         let day = 24 * 3600;
         // A day before its end it still holds.
         rig.clock.advance(FILE_LOCK_DAYS * day - day);
@@ -266,6 +276,15 @@ async fn doc_07_a_file_lock_ends_after_seven_days_and_tells_its_holder() -> Test
         let after = ok(&get(&mut bob, acme, &plan).await?)?.clone();
         assert!(after.get("lock").is_none(), "{after}");
         assert_eq!(lock_notes(&mut bob).await?, ["ended"]);
+        // The row names the file and links it, as every row about a document does.
+        let items = lock_items(&mut bob).await?;
+        assert_eq!(items[0]["document"]["name"], "plan.pdf", "{items:?}");
+        assert_eq!(items[0]["document"]["id"], after["id"], "{items:?}");
+        // Once Bob no longer sees the file, the row tells him nothing of it.
+        let mut ada = Browser::signed_in_as(&app, super::http::ADA_EMAIL).await?;
+        super::documents_restricted_http::restricted(&mut ada, acme, &plan, &[board]).await?;
+        let hidden = lock_items(&mut bob).await?;
+        assert!(!format!("{hidden:?}").contains("plan.pdf"), "{hidden:?}");
         Ok(())
     })
     .await

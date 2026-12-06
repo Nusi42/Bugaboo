@@ -273,7 +273,7 @@ fn lines_about(
         NotificationWhat::ByAdministrator { reason } => {
             notice.administrators_reason.clone_from(reason);
         }
-        NotificationWhat::FileLock { note } => notice.file_lock = Some(*note),
+        NotificationWhat::FileLock { note, .. } => notice.file_lock = Some(*note),
         // A document has a sentence of its own (`document_sentence`).
         NotificationWhat::Plain | NotificationWhat::Document { .. } => {}
     }

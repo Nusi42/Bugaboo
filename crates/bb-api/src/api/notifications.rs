@@ -145,8 +145,8 @@ pub(crate) struct NotificationEntry {
     /// somebody asks them to finish.
     #[serde(skip_serializing_if = "Option::is_none")]
     file_lock: Option<bb_core::document::FileLockNote>,
-    /// A document the person follows or that mentions them, as it is now: its project, address,
-    /// kind and name. Only when the person may see it.
+    /// A document the person follows, that mentions them, or whose lock for editing they held, as
+    /// it is now: its project, address, kind and name. Only when the person may see it.
     #[serde(skip_serializing_if = "Option::is_none")]
     document: Option<NotifiedDocumentRef>,
     /// What happened to that document.
@@ -165,6 +165,17 @@ pub(crate) struct NotifiedDocumentRef {
     kind: bb_core::document::EntryKind,
     /// What it is called now.
     name: String,
+}
+
+impl From<&bb_app::documents::DocumentLine> for NotifiedDocumentRef {
+    fn from(document: &bb_app::documents::DocumentLine) -> Self {
+        Self {
+            project: super::projects::ProjectRef::from(&document.project),
+            id: document.id.to_string(),
+            kind: document.kind,
+            name: document.name.clone(),
+        }
+    }
 }
 
 impl Masked for NotificationEntry {}
@@ -261,19 +272,15 @@ fn entries_of(item: &NotificationItem) -> Vec<NotificationEntry> {
             entry.reason.clone_from(reason);
             vec![entry]
         }
-        NotificationWhat::FileLock { note } => {
+        NotificationWhat::FileLock { note, document } => {
             let mut entry = start(item);
             entry.file_lock = Some(*note);
+            entry.document = Some(NotifiedDocumentRef::from(document));
             vec![entry]
         }
         NotificationWhat::Document { document, news } => {
             let mut entry = start(item);
-            entry.document = Some(NotifiedDocumentRef {
-                project: super::projects::ProjectRef::from(&document.project),
-                id: document.id.to_string(),
-                kind: document.kind,
-                name: document.name.clone(),
-            });
+            entry.document = Some(NotifiedDocumentRef::from(document));
             entry.document_news = Some(*news);
             vec![entry]
         }

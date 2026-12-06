@@ -35834,7 +35834,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/NotifiedDocumentRef",
-                "description": "A document the person follows or that mentions them, as it is now: its project, address,\nkind and name. Only when the person may see it."
+                "description": "A document the person follows, that mentions them, or whose lock for editing they held, as\nit is now: its project, address, kind and name. Only when the person may see it."
               },
               {
                 "type": "null"
