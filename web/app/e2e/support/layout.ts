@@ -158,6 +158,7 @@ export function organizationTopics(): string[] {
     t("nav.keep-rules"),
     t("nav.data-exports"),
     t("nav.organization-security"),
+    t("nav.virus-check"),
     t("nav.backups"),
     t("nav.status"),
   ];
