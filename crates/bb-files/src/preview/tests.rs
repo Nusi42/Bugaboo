@@ -260,3 +260,11 @@ fn doc_05_the_child_writes_the_text_or_answers_with_the_code_of_its_refusal() {
     assert_eq!(code, PreviewRefusal::Unreadable.exit_code());
     assert!(sent.is_empty());
 }
+
+#[test]
+fn doc_05_the_child_keeps_no_control_character_but_line_breaks_and_tabs() {
+    assert_eq!(
+        text_of(TextKind::Plain, "a\u{1b}[1mb\u{7f}\u{9b}c\nd\te".as_bytes()).unwrap(),
+        "a[1mbc\nd\te"
+    );
+}

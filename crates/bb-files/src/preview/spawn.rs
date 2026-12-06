@@ -190,15 +190,34 @@ pub async fn read_text(
 /// UTF-8.
 fn text_within_limit(mut sent: Vec<u8>) -> Option<String> {
     sent.truncate(usize::try_from(FILE_TEXT_MAX_BYTES).unwrap_or(usize::MAX));
-    match String::from_utf8(sent) {
-        Ok(text) => Some(text),
+    let text = match String::from_utf8(sent) {
+        Ok(text) => text,
         Err(error) if error.utf8_error().error_len().is_none() => {
             let valid = error.utf8_error().valid_up_to();
             let mut bytes = error.into_bytes();
             bytes.truncate(valid);
-            String::from_utf8(bytes).ok()
+            String::from_utf8(bytes).ok()?
         }
-        Err(_) => None,
+        Err(_) => return None,
+    };
+    // What a child sends is held to the rule of the child again.
+    Some(super::text::without_controls(&text))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn doc_05_the_server_keeps_no_control_character_of_what_a_child_sends() {
+        let sent = "Zeile\u{0}eins\u{1b}[31m\u{85}\nzwei\tdrei"
+            .as_bytes()
+            .to_vec();
+        assert_eq!(
+            text_within_limit(sent).as_deref(),
+            Some("Zeileeins[31m\nzwei\tdrei")
+        );
+        assert_eq!(text_within_limit(vec![0xff, b'a']), None);
     }
 }
 

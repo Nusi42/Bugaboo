@@ -32,6 +32,16 @@ pub(super) fn read(kind: TextKind, bytes: &[u8]) -> Result<String, PreviewRefusa
     }
 }
 
+/// The text without its control characters (C0 and C1) but line breaks and tabs: a glyph of a PDF
+/// can say it is a zero byte or an escape, and the text is stored and shown as words. The one rule
+/// of it: the child keeps to it, and the server again for what a child sends.
+#[must_use]
+pub(super) fn without_controls(text: &str) -> String {
+    text.chars()
+        .filter(|character| !character.is_control() || matches!(character, '\n' | '\t'))
+        .collect()
+}
+
 /// The text of a plain-text file: UTF-8 without its byte-order mark, cut at the limit. A file that
 /// holds a zero byte is no text, whatever else it holds.
 fn plain(bytes: &[u8]) -> Result<String, PreviewRefusal> {
@@ -42,10 +52,10 @@ fn plain(bytes: &[u8]) -> Result<String, PreviewRefusal> {
     // A character that the limit cuts in two is left out, not taken as an error.
     let kept = &bytes[..bytes.len().min(most())];
     match std::str::from_utf8(kept) {
-        Ok(text) => Ok(text.to_owned()),
-        Err(error) if error.error_len().is_none() => {
-            Ok(String::from_utf8_lossy(&kept[..error.valid_up_to()]).into_owned())
-        }
+        Ok(text) => Ok(without_controls(text)),
+        Err(error) if error.error_len().is_none() => Ok(without_controls(
+            &String::from_utf8_lossy(&kept[..error.valid_up_to()]),
+        )),
         Err(_) => Err(PreviewRefusal::Unreadable),
     }
 }
@@ -87,6 +97,8 @@ impl TextDevice {
         if self.full {
             return;
         }
+        let piece = without_controls(piece);
+        let piece = piece.as_str();
         let room = most().saturating_sub(self.text.len());
         if piece.len() <= room {
             self.text.push_str(piece);
