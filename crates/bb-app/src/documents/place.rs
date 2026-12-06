@@ -374,11 +374,27 @@ impl<S: AuthStore> Ctx<'_, S> {
         project: ProjectId,
     ) -> Result<Option<DocumentSight>, AppError> {
         let held = self.evaluate(person, Place::Project(project)).await?;
+        self.sight_with(person, &held, DocumentReader::Person, project)
+            .await
+    }
+
+    /// What `person`, who holds `held` in `project`, sees of its documents as `reader` reads them;
+    /// none where they see none, and then nothing more is read.
+    ///
+    /// # Errors
+    /// An internal error when the store fails.
+    async fn sight_with(
+        &self,
+        person: UserId,
+        held: &Evaluation,
+        reader: DocumentReader,
+        project: ProjectId,
+    ) -> Result<Option<DocumentSight>, AppError> {
         if !held.sees_documents() {
             return Ok(None);
         }
         let restrictions = self.restrictions_of_project(project).await?;
-        self.document_sight(person, &held, DocumentReader::Person, &restrictions)
+        self.document_sight(person, held, reader, &restrictions)
             .await
     }
 
@@ -457,17 +473,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         project: ProjectId,
     ) -> Result<Option<DocumentSight>, AppError> {
         let held = self.evaluation_of(actor, Place::Project(project)).await?;
-        if !held.sees_documents() {
-            return Ok(None);
-        }
-        let restrictions = self.restrictions_of_project(project).await?;
-        self.document_sight(
-            actor.person.id,
-            &held,
-            actor.document_reader(),
-            &restrictions,
-        )
-        .await
+        self.sight_with(actor.person.id, &held, actor.document_reader(), project)
+            .await
     }
 
     /// The folder or document of the project at `address`, whoever sees it.
