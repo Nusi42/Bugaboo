@@ -3,7 +3,7 @@
 //! nothing else.
 
 use bb_app::privacy::removal::{PersonWords, RemovalStore, Scrub, ScrubPlace, ScrubbedTable};
-use bb_core::event::{DomainEvent, FieldChange};
+use bb_core::event::DomainEvent;
 use bb_core::id::{CommentId, IssueId, JobId, UserId};
 use bb_core::job::JobState;
 use bb_core::personal::{Entity as _, EntityMarks, Link, LinkScope};
@@ -12,24 +12,22 @@ use bb_core::secret::StoredSecret;
 use bb_core::technical::TechnicalName;
 use bb_core::whose::MADE_ONLY_BY_THEIR_OWNER;
 use jiff::Timestamp;
-use sea_query::{
-    Alias, Cond, Expr, ExprTrait as _, Iden, Order, Query, SelectStatement, UnionType,
-};
+use sea_query::{Alias, Cond, Expr, ExprTrait as _, Order, Query, SelectStatement, UnionType};
 use zeroize::Zeroizing;
 
+use super::rewrite::{
+    Scrubbing, columns_of, read_row, read_rows, rewrite, scrubbed_row, write_scrubbed,
+};
 use super::{UNSTORED_LINK, column, linked, record_parts, table_of};
 use crate::AuthStorage;
 use crate::db::{Database, Dialect, Row, StoredId as _, Transaction, to_micros};
 use crate::error::{SecretProblem, StoreError};
 use crate::events::ACTOR_PERSON;
 use crate::like;
-use crate::schema::{
-    Event, HistoryEntryRow, Job, NotificationRow, PersonHandleRow, PersonRow, RemovalPendingRow,
-    tables,
-};
+use crate::schema::{Event, Job, PersonHandleRow, PersonRow, RemovalPendingRow, tables};
 use crate::secrets::{sealed_secret, write_secret};
 use crate::text_index::{compact_text_index, forget_comments, reindex_issues};
-use crate::walk_index::{Indexed, KeyPart, after_key, name};
+use crate::walk_index::{KeyPart, after_key};
 
 impl RemovalStore for AuthStorage {
     async fn reindex_removed_texts(
@@ -326,25 +324,6 @@ impl Database {
     }
 }
 
-/// The columns of a table whose changes a removal scrubs: those of its index of the walk (the
-/// table, the key, the changes), the column of its event and the column of its reason, if any.
-fn columns_of(table: ScrubbedTable) -> Scrubbed {
-    let (of, event, reason) = match table {
-        ScrubbedTable::Events => (Indexed::Event, name(&Event::Id), Some(name(&Event::Reason))),
-        ScrubbedTable::History => (Indexed::History, name(&HistoryEntryRow::Event), None),
-        ScrubbedTable::Notifications => {
-            (Indexed::Notification, name(&NotificationRow::Event), None)
-        }
-    };
-    Scrubbed {
-        table: of.table(),
-        changes: of.changes(),
-        event,
-        key: of.key(),
-        reason,
-    }
-}
-
 /// The IDs of the events about a record that `scrub` names: of one of its kinds and the person's,
 /// as the walk finds them, or one of its records; and the events the person made themselves about
 /// a record of one of its kinds that only their owner makes (`MADE_ONLY_BY_THEIR_OWNER`), which
@@ -420,170 +399,10 @@ fn as_in_json(word: &str) -> String {
         .to_owned()
 }
 
-/// How many rows one page of the scrub of the records reads in its change: the rows about the
-/// person's records, which the index of each table finds.
-const SCRUB_PAGE: u64 = 500;
-
 /// How many rows one step of the scrub of the words reads, outside any change: enough that a large
 /// table takes few steps, few enough that a step holds no writer up for long (only the rows of it
 /// that change are written, in one short change).
 pub(crate) const SCRUB_STEP_ROWS: u64 = 5_000;
-
-/// A table whose changes are scrubbed: its column of changes, the column of its event, the columns
-/// of its key (IDs, 16 bytes each), and the column of the reason, if it has one.
-struct Scrubbed {
-    table: Alias,
-    changes: Alias,
-    event: Alias,
-    key: Vec<Alias>,
-    reason: Option<Alias>,
-}
-
-/// How the changes of a row are scrubbed.
-#[derive(Clone, Copy)]
-enum Scrubbing<'s> {
-    /// Every value goes: the change is about a record of the person.
-    Every,
-    /// The values that hold one of the person's words go.
-    Holding(&'s Scrub),
-}
-
-impl Scrubbing<'_> {
-    fn takes_text(self, text: &str) -> bool {
-        match self {
-            Self::Every => true,
-            Self::Holding(scrub) => scrub.holds(text),
-        }
-    }
-
-    fn takes(self, value: Option<&serde_json::Value>) -> bool {
-        match self {
-            Self::Every => value.is_some(),
-            Self::Holding(scrub) => value.is_some_and(|value| scrub.holds_value(value)),
-        }
-    }
-}
-
-/// The changes `stored` with the values `how` names taken out.
-fn scrubbed(stored: &str, how: Scrubbing<'_>) -> Result<String, StoreError> {
-    let corrupt = |_| StoreError::Corrupt("the changes of an event");
-    let mut changes: Vec<FieldChange> = serde_json::from_str(stored).map_err(corrupt)?;
-    for change in &mut changes {
-        if how.takes(change.before.as_ref()) {
-            change.before = None;
-        }
-        if how.takes(change.after.as_ref()) {
-            change.after = None;
-        }
-    }
-    serde_json::to_string(&changes).map_err(corrupt)
-}
-
-/// The names the steps of a scrub read the changes and the reason of a row by (the key is read by
-/// [`KeyPart`]).
-#[derive(Clone, Copy, Iden)]
-enum Read {
-    Changes,
-    Reason,
-}
-
-/// A row of a scrubbed table, as a step reads it.
-struct ReadRow {
-    key: Vec<Vec<u8>>,
-    changes: String,
-    reason: Option<String>,
-}
-
-/// The select of the key, the changes and the reason of the rows of `table`.
-fn read_rows(table: &Scrubbed) -> SelectStatement {
-    let mut select = Query::select();
-    select.from(table.table.clone());
-    KeyPart::select(&mut select, &table.key);
-    select.expr_as(Expr::col(table.changes.clone()), Read::Changes);
-    match &table.reason {
-        Some(reason) => select.expr_as(Expr::col(reason.clone()), Read::Reason),
-        None => select.expr_as(Expr::val(Option::<String>::None), Read::Reason),
-    };
-    for column in &table.key {
-        select.order_by(column.clone(), Order::Asc);
-    }
-    select
-}
-
-fn read_row(table: &Scrubbed, row: &Row) -> Result<ReadRow, StoreError> {
-    Ok(ReadRow {
-        key: KeyPart::read(row, table.key.len())?,
-        changes: row.get(Read::Changes)?,
-        reason: row.get(Read::Reason)?,
-    })
-}
-
-/// The scrubbed changes and whether the reason goes, when the row changes; none when it does not.
-fn scrubbed_row(row: &ReadRow, how: Scrubbing<'_>) -> Result<Option<(String, bool)>, StoreError> {
-    let new = scrubbed(&row.changes, how)?;
-    let drop_reason = row
-        .reason
-        .as_deref()
-        .is_some_and(|text| how.takes_text(text));
-    Ok((new != row.changes || drop_reason).then_some((new, drop_reason)))
-}
-
-/// Writes the scrubbed changes of `row`, only while its changes are still those it was read with:
-/// a removal of somebody else that scrubbed the row meanwhile is not undone. Whether it was
-/// written.
-async fn write_scrubbed(
-    transaction: &mut Transaction,
-    table: &Scrubbed,
-    row: &ReadRow,
-    (new, drop_reason): (String, bool),
-) -> Result<u64, StoreError> {
-    let mut update = Query::update();
-    update
-        .table(table.table.clone())
-        .value(table.changes.clone(), new)
-        .and_where(Expr::col(table.changes.clone()).eq(row.changes.clone()));
-    if let (true, Some(column)) = (drop_reason, &table.reason) {
-        update.value(column.clone(), Option::<String>::None);
-    }
-    for (column, value) in table.key.iter().zip(&row.key) {
-        update.and_where(Expr::col(column.clone()).eq(value.clone()));
-    }
-    transaction.execute(&update).await
-}
-
-/// Writes the scrubbed changes (and reason) of each row of `table` that matches `rows` (every row
-/// for none), going through them by key a page at a time: each row is read once with its key and
-/// updated by it.
-async fn rewrite(
-    transaction: &mut Transaction,
-    table: &Scrubbed,
-    rows: Option<Cond>,
-    how: Scrubbing<'_>,
-) -> Result<u64, StoreError> {
-    let mut rewritten = 0;
-    let mut last: Option<Vec<Vec<u8>>> = None;
-    loop {
-        let mut select = read_rows(table);
-        select.limit(SCRUB_PAGE);
-        if let Some(rows) = &rows {
-            select.cond_where(rows.clone());
-        }
-        if let Some(last) = &last {
-            select.cond_where(after_key(&table.key, last));
-        }
-        let page = transaction.fetch_all(&select).await?;
-        for found in &page {
-            let row = read_row(table, found)?;
-            if let Some(scrubbed) = scrubbed_row(&row, how)? {
-                rewritten += write_scrubbed(transaction, table, &row, scrubbed).await?;
-            }
-            last = Some(row.key);
-        }
-        if (page.len() as u64) < SCRUB_PAGE {
-            return Ok(rewritten);
-        }
-    }
-}
 
 impl AuthStorage {
     /// One step of the scrub of the words (`RemovalStore::scrub_step`): the next
@@ -700,7 +519,7 @@ mod parts_tests;
 
 /// The name of the one value the sweep reads.
 #[cfg(any(test, feature = "testing"))]
-#[derive(Clone, Copy, Iden)]
+#[derive(Clone, Copy, sea_query::Iden)]
 enum Swept {
     Value,
 }
