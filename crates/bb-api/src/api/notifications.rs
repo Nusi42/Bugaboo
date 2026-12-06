@@ -143,7 +143,7 @@ pub(crate) struct NotificationEntry {
     /// A document the person follows or that mentions them, as it is now: its project, address,
     /// kind and name. Only when the person may see it.
     #[serde(skip_serializing_if = "Option::is_none")]
-    document: Option<NotifiedDocument>,
+    document: Option<NotifiedDocumentRef>,
     /// What happened to that document.
     #[serde(skip_serializing_if = "Option::is_none")]
     document_news: Option<DocumentNews>,
@@ -151,7 +151,7 @@ pub(crate) struct NotificationEntry {
 
 /// A document a notification is about.
 #[derive(Serialize, ToSchema)]
-pub(crate) struct NotifiedDocument {
+pub(crate) struct NotifiedDocumentRef {
     /// Its project.
     project: super::projects::ProjectRef,
     /// Its address: `/p/<project>/docs/<id>/<name>`.
@@ -257,7 +257,7 @@ fn entries_of(item: &NotificationItem) -> Vec<NotificationEntry> {
         }
         NotificationWhat::Document { document, news } => {
             let mut entry = start(item);
-            entry.document = Some(NotifiedDocument {
+            entry.document = Some(NotifiedDocumentRef {
                 project: super::projects::ProjectRef::from(&document.project),
                 id: document.id.to_string(),
                 kind: document.kind,
@@ -569,7 +569,7 @@ mod tests {
             work_times_event: Some(WorkTimesEvent::AwayEntered),
             work_times_first: Some(String::new()),
             work_times_last: Some(String::new()),
-            document: Some(NotifiedDocument {
+            document: Some(NotifiedDocumentRef {
                 project: issue().project,
                 id: String::new(),
                 kind: bb_core::document::EntryKind::Page,

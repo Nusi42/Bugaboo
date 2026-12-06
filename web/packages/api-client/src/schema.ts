@@ -12040,7 +12040,7 @@ export interface components {
       change?: components["schemas"]["FieldChangeBody"] | null;
       /** @description A comment: its ID, which *Open* goes to. */
       comment?: string | null;
-      document?: components["schemas"]["NotifiedDocument"] | null;
+      document?: components["schemas"]["NotifiedDocumentRef"] | null;
       document_news?: components["schemas"]["DocumentNews"] | null;
       file_event?: components["schemas"]["FileEvent"] | null;
       /** @description A file of the issue: its name, when the file is still there. */
@@ -12115,7 +12115,7 @@ export interface components {
      */
     NotificationTab: "all" | "unread" | "mentions";
     /** @description A document a notification is about. */
-    NotifiedDocument: {
+    NotifiedDocumentRef: {
       /** @description Its address: `/p/<project>/docs/<id>/<name>`. */
       id: string;
       /** @description A page or a file. */

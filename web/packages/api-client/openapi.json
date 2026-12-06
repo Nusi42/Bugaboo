@@ -35294,7 +35294,7 @@
           "document": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/NotifiedDocument",
+                "$ref": "#/components/schemas/NotifiedDocumentRef",
                 "description": "A document the person follows or that mentions them, as it is now: its project, address,\nkind and name. Only when the person may see it."
               },
               {
@@ -35458,7 +35458,7 @@
         "description": "Which notifications a list shows: all, the unread ones, or the ones that mention the person.",
         "enum": ["all", "unread", "mentions"]
       },
-      "NotifiedDocument": {
+      "NotifiedDocumentRef": {
         "type": "object",
         "description": "A document a notification is about.",
         "required": ["project", "id", "kind", "name"],
