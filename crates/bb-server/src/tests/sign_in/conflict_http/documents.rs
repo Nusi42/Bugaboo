@@ -1,5 +1,5 @@
 //! The stale saves of the documents of a project: the rows of the table of `conflict_http` for a
-//! rename of a document and the save of a page under its edit lock.
+//! rename of a document, its restriction, and the save of a page under its edit lock.
 
 use bb_testing::Failure;
 use serde_json::json;
@@ -21,6 +21,12 @@ pub(super) async fn prepare(id: &str, site: &Site<'_>, ada: &mut Browser) -> Res
             "PATCH",
             path,
             json!({"name": format!("Renamed by {id}")}),
+            &page["version"],
+        ),
+        "restrictDocument" => Save::new(
+            "PUT",
+            format!("{path}/restriction"),
+            json!({"groups": []}),
             &page["version"],
         ),
         "savePage" => {
