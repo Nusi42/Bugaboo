@@ -103,6 +103,15 @@ async fn doc_05_a_word_inside_a_pdf_is_found() -> TestResult {
             ["wireframes.pdf"]
         );
         assert!(names(&mut ada, "login nowhere", "").await?.is_empty());
+        // The words are judged as the words of a `contains` of the search language.
+        for (words, key) in [
+            ("w*", "search.mistake.prefix-too-short"),
+            ("a b c d e f g h i j k", "search.mistake.too-many-words"),
+        ] {
+            let refused = ada.send("GET", &search_path(words, ""), None).await?;
+            assert_eq!(refused.body["code"], "search.invalid", "{}", refused.body);
+            assert_eq!(refused.body["mistakes"][0]["key"], key, "{}", refused.body);
+        }
         Ok(())
     })
     .await

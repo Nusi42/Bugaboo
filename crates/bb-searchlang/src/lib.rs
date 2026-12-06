@@ -35,6 +35,7 @@ mod suggest;
 mod syntax;
 pub mod vectors;
 mod words;
+mod words_check;
 
 pub use answer::{Answer, read};
 pub use bb_core::fields::word_key;
@@ -61,6 +62,7 @@ pub use syntax::{
     Comparison, Date, Decimal, Direction, Expr, FieldRef, IssueRef, Operand, ProjectRef, Search,
     SortKey, Steps, Test, Text, TimeWord, Unit,
 };
+pub use words_check::words_mistakes;
 
 // Switches on the feature `browser` for the tests of this crate (`unused_crate_dependencies`).
 #[cfg(test)]

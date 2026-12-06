@@ -13,7 +13,7 @@ use bb_core::document_search::{DocumentSearch, DocumentSight, HitCursor, found_i
 use bb_core::id::FolderId;
 use bb_core::paging::page_size;
 use bb_policy::{Authorized, Permission, Place};
-use bb_searchlang::MAX_TEXT_BYTES;
+use bb_searchlang::{MAX_TEXT_BYTES, Span, words_mistakes};
 
 use super::types::{DocumentHitPage, DocumentHitView, DocumentSearchQuery, FolderStep};
 use crate::access::Actor;
@@ -76,7 +76,8 @@ fn path_of(parent: Option<FolderId>, folders: &HashMap<FolderId, &Folder>) -> Ve
 /// shows the words around it.
 ///
 /// # Errors
-/// `request.invalid` for words longer than a search may be or a cursor that is none; for a project
+/// `search.invalid` with the mistakes of the words (too many, one too long, a start too short);
+/// `request.invalid` for a text longer than a search may be or a cursor that is none; for a project
 /// named, as [`Ctx::document_sight`].
 pub async fn search_documents<S: AuthStore>(
     ctx: &Ctx<'_, S>,
@@ -85,6 +86,11 @@ pub async fn search_documents<S: AuthStore>(
     let actor = ctx.actor(&input.session_token).await?;
     if input.words.len() > MAX_TEXT_BYTES {
         return Err(AppError::Refused(ErrorCode::InvalidRequest));
+    }
+    // The words are judged as the words of a `contains` are, with the same mistakes.
+    let mistakes = words_mistakes(&input.words, Span::new(0, input.words.len()));
+    if !mistakes.is_empty() {
+        return Err(AppError::Mistakes(mistakes));
     }
     let after = input
         .cursor
