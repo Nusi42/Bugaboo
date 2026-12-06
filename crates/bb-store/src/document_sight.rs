@@ -12,17 +12,14 @@ use sea_query::{Cond, Expr, ExprTrait as _};
 
 use crate::db::StoredId;
 use crate::schema::{DocumentRow, FolderRow};
-
-/// A condition that holds nowhere: the reader sees the documents of no project.
-fn nowhere() -> Cond {
-    Cond::all().add(Expr::val(1).eq(2))
-}
+use crate::search::nothing;
 
 /// The condition that a folder (table `document_folder`) is one the reader sees: in a project of
 /// `sights`, and none of the folders hidden there.
 pub(crate) fn folder_sight_condition(sights: &[DocumentSight]) -> Cond {
     if sights.is_empty() {
-        return nowhere();
+        // The reader sees the documents of no project.
+        return nothing();
     }
     sights.iter().fold(Cond::any(), |any, sight| {
         let mut seen = Cond::all()
@@ -41,7 +38,8 @@ pub(crate) fn folder_sight_condition(sights: &[DocumentSight]) -> Cond {
 /// `sights`, at the top or in a folder not hidden there, and not hidden itself.
 pub(crate) fn document_sight_condition(sights: &[DocumentSight]) -> Cond {
     if sights.is_empty() {
-        return nowhere();
+        // The reader sees the documents of no project.
+        return nothing();
     }
     sights.iter().fold(Cond::any(), |any, sight| {
         let mut seen = Cond::all()
