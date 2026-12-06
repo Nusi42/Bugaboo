@@ -29091,7 +29091,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };

@@ -22397,7 +22397,13 @@
             "$ref": "#/components/parameters/Fields"
           },
           {
-            "$ref": "#/components/parameters/Cursor"
+            "name": "cursor",
+            "in": "query",
+            "description": "Where the page starts: the `next_cursor` of the page before.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           },
           {
             "name": "limit",
