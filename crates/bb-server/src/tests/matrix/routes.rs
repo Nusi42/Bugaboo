@@ -273,11 +273,15 @@ pub(super) fn seen(reply: &Reply) -> Expect {
     }
 }
 
-/// What a reply is for the route of `example`: `request.invalid` is let in only where the row of the
-/// route names it as an answer of its own.
-pub(super) fn seen_for(reply: &Reply, example: &Example) -> Expect {
+/// What a reply to `actor` is for the route of `example`: `request.invalid` is let in only where the
+/// row of the route names it as an answer of its own, for every actor or for this one.
+pub(super) fn seen_for(reply: &Reply, example: &Example, actor: Actor) -> Expect {
     match seen(reply) {
-        Expect::Invalid if example.answers(INVALID_REQUEST) => Expect::Allowed,
+        Expect::Invalid
+            if example.answers(INVALID_REQUEST) || example.answers_for(INVALID_REQUEST, actor) =>
+        {
+            Expect::Allowed
+        }
         other => other,
     }
 }
@@ -684,7 +688,7 @@ pub(super) async fn run(rig: &Rig, actors: &[Actor]) -> Result<Record, Failure> 
             };
             assert!(!reply.status.is_server_error(), "{}", place());
             let expected = expectation(*actor, route, example);
-            let got = seen_for(&reply, example);
+            let got = seen_for(&reply, example, *actor);
             // A refusal that nothing expects is a failure, not an answer that was let in.
             let refusal = matches!(
                 reply.status,

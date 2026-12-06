@@ -20,9 +20,12 @@ use super::routes::Fixture;
 use crate::sign_in_tests::http::Browser;
 use crate::sign_in_tests::rig::{OTHER_PASSWORD, PASSWORD, Rig};
 
+mod answers;
 mod dispatch;
 mod quirks;
 mod requests;
+pub(super) use answers::INVALID_REQUEST;
+use answers::{A_WARNING_ACCEPTED, GROUPED_BY_PRIORITY, SUMMED_BY_ESTIMATE};
 pub(super) use dispatch::request;
 pub(super) use quirks::Quirk;
 use requests::*;
@@ -99,6 +102,14 @@ impl Example {
             .iter()
             .any(|quirk| matches!(quirk, Quirk::AlsoAnswers(known) if *known == code))
     }
+
+    /// Whether the row says that the route may answer `actor`, and only the actors it names, with
+    /// this code.
+    pub(super) fn answers_for(&self, code: &str, actor: Actor) -> bool {
+        self.quirks.iter().any(|quirk| {
+            matches!(quirk, Quirk::AlsoAnswersFor(known, actors) if *known == code && actors.contains(&actor))
+        })
+    }
 }
 
 /// What the routes of an upload have in common: the example names the actor's own upload, or one nobody started.
@@ -107,15 +118,6 @@ const UPLOAD: [Quirk; 4] = [
     Quirk::AtTheTargetProject,
     Quirk::NamesAMissingThing,
     Quirk::TheirOwn,
-];
-
-/// The code of a request the server could not take as it was sent, for the rows that may answer it.
-pub(super) const INVALID_REQUEST: &str = bb_core::ErrorCode::InvalidRequest.code();
-
-/// A search grouped or summed by a field, which some readers may read nowhere.
-const SEARCH_BY_A_FIELD: [Quirk; 2] = [
-    Quirk::KeysActAsThePerson,
-    Quirk::AlsoAnswers(INVALID_REQUEST),
 ];
 
 /// A change of documents needs its permission and the sight of the documents of the project
@@ -460,11 +462,8 @@ pub(super) const EXAMPLES: &[Example] = &[
     // sees no project (SEC-MATRIX, the `search` entry point).
     Example::with("searchIssues", &[Quirk::KeysActAsThePerson]),
     Example::with("countSearchedIssues", &[Quirk::KeysActAsThePerson]),
-    // A field the reader may read nowhere is refused as `request.invalid`, as an unknown field is
-    // (architecture §7, *Totals*): a person who sees no project, *HR* and the person with no field
-    // levels cannot group by *Priority*, and a Guest cannot sum *Estimate* (M10-F206).
-    Example::with("groupSearchedIssues", &SEARCH_BY_A_FIELD),
-    Example::with("totalSearchedIssues", &SEARCH_BY_A_FIELD),
+    Example::with("groupSearchedIssues", &GROUPED_BY_PRIORITY),
+    Example::with("totalSearchedIssues", &SUMMED_BY_ESTIMATE),
     Example::with("listSearchFields", &[Quirk::KeysActAsThePerson]),
     Example::with("listSearchNames", &[Quirk::KeysActAsThePerson]),
     Example::with("listAssignablePeople", &[Quirk::HidesUnseen]),
@@ -769,16 +768,7 @@ pub(super) const EXAMPLES: &[Example] = &[
     // A page of the timeline lets in whoever is signed in and shows what they read, like a search.
     Example::with("getTimeline", &[Quirk::KeysActAsThePerson]),
     Example::with("previewMoveAfter", &[Quirk::AnIssueOfTheTarget]),
-    // A warning that is not told to the reader (*Too much at once* names the person on the bar, whom
-    // a role without levels of people does not see) is answered like a kind the issue does not
-    // have, `request.invalid` (ADR-0030, amendment M8; M10-F206).
-    Example::with(
-        "acceptWarning",
-        &[
-            Quirk::AnIssueOfTheTarget,
-            Quirk::AlsoAnswers(INVALID_REQUEST),
-        ],
-    ),
+    Example::with("acceptWarning", &A_WARNING_ACCEPTED),
     Example::with("getTimeFactor", &[Quirk::AnIssueOfTheTarget]),
     Example::with("setTimeFactor", &[Quirk::AnIssueOfTheTarget]),
     Example::with("getProjectTime", &[Quirk::ListsTheIssuesSeen]),

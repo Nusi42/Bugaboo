@@ -3,6 +3,8 @@
 
 use bb_app::access::Permission;
 
+use super::super::actors::Actor;
+
 /// What a route does at the edges the API description does not say.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(in crate::sign_in_tests::matrix) enum Quirk {
@@ -33,6 +35,10 @@ pub(in crate::sign_in_tests::matrix) enum Quirk {
     /// refusal that the matrix does not expect fails, so a permitted actor cannot be refused for
     /// another reason without anybody noticing.
     AlsoAnswers(&'static str),
+    /// The route answers these actors, and no other, with this code by a decision written down
+    /// (a field they may read nowhere, a warning not told to them): the answer they are let in
+    /// with. Every other actor must get a real answer (M10-F206).
+    AlsoAnswersFor(&'static str, &'static [Actor]),
     /// The route names a record that belongs to the person who made it (an upload). The example
     /// names the actor's own where the actor may start one, so the route runs on a real record; for
     /// whoever may not, it names one that nobody made, and they are told `resource.not-found`, as

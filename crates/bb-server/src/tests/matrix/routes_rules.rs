@@ -91,11 +91,38 @@ fn m10_f206_a_route_that_answers_request_invalid_is_not_counted_as_let_in() {
         .find(|example| example.operation == "listProjects")
         .copied()
         .unwrap_or_else(|| Example::route("listProjects"));
-    assert_eq!(seen_for(&reply(INVALID_REQUEST), &plain), Expect::Invalid);
-    assert_eq!(seen_for(&reply("edit.lock-lost"), &plain), Expect::Allowed);
+    let anyone = Actor::Role(StartingRole::Viewer);
+    assert_eq!(
+        seen_for(&reply(INVALID_REQUEST), &plain, anyone),
+        Expect::Invalid
+    );
+    assert_eq!(
+        seen_for(&reply("edit.lock-lost"), &plain, anyone),
+        Expect::Allowed
+    );
     let names_it = Example::with("listProjects", &[Quirk::AlsoAnswers(INVALID_REQUEST)]);
     assert_eq!(
-        seen_for(&reply(INVALID_REQUEST), &names_it),
+        seen_for(&reply(INVALID_REQUEST), &names_it, anyone),
         Expect::Allowed
+    );
+    // A row that names the answer for some actors lets in only those.
+    let for_guests = Example::with(
+        "listProjects",
+        &[Quirk::AlsoAnswersFor(
+            INVALID_REQUEST,
+            &[Actor::Role(StartingRole::Guest)],
+        )],
+    );
+    assert_eq!(
+        seen_for(
+            &reply(INVALID_REQUEST),
+            &for_guests,
+            Actor::Role(StartingRole::Guest)
+        ),
+        Expect::Allowed
+    );
+    assert_eq!(
+        seen_for(&reply(INVALID_REQUEST), &for_guests, anyone),
+        Expect::Invalid
     );
 }
