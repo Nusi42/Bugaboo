@@ -400,29 +400,64 @@ async fn doc_05_the_same_documents_in_the_same_order_on_both_databases() -> Test
         // Names first, the newest first among them; then the newest change.
         let expected = ["Beacon plan", "Beacon", "New notes", "Old notes"];
         assert_eq!(names(&mut ada, "beacon", "").await?, expected);
-        // A page at a time gives the same.
-        let mut paged = Vec::new();
-        let mut cursor: Option<String> = None;
-        loop {
-            let more = cursor
-                .as_ref()
-                .map_or("&limit=1".to_owned(), |at| format!("&limit=1&cursor={at}"));
-            let page = ada.send("GET", &search_path("beacon", &more), None).await?;
-            let page = ok(&page)?.clone();
-            paged.extend(
-                page["items"]
-                    .as_array()
-                    .into_iter()
-                    .flatten()
-                    .filter_map(|hit| hit["name"].as_str().map(str::to_owned)),
-            );
-            assert!(page.get("total").is_none(), "no total");
-            match page["next_cursor"].as_str() {
-                Some(next) => cursor = Some(next.to_owned()),
-                None => break,
-            }
-        }
+        // A page at a time gives the same, and no page has a total.
+        let first = ada
+            .send("GET", &search_path("beacon", "&limit=1"), None)
+            .await?;
+        assert!(ok(&first)?.get("total").is_none(), "no total");
+        let paged = paged_names(&mut ada, "beacon").await?;
         assert_eq!(paged, expected);
+        Ok(())
+    })
+    .await
+}
+
+/// Every hit of a search, a page of one at a time, by the cursors of the pages.
+async fn paged_names(browser: &mut Browser, words: &str) -> Result<Vec<String>, Failure> {
+    let mut paged = Vec::new();
+    let mut cursor: Option<String> = None;
+    loop {
+        let more = cursor
+            .as_ref()
+            .map_or("&limit=1".to_owned(), |at| format!("&limit=1&cursor={at}"));
+        let page = browser
+            .send("GET", &search_path(words, &more), None)
+            .await?;
+        let page = ok(&page)?.clone();
+        paged.extend(
+            page["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|hit| hit["name"].as_str().map(str::to_owned)),
+        );
+        match page["next_cursor"].as_str() {
+            Some(next) => cursor = Some(next.to_owned()),
+            None => return Ok(paged),
+        }
+    }
+}
+
+#[tokio::test]
+async fn doc_05_a_folder_and_a_document_changed_at_the_same_moment_keep_one_order() -> TestResult {
+    each_database("doc_05_same_moment", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        // The clock of the tests stands still: all of them change at the same moment.
+        for (kind, name) in [
+            ("folder", "Kiwi"),
+            ("page", "Kiwi notes"),
+            ("folder", "Kiwi old"),
+            ("page", "Kiwi plan"),
+        ] {
+            created(&mut ada, &site.acme, kind, name, None).await?;
+        }
+        run_jobs(&rig).await?;
+        let whole = names(&mut ada, "kiwi", "").await?;
+        assert_eq!(whole.len(), 4, "{whole:?}");
+        // The ID decides between them, across folders and documents alike, page after page.
+        assert_eq!(paged_names(&mut ada, "kiwi").await?, whole);
+        assert_eq!(names(&mut ada, "kiwi", "").await?, whole);
         Ok(())
     })
     .await
