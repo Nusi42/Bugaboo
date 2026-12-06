@@ -525,14 +525,15 @@ impl Forest {
     }
 }
 
-/// A rig and an app that take many requests in a minute from one network: the limit of a network
-/// is not what the property tests try.
+/// A rig and an app that take many requests and searches in a minute from one network and one
+/// person: the limits of a network and of searches are not what the property tests try.
 pub(super) async fn rig_for_many_requests(
     db: &bb_testing::TestDatabase,
 ) -> Result<(Rig, axum::Router), Failure> {
     let rig = Rig::start_with(db, Tries::Default).await?;
     let limits = LimitsConfig {
         requests_per_minute: u32::MAX,
+        searches_per_minute: u32::MAX,
         ..LimitsConfig::default()
     };
     let app = app_with_probe_and_limits(&rig, None, limits);

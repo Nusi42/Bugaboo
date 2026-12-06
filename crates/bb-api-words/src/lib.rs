@@ -157,7 +157,7 @@ pub mod sec_matrix {
     /// the documents.
     #[must_use]
     pub fn is_document_route(path: &str) -> bool {
-        path.contains("/documents") || path.contains("/document-")
+        path.contains("/projects/{project}/documents") || path.contains("/document-")
     }
     /// A `map` line says that nothing of an issue was on the map.
     pub const ABSENT: &str = "absent";
