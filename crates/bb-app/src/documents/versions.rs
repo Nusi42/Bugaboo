@@ -239,7 +239,10 @@ pub async fn restore_version<S: AuthStore>(
 /// *Delete this version*: deletes one older version of a document for good, with *Manage
 /// versions*, and the copies of what it held in the events about the document; the stored file of
 /// a file goes too when nothing else points to it. The security log records who and which document,
-/// and the event the number of the version, never what it held.
+/// and the event the number of the version, never what it held. A file that somebody else locked
+/// keeps no older version from being deleted: the lock keeps the file itself, its new versions,
+/// its name, its folder and its delete for its holder (ADR-0051, decision 10), and deleting an
+/// older version changes none of those.
 ///
 /// # Errors
 /// `resource.not-found` for a project the person does not see, an address that names no document
