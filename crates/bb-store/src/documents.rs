@@ -5,21 +5,20 @@
 //! many it holds; a page with its newest version is one more (PERF-N1). The locks for editing of
 //! files are in `locks.rs`, the documents past their keep period in `old.rs`.
 
+mod above;
 mod locks;
 mod numbers;
 mod old;
+mod versions;
 
-use crate::document_sight::folder_sight_condition;
 use bb_app::documents::DocumentStore;
 use bb_app::keeping::OldCount;
 use bb_app::search::SearchFailure;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, FileLock, Folder, FolderTree,
-    held_only_by, version_members,
 };
 use bb_core::document_restriction::DocumentSight;
 use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
-use bb_core::event::RecordKind;
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
@@ -31,11 +30,8 @@ use sea_query::{Cond, Expr, ExprTrait as _, Order, Query, SelectStatement, Simpl
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction, to_micros};
 use crate::error::StoreError;
-use crate::keeping::trash_records::{
-    TrashedKind, delete_version_traces, purge, trashed_document_projects,
-};
+use crate::keeping::trash_records::{TrashedKind, purge, trashed_document_projects};
 use crate::locks::{LockClass, lock_key};
-use crate::person_data::rewrite::forget_values_about;
 use crate::schema::{Computed, DocumentRow, DocumentVersionRow, FolderRow};
 
 pub(crate) const FOLDER_COLUMNS: [FolderRow; 12] = [
@@ -533,41 +529,9 @@ impl DocumentStore for AuthStorage {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
-        (sights, began): (&[DocumentSight], std::time::Instant),
+        sights: (&[DocumentSight], std::time::Instant),
     ) -> Result<Vec<Folder>, SearchFailure> {
-        let mut found: Vec<Folder> = Vec::new();
-        let mut level = parents;
-        level.sort();
-        level.dedup();
-        while !level.is_empty() {
-            let mut select = folder_select();
-            select
-                .and_where(
-                    Expr::col((FolderRow::Table, FolderRow::Id))
-                        .is_in(level.iter().map(|folder| folder.stored())),
-                )
-                .cond_where(Cond::all().add(folder_sight_condition(sights)))
-                .and_where(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null());
-            let folders = self
-                .database()
-                .fetch_all_within(&select, crate::search::time_left(began)?)
-                .await
-                .map_err(crate::search::stopped)?
-                .iter()
-                .map(read_folder)
-                .collect::<Result<Vec<_>, _>>()
-                .map_err(crate::search::failed)?;
-            let mut next: Vec<FolderId> = folders
-                .iter()
-                .filter_map(|folder| folder.parent)
-                .filter(|parent| !found.iter().any(|each| each.id == *parent))
-                .collect();
-            next.sort();
-            next.dedup();
-            found.extend(folders);
-            level = next;
-        }
-        Ok(found)
+        above::folders_above(self.database(), parents, sights).await
     }
 
     async fn newest_files_without_text(&self) -> Result<Vec<Digest>, StoreError> {
@@ -612,16 +576,7 @@ impl DocumentStore for AuthStorage {
         document: DocumentId,
         number: i64,
     ) -> Result<Option<DocumentVersion>, StoreError> {
-        let mut select = version_select();
-        select
-            .and_where(Expr::col(DocumentVersionRow::Document).eq(document.stored()))
-            .and_where(Expr::col(DocumentVersionRow::Number).eq(number));
-        transaction
-            .fetch_optional(&select)
-            .await?
-            .as_ref()
-            .map(read_version)
-            .transpose()
+        versions::numbered(transaction, document, number).await
     }
 
     async fn files_locked_by_others(
@@ -657,38 +612,7 @@ impl DocumentStore for AuthStorage {
         transaction: &mut Transaction,
         version: &DocumentVersion,
     ) -> Result<bool, StoreError> {
-        let mut this = Query::select();
-        this.expr(Expr::val(version.id.stored()));
-        delete_version_traces(transaction, &this).await?;
-        let mut delete = Query::delete();
-        delete
-            .from_table(DocumentVersionRow::Table)
-            .and_where(Expr::col(DocumentVersionRow::Id).eq(version.id.stored()));
-        if transaction.execute(&delete).await? == 0 {
-            return Ok(false);
-        }
-        let mut staying = version_select();
-        staying.and_where(Expr::col(DocumentVersionRow::Document).eq(version.document.stored()));
-        let staying = transaction
-            .fetch_all(&staying)
-            .await?
-            .iter()
-            .map(read_version)
-            .collect::<Result<Vec<_>, _>>()?;
-        let name = Self::document_by_id_in(transaction, version.document)
-            .await?
-            .map(|document| document.name)
-            .unwrap_or_default();
-        let values: Vec<serde_json::Value> = held_only_by(version, &staying, &name)
-            .into_iter()
-            .map(serde_json::Value::String)
-            .collect();
-        let record = bb_core::event::EntityRef {
-            kind: RecordKind::Document.into(),
-            id: version.document.into(),
-        };
-        forget_values_about(transaction, &record, (&version_members::ALL, &values)).await?;
-        Ok(true)
+        versions::delete(transaction, version).await
     }
 
     async fn delete_old_documents(
