@@ -26,7 +26,7 @@ use super::layouts_http::{AN_EDITOR, LAYOUTS, LOCKS, customize};
 const AHEAD: i64 = 50;
 
 /// The routes of the API description that take a `version`, by operation ID: the rows of the table.
-const VERSIONED: [&str; 69] = [
+const VERSIONED: [&str; 71] = [
     "deleteIssue",
     "acceptWarning",
     "setTimeFactor",
@@ -83,6 +83,8 @@ const VERSIONED: [&str; 69] = [
     "changeDocument",
     "restrictDocument",
     "savePage",
+    "restoreDocumentVersion",
+    "lockDocumentFile",
     "changeReadyMadePage",
     "saveReadyMadePage",
     "deleteReadyMadePage",
@@ -178,6 +180,8 @@ async fn prepare(id: &str, site: &Site<'_>, ada: &mut Browser) -> Result<Save, F
         "changeDocument"
         | "restrictDocument"
         | "savePage"
+        | "restoreDocumentVersion"
+        | "lockDocumentFile"
         | "changeReadyMadePage"
         | "saveReadyMadePage"
         | "deleteReadyMadePage" => documents::prepare(id, site, ada).await,
