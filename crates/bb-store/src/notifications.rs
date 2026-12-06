@@ -10,7 +10,7 @@
 use bb_app::jobs::{JOB_ATTEMPTS_MAX, QueuedJob};
 use bb_app::notifications::NotificationStore;
 use bb_core::event::{DomainEvent, FieldChange};
-use bb_core::id::{EntityId, EventId, IssueId, NotificationId, UserId};
+use bb_core::id::{DocumentId, EntityId, EventId, IssueId, NotificationId, UserId};
 use bb_core::mail::PASSWORD_SECRET;
 use bb_core::notification::{
     CONSUMER, MailBatch, MailState, Notification, NotificationFilter, NotificationKind, Once,
@@ -26,19 +26,20 @@ use crate::error::{SecretProblem, StoreError};
 use crate::events::{consumer_name, outbox_move};
 use crate::jobs::{NewJob, enqueue};
 use crate::keeping::delete_limited;
-use crate::schema::{DocumentRow, NotificationRow};
+use crate::schema::NotificationRow;
 use crate::walk_index::{Indexed, Written, index_rows};
 
 fn password_name() -> Result<TechnicalName, StoreError> {
     TechnicalName::new(PASSWORD_SECRET).map_err(|_| StoreError::Corrupt("the name of a secret"))
 }
 
-fn columns() -> [NotificationRow; 12] {
+fn columns() -> [NotificationRow; 13] {
     [
         NotificationRow::Id,
         NotificationRow::Recipient,
         NotificationRow::Kind,
         NotificationRow::Issue,
+        NotificationRow::Document,
         NotificationRow::Event,
         NotificationRow::Once,
         NotificationRow::Record,
@@ -69,6 +70,7 @@ fn read_notification(row: &Row) -> Result<Notification, StoreError> {
         kind: NotificationKind::from_code(&row.get::<String>(NotificationRow::Kind)?)
             .ok_or(StoreError::Corrupt("a kind of notification"))?,
         issue: row.optional_id::<IssueId>(NotificationRow::Issue)?,
+        document: row.optional_id::<DocumentId>(NotificationRow::Document)?,
         event: row.id::<EventId>(NotificationRow::Event)?,
         once: Once::of_key(&row.get::<String>(NotificationRow::Once)?)
             .ok_or(StoreError::Corrupt("the key of a notification"))?,
@@ -129,6 +131,7 @@ async fn insert(transaction: &mut Transaction, rows: &[Notification]) -> Result<
                     Expr::val(row.recipient.stored()),
                     Expr::val(row.kind.code()),
                     Expr::val(row.issue.map(StoredId::stored)),
+                    Expr::val(row.document.map(StoredId::stored)),
                     Expr::val(row.event.stored()),
                     Expr::val(row.once.key()),
                     Expr::val(row.record.map(StoredId::stored)),
@@ -198,7 +201,7 @@ pub(crate) fn past_notifications(before: Timestamp) -> Condition {
 }
 
 /// The condition that a notification belongs to one batch of e-mail: the changes to an issue, the
-/// news of a document (no issue, the document as its record), or the rest, about neither.
+/// news of a document (no issue, the document the row was made with), or the rest, about neither.
 fn in_batch(batch: MailBatch) -> Condition {
     let no_issue = Expr::col(NotificationRow::Issue).is_null();
     match batch {
@@ -207,16 +210,10 @@ fn in_batch(batch: MailBatch) -> Condition {
         }
         MailBatch::Document(document) => Condition::all()
             .add(no_issue)
-            .add(Expr::col(NotificationRow::Record).eq(document.stored())),
-        MailBatch::Other => {
-            let mut documents = Query::select();
-            documents.column(DocumentRow::Id).from(DocumentRow::Table);
-            Condition::all().add(no_issue).add(
-                Condition::any()
-                    .add(Expr::col(NotificationRow::Record).is_null())
-                    .add(Expr::col(NotificationRow::Record).not_in_subquery(documents)),
-            )
-        }
+            .add(Expr::col(NotificationRow::Document).eq(document.stored())),
+        MailBatch::Other => Condition::all()
+            .add(no_issue)
+            .add(Expr::col(NotificationRow::Document).is_null()),
     }
 }
 

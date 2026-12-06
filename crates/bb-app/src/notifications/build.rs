@@ -730,6 +730,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             recipient: hear.person,
             kind,
             issue: subject.issue.map(|issue| issue.id),
+            document: subject.document.map(|document| document.id),
             event: subject.event.id,
             once: hear.once,
             record: subject.record,

@@ -60,9 +60,10 @@ fn file_of(row: &Notification) -> Option<AttachmentId> {
         .and_then(|record| AttachmentId::from_bytes(record.to_bytes()).ok())
 }
 
-/// The document a row is about, with what happened to it, if it is about one: the build marked it
-/// with the member `document-news`.
+/// The document a row is about, with what happened to it, if it is about one: the build made it
+/// with the document and marked it with the member `document-news`.
 fn document_of(row: &Notification) -> Option<(DocumentId, DocumentNews)> {
+    let id = row.document?;
     let news = row
         .changes
         .iter()
@@ -71,15 +72,15 @@ fn document_of(row: &Notification) -> Option<(DocumentId, DocumentNews)> {
         .as_ref()?
         .as_str()
         .and_then(DocumentNews::from_code)?;
-    let id = DocumentId::from_bytes(row.record?.to_bytes()).ok()?;
     Some((id, news))
 }
 
-/// The batch of e-mail a row belongs to: its issue, its document, or the rest.
-pub(super) fn batch_of(row: &Notification) -> MailBatch {
-    match (row.issue, document_of(row)) {
+/// The batch of e-mail a row belongs to: its issue, its document, or the rest. The store gathers a
+/// batch by the same columns (`bb-store`, `notifications.rs`).
+pub(super) const fn batch_of(row: &Notification) -> MailBatch {
+    match (row.issue, row.document) {
         (Some(issue), _) => MailBatch::Issue(issue),
-        (None, Some((document, _))) => MailBatch::Document(document),
+        (None, Some(document)) => MailBatch::Document(document),
         (None, None) => MailBatch::Other,
     }
 }

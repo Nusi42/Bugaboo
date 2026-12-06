@@ -8,7 +8,7 @@ use bb_app::keeping::OldRecordStore;
 use bb_app::notifications::NotificationStore;
 use bb_app::ports::ChangeStore;
 use bb_core::event::FieldChange;
-use bb_core::id::{EventId, IssueId, JobId, NotificationId, SequentialIds, UserId};
+use bb_core::id::{DocumentId, EventId, IssueId, JobId, NotificationId, SequentialIds, UserId};
 use bb_core::keeping::KeepKind;
 use bb_core::mail::PASSWORD_SECRET;
 use bb_core::notification::{
@@ -52,6 +52,7 @@ pub(crate) fn row(
         recipient,
         kind: NotificationKind::FollowedActivity,
         issue,
+        document: None,
         event,
         once: Once::Event(event),
         record: None,
@@ -397,6 +398,41 @@ async fn ntf_02_the_e_mail_that_waits_is_found_by_person_issue_and_time_and_can_
                 .len(),
             1
         );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn iss_07_the_news_of_a_document_deleted_for_good_stays_in_its_batch() -> TestResult {
+    each_database("iss_07_document_batch", async |db| {
+        let fixture = fixture(db).await?;
+        let storage = fixture.storage.clone();
+        let mut source = ids();
+        let ana = stored_person(&storage, &mut source, "ana@example.test").await?;
+        // No document of this ID is stored: as one deleted for good after its news was made.
+        let gone = DocumentId::generate(&mut source)?;
+        let news = Notification {
+            mail: MailState::Waiting,
+            document: Some(gone),
+            record: Some(gone.into()),
+            ..row(&mut source, ana, None, 1)?
+        };
+        let other = Notification {
+            mail: MailState::Waiting,
+            ..row(&mut source, ana, None, 2)?
+        };
+        storage
+            .store_notifications(&[news.clone(), other.clone()], &[], 0, at(3))
+            .await?;
+        let batch = storage
+            .waiting_mail(ana, MailBatch::Document(gone), at(30), 10)
+            .await?;
+        assert_eq!(batch, std::slice::from_ref(&news));
+        let rest = storage
+            .waiting_mail(ana, MailBatch::Other, at(30), 10)
+            .await?;
+        assert_eq!(rest, std::slice::from_ref(&other));
         Ok(())
     })
     .await

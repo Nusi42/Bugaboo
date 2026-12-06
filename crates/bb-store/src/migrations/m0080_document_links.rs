@@ -7,15 +7,16 @@
 //! A follow goes with its document. The ready-made pages are the organization's own; the four it
 //! starts with are copied in by the program once, at the next start, and the one row of
 //! `ready_made_pages_made` (its key is always the same, so a second copy is refused) says that they
-//! were, so a page an administrator removed stays removed. A name is used once.
+//! were, so a page an administrator removed stays removed. A name is used once. A notification
+//! names the document its news is about, which gathers its e-mail.
 //! The pages are not written here: the migration stays what it was when their words change.
 
 use sea_query::{ColumnDef, ForeignKey, ForeignKeyAction, Index, Table};
 
 use super::{Step, id_column};
 use crate::schema::{
-    DocumentFollowRow, DocumentIssueLinkRow, DocumentRow, IssueRow, ReadyMadePageRow,
-    ReadyMadePagesMadeRow,
+    DocumentFollowRow, DocumentIssueLinkRow, DocumentRow, IssueRow, NotificationRow,
+    ReadyMadePageRow, ReadyMadePagesMadeRow,
 };
 
 /// A moment, in microseconds.
@@ -178,10 +179,22 @@ fn ready_made_pages() -> Vec<Step> {
     ]
 }
 
+/// The document a notification is about: it names the batch of the e-mail of the news of a
+/// document, also after the document is deleted for good, so it refers to nothing.
+fn notification_document() -> Step {
+    Step::Alter(
+        Table::alter()
+            .table(NotificationRow::Table)
+            .add_column(ColumnDef::new(NotificationRow::Document).blob())
+            .to_owned(),
+    )
+}
+
 pub(super) fn steps() -> Vec<Step> {
     let mut steps = links();
     steps.extend(follows());
     steps.extend(ready_made_pages());
+    steps.push(notification_document());
     steps
 }
 

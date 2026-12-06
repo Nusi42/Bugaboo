@@ -270,7 +270,7 @@ words! {
 pub enum MailBatch {
     /// The changes to this issue.
     Issue(IssueId),
-    /// The news of this document (the row names it as its record and no issue).
+    /// The news of this document (the row names it as its document and no issue).
     Document(DocumentId),
     /// What is about no issue and no document: the end of a run, a file of the person's data.
     Other,
@@ -332,6 +332,10 @@ pub struct Notification {
     /// The issue it is about; none for the end of a run or a job that is not about one issue.
     #[not_personal]
     pub issue: Option<IssueId>,
+    /// The document it is about, for the news of a document: with no issue it names the batch of
+    /// its e-mail (`MailBatch::Document`), also after the document is deleted for good.
+    #[not_personal]
+    pub document: Option<DocumentId>,
     /// The event it was built from.
     #[not_personal]
     pub event: EventId,

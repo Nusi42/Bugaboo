@@ -106,6 +106,10 @@ pub const PERSONAL_FIELD_GROUP_MEMBER_ADDED_AT: MessageKey =
 pub const PERSONAL_FIELD_ISSUE_LABEL_ADDED_AT: MessageKey =
     MessageKey::new("personal-field.issue-label.added-at");
 
+/// The message `personal-field.notification.document`.
+pub const PERSONAL_FIELD_NOTIFICATION_DOCUMENT: MessageKey =
+    MessageKey::new("personal-field.notification.document");
+
 /// The message `personal-field.oauth-grant.ends-at`.
 pub const PERSONAL_FIELD_OAUTH_GRANT_ENDS_AT: MessageKey =
     MessageKey::new("personal-field.oauth-grant.ends-at");

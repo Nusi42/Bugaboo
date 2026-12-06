@@ -6461,6 +6461,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.notification.at", "Happened on"),
     ("personal-field.notification.by", "Done by"),
     ("personal-field.notification.changes", "What changed"),
+    ("personal-field.notification.document", "Document"),
     ("personal-field.notification.event", "Event"),
     ("personal-field.notification.id", "Reference"),
     ("personal-field.notification.in-app", "Shown in the app"),

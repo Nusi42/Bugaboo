@@ -1,7 +1,7 @@
 //! The notifications of the in-memory store.
 
 use bb_core::event::DomainEvent;
-use bb_core::id::{EntityId, NotificationId, UserId};
+use bb_core::id::{NotificationId, UserId};
 use bb_core::notification::{
     MailBatch, MailState, Notification, NotificationFilter, NotificationKind,
 };
@@ -24,21 +24,11 @@ fn shown_under(row: &Notification, filter: NotificationFilter) -> bool {
 }
 
 /// Whether a row belongs to one batch of e-mail, as the store judges it.
-fn in_batch(state: &super::fake::State, row: &Notification, batch: MailBatch) -> bool {
-    let a_document = |record: Option<EntityId>| {
-        record.is_some_and(|record| {
-            state
-                .documents
-                .iter()
-                .any(|document| EntityId::from(document.id) == record)
-        })
-    };
+fn in_batch(row: &Notification, batch: MailBatch) -> bool {
     match batch {
         MailBatch::Issue(issue) => row.issue == Some(issue),
-        MailBatch::Document(document) => {
-            row.issue.is_none() && row.record == Some(EntityId::from(document))
-        }
-        MailBatch::Other => row.issue.is_none() && !a_document(row.record),
+        MailBatch::Document(document) => row.issue.is_none() && row.document == Some(document),
+        MailBatch::Other => row.issue.is_none() && row.document.is_none(),
     }
 }
 
@@ -144,7 +134,7 @@ impl NotificationStore for FakeStore {
                 .iter()
                 .filter(|row| {
                     row.recipient == recipient
-                        && in_batch(state, row, batch)
+                        && in_batch(row, batch)
                         && row.mail == MailState::Waiting
                         && row.at <= until
                 })
@@ -182,7 +172,7 @@ impl NotificationStore for FakeStore {
             .state
             .notifications
             .iter()
-            .map(|row| in_batch(&shared.state, row, batch))
+            .map(|row| in_batch(row, batch))
             .collect();
         for (row, in_it) in shared.state.notifications.iter_mut().zip(found) {
             if row.recipient == recipient
