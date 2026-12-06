@@ -598,8 +598,8 @@ async fn doc_05_an_agent_never_finds_a_folder_kept_from_ai() -> TestResult {
     .await
 }
 
-/// Makes a project with a page called `Zebra notes` and, when `restricted`, a folder restricted
-/// to `group` with a page in it.
+/// Makes a project with three pages called `Zebra notes …` and, when `restricted`, a folder
+/// restricted to `group`.
 async fn zebra_project(
     ada: &mut Browser,
     number: usize,
@@ -613,7 +613,9 @@ async fn zebra_project(
         )
         .await?;
     let project = text_in(ok(&made)?, "id")?;
-    created(ada, &project, "page", "Zebra notes", None).await?;
+    for page in 1..=3 {
+        created(ada, &project, "page", &format!("Zebra notes {page}"), None).await?;
+    }
     if restricted {
         let folder = created(ada, &project, "folder", "Zebra secrets", None).await?;
         let id = text_in(&folder, "id")?;
@@ -635,8 +637,22 @@ async fn perf_05_a_search_over_ten_projects_runs_as_many_statements_as_over_two(
             let path = search_path("zebra", "&limit=5");
             ok(&bob.send("GET", &path, None).await?)?;
             let mut counter = Counter::on(&rig.database);
-            ok(&bob.send("GET", &path, None).await?)?;
-            Ok(counter.take())
+            let page = ok(&bob.send("GET", &path, None).await?)?.clone();
+            let ran = counter.take();
+            // A full page of what Bob sees, more after it, and nothing of a folder kept from him.
+            let names: Vec<&str> = page["items"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|hit| hit["name"].as_str())
+                .collect();
+            assert_eq!(names.len(), 5, "{names:?}");
+            assert!(
+                names.iter().all(|name| name.starts_with("Zebra notes")),
+                "{names:?}"
+            );
+            assert!(page["next_cursor"].is_string(), "{page}");
+            Ok(ran)
         };
         for number in 0..2 {
             zebra_project(&mut ada, number, (number == 0, group)).await?;
