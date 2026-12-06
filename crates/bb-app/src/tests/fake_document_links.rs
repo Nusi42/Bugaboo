@@ -59,6 +59,7 @@ impl DocumentLinkStore for FakeStore {
         &self,
         issue: IssueId,
         before: Option<DocumentId>,
+        skip: u64,
         limit: u64,
     ) -> Result<Vec<DocumentId>, FakeError> {
         Ok(self.read(|state| {
@@ -77,8 +78,11 @@ impl DocumentLinkStore for FakeStore {
                 .collect();
             found.sort_by(|one, other| other.cmp(one));
             found.dedup();
-            found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
             found
+                .into_iter()
+                .skip(usize::try_from(skip).unwrap_or(usize::MAX))
+                .take(usize::try_from(limit).unwrap_or(usize::MAX))
+                .collect()
         }))
     }
 

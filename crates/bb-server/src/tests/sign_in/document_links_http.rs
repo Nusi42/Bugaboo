@@ -10,7 +10,8 @@ use bb_app::access::StartingRole;
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
-use super::documents_http::{ADA_EDITOR, documents, get, lock, save, token_of};
+use super::documents_http::{ADA_EDITOR, created, documents, get, lock, save, token_of};
+use super::documents_restricted_http::restrict;
 use super::http::{Browser, Reply, rig_and_app};
 use super::issues_site::{PROJECTS, Site, key_in, key_of, ok, text_in};
 use super::perf_queries::{Counter, assert_same_statements};
@@ -255,6 +256,53 @@ async fn doc_04_an_issues_documents_list_only_documents_the_reader_may_see_and_c
             linked_documents(&mut member, &issue).await?,
             vec![(text_in(&seen, "id")?, json!(["mentioned-in"]))]
         );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_04_an_issues_documents_go_past_hidden_ones_and_never_name_one() -> TestResult {
+    each_database("doc_04_issue_documents_hidden", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let folder = text_in(
+            &created(&mut ada, &site.acme, "folder", "Restricted", None).await?,
+            "id",
+        )?;
+        ok(&restrict(&mut ada, &site.acme, &folder, 1, &[design], false).await?)?;
+        let issue = key_of(&site.create(&mut ada, "Named by hidden pages").await?)?;
+        let mut hidden = Vec::new();
+        for number in 0..3 {
+            let body = json!({
+                "kind": "page",
+                "name": format!("Hidden {number}"),
+                "folder": folder,
+                "text": format!("See {issue}"),
+            });
+            let made = ada.send("POST", &documents(&site.acme), Some(body)).await?;
+            hidden.push(text_in(ok(&made)?, "id")?);
+        }
+        // A project lead in no group of the folder sees the issue, not the pages: more of them
+        // than one page holds.
+        let (mut lead, _) = site
+            .person_in_acme(StartingRole::ProjectLead, "outsider")
+            .await?;
+        let answer = lead
+            .send(
+                "GET",
+                &format!("/api/v1/issues/{issue}/documents?limit=2"),
+                None,
+            )
+            .await?;
+        let body = ok(&answer)?;
+        assert_eq!(body, &json!({"items": []}), "no item, no cursor");
+        let text = body.to_string();
+        for page in &hidden {
+            assert!(!text.contains(page.as_str()), "{page} is named");
+        }
         Ok(())
     })
     .await

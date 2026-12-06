@@ -5,8 +5,7 @@
 //! [`Ctx::documents_of`], and a folder or document the person may not see answers like one that
 //! does not exist.
 
-use std::collections::hash_map::Entry as Slot;
-use std::collections::{BTreeMap, BTreeSet, HashMap};
+use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use bb_core::ErrorCode;
@@ -432,42 +431,12 @@ impl<S: AuthStore> Ctx<'_, S> {
             .is_some_and(|sight| sight.sees_document(document)))
     }
 
-    /// The documents among `documents` that `actor` sees, in their order: the one rule of sight of
-    /// documents (ADR-0051, decision 7) for documents of any project, as an issue's *Documents*
-    /// lists them, with each project judged once. What is left out is not counted.
-    ///
-    /// # Errors
-    /// An internal error when the engine or the store fails.
-    pub(crate) async fn documents_seen(
-        &self,
-        actor: &Actor,
-        documents: Vec<Document>,
-    ) -> Result<Vec<Document>, AppError> {
-        let mut sights: HashMap<ProjectId, Option<DocumentSight>> = HashMap::new();
-        let mut seen = Vec::with_capacity(documents.len());
-        for document in documents {
-            let sight = match sights.entry(document.project) {
-                Slot::Occupied(found) => found.into_mut(),
-                Slot::Vacant(free) => {
-                    free.insert(self.sight_of_actor(actor, document.project).await?)
-                }
-            };
-            if sight
-                .as_ref()
-                .is_some_and(|sight| sight.sees_document(&document))
-            {
-                seen.push(document);
-            }
-        }
-        Ok(seen)
-    }
-
     /// What `actor` sees of the documents of `project`, as a request reads them (an agent or an AI
     /// app as AI); none where they see none.
     ///
     /// # Errors
     /// An internal error when the engine or the store fails.
-    async fn sight_of_actor(
+    pub(super) async fn sight_of_actor(
         &self,
         actor: &Actor,
         project: ProjectId,

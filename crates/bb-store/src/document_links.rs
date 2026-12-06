@@ -231,6 +231,7 @@ impl DocumentLinkStore for AuthStorage {
         &self,
         issue: IssueId,
         before: Option<DocumentId>,
+        skip: u64,
         limit: u64,
     ) -> Result<Vec<DocumentId>, StoreError> {
         let mut select = Query::select();
@@ -252,6 +253,7 @@ impl DocumentLinkStore for AuthStorage {
                 (DocumentIssueLinkRow::Table, DocumentIssueLinkRow::Document),
                 Order::Desc,
             )
+            .offset(skip)
             .limit(limit);
         if let Some(before) = before {
             select.and_where(

@@ -11,16 +11,19 @@
 //!   A document in the trash shows its links to nobody, and they come back with its restore.
 //! - **Chips** of a page are resolved for each reader in one read for the page (PERF-N1).
 
-use std::collections::BTreeMap;
+use std::collections::hash_map::Entry as Slot;
+use std::collections::{BTreeMap, HashMap};
 
 use bb_core::ErrorCode;
 use bb_core::document::Document;
 use bb_core::document::links::{
     DocumentIssueLink, LINKS_BY_HAND_MAX, LinkKind, MENTIONED_ISSUES_MAX, mentioned_issues,
 };
+use bb_core::document_restriction::DocumentSight;
 use bb_core::event::RecordKind;
-use bb_core::id::{IssueId, ProjectId};
+use bb_core::id::{DocumentId, IssueId, ProjectId};
 use bb_core::issue::Issue;
+use bb_core::paging::SkipCursor;
 use bb_core::readable_id::ReadableId;
 use bb_markdown::{Options, TokenKind, render};
 use bb_policy::{Authorized, Masked, Permission};
@@ -33,6 +36,7 @@ use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, by, change_failed, entity, internal};
 use crate::projects::{ProjectRef, Why};
 use crate::relations::IssueLine;
+use crate::walk::{Walk, fill_past_hidden};
 
 /// The names of the members of the event of a link by hand: defined once, here.
 pub(crate) mod member {
@@ -335,9 +339,76 @@ pub async fn document_issues<S: AuthStore>(
     Ok(held.authorize(RelatedIssues { items }))
 }
 
+/// The documents of an issue as a reader walks them with [`fill_past_hidden`]: newest first, each
+/// only when the reader sees it, with each project judged once for the request.
+struct IssueDocumentsWalk<'a, 'c, S: AuthStore> {
+    ctx: &'a Ctx<'c, S>,
+    actor: &'a Actor,
+    issue: IssueId,
+    /// What the reader sees of the documents of each project met so far.
+    sights: HashMap<ProjectId, Option<DocumentSight>>,
+}
+
+impl<S: AuthStore> Walk for IssueDocumentsWalk<'_, '_, S> {
+    type Row = Document;
+    type Key = DocumentId;
+
+    async fn fetch(
+        &mut self,
+        after: Option<&DocumentId>,
+        skip: u64,
+        limit: u64,
+    ) -> Result<Vec<Document>, AppError> {
+        let failed = |error| internal::<S>(&error);
+        let ids = self
+            .ctx
+            .store()
+            .documents_of_issue(self.issue, after.copied(), skip, limit)
+            .await
+            .map_err(failed)?;
+        let mut found = self
+            .ctx
+            .store()
+            .documents_by_ids(ids.clone())
+            .await
+            .map_err(failed)?;
+        Ok(ids
+            .into_iter()
+            .filter_map(|id| {
+                let at = found.iter().position(|document| document.id == id)?;
+                Some(found.swap_remove(at))
+            })
+            .collect())
+    }
+
+    async fn keeps(&mut self, document: &Document) -> Result<bool, AppError> {
+        let sight = match self.sights.entry(document.project) {
+            Slot::Occupied(known) => known.into_mut(),
+            Slot::Vacant(free) => free.insert(
+                self.ctx
+                    .sight_of_actor(self.actor, document.project)
+                    .await?,
+            ),
+        };
+        Ok(sight
+            .as_ref()
+            .is_some_and(|sight| sight.sees_document(document)))
+    }
+
+    fn costly_rows(&self) -> bool {
+        true
+    }
+
+    fn key_of(document: &Document) -> Result<DocumentId, AppError> {
+        Ok(document.id)
+    }
+}
+
 /// The documents an issue is linked to (its *Documents*), each the reader may see and that is not
-/// in the trash, with how they are linked, newest first, a page at a time. A page may hold fewer
-/// than asked when the reader does not see some: it says nothing of them.
+/// in the trash, with how they are linked, newest first, a page at a time. The walk goes past the
+/// documents the reader does not see until the page is full, the documents run out or it has
+/// looked at as many as a request may; it says nothing of those it left out, and its cursor never
+/// names one (see [`SkipCursor`]).
 ///
 /// # Errors
 /// `resource.not-found` for an issue that does not exist, is in the trash or that the person may
@@ -348,53 +419,44 @@ pub async fn issue_documents<S: AuthStore>(
 ) -> Result<Authorized<IssueDocuments>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
     let (issue, held) = ctx.visible_issue(&actor, &input.issue).await?;
-    let failed = |error| internal::<S>(&error);
-    let before = input
-        .cursor
-        .as_deref()
-        .map(str::parse::<bb_core::id::DocumentId>)
-        .transpose()
-        .map_err(|_| AppError::Refused(ErrorCode::InvalidRequest))?;
-    let wanted = u64::from(bb_core::paging::page_size(input.limit));
-    // The trash is left out by the read; a page is the next documents, newest first.
-    let mut page = ctx
-        .store()
-        .documents_of_issue(issue.id, before, wanted + 1)
-        .await
-        .map_err(failed)?;
-    let more = page.len() as u64 > wanted;
-    page.truncate(usize::try_from(wanted).unwrap_or(usize::MAX));
-    let next_cursor = more.then(|| page.last().map(ToString::to_string)).flatten();
+    let start = SkipCursor::read(input.cursor.as_deref())
+        .ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;
+    let len = usize::try_from(bb_core::paging::page_size(input.limit)).unwrap_or(1);
+    let mut walk = IssueDocumentsWalk {
+        ctx,
+        actor: &actor,
+        issue: issue.id,
+        sights: HashMap::new(),
+    };
+    let filled = fill_past_hidden(&mut walk, &start, len).await?;
+    let shown = filled.rows;
     let links = ctx
         .store()
-        .links_between(issue.id, page.clone())
+        .links_between(issue.id, shown.iter().map(|document| document.id).collect())
         .await
-        .map_err(failed)?;
-    let found = ctx
-        .store()
-        .documents_by_ids(page.clone())
-        .await
-        .map_err(failed)?;
-    let seen = ctx.documents_seen(&actor, found).await?;
-    let shown = ctx.document_lines(&seen).await?;
-    let items = page
-        .into_iter()
-        .filter_map(|id| {
-            let at = seen.iter().position(|document| document.id == id)?;
+        .map_err(|error| internal::<S>(&error))?;
+    let shown_lines = ctx.document_lines(&shown).await?;
+    let items = shown
+        .iter()
+        .zip(shown_lines)
+        .filter_map(|(document, line)| {
             let mut kinds: Vec<LinkKind> = links
                 .iter()
-                .filter(|link| link.document == id)
+                .filter(|link| link.document == document.id)
                 .map(|link| link.kind)
                 .collect();
             kinds.sort_by_key(|kind| kind.code());
             kinds.dedup();
             Some(LinkedDocument {
-                document: shown.get(at).cloned().flatten()?,
+                document: line?,
                 kinds,
             })
         })
         .collect();
-    Ok(held.authorize(IssueDocuments { items, next_cursor }))
+    Ok(held.authorize(IssueDocuments {
+        items,
+        next_cursor: filled.next.as_ref().map(SkipCursor::write),
+    }))
 }
 
 /// Links a document and an issue by hand (*Link a document* on an issue, *Link an issue* on a

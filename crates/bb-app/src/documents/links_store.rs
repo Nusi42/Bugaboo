@@ -34,10 +34,12 @@ pub trait DocumentLinkStore: DocumentStore + 'static {
 
     reads! {
         /// The documents linked to the issue that are not in the trash, newest first, those older
-        /// than `before` when it is given, at most `limit`: a page of an issue's *Documents*.
+        /// than `before` when it is given, leaving out the first `skip`, at most `limit`: what the
+        /// walk of an issue's *Documents* reads.
         fn documents_of_issue(
             issue: IssueId,
             before: Option<DocumentId>,
+            skip: u64,
             limit: u64
         ) -> Vec<DocumentId>;
         /// The links between the issue and these documents, of both kinds.
