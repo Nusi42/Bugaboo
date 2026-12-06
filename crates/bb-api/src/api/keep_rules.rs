@@ -196,6 +196,15 @@ pub(crate) struct PeriodEffectParams {
     count: i64,
 }
 
+/// The project whose documents are counted or deleted: needed for the kind `documents`, whose keep
+/// period is the project's, and refused for every other kind.
+#[derive(Deserialize, utoipa::IntoParams)]
+#[into_params(parameter_in = Query)]
+pub(crate) struct ProjectParam {
+    /// The ID or the short name of the project.
+    project: Option<String>,
+}
+
 /// Whose old records to delete, and the date the count gave.
 #[derive(Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
@@ -256,9 +265,13 @@ async fn list_keep_rules(
     path = "/api/v1/admin/keep-rules/{kind}/past",
     operation_id = "countPastKeepPeriod",
     tag = "privacy",
-    params(("kind" = String, Path, description = "The kind of records, like time-entries.")),
+    params(
+        ("kind" = String, Path, description = "The kind of records, like time-entries."),
+        ProjectParam
+    ),
     responses(
         (status = 200, description = "The count.", body = OldRecordsBody),
+        InvalidAnswer,
         NotSignedInAnswer,
         ForbiddenAnswer,
         NotFoundAnswer
@@ -269,6 +282,7 @@ async fn count_past_keep_period(
     Info(info): Info,
     Session(session_token): Session,
     ApiPath(kind): ApiPath<String>,
+    ApiQuery(place): ApiQuery<ProjectParam>,
 ) -> Result<Response, ApiError> {
     let kind = auth
         .after_who_asks(&info, &session_token, kind_of(&kind))
@@ -280,6 +294,7 @@ async fn count_past_keep_period(
             OldRecordsQuery {
                 session_token,
                 kind,
+                project: place.project,
             },
         )
         .await?;
@@ -296,7 +311,8 @@ async fn count_past_keep_period(
     tag = "privacy",
     params(
         ("kind" = String, Path, description = "The kind of records, like time-entries."),
-        DeleteParams
+        DeleteParams,
+        ProjectParam
     ),
     responses(
         (status = 200, description = "How many were deleted.", body = DeletedBody),
@@ -313,6 +329,7 @@ async fn delete_past_keep_period(
     Session(session_token): Session,
     ApiPath(kind): ApiPath<String>,
     params: Result<ApiQuery<DeleteParams>, ApiError>,
+    ApiQuery(place): ApiQuery<ProjectParam>,
 ) -> Result<Response, ApiError> {
     let read = kind_of(&kind).and_then(|kind| delete_params(params).map(|asked| (kind, asked)));
     let (kind, (person, before)) = auth.after_who_asks(&info, &session_token, read).await?;
@@ -325,6 +342,7 @@ async fn delete_past_keep_period(
                 kind,
                 person,
                 before,
+                project: place.project,
             },
         )
         .await?;

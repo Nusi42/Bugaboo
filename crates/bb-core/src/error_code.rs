@@ -187,11 +187,16 @@ error_codes! {
     /// The group restricts a folder or a document: deleting it would open them to the whole
     /// project, so the restriction is changed first (ADR-0051, decision 6).
     GroupRestrictsDocuments => ("group.restricts-documents", 409),
+    /// A project's keep period of its documents would be shorter than the organization's, which is
+    /// its floor (ADR-0045, amendment 2026-12-04).
+    DocumentKeepTooShort => ("document.keep-too-short", 409),
     /// Somebody else holds the lock for editing of the file: only they upload, rename, move or
     /// delete it while it holds (ADR-0051, decision 10).
     DocumentFileLocked => ("document.file-locked", 409),
     /// The newest version of a document is never deleted (ADR-0051, decision 4).
     DocumentVersionNewest => ("document.version-newest", 409),
+    /// The version is inside the keep period of the project's documents (ADR-0051, decision 11).
+    DocumentVersionKept => ("document.version-kept", 409),
     /// The workflow of the issue has no status change from the status the issue is in to that one
     /// (WF-01).
     WorkflowNoSuchChange => ("workflow.no-such-change", 409),

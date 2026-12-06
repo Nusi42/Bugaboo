@@ -10,10 +10,12 @@ use bb_core::id::UserId;
 use bb_core::keeping::KeepKind;
 use jiff::Timestamp;
 use jiff::civil::Date;
-use sea_query::{Iden, Order, SelectStatement};
+use sea_query::{
+    Condition, Expr, ExprTrait as _, Iden, IntoTableRef, Order, Query, SelectStatement,
+};
 
 use crate::auth::AuthStorage;
-use crate::db::Transaction;
+use crate::db::{Row, Transaction};
 use crate::error::StoreError;
 use crate::{time, working_hours};
 
@@ -39,7 +41,7 @@ impl OldRecordStore for AuthStorage {
         super::trash_records::purge(
             self.database(),
             &super::trash_records::TrashedKind::ALL,
-            before,
+            (before, &[]),
             limit,
         )
         .await
@@ -76,9 +78,42 @@ pub(crate) async fn choose<C: Iden + Copy + 'static>(
         .column(person)
         .order_by(id, Order::Asc)
         .limit(limit);
+    counted(&transaction.fetch_all(&records).await?, (id, person))
+}
+
+/// The records one step deletes as [`choose`] chooses them, held for the change in one statement
+/// (`UPDATE … RETURNING`, as `hold_trashed` holds what the purge deletes): the outer statement asks
+/// `still` again of each row of `table`, so on PostgreSQL a row changed after the choice, and before
+/// the hold got its lock, is checked again as it is now and left out; SQLite has one writer at a
+/// time. `touched` is a column the hold writes with its own value.
+pub(crate) async fn choose_held<T, C>(
+    transaction: &mut Transaction,
+    (table, mut records): (T, SelectStatement),
+    (id, person): (C, C),
+    (still, touched): (Condition, C),
+    limit: u64,
+) -> Result<(Vec<Vec<u8>>, Vec<OldCount>), StoreError>
+where
+    T: IntoTableRef,
+    C: Iden + Copy + 'static,
+{
+    records.column(id).order_by(id, Order::Asc).limit(limit);
+    let mut held = Query::update();
+    held.table(table)
+        .value(touched, Expr::col(touched))
+        .cond_where(still.add(Expr::col(id).in_subquery(records)))
+        .returning(Query::returning().columns([id, person]));
+    counted(&transaction.fetch_all(&held).await?, (id, person))
+}
+
+/// The keys of `rows` (their column `id`) and how many of whose (their column `person`).
+fn counted<C: Iden + Copy + 'static>(
+    rows: &[Row],
+    (id, person): (C, C),
+) -> Result<(Vec<Vec<u8>>, Vec<OldCount>), StoreError> {
     let mut keys = Vec::new();
     let mut by_person: BTreeMap<UserId, u64> = BTreeMap::new();
-    for row in transaction.fetch_all(&records).await? {
+    for row in rows {
         keys.push(row.get(id)?);
         *by_person.entry(row.id(person)?).or_default() += 1;
     }

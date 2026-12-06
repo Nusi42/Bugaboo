@@ -8,15 +8,18 @@
 //! A release that an issue still names stays, also when the issue is in the trash: the issue goes
 //! first (the purge of issues runs before), and the release goes with a later purge.
 
+use std::collections::BTreeMap;
+
 use bb_core::event::RecordKind;
+use bb_core::id::ProjectId;
 use jiff::Timestamp;
 use sea_query::{
-    ColumnRef, Cond, Condition, Expr, ExprTrait as _, IntoColumnRef as _, IntoTableRef as _, Query,
-    SelectStatement, TableRef,
+    Alias, ColumnRef, Cond, Condition, Expr, ExprTrait as _, IntoColumnRef as _, IntoTableRef as _,
+    Query, SelectStatement, SimpleExpr, TableRef, UnionType,
 };
 
 use super::{delete_events, events_about, hold_trashed, trashed_before};
-use crate::db::{Database, Transaction};
+use crate::db::{Database, StoredId as _, Transaction, to_micros};
 use crate::error::StoreError;
 use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
@@ -182,6 +185,76 @@ impl TrashedKind {
         }
     }
 
+    /// What keeps a record of this kind in the trash after its period (ADR-0045, amendment
+    /// 2026-12-04), and for the trash of documents what limits a step to the projects of
+    /// `projects`: a document of such a project with a version saved at or after the cutoff named
+    /// with it (the keep period of the project's documents), and a folder while a document or a
+    /// folder is still in it. Nothing keeps the other kinds. The caller names a bounded number of
+    /// projects for each step, so the bound values of one statement stay within the limits of both
+    /// databases; the projects of one cutoff share one branch.
+    fn kept_by(self, projects: &[(ProjectId, Option<Timestamp>)]) -> Condition {
+        let named = |column: ColumnRef| {
+            Expr::col(column).is_in(projects.iter().map(|(project, _)| project.stored()))
+        };
+        match self {
+            Self::Document => {
+                let mut by_cutoff: BTreeMap<Timestamp, Vec<ProjectId>> = BTreeMap::new();
+                for (project, cutoff) in projects {
+                    if let Some(cutoff) = cutoff {
+                        by_cutoff.entry(*cutoff).or_default().push(*project);
+                    }
+                }
+                let mut inside = Cond::any();
+                for (cutoff, kept) in &by_cutoff {
+                    inside = inside.add(
+                        Cond::all()
+                            .add(
+                                Expr::col((DocumentRow::Table, DocumentRow::Project))
+                                    .is_in(kept.iter().map(|project| project.stored())),
+                            )
+                            .add(has_version_since(*cutoff)),
+                    );
+                }
+                let mut condition = Cond::all().add(named(
+                    (DocumentRow::Table, DocumentRow::Project).into_column_ref(),
+                ));
+                if !by_cutoff.is_empty() {
+                    condition = condition.add(inside.not());
+                }
+                condition
+            }
+            // A folder goes after everything in it: a document kept in it, or a folder below it,
+            // keeps it, so no kept record points to a folder that is gone. The purge takes the
+            // folders of a tree from the bottom up, a round of one change each.
+            Self::Folder => {
+                let mut documents = Query::select();
+                documents
+                    .expr(Expr::val(1))
+                    .from(DocumentRow::Table)
+                    .and_where(
+                        Expr::col((DocumentRow::Table, DocumentRow::Folder))
+                            .equals((FolderRow::Table, FolderRow::Id)),
+                    );
+                let below = Alias::new("below");
+                let mut folders = Query::select();
+                folders
+                    .expr(Expr::val(1))
+                    .from_as(FolderRow::Table, below.clone())
+                    .and_where(
+                        Expr::col((below, FolderRow::Parent))
+                            .equals((FolderRow::Table, FolderRow::Id)),
+                    );
+                Cond::all()
+                    .add(named(
+                        (FolderRow::Table, FolderRow::Project).into_column_ref(),
+                    ))
+                    .add(Expr::exists(documents).not())
+                    .add(Expr::exists(folders).not())
+            }
+            Self::SavedSearch | Self::Dashboard | Self::Release => Cond::all(),
+        }
+    }
+
     /// The records of this kind that went into the trash before `before` and may go: what the
     /// purge deletes, and what the count of a changed period counts.
     pub(crate) fn past(self, before: Timestamp) -> (TableRef, Condition) {
@@ -199,10 +272,10 @@ impl TrashedKind {
     async fn hold(
         self,
         transaction: &mut Transaction,
-        before: Timestamp,
+        (before, projects): (Timestamp, &[(ProjectId, Option<Timestamp>)]),
         limit: u64,
     ) -> Result<Vec<Vec<u8>>, StoreError> {
-        let also = self.may_go();
+        let also = self.may_go().add(self.kept_by(projects));
         match self {
             Self::SavedSearch => {
                 hold_trashed(
@@ -264,29 +337,66 @@ impl TrashedKind {
 }
 
 /// Deletes at most `limit` records of `kinds` that went into the trash before `before`, kind after
-/// kind, each kind in one change with the parts and the events of its records; says how many went.
+/// kind, each kind in one change with the parts and the events of its records; for the trash of
+/// documents only of the projects of `projects`, leaving what their keep periods keep
+/// (`TrashedKind::kept_by`). Says how many went.
 pub(crate) async fn purge(
     database: &Database,
     kinds: &[TrashedKind],
-    before: Timestamp,
+    (before, projects): (Timestamp, &[(ProjectId, Option<Timestamp>)]),
     limit: u64,
 ) -> Result<u64, StoreError> {
     let mut gone = 0_u64;
     for kind in kinds.iter().copied() {
-        let left = limit.saturating_sub(gone);
-        if left == 0 {
-            break;
+        // The folders of a tree go from the bottom up: a round takes the folders nothing is in
+        // any more, until a round takes none.
+        loop {
+            let left = limit.saturating_sub(gone);
+            if left == 0 {
+                return Ok(gone);
+            }
+            let mut transaction = database.begin().await?;
+            let records = kind
+                .hold(&mut transaction, (before, projects), left)
+                .await?;
+            if records.is_empty() {
+                break;
+            }
+            delete_with_parts(&mut transaction, kind, &records).await?;
+            transaction.commit().await?;
+            gone = gone.saturating_add(u64::try_from(records.len()).unwrap_or(u64::MAX));
+            if kind != TrashedKind::Folder {
+                break;
+            }
         }
-        let mut transaction = database.begin().await?;
-        let records = kind.hold(&mut transaction, before, left).await?;
-        if records.is_empty() {
-            continue;
-        }
-        delete_with_parts(&mut transaction, kind, &records).await?;
-        transaction.commit().await?;
-        gone = gone.saturating_add(u64::try_from(records.len()).unwrap_or(u64::MAX));
     }
     Ok(gone)
+}
+
+/// The projects with a folder or a document that went into the trash before `before`: those the
+/// purge of the trash of documents looks at.
+pub(crate) async fn trashed_document_projects(
+    database: &Database,
+    before: Timestamp,
+) -> Result<Vec<ProjectId>, StoreError> {
+    let mut folders = Query::select();
+    folders
+        .column(FolderRow::Project)
+        .from(FolderRow::Table)
+        .and_where(Expr::col(FolderRow::DeletedAt).lt(to_micros(before)));
+    let mut select = Query::select();
+    select
+        .distinct()
+        .column(DocumentRow::Project)
+        .from(DocumentRow::Table)
+        .and_where(Expr::col(DocumentRow::DeletedAt).lt(to_micros(before)))
+        .union(UnionType::Distinct, folders);
+    database
+        .fetch_all(&select)
+        .await?
+        .iter()
+        .map(|row| row.id(DocumentRow::Project))
+        .collect()
 }
 
 /// Deletes `records` of `kind` in the change that is open, with what goes with them: the events
@@ -339,6 +449,24 @@ pub(crate) async fn delete_version_traces(
         &events_about(RecordKind::FileCheck, versions.clone()),
     )
     .await
+}
+
+/// That the document of the row being read has a version saved at or after `cutoff`: inside the
+/// keep period of its project. The one condition of the purge of the trash and of *Delete them*.
+pub(crate) fn has_version_since(cutoff: Timestamp) -> SimpleExpr {
+    let mut young = Query::select();
+    young
+        .expr(Expr::val(1))
+        .from(DocumentVersionRow::Table)
+        .and_where(
+            Expr::col((DocumentVersionRow::Table, DocumentVersionRow::Document))
+                .equals((DocumentRow::Table, DocumentRow::Id)),
+        )
+        .and_where(
+            Expr::col((DocumentVersionRow::Table, DocumentVersionRow::SavedAt))
+                .gte(to_micros(cutoff)),
+        );
+    Expr::exists(young)
 }
 
 #[cfg(test)]

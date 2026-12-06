@@ -165,6 +165,10 @@ pub const SECURITY_INTRO: MessageKey = MessageKey::new("security.intro");
 /// The message `server-status.title`.
 pub const SERVER_STATUS_TITLE: MessageKey = MessageKey::new("server-status.title");
 
+/// The message `setting.keeping.document-years.help`.
+pub const SETTING_KEEPING_DOCUMENT_YEARS_HELP: MessageKey =
+    MessageKey::new("setting.keeping.document-years.help");
+
 /// The message `setting.keeping.trash-days.name`.
 pub const SETTING_KEEPING_TRASH_DAYS_NAME: MessageKey =
     MessageKey::new("setting.keeping.trash-days.name");

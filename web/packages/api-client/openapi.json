@@ -837,6 +837,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "description": "The ID or the short name of the project.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -899,6 +908,15 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "description": "The ID or the short name of the project.",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -919,6 +937,9 @@
           },
           "304": {
             "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
           },
           "401": {
             "$ref": "#/components/responses/NotSignedIn"
@@ -30835,8 +30856,10 @@
           "document.restriction-too-wide",
           "document.restriction-would-lift",
           "group.restricts-documents",
+          "document.keep-too-short",
           "document.file-locked",
           "document.version-newest",
+          "document.version-kept",
           "workflow.no-such-change",
           "workflow.not-for-you",
           "workflow.not-named",
@@ -33228,7 +33251,8 @@
           "backups",
           "data-exports",
           "work-days",
-          "time-entries"
+          "time-entries",
+          "documents"
         ]
       },
       "KeepRuleBody": {

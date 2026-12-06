@@ -73,6 +73,9 @@ pub const ISSUES_LIST: MessageKey = MessageKey::new("issues.list");
 /// The message `keep-kind.name.security-log`.
 pub const KEEP_KIND_NAME_SECURITY_LOG: MessageKey = MessageKey::new("keep-kind.name.security-log");
 
+/// The message `keep-kind.why.documents`.
+pub const KEEP_KIND_WHY_DOCUMENTS: MessageKey = MessageKey::new("keep-kind.why.documents");
+
 /// The message `labels.create-label-group`.
 pub const LABELS_CREATE_LABEL_GROUP: MessageKey = MessageKey::new("labels.create-label-group");
 

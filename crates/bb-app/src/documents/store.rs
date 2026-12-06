@@ -16,6 +16,7 @@ use bb_core::version::Version;
 use jiff::Timestamp;
 
 use crate::files::AttachmentStore;
+use crate::keeping::OldCount;
 use crate::search::SearchFailure;
 use crate::store_macros::{queries, reads, writes};
 
@@ -86,10 +87,20 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// Says where the preview of the file of a version is; `false` when the version is not
         /// there.
         fn set_version_preview(id: DocumentVersionId, state: PreviewStatus) -> bool;
-        /// Deletes for good the folders and documents that went into the trash before `before`
-        /// (they cannot be restored any more), with the versions of the documents, at most
-        /// `limit` of each, and says how many folders and documents went.
-        fn purge_trashed_documents(before: Timestamp, limit: u64) -> u64;
+        /// Deletes for good the folders and documents of the projects of `projects` that went
+        /// into the trash before `before` (they cannot be restored any more), with the versions of
+        /// the documents, at most `limit` of each, and says how many folders and documents went. A
+        /// document of a project named with a cutoff stays while a version of it was saved at or
+        /// after it (the keep period of the project's documents), and a folder stays while a
+        /// document is in it (ADR-0045, amendment 2026-12-04).
+        fn purge_trashed_documents(
+            before: Timestamp,
+            projects: &[(ProjectId, Option<Timestamp>)],
+            limit: u64
+        ) -> u64;
+        /// The projects that have a folder or a document that went into the trash before
+        /// `before`: those the purge of the trash looks at, with their keep periods.
+        fn projects_with_trashed_documents(before: Timestamp) -> Vec<ProjectId>;
         /// The stored contents of the newest versions of documents outside the trash that have no
         /// text read from them yet, each once.
         fn newest_files_without_text() -> Vec<Digest>;
@@ -101,6 +112,10 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// The file locks that are over at `now` (`FileLock::is_over`), at most `limit`: those the
         /// daily job ends.
         fn file_locks_over(now: Timestamp, limit: u64) -> Vec<FileLock>;
+        /// How many documents of the project of `sight` that its reader sees each person made whose
+        /// newest version was saved before `before`, by person: what *Delete them* counts for the
+        /// documents of a project.
+        fn old_documents(sight: &DocumentSight, before: Timestamp) -> Vec<OldCount>;
     }
 
     writes! {
@@ -150,5 +165,15 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// file, file name and change note) in the changes of the events about the document
         /// (ADR-0045, decision 4); `false` when it was not there.
         fn delete_document_version(version: &DocumentVersion) -> bool;
+        /// One step of *Delete them* for the documents of the project of `sight` that its reader
+        /// sees: deletes at most `limit` documents whose newest version was saved before `before`,
+        /// made by `person` or by anybody, with their versions, their file locks and the events
+        /// about them; how many of whose went.
+        fn delete_old_documents(
+            sight: &DocumentSight,
+            before: Timestamp,
+            person: Option<UserId>,
+            limit: u64
+        ) -> Vec<OldCount>;
     }
 }

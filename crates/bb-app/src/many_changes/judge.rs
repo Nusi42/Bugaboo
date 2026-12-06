@@ -122,7 +122,7 @@ const WORDED: [(ErrorCode, SkipReason); 14] = [
 /// Every other refusal says the single change would not take this issue as it is and has no word of
 /// its own. The codes are listed, so a new one is a decision made here: a test fails until it is in
 /// [`WORDED`] or in this list.
-const UNWORDED: [ErrorCode; 134] = [
+const UNWORDED: [ErrorCode; 136] = [
     ErrorCode::ReleaseNameTaken,
     ErrorCode::ReleaseNotOffered,
     ErrorCode::ReleaseInUse,
@@ -137,8 +137,10 @@ const UNWORDED: [ErrorCode; 134] = [
     ErrorCode::DocumentRestrictionTooWide,
     ErrorCode::DocumentRestrictionWouldLift,
     ErrorCode::GroupRestrictsDocuments,
+    ErrorCode::DocumentKeepTooShort,
     ErrorCode::DocumentFileLocked,
     ErrorCode::DocumentVersionNewest,
+    ErrorCode::DocumentVersionKept,
     ErrorCode::AgentWorkOpen,
     ErrorCode::AgentWorkNotReady,
     ErrorCode::AgentWorkBudget,

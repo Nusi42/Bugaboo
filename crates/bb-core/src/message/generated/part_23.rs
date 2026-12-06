@@ -53,6 +53,10 @@ pub const DATA_FOLDER_PART_FOLDER: MessageKey = MessageKey::new("data-folder.par
 /// The message `error.data-export.waiting`.
 pub const ERROR_DATA_EXPORT_WAITING: MessageKey = MessageKey::new("error.data-export.waiting");
 
+/// The message `error.document.keep-too-short`.
+pub const ERROR_DOCUMENT_KEEP_TOO_SHORT: MessageKey =
+    MessageKey::new("error.document.keep-too-short");
+
 /// The message `error.work-times.away-time-invalid`.
 pub const ERROR_WORK_TIMES_AWAY_TIME_INVALID: MessageKey =
     MessageKey::new("error.work-times.away-time-invalid");

@@ -57,7 +57,7 @@ async fn version_of(browser: &mut Browser, project: &str, id: &str) -> Result<i6
 }
 
 /// Restricts and wants it done; the answer.
-async fn restricted(
+pub(super) async fn restricted(
     browser: &mut Browser,
     project: &str,
     id: &str,

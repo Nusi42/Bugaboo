@@ -41,6 +41,9 @@ pub const ERROR_AUTH_NOT_SIGNED_IN: MessageKey = MessageKey::new("error.auth.not
 pub const ERROR_AUTH_PASSWORD_BREACHED: MessageKey =
     MessageKey::new("error.auth.password-breached");
 
+/// The message `error.document.version-kept`.
+pub const ERROR_DOCUMENT_VERSION_KEPT: MessageKey = MessageKey::new("error.document.version-kept");
+
 /// The message `error.relation.dependency-loop`.
 pub const ERROR_RELATION_DEPENDENCY_LOOP: MessageKey =
     MessageKey::new("error.relation.dependency-loop");

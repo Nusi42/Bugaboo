@@ -306,6 +306,17 @@ pub(crate) mod time_entry {
     pub(crate) const OLD_BEFORE: &str = "time_entries_before";
 }
 
+/// The members of the event of *Delete them* for the documents of a project (ADR-0045, amendment
+/// 2026-12-04).
+pub(crate) mod old_documents {
+    /// How many documents a person made were deleted.
+    pub(crate) const DELETED: &str = "documents_deleted";
+    /// The documents whose newest version was saved before this day were past the keep period.
+    pub(crate) const BEFORE: &str = "documents_before";
+    /// The project of the documents.
+    pub(crate) const PROJECT: &str = "documents_project";
+}
+
 /// The members of the timer of a person (TIME-01).
 pub(crate) mod timer {
     /// The issue it runs on; none once it stands still.

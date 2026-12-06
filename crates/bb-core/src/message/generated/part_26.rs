@@ -87,6 +87,9 @@ pub const HOLIDAY_REFORMATION_DAY: MessageKey = MessageKey::new("holiday.reforma
 /// The message `issues.compare-save-mine`.
 pub const ISSUES_COMPARE_SAVE_MINE: MessageKey = MessageKey::new("issues.compare-save-mine");
 
+/// The message `keep-kind.name.documents`.
+pub const KEEP_KIND_NAME_DOCUMENTS: MessageKey = MessageKey::new("keep-kind.name.documents");
+
 /// The message `many-changes-status.running`.
 pub const MANY_CHANGES_STATUS_RUNNING: MessageKey = MessageKey::new("many-changes-status.running");
 

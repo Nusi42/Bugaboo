@@ -775,9 +775,13 @@ export const messages = {
     "Moving it there takes it out of a restricted folder, so more people would see it. Only someone who decides who has which role in this project can do that.",
   "error.group.restricts-documents":
     "This group restricts folders or documents. Change their restriction first, then delete the group.",
+  "error.document.keep-too-short":
+    "A project can keep its documents longer than the organization does, never shorter. Choose at least the organization's period.",
   "error.document.file-locked":
     "Someone else has locked this file for editing. Only they can upload a new version, rename, move or delete it until it is unlocked.",
   "error.document.version-newest": "The newest version cannot be deleted.",
+  "error.document.version-kept":
+    "This version is inside the keep period of the project's documents and cannot be deleted yet.",
   "release-state.planned": "Planned",
   "release-state.released": "Released",
   "release-state.retired": "Retired",
@@ -957,7 +961,9 @@ export const messages = {
   "keep-kind.name.work-days": "Working hours",
   "keep-kind.why.work-days": "German working-time recording",
   "keep-kind.name.time-entries": "Time on issues",
+  "keep-kind.name.documents": "Documents",
   "keep-kind.why.time-entries": "Accounting; your organization sets the period",
+  "keep-kind.why.documents": "Business records; your organization or the project sets the period",
   "keep-kind.count.ip-addresses": "{count, plural, one {# IP address} other {# IP addresses}}",
   "keep-kind.count.sessions": "{count, plural, one {# sign-in} other {# sign-ins}}",
   "keep-kind.count.sign-up-links": "{count, plural, one {# sign-up} other {# sign-ups}}",
@@ -986,6 +992,7 @@ export const messages = {
   "keep-kind.count.data-exports": "{count, plural, one {# data export} other {# data exports}}",
   "keep-kind.count.work-days": "{count, plural, one {# work day} other {# work days}}",
   "keep-kind.count.time-entries": "{count, plural, one {# time entry} other {# time entries}}",
+  "keep-kind.count.documents": "{count, plural, one {# document} other {# documents}}",
   "keep-rules.then.by-itself": "Bugaboo deletes them",
   "keep-rules.then.by-an-administrator": "an administrator deletes them",
   "working-time.warning.long-day": "{worked} worked. The rules allow {most} a day at most.",

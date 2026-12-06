@@ -9685,8 +9685,10 @@ export interface components {
       | "document.restriction-too-wide"
       | "document.restriction-would-lift"
       | "group.restricts-documents"
+      | "document.keep-too-short"
       | "document.file-locked"
       | "document.version-newest"
+      | "document.version-kept"
       | "workflow.no-such-change"
       | "workflow.not-for-you"
       | "workflow.not-named"
@@ -10914,7 +10916,8 @@ export interface components {
       | "backups"
       | "data-exports"
       | "work-days"
-      | "time-entries";
+      | "time-entries"
+      | "documents";
     /** @description One row of the rules. */
     KeepRuleBody: {
       /**
@@ -17422,6 +17425,8 @@ export interface operations {
          *     only while the period still gives it (`keeping.past-changed` otherwise).
          */
         before: string;
+        /** @description The ID or the short name of the project. */
+        project?: string;
       };
       header?: never;
       path: {
@@ -17461,7 +17466,10 @@ export interface operations {
   };
   countPastKeepPeriod: {
     parameters: {
-      query?: never;
+      query?: {
+        /** @description The ID or the short name of the project. */
+        project?: string;
+      };
       header?: never;
       path: {
         /** @description The kind of records, like time-entries. */
@@ -17482,6 +17490,7 @@ export interface operations {
         };
       };
       304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
       401: components["responses"]["NotSignedIn"];
       403: components["responses"]["Forbidden"];
       404: components["responses"]["NotFound"];

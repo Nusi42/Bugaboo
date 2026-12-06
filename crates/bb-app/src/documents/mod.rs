@@ -12,6 +12,7 @@ mod change_plan;
 mod file_lock;
 mod files;
 mod follow;
+mod keeping;
 mod links;
 mod links_store;
 mod page;
@@ -31,13 +32,14 @@ mod write;
 pub use file_lock::{ask_to_finish_file, lock_file, unlock_file};
 pub use files::{finish_document_upload, start_document_upload};
 pub use follow::{FollowDocument, follow_document, unfollow_document};
+pub use keeping::PURGE_PROJECTS;
 pub use links::{
     DocumentIssuesQuery, IssueDocuments, IssueDocumentsQuery, LinkDocument, LinkedDocument,
     RelatedIssue, RelatedIssues, document_issues, issue_documents, link_document, unlink_document,
 };
 pub use links_store::DocumentLinkStore;
 pub use page::save_page;
-pub(crate) use place::Entry;
+pub(crate) use place::{Entry, Reached};
 pub use read::{document, document_versions, documents};
 pub(crate) use ready_made::member as ready_made_member;
 pub use ready_made::{

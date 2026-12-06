@@ -35,3 +35,4 @@ the shortest period that kind allows.
 |---|---|---|
 | Working hours | 2 years | German working-time recording |
 | Time on issues | 10 years | Accounting; your organization sets the period |
+| Documents | 0 years | Business records; your organization or the project sets the period |

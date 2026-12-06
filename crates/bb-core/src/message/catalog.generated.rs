@@ -2637,6 +2637,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "A folder cannot be moved into itself or into a folder inside it.",
     ),
     (
+        "error.document.keep-too-short",
+        "A project can keep its documents longer than the organization does, never shorter. Choose at least the organization's period.",
+    ),
+    (
         "error.document.name-taken",
         "Something in this folder has that name already. Choose another name.",
     ),
@@ -2651,6 +2655,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.document.too-many",
         "A project holds at most {most, number} documents outside the trash. Delete some first.",
+    ),
+    (
+        "error.document.version-kept",
+        "This version is inside the keep period of the project's documents and cannot be deleted yet.",
     ),
     (
         "error.document.version-newest",
@@ -4311,6 +4319,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "{count, plural, one {# folder or document in the trash} other {# folders and documents in the trash}}",
     ),
     (
+        "keep-kind.count.documents",
+        "{count, plural, one {# document} other {# documents}}",
+    ),
+    (
         "keep-kind.count.drafts",
         "{count, plural, one {# draft} other {# drafts}}",
     ),
@@ -4365,6 +4377,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("keep-kind.name.data-exports", "Data exports"),
     ("keep-kind.name.dead-jobs", "Background work that failed"),
     ("keep-kind.name.document-trash", "Trash of documents"),
+    ("keep-kind.name.documents", "Documents"),
     ("keep-kind.name.drafts", "Drafts"),
     (
         "keep-kind.name.e-mail-change-links",
@@ -4404,6 +4417,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "keep-kind.why.document-trash",
         "Time to bring back a folder, page or file that was deleted by mistake",
+    ),
+    (
+        "keep-kind.why.documents",
+        "Business records; your organization or the project sets the period",
     ),
     ("keep-kind.why.drafts", "Not losing text that was not saved"),
     (
@@ -9498,6 +9515,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "setting.keeping.dead-job-days.name",
         "Days to keep background work that failed",
+    ),
+    (
+        "setting.keeping.document-years.help",
+        "How many years a document is kept at least, counted from its newest version. Inside this period no document or version is deleted for good, not from the trash and not by Delete this version; after it an administrator can delete it. 0 keeps nothing longer than until it is deleted. A project can keep its documents longer, never shorter.",
+    ),
+    (
+        "setting.keeping.document-years.name",
+        "Years to keep documents",
     ),
     (
         "setting.keeping.ip-address-days.help",

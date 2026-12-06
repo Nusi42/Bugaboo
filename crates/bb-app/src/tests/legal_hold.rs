@@ -58,6 +58,7 @@ async fn delete_old_work_days(world: &World, session: &str) -> Outcome {
         OldRecordsQuery {
             session_token: session.to_owned(),
             kind: KeepKind::WorkDays,
+            project: None,
         },
     )
     .await?
@@ -69,6 +70,7 @@ async fn delete_old_work_days(world: &World, session: &str) -> Outcome {
             kind: KeepKind::WorkDays,
             person: None,
             before: counted.before.to_string(),
+            project: None,
         },
     )
     .await?;

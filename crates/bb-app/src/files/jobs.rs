@@ -231,12 +231,12 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| internal::<S>(&error))?;
         // Before the files: a file goes once no version of a document points to it.
+        // A document inside the keep period of its project's documents stays, hidden (ADR-0051,
+        // decision 11).
         let documents_before = self.keep_cutoff(KeepKind::DocumentTrash).await?;
         cleaned.documents = self
-            .store()
-            .purge_trashed_documents(documents_before, TRASH_STEP_ISSUES)
-            .await
-            .map_err(|error| internal::<S>(&error))?;
+            .purge_documents_trash(documents_before, TRASH_STEP_ISSUES)
+            .await?;
         let loose = self
             .store()
             .unreferenced_files(KEEP_STEP_ROWS)

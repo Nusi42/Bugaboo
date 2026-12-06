@@ -403,7 +403,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// The folder or document of the project of `sight` at `address` that its reader sees, also
-    /// one in the trash.
+    /// one in the trash while the trash keeps it for restoring: one kept past the period of the
+    /// trash only by the keep period of the project's documents is hidden (ADR-0051, decision 11).
     ///
     /// # Errors
     /// `resource.not-found` when the project has none there that the reader sees.
@@ -413,7 +414,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         address: &str,
     ) -> Result<Entry, AppError> {
         let entry = self.any_entry_at(sight.project, address).await?;
-        if entry.seen_in(sight) {
+        if entry.seen_in(sight) && !self.past_the_trash(entry.deleted_at()).await? {
             Ok(entry)
         } else {
             Err(not_found())

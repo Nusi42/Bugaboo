@@ -101,6 +101,7 @@ pub(crate) async fn delete_old_records_scenario(world: &World) -> Added {
         OldRecordsQuery {
             session_token: token(world),
             kind: bb_core::keeping::KeepKind::WorkDays,
+            project: None,
         },
     )
     .await
@@ -115,6 +116,7 @@ pub(crate) async fn delete_old_records_scenario(world: &World) -> Added {
                 kind: bb_core::keeping::KeepKind::WorkDays,
                 person: None,
                 before: counted.before.to_string(),
+                project: None,
             },
         ),
     )

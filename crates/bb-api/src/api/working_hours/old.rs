@@ -43,6 +43,7 @@ async fn count_old_work_days(
             OldRecordsQuery {
                 session_token,
                 kind: KeepKind::WorkDays,
+                project: None,
             },
         )
         .await?;
@@ -83,6 +84,7 @@ async fn delete_old_work_days(
                 kind: KeepKind::WorkDays,
                 person,
                 before,
+                project: None,
             },
         )
         .await?;

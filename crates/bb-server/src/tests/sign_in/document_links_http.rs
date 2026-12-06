@@ -448,7 +448,16 @@ async fn doc_04_links_and_follows_go_when_a_document_or_an_issue_is_deleted_for_
         assert!(deleted.status.is_success(), "{}", deleted.body);
         rig.clock.advance(5);
         let now = rig.clock.now();
-        rig.storage.purge_trashed_documents(now, 100).await?;
+        let trashed: Vec<_> = rig
+            .storage
+            .projects_with_trashed_documents(now)
+            .await?
+            .into_iter()
+            .map(|project| (project, None))
+            .collect();
+        rig.storage
+            .purge_trashed_documents(now, &trashed, 100)
+            .await?;
         rig.storage.purge_trashed_issues(now, 100).await?;
         assert_eq!(
             rig.storage

@@ -35,7 +35,11 @@ fn priv_05_every_kind_of_data_has_one_row_and_one_group() {
         .collect();
     assert_eq!(
         by_an_administrator,
-        BTreeSet::from([KeepKind::WorkDays, KeepKind::TimeEntries])
+        BTreeSet::from([
+            KeepKind::WorkDays,
+            KeepKind::TimeEntries,
+            KeepKind::Documents
+        ])
     );
     // The page lists what Bugaboo deletes first, then what an administrator deletes.
     let groups: Vec<_> = KEEP_KINDS.iter().map(|row| row.group).collect();
@@ -134,6 +138,46 @@ fn priv_05_the_periods_start_as_decided() {
     assert_eq!(length(KeepKind::Backups), Length::days(28));
     assert_eq!(length(KeepKind::WorkDays), Length::years(2));
     assert_eq!(length(KeepKind::TimeEntries), Length::years(10));
+    // Documents are kept only until they are deleted, until a period is set (ADR-0045, amendment
+    // 2026-12-04).
+    assert_eq!(length(KeepKind::Documents), Length::years(0));
+}
+
+#[test]
+fn doc_08_a_projects_keep_period_of_documents_is_never_shorter_than_the_organizations() {
+    use crate::id::{ProjectId, SequentialIds};
+    use crate::settings::keeping::KEEPING_DOCUMENT_YEARS;
+    let key = KEEPING_DOCUMENT_YEARS.definition().key().to_owned();
+    let project = ProjectId::generate(&mut SequentialIds::default()).unwrap();
+    let with = |organization: Option<i64>, own: Option<i64>| {
+        let mut layers = Layers::default();
+        if let Some(years) = organization {
+            layers.organization.insert(
+                key.clone(),
+                OrganizationValue {
+                    value: SettingValue::Integer(years),
+                    locked: false,
+                },
+            );
+        }
+        let values = own
+            .map(|years| (key.clone(), SettingValue::Integer(years)))
+            .into_iter()
+            .collect();
+        layers.projects.push((project, values));
+        layers
+    };
+    assert_eq!(document_keep_years(&with(None, None)), 0);
+    assert_eq!(document_keep_years(&with(Some(3), None)), 3);
+    assert_eq!(document_keep_years(&with(Some(3), Some(8))), 8);
+    // A project's value set before the organization raised its own counts no less than it.
+    assert_eq!(document_keep_years(&with(Some(5), Some(2))), 5);
+    assert!(document_keep_too_short(&with(Some(5), None), 4));
+    assert!(!document_keep_too_short(&with(Some(5), None), 5));
+    assert_eq!(
+        rule(KeepKind::Documents).length(&with(Some(2), Some(6))),
+        Length::years(6)
+    );
 }
 
 #[test]

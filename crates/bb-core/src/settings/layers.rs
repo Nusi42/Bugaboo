@@ -155,6 +155,17 @@ impl Layers {
             .clamp(self.get(setting).unwrap_or_default())
     }
 
+    /// The number of a setting as the organization has it, without the values of projects and of
+    /// the person: the floor a project's value of a setting may not go below.
+    #[must_use]
+    pub fn organization_number(&self, setting: &Setting<Integer>) -> i64 {
+        let organization = Self {
+            organization: self.organization.clone(),
+            ..Self::default()
+        };
+        organization.number(setting)
+    }
+
     /// The text of a setting.
     #[must_use]
     pub fn text(&self, setting: &Setting<Text>) -> String {

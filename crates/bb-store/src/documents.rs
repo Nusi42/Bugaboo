@@ -3,13 +3,15 @@
 //!
 //! A read of a folder is two statements, one for its folders and one for its documents, however
 //! many it holds; a page with its newest version is one more (PERF-N1). The locks for editing of
-//! files are in `locks.rs`.
+//! files are in `locks.rs`, the documents past their keep period in `old.rs`.
 
 mod locks;
 mod numbers;
+mod old;
 
 use crate::document_sight::folder_sight_condition;
 use bb_app::documents::DocumentStore;
+use bb_app::keeping::OldCount;
 use bb_app::search::SearchFailure;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, FileLock, Folder, FolderTree,
@@ -29,7 +31,9 @@ use sea_query::{Cond, Expr, ExprTrait as _, Order, Query, SelectStatement, Simpl
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction, to_micros};
 use crate::error::StoreError;
-use crate::keeping::trash_records::{TrashedKind, delete_version_traces, purge};
+use crate::keeping::trash_records::{
+    TrashedKind, delete_version_traces, purge, trashed_document_projects,
+};
 use crate::locks::{LockClass, lock_key};
 use crate::person_data::rewrite::forget_values_about;
 use crate::schema::{Computed, DocumentRow, DocumentVersionRow, FolderRow};
@@ -492,9 +496,23 @@ impl DocumentStore for AuthStorage {
     async fn purge_trashed_documents(
         &self,
         before: Timestamp,
+        projects: &[(ProjectId, Option<Timestamp>)],
         limit: u64,
     ) -> Result<u64, StoreError> {
-        purge(self.database(), &TrashedKind::OF_DOCUMENTS, before, limit).await
+        purge(
+            self.database(),
+            &TrashedKind::OF_DOCUMENTS,
+            (before, projects),
+            limit,
+        )
+        .await
+    }
+
+    async fn projects_with_trashed_documents(
+        &self,
+        before: Timestamp,
+    ) -> Result<Vec<ProjectId>, StoreError> {
+        trashed_document_projects(self.database(), before).await
     }
 
     async fn search_documents(
@@ -571,6 +589,15 @@ impl DocumentStore for AuthStorage {
     ) -> Result<Vec<FileLock>, StoreError> {
         let mut reader = self.database();
         locks::over(&mut reader, now, limit).await
+    }
+
+    async fn old_documents(
+        &self,
+        sight: &DocumentSight,
+        before: Timestamp,
+    ) -> Result<Vec<OldCount>, StoreError> {
+        let mut reader = self.database();
+        old::count(&mut reader, sight, before).await
     }
 
     async fn file_lock_in(
@@ -662,6 +689,16 @@ impl DocumentStore for AuthStorage {
         };
         forget_values_about(transaction, &record, (&version_members::ALL, &values)).await?;
         Ok(true)
+    }
+
+    async fn delete_old_documents(
+        transaction: &mut Transaction,
+        sight: &DocumentSight,
+        before: Timestamp,
+        person: Option<UserId>,
+        limit: u64,
+    ) -> Result<Vec<OldCount>, StoreError> {
+        old::delete(transaction, sight, before, person, limit).await
     }
 
     async fn lock_documents(

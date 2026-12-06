@@ -106,7 +106,8 @@ pub(crate) async fn count_past(
         | KeepKind::Backups
         | KeepKind::DataExports
         | KeepKind::WorkDays
-        | KeepKind::TimeEntries => Err(StoreError::Corrupt(
+        | KeepKind::TimeEntries
+        | KeepKind::Documents => Err(StoreError::Corrupt(
             "a kind whose period no single setting changes",
         )),
     }

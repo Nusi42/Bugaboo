@@ -76,4 +76,21 @@ settings! {
         bounds: (1, 100),
         unit: Years,
     }
+
+    /// How many whole years from its newest version a document of a project is kept at least
+    /// before it may be deleted for good (ADR-0045, amendment 2026-12-04; ADR-0051, decision 11).
+    /// `0` is *none*: nothing is kept past its deletion and nothing is offered to *Delete them*. A
+    /// project may set a longer period for its documents, never a shorter one: the organization's
+    /// value is the floor of a project's ([`crate::keeping::document_keep_years`]).
+    KEEPING_DOCUMENT_YEARS: Integer = {
+        key: "keeping.document-years",
+        name: message::SETTING_KEEPING_DOCUMENT_YEARS_NAME,
+        default: 0,
+        levels: [Organization, Project],
+        changed_by: ProjectLeads,
+        help: message::SETTING_KEEPING_DOCUMENT_YEARS_HELP,
+        lockable: false,
+        bounds: (0, 100),
+        unit: Years,
+    }
 }

@@ -251,6 +251,10 @@ words! {
         /// A person with *Delete documents* unlocked the lock for editing of somebody else's file;
         /// the entry points to the file, and the holder is told (ADR-0051, decision 10).
         FileUnlockedForSomebodyElse => "file_lock.unlocked_for_somebody_else",
+        /// An administrator deleted the documents of a project past their keep period with *Delete
+        /// them*; the entry points to the person who made them, and the event of the deletion holds
+        /// how many (ADR-0045, amendment 2026-12-04).
+        DocumentsDeleted => "documents.deleted",
     }
 }
 

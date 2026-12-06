@@ -273,6 +273,15 @@ pub fn issues_length_not_set(field: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `keep-kind.count.documents`.
+#[must_use]
+pub fn keep_kind_count_documents(count: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keep-kind.count.documents"),
+        vec![("count", Value::Number(count))],
+    )
+}
+
 /// The message `roles.from-project`.
 #[must_use]
 pub fn roles_from_project(name: impl std::fmt::Display) -> Message {

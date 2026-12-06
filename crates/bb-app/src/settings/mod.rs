@@ -36,7 +36,7 @@ use bb_core::settings::{
 use bb_core::sign_in::SecurityAction;
 
 use crate::themes::{ChoiceInForce, ChosenTheme};
-use accepted::refuse_unaccepted;
+use accepted::{refuse_short_keep_period, refuse_unaccepted};
 use bb_core::version::{Version, counted_up};
 use bb_core::working_time::leaves_keep_period_short;
 use bb_policy::{Authorized, Evaluation, Permission, Place};
@@ -532,11 +532,7 @@ pub async fn change_setting<S: AuthStore>(
     if scope != Scope::Organization && layers.resolve(definition).locked {
         return Err(ErrorCode::SettingLocked.into());
     }
-    if scope == Scope::Organization
-        && leaves_keep_period_short(&layers, definition.key(), &input.value)
-    {
-        return Err(ErrorCode::KeepYearsTooShort.into());
-    }
+    refuse_short_keep_period(scope, &layers, definition, &input.value)?;
     let entity = fixed_entity(RecordKind::Setting, &record_of(scope, definition.key()))?;
     let forgets = moves_the_mail_server(scope, &layers, definition, &input.value);
     let mut changes = vec![FieldChange {

@@ -370,3 +370,30 @@ async fn priv_05_a_purge_of_the_other_records_of_the_trash_keeps_to_its_limit() 
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_08_a_step_of_the_purge_of_documents_holds_for_its_projects_with_their_own_periods()
+-> TestResult {
+    use bb_app::documents::{DocumentStore as _, PURGE_PROJECTS};
+    each_database("doc_08_purge_step_of_projects", async |db| {
+        let fixture = fixture(db).await?;
+        let storage = &fixture.storage;
+        let mut source = ids();
+        // A step names its projects, each with a keep period of its own or none: the condition
+        // grows with the periods and the bound values with the projects of the step.
+        let projects = (0..i64::try_from(PURGE_PROJECTS)?)
+            .map(|index| {
+                let cutoff = (index % 3 != 0).then(|| at(10 + index));
+                Ok((bb_core::id::ProjectId::generate(&mut source)?, cutoff))
+            })
+            .collect::<Result<Vec<_>, Failure>>()?;
+        assert_eq!(
+            storage
+                .purge_trashed_documents(at(50), &projects, 10)
+                .await?,
+            0
+        );
+        Ok(())
+    })
+    .await
+}

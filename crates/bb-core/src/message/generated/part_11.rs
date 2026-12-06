@@ -209,6 +209,10 @@ pub const SEARCH_HELP_USE_SHORT: MessageKey = MessageKey::new("search.help-use-s
 /// The message `server-status.log`.
 pub const SERVER_STATUS_LOG: MessageKey = MessageKey::new("server-status.log");
 
+/// The message `setting.keeping.document-years.name`.
+pub const SETTING_KEEPING_DOCUMENT_YEARS_NAME: MessageKey =
+    MessageKey::new("setting.keeping.document-years.name");
+
 /// The message `setting.keeping.trash-days.help`.
 pub const SETTING_KEEPING_TRASH_DAYS_HELP: MessageKey =
     MessageKey::new("setting.keeping.trash-days.help");

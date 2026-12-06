@@ -244,7 +244,8 @@ pub async fn restore_version<S: AuthStore>(
 /// # Errors
 /// `resource.not-found` for a project the person does not see, an address that names no document
 /// outside the trash, or a number that names no version of it; `access.forbidden` without *See
-/// documents* and *Manage versions*; `document.version-newest` for the newest version.
+/// documents* and *Manage versions*; `document.version-newest` for the newest version;
+/// `document.version-kept` for a version inside the keep period of the project's documents.
 pub async fn delete_version<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DeleteVersion,
@@ -268,6 +269,11 @@ pub async fn delete_version<S: AuthStore>(
         .map_err(failed)?;
     if newest.is_none_or(|newest| newest.id == version.id) {
         return Err(ErrorCode::DocumentVersionNewest.into());
+    }
+    if let Some(cutoff) = ctx.document_keep_cutoff(project.id).await?
+        && version.saved_at >= cutoff
+    {
+        return Err(ErrorCode::DocumentVersionKept.into());
     }
     let record = entity(RecordKind::Document, document.id);
     let event = ctx.event(

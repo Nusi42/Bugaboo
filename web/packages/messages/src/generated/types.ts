@@ -603,6 +603,7 @@ export interface MessageArguments {
   "keep-kind.count.data-exports": { count: number };
   "keep-kind.count.dead-jobs": { count: number };
   "keep-kind.count.document-trash": { count: number };
+  "keep-kind.count.documents": { count: number };
   "keep-kind.count.drafts": { count: number };
   "keep-kind.count.e-mail-change-links": { count: number };
   "keep-kind.count.ip-addresses": { count: number };

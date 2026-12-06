@@ -388,6 +388,9 @@ export const messages = {
   "setting.keeping.time-entry-years.name": "Years to keep time entries",
   "setting.keeping.time-entry-years.help":
     "How many years a time entry is kept at least, counted from its day. After that an administrator can delete it; Bugaboo never deletes time entries by itself.",
+  "setting.keeping.document-years.name": "Years to keep documents",
+  "setting.keeping.document-years.help":
+    "How many years a document is kept at least, counted from its newest version. Inside this period no document or version is deleted for good, not from the trash and not by Delete this version; after it an administrator can delete it. 0 keeps nothing longer than until it is deleted. A project can keep its documents longer, never shorter.",
   "setting.logs.server-log-megabytes.name": "Size of the server log file",
   "setting.logs.server-log-megabytes.help":
     "A server that runs as a service writes its log to a file. When the file is bigger than this many megabytes, Bugaboo starts a new one and keeps the old one next to it.",

@@ -18,8 +18,8 @@ use crate::edit::DRAFT_KEEP_DAYS;
 use crate::files::UNFINISHED_KEPT;
 use crate::oauth::ENDED_GRANT_KEEP_DAYS;
 use crate::settings::keeping::{
-    KEEPING_DEAD_JOB_DAYS, KEEPING_IP_ADDRESS_DAYS, KEEPING_NOTIFICATION_DAYS,
-    KEEPING_TIME_ENTRY_YEARS, KEEPING_TRASH_DAYS,
+    KEEPING_DEAD_JOB_DAYS, KEEPING_DOCUMENT_YEARS, KEEPING_IP_ADDRESS_DAYS,
+    KEEPING_NOTIFICATION_DAYS, KEEPING_TIME_ENTRY_YEARS, KEEPING_TRASH_DAYS,
 };
 use crate::settings::working_hours::WORKING_HOURS_KEEP_YEARS;
 use crate::settings::{
@@ -69,6 +69,8 @@ words! {
         WorkDays => "work-days",
         /// Time entries on issues (M9-Q2).
         TimeEntries => "time-entries",
+        /// The documents of the projects with their versions (ADR-0045, amendment 2026-12-04).
+        Documents => "documents",
     }
     messages name = "keep-kind.name.";
     messages why = "keep-kind.why.";
@@ -356,7 +358,35 @@ pub const KEEP_KINDS: &[KeepRule] = &[
             length: |layers| Length::years(layers.number(&KEEPING_TIME_ENTRY_YEARS)),
         },
     },
+    KeepRule {
+        kind: KeepKind::Documents,
+        group: KeepGroup::ByAnAdministrator,
+        // With the layers of a project, the period of its documents: never shorter than the
+        // organization's.
+        period: Period::Setting {
+            setting: &KEEPING_DOCUMENT_YEARS,
+            length: |layers| Length::years(document_keep_years(layers)),
+        },
+    },
 ];
+
+/// The keep period of documents in whole years for the place of `layers`: a project's own value,
+/// but never less than the organization's, which is the floor of a project's (ADR-0045, amendment
+/// 2026-12-04); `0` is *none*. The one rule of the trash's purge, of *Delete this version* and of
+/// *Delete them* for documents.
+#[must_use]
+pub fn document_keep_years(layers: &Layers) -> i64 {
+    layers
+        .number(&KEEPING_DOCUMENT_YEARS)
+        .max(layers.organization_number(&KEEPING_DOCUMENT_YEARS))
+}
+
+/// Whether a project's own keep period of its documents, `years`, would be shorter than the
+/// organization's in `layers`: refused, because the organization's period is the floor.
+#[must_use]
+pub fn document_keep_too_short(layers: &Layers, years: i64) -> bool {
+    years < layers.organization_number(&KEEPING_DOCUMENT_YEARS)
+}
 
 // One row for each kind, in the order of the kinds, so a kind finds its row by its place: the build
 // stops when a row is missing, doubled or out of order.

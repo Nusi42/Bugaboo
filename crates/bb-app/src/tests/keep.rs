@@ -363,6 +363,7 @@ async fn priv_05_a_deletion_stopped_after_a_step_has_written_down_what_that_step
         OldRecordsQuery {
             session_token: token(&world),
             kind: KeepKind::TimeEntries,
+            project: None,
         },
     )
     .await?
@@ -377,6 +378,7 @@ async fn priv_05_a_deletion_stopped_after_a_step_has_written_down_what_that_step
                 kind: KeepKind::TimeEntries,
                 person: None,
                 before: before.clone(),
+                project: None,
             },
         )
         .await
@@ -455,6 +457,7 @@ async fn priv_05_no_purge_takes_a_business_record() -> Outcome {
         crate::keeping::OldRecordsQuery {
             session_token: token(&world),
             kind: bb_core::keeping::KeepKind::Notifications,
+            project: None,
         },
     )
     .await;
@@ -467,6 +470,7 @@ async fn priv_05_no_purge_takes_a_business_record() -> Outcome {
         crate::keeping::OldRecordsQuery {
             session_token: token(&world),
             kind: bb_core::keeping::KeepKind::TimeEntries,
+            project: None,
         },
     )
     .await?
@@ -479,6 +483,7 @@ async fn priv_05_no_purge_takes_a_business_record() -> Outcome {
             kind: bb_core::keeping::KeepKind::TimeEntries,
             person: None,
             before: old.before.to_string(),
+            project: None,
         },
     )
     .await?

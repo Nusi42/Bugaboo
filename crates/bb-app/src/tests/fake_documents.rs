@@ -13,6 +13,7 @@ use jiff::Timestamp;
 
 use super::fake::{FakeError, FakeStore, Tx};
 use crate::documents::DocumentStore;
+use crate::keeping::OldCount;
 
 impl DocumentStore for FakeStore {
     async fn folder_at_in(
@@ -267,23 +268,42 @@ impl DocumentStore for FakeStore {
     async fn purge_trashed_documents(
         &self,
         before: Timestamp,
+        projects: &[(ProjectId, Option<Timestamp>)],
         limit: u64,
     ) -> Result<u64, FakeError> {
         let mut shared = self.lock();
         let state = &mut shared.state;
         let limit = usize::try_from(limit).unwrap_or(usize::MAX);
+        let named = |project: ProjectId| projects.iter().any(|(each, _)| *each == project);
         let old = |at: Option<Timestamp>| at.is_some_and(|at| at < before);
+        let young = |document: &Document| {
+            projects.iter().any(|(project, cutoff)| {
+                *project == document.project
+                    && cutoff.is_some_and(|cutoff| {
+                        state
+                            .document_versions
+                            .iter()
+                            .any(|each| each.document == document.id && each.saved_at >= cutoff)
+                    })
+            })
+        };
         let documents: Vec<DocumentId> = state
             .documents
             .iter()
-            .filter(|each| old(each.deleted_at))
+            .filter(|each| named(each.project) && old(each.deleted_at) && !young(each))
             .map(|each| each.id)
             .take(limit)
             .collect();
+        let holding = |folder: FolderId| {
+            state
+                .documents
+                .iter()
+                .any(|each| each.folder == Some(folder) && !documents.contains(&each.id))
+        };
         let folders: Vec<FolderId> = state
             .folders
             .iter()
-            .filter(|each| old(each.deleted_at))
+            .filter(|each| named(each.project) && old(each.deleted_at) && !holding(each.id))
             .map(|each| each.id)
             .take(limit.saturating_sub(documents.len()))
             .collect();
@@ -450,6 +470,31 @@ impl DocumentStore for FakeStore {
             .cloned())
     }
 
+    async fn projects_with_trashed_documents(
+        &self,
+        before: Timestamp,
+    ) -> Result<Vec<ProjectId>, FakeError> {
+        let shared = self.lock();
+        let old = |at: Option<Timestamp>| at.is_some_and(|at| at < before);
+        let state = &shared.state;
+        let mut projects: Vec<ProjectId> = state
+            .documents
+            .iter()
+            .filter(|each| old(each.deleted_at))
+            .map(|each| each.project)
+            .chain(
+                state
+                    .folders
+                    .iter()
+                    .filter(|each| old(each.deleted_at))
+                    .map(|each| each.project),
+            )
+            .collect();
+        projects.sort();
+        projects.dedup();
+        Ok(projects)
+    }
+
     async fn file_locks_over(
         &self,
         now: Timestamp,
@@ -464,6 +509,19 @@ impl DocumentStore for FakeStore {
             .take(usize::try_from(limit).unwrap_or(usize::MAX))
             .cloned()
             .collect())
+    }
+
+    async fn old_documents(
+        &self,
+        sight: &DocumentSight,
+        before: Timestamp,
+    ) -> Result<Vec<OldCount>, FakeError> {
+        let shared = self.lock();
+        Ok(counted(
+            old_of(&shared.state, sight, before, None)
+                .iter()
+                .map(|document| document.made_by),
+        ))
     }
 
     async fn files_locked_by_others(
@@ -526,4 +584,63 @@ impl DocumentStore for FakeStore {
             .retain(|each| each.id != version.id);
         Ok(tx.state.document_versions.len() < before)
     }
+
+    async fn delete_old_documents(
+        tx: &mut Tx,
+        sight: &DocumentSight,
+        before: Timestamp,
+        person: Option<UserId>,
+        limit: u64,
+    ) -> Result<Vec<OldCount>, FakeError> {
+        let gone: Vec<Document> = old_of(&tx.state, sight, before, person)
+            .into_iter()
+            .take(usize::try_from(limit).unwrap_or(usize::MAX))
+            .collect();
+        let ids: Vec<DocumentId> = gone.iter().map(|document| document.id).collect();
+        let state = &mut tx.state;
+        state
+            .document_versions
+            .retain(|each| !ids.contains(&each.document));
+        state
+            .file_locks
+            .retain(|each| !ids.contains(&each.document));
+        state.documents.retain(|each| !ids.contains(&each.id));
+        Ok(counted(gone.iter().map(|document| document.made_by)))
+    }
+}
+
+/// The documents of the project of `sight` that its reader sees whose newest version was saved
+/// before `before`, of `person` when one is given.
+fn old_of(
+    state: &super::fake::State,
+    sight: &DocumentSight,
+    before: Timestamp,
+    person: Option<UserId>,
+) -> Vec<Document> {
+    state
+        .documents
+        .iter()
+        .filter(|document| {
+            sight.sees_document(document)
+                && document.changed_at < before
+                && person.is_none_or(|person| document.made_by == person)
+                && !state
+                    .document_versions
+                    .iter()
+                    .any(|each| each.document == document.id && each.saved_at >= before)
+        })
+        .cloned()
+        .collect()
+}
+
+/// How many of each person.
+fn counted(people: impl Iterator<Item = UserId>) -> Vec<OldCount> {
+    let mut counts: std::collections::BTreeMap<UserId, u64> = std::collections::BTreeMap::new();
+    for person in people {
+        *counts.entry(person).or_default() += 1;
+    }
+    counts
+        .into_iter()
+        .map(|(person, count)| OldCount { person, count })
+        .collect()
 }
