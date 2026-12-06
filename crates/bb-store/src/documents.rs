@@ -514,7 +514,7 @@ impl DocumentStore for AuthStorage {
                     Expr::col((FolderRow::Table, FolderRow::Id))
                         .is_in(level.iter().map(|folder| folder.stored())),
                 )
-                .cond_where(folder_sight_condition(sights))
+                .cond_where(Cond::all().add(folder_sight_condition(sights)))
                 .and_where(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null());
             let folders = self
                 .database()

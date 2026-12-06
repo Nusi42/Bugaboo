@@ -81,9 +81,13 @@ impl Table {
     /// not in the trash.
     fn seen(self, sights: &[DocumentSight]) -> Cond {
         match self {
-            Self::Folders => folder_sight_condition(sights)
+            // The condition of sight is an `any` of the projects: the trash is a condition beside
+            // it, never one more branch of it.
+            Self::Folders => Cond::all()
+                .add(folder_sight_condition(sights))
                 .add(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null()),
-            Self::Documents => document_sight_condition(sights)
+            Self::Documents => Cond::all()
+                .add(document_sight_condition(sights))
                 .add(Expr::col((DocumentRow::Table, DocumentRow::DeletedAt)).is_null()),
         }
     }
