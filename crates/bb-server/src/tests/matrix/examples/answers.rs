@@ -10,20 +10,23 @@ use super::Quirk;
 pub(in crate::sign_in_tests::matrix) const INVALID_REQUEST: &str =
     bb_core::ErrorCode::InvalidRequest.code();
 
-/// The people who may read *Priority* nowhere: who sees no project, *HR*, and the person with no
-/// field levels (a route that needs only to be signed in runs as the person with no permission).
-const READ_NO_PRIORITY: [Actor; 3] = [
+/// The people who may read *Priority* nowhere: who sees no project, *HR*, the person with no field
+/// levels (a route that needs only to be signed in runs as the person with no permission), and an
+/// agent without work, which reads no issue and so no field.
+const READ_NO_PRIORITY: [Actor; 4] = [
     Actor::NoRole,
     Actor::Role(StartingRole::Hr),
     Actor::Exactly(None),
+    Actor::AgentWithoutWork,
 ];
 
 /// The people who may read *Estimate* nowhere: those of [`READ_NO_PRIORITY`] and a Guest.
-const READ_NO_ESTIMATE: [Actor; 4] = [
+const READ_NO_ESTIMATE: [Actor; 5] = [
     Actor::NoRole,
     Actor::Role(StartingRole::Hr),
     Actor::Role(StartingRole::Guest),
     Actor::Exactly(None),
+    Actor::AgentWithoutWork,
 ];
 
 /// The people with a role that sets no levels of people, who are not told *Too much at once*: the
