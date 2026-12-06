@@ -138,12 +138,14 @@ pub async fn search_documents<S: AuthStore>(
         })
         .await
         .map_err(stopped)?;
+    // Whether the store has more than a page, before anything is left out: a page that loses a hit
+    // still says that more come.
+    let more = hits.len() as u64 > wanted;
     // A hit of a project the view does not name is left out before the page is cut, so a page is
     // never shorter than it says.
     hits.retain(|entry| shown.reference(entry.project).is_some());
     // Folders and documents come apart, each in the order of the search: put together and cut.
     hits.sort_by(|one, other| HitCursor::of(other).key().cmp(&HitCursor::of(one).key()));
-    let more = hits.len() as u64 > wanted;
     hits.truncate(usize::try_from(wanted).unwrap_or(usize::MAX));
     let next_cursor = more
         .then(|| hits.last().map(|last| HitCursor::of(last).to_string()))
