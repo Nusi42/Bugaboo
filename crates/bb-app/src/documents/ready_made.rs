@@ -235,30 +235,32 @@ pub async fn create_ready_made_pages<S: AuthStore>(
             version: FIRST_VERSION,
         });
     }
-    let Some(first) = pages.first() else {
+    let Some(first) = pages.first().map(|page| page.id) else {
         return Ok(());
     };
-    let event = ctx.event(
-        EventActor::System,
-        entity(RecordKind::ReadyMadePage, first.id),
-        pages
-            .iter()
-            .map(|page| set_to(member::NAME, json!(page.name)))
-            .collect(),
-    )?;
+    let names = pages
+        .iter()
+        .map(|page| set_to(member::NAME, json!(page.name)))
+        .collect();
+    let maker = ctx.event_maker(EventActor::System);
     ctx.store()
-        .record_change(&event, move |transaction| {
+        .record_changes(&[], move |transaction| {
             Box::pin(async move {
-                // Judged again inside the change, one change after the other: two servers starting
-                // at once copy them once.
+                // Judged again inside the change, one change after the other: of two servers
+                // starting at once, the second finds the mark and writes nothing, not even an
+                // event.
                 S::lock_policy(transaction).await?;
                 if S::ready_made_pages_made_in(transaction).await? {
                     return Ok(());
                 }
+                let event = maker
+                    .create(entity(RecordKind::ReadyMadePage, first), names)
+                    .map_err(|_| S::aborted())?;
                 for page in &pages {
                     S::insert_ready_made_page(transaction, page).await?;
                 }
-                S::mark_ready_made_pages_made(transaction, now).await
+                S::mark_ready_made_pages_made(transaction, now).await?;
+                S::append_follow_up_event(transaction, &event).await
             })
         })
         .await
@@ -337,43 +339,52 @@ pub async fn create_ready_made_page<S: AuthStore>(
         return Err(ErrorCode::LimitReached.into());
     }
     let now = ctx.now();
-    let page = ReadyMadePage {
+    let planned = ReadyMadePage {
         id: ReadyMadePageId::generate(&mut ctx.ids())
             .map_err(|error| AppError::Internal(error.to_string()))?,
         name,
         text,
-        position: pages.last().map_or(0, |last| last.position + 1),
+        position: 0,
         made_by: Some(actor.person.id),
         made_at: now,
         changed_by: Some(actor.person.id),
         changed_at: now,
         version: FIRST_VERSION,
     };
-    let event = ctx.event(
-        by(actor.person.id),
-        entity(RecordKind::ReadyMadePage, page.id),
-        vec![
-            set_to(member::NAME, json!(page.name)),
-            set_to(member::TEXT, json!(page.text)),
-            set_to(member::POSITION, json!(page.position)),
-        ],
-    )?;
-    let written = page.clone();
+    let maker = ctx.event_maker(by(actor.person.id));
     let why = Why::default();
     let stopped = why.clone();
-    ctx.store()
-        .record_change(&event, move |transaction| {
+    let page = ctx
+        .store()
+        .record_changes(&[], move |transaction| {
             Box::pin(async move {
-                // Changes of the ready-made pages are judged one after the other on what is stored.
+                // Changes of the ready-made pages are judged one after the other on what is
+                // stored, and the new page goes last in the list as it is then.
                 S::lock_policy(transaction).await?;
-                let now = S::ready_made_pages_in(transaction).await?;
-                if name_taken(&now, &written.name, None) {
+                let stored = S::ready_made_pages_in(transaction).await?;
+                if name_taken(&stored, &planned.name, None) {
                     return Err(stopped.stop::<S>(ErrorCode::NameTaken));
                 }
-                if now.len() >= READY_MADE_PAGES_MAX {
+                if stored.len() >= READY_MADE_PAGES_MAX {
                     return Err(stopped.stop::<S>(ErrorCode::LimitReached));
                 }
-                S::insert_ready_made_page(transaction, &written).await
+                let page = ReadyMadePage {
+                    position: stored.last().map_or(0, |last| last.position + 1),
+                    ..planned
+                };
+                let event = maker
+                    .create(
+                        entity(RecordKind::ReadyMadePage, page.id),
+                        vec![
+                            set_to(member::NAME, json!(page.name)),
+                            set_to(member::TEXT, json!(page.text)),
+                            set_to(member::POSITION, json!(page.position)),
+                        ],
+                    )
+                    .map_err(|_| S::aborted())?;
+                S::insert_ready_made_page(transaction, &page).await?;
+                S::append_follow_up_event(transaction, &event).await?;
+                Ok(page)
             })
         })
         .await

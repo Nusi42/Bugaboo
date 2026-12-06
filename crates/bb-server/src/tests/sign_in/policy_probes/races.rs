@@ -107,6 +107,12 @@ async fn doc_06_two_servers_starting_together_copy_the_ready_made_pages_once() -
             bb_core::document::ready_made::READY_MADE_PAGES.len(),
             "each page once"
         );
+        // The server that found them copied writes nothing, not even an event; nor does a
+        // third start.
+        create_ready_made_pages(&rig.services.ctx(Rig::info()), CreateReadyMadePages).await?;
+        let kind = bb_core::event::EntityKind::from(bb_core::event::RecordKind::ReadyMadePage);
+        let events = rig.database.events_of_kind(&kind, 1000).await?;
+        assert_eq!(events.len(), 1, "one event for the copy");
         Ok(())
     })
     .await
