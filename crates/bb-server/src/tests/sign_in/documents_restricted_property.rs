@@ -6,7 +6,14 @@
 //! each seen folder or document reads the same; and every route that names a hidden one answers
 //! as for an address that names nothing.
 //!
-//! The deterministic cases run on every build; a few more with a fresh seed each time. Names are
+//! After the tree is made, random steps change it before the readers look: a node moves to another
+//! folder, a folder goes into the trash and comes back, a restricted folder or document gets other
+//! groups after what is inside was restricted, and a reader joins or leaves a group. Besides the
+//! reads, each reader tries a change (a rename on a version that is not the one stored), which for
+//! a hidden node answers as for an address that names nothing.
+//!
+//! The deterministic cases run on every build, and as many with a fresh seed as
+//! `BB_DOC_03_FRESH_CASES` says (16 when it says nothing). Names are
 //! unique among all siblings, so a person who may change documents could learn of a hidden name by
 //! typing it exactly (`document.name-taken`); that edge is accepted and written down in
 //! architecture §12 (*Documents*), and the test does not try names.
@@ -14,8 +21,9 @@
 use std::collections::BTreeSet;
 
 use axum::http::StatusCode;
+use bb_api::LimitsConfig;
 use bb_app::access::StartingRole;
-use bb_core::id::GroupId;
+use bb_core::id::{GroupId, UserId};
 use bb_testing::{Failure, TestResult, each_database};
 use proptest::prelude::*;
 use proptest::strategy::ValueTree as _;
@@ -24,14 +32,21 @@ use serde_json::{Value, json};
 
 use super::documents_http::{created, documents, get, upload};
 use super::documents_restricted_http::restrict;
-use super::http::{Browser, rig_and_app};
+use super::http::Browser;
 use super::issues_site::{PROJECTS, Site, ok, text_in};
+use super::rig::{Rig, Tries};
+use super::status::app_with_probe_and_limits;
 
 /// How many groups the trees choose from.
 const GROUPS: usize = 3;
-/// How many trees each database gets from the fixed seed, and how many from a fresh one.
+/// How many trees each database gets from the fixed seed.
 const FIXED_CASES: usize = 6;
-const FRESH_CASES: usize = 2;
+/// The variable that says how many trees with a fresh seed each database gets, and how many when it
+/// says nothing.
+const FRESH_CASES_VARIABLE: &str = "BB_DOC_03_FRESH_CASES";
+const FRESH_CASES: usize = 16;
+/// A version no folder or document has, for the change each reader tries.
+const NO_SUCH_VERSION: i64 = 999_999;
 /// An address no folder or document has.
 const NOWHERE: &str = "ZZZZZZZZ";
 /// The groups each reader is in, by number.
@@ -52,6 +67,68 @@ struct Node {
     kind: Kind,
     parent: Option<usize>,
     groups: BTreeSet<usize>,
+}
+
+/// A step that changes the tree after it was made, by the administrator unless it says otherwise.
+#[derive(Clone, Debug)]
+enum Step {
+    /// The node moves into the folder (none: the top); skipped where a folder would go into itself.
+    Move(usize, Option<usize>),
+    /// The folder goes into the trash and comes back.
+    TrashAndRestore(usize),
+    /// The restricted node gets these groups, kept to those of the folders above it; none takes
+    /// the restriction away.
+    Regroup(usize, BTreeSet<usize>),
+    /// The reader joins the group, or leaves it.
+    Membership(usize, usize),
+}
+
+/// A random tree and the steps that change it.
+#[derive(Clone, Debug)]
+struct Case {
+    nodes: Vec<Node>,
+    steps: Vec<Step>,
+}
+
+fn case() -> impl Strategy<Value = Case> {
+    (
+        tree(),
+        prop::collection::vec(
+            (
+                0..4_u8,
+                any::<prop::sample::Index>(),
+                any::<prop::sample::Index>(),
+                any::<bool>(),
+                prop::collection::btree_set(0..GROUPS, 0..=GROUPS),
+            ),
+            0..5,
+        ),
+    )
+        .prop_map(|(nodes, drawn)| {
+            let size = nodes.len();
+            let steps = drawn
+                .into_iter()
+                .map(|(kind, one, other, to_top, groups)| match kind {
+                    0 => Step::Move(one.index(size), (!to_top).then(|| other.index(size))),
+                    1 => Step::TrashAndRestore(one.index(size)),
+                    2 => Step::Regroup(one.index(size), groups),
+                    _ => Step::Membership(one.index(READERS.len()), other.index(GROUPS)),
+                })
+                .collect();
+            Case { nodes, steps }
+        })
+}
+
+/// Whether `node` is `folder` or lies inside it.
+fn is_within(nodes: &[Node], node: usize, folder: usize) -> bool {
+    let mut walk = Some(node);
+    while let Some(here) = walk {
+        if here == folder {
+            return true;
+        }
+        walk = nodes[here].parent;
+    }
+    false
 }
 
 /// A random tree: each node sits in an earlier folder or at the top, and a restriction keeps only
@@ -154,8 +231,9 @@ async fn listed(
         .unwrap_or_default())
 }
 
-/// The status and code of every read of `id`, for the comparison with an address of nothing.
-async fn reads_of(
+/// The status and code of every read of `id`, and of a change on a version that is not stored, for
+/// the comparison with an address of nothing.
+async fn answers_of(
     browser: &mut Browser,
     project: &str,
     id: &str,
@@ -170,6 +248,14 @@ async fn reads_of(
         let reply = browser.send("GET", &path, None).await?;
         answers.push((reply.status, reply.code().to_owned()));
     }
+    let renamed = browser
+        .send(
+            "PATCH",
+            &format!("{base}/{id}"),
+            Some(json!({"version": NO_SUCH_VERSION, "name": "Other"})),
+        )
+        .await?;
+    answers.push((renamed.status, renamed.code().to_owned()));
     Ok(answers)
 }
 
@@ -219,6 +305,83 @@ async fn create_tree(
     Ok((project, ids))
 }
 
+/// A reader: their browser, who they are, and the groups they are in, by number.
+struct Reader {
+    browser: Browser,
+    id: UserId,
+    groups: BTreeSet<usize>,
+}
+
+/// The version of a folder or document now, as the administrator reads it.
+async fn version_now(ada: &mut Browser, project: &str, id: &str) -> Result<i64, Failure> {
+    ok(&get(ada, project, id).await?)?["version"]
+        .as_i64()
+        .ok_or_else(|| "no version".into())
+}
+
+/// Takes one step on the tree of `project` and keeps `nodes` (and the readers' groups) as the
+/// server now has them.
+async fn take_step(
+    (site, ada, groups): (&Site<'_>, &mut Browser, &[GroupId]),
+    (project, nodes, ids): (&str, &mut [Node], &[String]),
+    readers: &mut [Reader],
+    step: &Step,
+) -> Result<(), Failure> {
+    let base = documents(project);
+    match step {
+        Step::Move(node, folder) => {
+            let folder = folder.filter(|folder| nodes[*folder].kind == Kind::Folder);
+            if folder.is_some_and(|folder| is_within(nodes, folder, *node)) {
+                return Ok(());
+            }
+            let version = version_now(ada, project, &ids[*node]).await?;
+            ok(&ada
+                .send(
+                    "PATCH",
+                    &format!("{base}/{}", ids[*node]),
+                    Some(json!({"version": version, "folder": folder.map(|at| ids[at].clone())})),
+                )
+                .await?)?;
+            nodes[*node].parent = folder;
+        }
+        Step::TrashAndRestore(folder) => {
+            if nodes[*folder].kind != Kind::Folder {
+                return Ok(());
+            }
+            let id = &ids[*folder];
+            ok(&ada.send("DELETE", &format!("{base}/{id}"), None).await?)?;
+            ok(&ada
+                .send("POST", &format!("{base}/{id}/restore"), None)
+                .await?)?;
+        }
+        Step::Regroup(node, wanted) => {
+            if nodes[*node].groups.is_empty() {
+                return Ok(());
+            }
+            let chosen: BTreeSet<usize> = match allowed_at(nodes, nodes[*node].parent) {
+                Some(allowed) => wanted.intersection(&allowed).copied().collect(),
+                None => wanted.clone(),
+            };
+            let ids_of: Vec<GroupId> = chosen.iter().map(|group| groups[*group]).collect();
+            let version = version_now(ada, project, &ids[*node]).await?;
+            ok(&restrict(ada, project, &ids[*node], version, &ids_of, false).await?)?;
+            nodes[*node].groups = chosen;
+        }
+        Step::Membership(reader, group) => {
+            let reader = &mut readers[*reader];
+            if reader.groups.remove(group) {
+                site.org
+                    .remove_from_group(groups[*group], reader.id)
+                    .await?;
+            } else {
+                site.org.add_to_group(groups[*group], reader.id).await?;
+                reader.groups.insert(*group);
+            }
+        }
+    }
+    Ok(())
+}
+
 /// Every answer of one reader against the tree with the hidden nodes taken out.
 async fn compare(
     (ada, reader): (&mut Browser, &mut Browser),
@@ -253,15 +416,27 @@ async fn compare(
         let got = listed(reader, project, folder).await?;
         assert_eq!(got, expected, "the folder {folder:?} for {groups:?}");
     }
-    let nothing = reads_of(reader, project, NOWHERE).await?;
+    let nothing = answers_of(reader, project, NOWHERE).await?;
     for (at, id) in ids.iter().enumerate() {
         if visible[at] {
             let theirs = ok(&get(reader, project, id).await?)?.clone();
             let all = ok(&get(ada, project, id).await?)?.clone();
             assert_eq!(shared(&theirs), shared(&all), "node {at} for {groups:?}");
+            let renamed = reader
+                .send(
+                    "PATCH",
+                    &format!("{}/{id}", documents(project)),
+                    Some(json!({"version": NO_SUCH_VERSION, "name": "Other"})),
+                )
+                .await?;
+            assert_eq!(
+                renamed.code(),
+                "edit.version-changed",
+                "node {at} for {groups:?}"
+            );
         } else {
             assert_eq!(
-                reads_of(reader, project, id).await?,
+                answers_of(reader, project, id).await?,
                 nothing,
                 "the hidden node {at} for {groups:?}"
             );
@@ -273,7 +448,13 @@ async fn compare(
 #[tokio::test]
 async fn doc_03_nothing_tells_of_a_restricted_document() -> TestResult {
     each_database("doc_03_property", async |db| {
-        let (rig, app) = rig_and_app(db).await?;
+        // Many requests in a minute from one network: the limit of a network is not what is tried.
+        let rig = Rig::start_with(db, Tries::Default).await?;
+        let limits = LimitsConfig {
+            requests_per_minute: u32::MAX,
+            ..LimitsConfig::default()
+        };
+        let app = app_with_probe_and_limits(&rig, None, limits);
         let (site, mut ada) = Site::start(&rig, &app).await?;
         let mut groups = Vec::new();
         for number in 0..GROUPS {
@@ -284,38 +465,56 @@ async fn doc_03_nothing_tells_of_a_restricted_document() -> TestResult {
         let mut readers = Vec::new();
         for (number, member_of) in READERS.iter().enumerate() {
             let (browser, id) = site
-                .person(StartingRole::Viewer, &format!("reader{number}"))
+                .person(StartingRole::TeamMember, &format!("reader{number}"))
                 .await?;
             for group in *member_of {
                 site.org.add_to_group(groups[*group], id).await?;
             }
-            readers.push((browser, member_of.iter().copied().collect::<BTreeSet<_>>()));
+            readers.push(Reader {
+                browser,
+                id,
+                groups: member_of.iter().copied().collect(),
+            });
         }
+        let fresh_cases = std::env::var(FRESH_CASES_VARIABLE)
+            .ok()
+            .and_then(|text| text.parse().ok())
+            .unwrap_or(FRESH_CASES);
         let mut fixed = TestRunner::deterministic();
         let mut fresh = TestRunner::default();
         let mut cases = Vec::new();
-        for _ in 0..FIXED_CASES {
+        for runner in
+            std::iter::repeat_n(true, FIXED_CASES).chain(std::iter::repeat_n(false, fresh_cases))
+        {
+            let runner = if runner { &mut fixed } else { &mut fresh };
             cases.push(
-                tree()
-                    .new_tree(&mut fixed)
+                case()
+                    .new_tree(runner)
                     .map_err(|why| why.to_string())?
                     .current(),
             );
         }
-        for _ in 0..FRESH_CASES {
-            cases.push(
-                tree()
-                    .new_tree(&mut fresh)
-                    .map_err(|why| why.to_string())?
-                    .current(),
-            );
-        }
-        for (round, nodes) in cases.iter().enumerate() {
-            let (project, ids) = create_tree(&mut ada, &groups, (nodes, round)).await?;
-            for (reader, member_of) in &mut readers {
-                compare((&mut ada, reader), member_of, (&project, nodes, &ids))
-                    .await
-                    .map_err(|failure| format!("{failure} in the tree {nodes:?}"))?;
+        for (round, case) in cases.into_iter().enumerate() {
+            let Case { mut nodes, steps } = case;
+            let (project, ids) = create_tree(&mut ada, &groups, (&nodes, round)).await?;
+            for step in &steps {
+                take_step(
+                    (&site, &mut ada, &groups),
+                    (&project, &mut nodes, &ids),
+                    &mut readers,
+                    step,
+                )
+                .await
+                .map_err(|failure| format!("{failure} at {step:?} in {nodes:?}"))?;
+            }
+            for reader in &mut readers {
+                compare(
+                    (&mut ada, &mut reader.browser),
+                    &reader.groups,
+                    (&project, &nodes, &ids),
+                )
+                .await
+                .map_err(|failure| format!("{failure} in {nodes:?} after {steps:?}"))?;
             }
         }
         Ok(())
