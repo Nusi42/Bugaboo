@@ -19,7 +19,7 @@ pub(crate) mod backup;
 mod files;
 mod preview;
 mod renewal;
-mod search_index;
+pub(crate) mod search_index;
 mod secrets;
 mod serve;
 mod service;

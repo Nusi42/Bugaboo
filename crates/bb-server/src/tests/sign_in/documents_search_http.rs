@@ -4,6 +4,7 @@
 //! reader may not see; the same hits in the same order on both databases; Quick search by names;
 //! and a page of forty hits that runs as many statements as a page of five (PERF-N1).
 
+use bb_app::context::Clock as _;
 use bb_files::fixtures::text_pdf;
 use bb_policy::StartingRole;
 use bb_testing::clamd::{FakeClamd, TEST_HARMFUL};
@@ -247,6 +248,12 @@ async fn doc_05_a_file_stored_before_its_text_was_read_is_read_at_the_rebuild() 
             .rebuild_text_index()
             .await?;
         assert_eq!(rebuilt.documents, 1);
+        run_jobs(&rig).await?;
+        assert_eq!(names(&mut ada, "wombat", "").await?, ["old.txt"]);
+        // `bugaboo search-index rebuild` queues them the same way.
+        rig.database.forget_file_texts_for_tests().await?;
+        crate::cli::search_index::rebuild_index(&rig.storage, rig.clock.now()).await?;
+        assert!(names(&mut ada, "wombat", "").await?.is_empty());
         run_jobs(&rig).await?;
         assert_eq!(names(&mut ada, "wombat", "").await?, ["old.txt"]);
         Ok(())

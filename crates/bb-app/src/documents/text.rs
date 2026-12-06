@@ -7,10 +7,11 @@
 
 use bb_core::file_check::CheckState;
 use bb_core::files::{StoredFile, TextKind};
-use bb_core::id::JobId;
+use bb_core::id::{IdSource, JobId};
 use bb_core::security_log::Digest;
 use bb_core::technical::TechnicalName;
 use bb_core::text_index::FileText;
+use jiff::Timestamp;
 use serde_json::{Value, json};
 
 use crate::auth::{AppError, AuthStore, Ctx, internal};
@@ -40,6 +41,33 @@ fn content_of(payload: &Value) -> Result<Digest, AppError> {
 /// A job of the queue: its ID, its kind and its payload.
 pub(crate) type QueuedJob = (JobId, TechnicalName, Value);
 
+/// Queues the reading of the text of each file of the newest version of a document that has none:
+/// the files uploaded before the text of files was read for search, and any whose job was lost. A
+/// file that may not be given, or whose type has no text, is left by its job. The one function the
+/// rebuild of a start and `bugaboo search-index rebuild` call; it needs the store, not a request.
+///
+/// # Errors
+/// An internal error when the store fails.
+pub async fn queue_missing_texts<S: AuthStore>(
+    store: &S,
+    ids: &mut impl IdSource,
+    now: Timestamp,
+) -> Result<(), AppError> {
+    let missing = store
+        .newest_files_without_text()
+        .await
+        .map_err(|error| internal::<S>(&error))?;
+    for hash in missing {
+        let (kind, payload) = read_text_job(hash)?;
+        let id = JobId::generate(ids).map_err(|error| AppError::Internal(error.to_string()))?;
+        store
+            .queue_job(id, &kind, &payload, now, now)
+            .await
+            .map_err(|error| internal::<S>(&error))?;
+    }
+    Ok(())
+}
+
 impl<S: AuthStore> Ctx<'_, S> {
     /// The job that reads the text of a file just added, for the change that adds it: when its
     /// real type has text that search reads and it may be given now.
@@ -55,21 +83,6 @@ impl<S: AuthStore> Ctx<'_, S> {
         let id = JobId::generate(&mut self.ids())
             .map_err(|error| AppError::Internal(error.to_string()))?;
         Ok(Some((id, kind, payload)))
-    }
-
-    /// Queues the reading of the text of each file of the newest version of a document that has
-    /// none: the files uploaded before the text of files was read for search, and any whose job was
-    /// lost. A file that may not be given, or whose type has no text, is left by its job.
-    pub(crate) async fn queue_missing_texts(&self) -> Result<(), AppError> {
-        let missing = self
-            .store()
-            .newest_files_without_text()
-            .await
-            .map_err(|error| internal::<S>(&error))?;
-        for hash in missing {
-            self.queue_text_read(hash).await?;
-        }
-        Ok(())
     }
 
     /// Queues the reading of the text of a content whose real type has text that search reads,

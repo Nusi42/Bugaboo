@@ -15,6 +15,17 @@ use super::StoreArgs;
 use super::secrets::open;
 use crate::output;
 
+/// Builds the index again and queues the reading of the text of every file of the documents that
+/// has none yet, as the rebuild of a start does: the server reads them at its next round of jobs.
+pub(crate) async fn rebuild_index(
+    storage: &bb_store::AuthStorage,
+    now: Timestamp,
+) -> anyhow::Result<bb_app::text_index::Rebuilt> {
+    let rebuilt = bb_app::text_index::TextIndexStore::rebuild_text_index(storage, now).await?;
+    bb_app::documents::queue_missing_texts(storage, &mut bb_app::context::SystemIds, now).await?;
+    Ok(rebuilt)
+}
+
 /// Says which database it opened, then builds the index again with the one store function that the
 /// start of the server and the sample organization use: the head of the outbox is taken, every
 /// issue is read, and the reader is put at that head. A server that runs meanwhile goes on; its
@@ -39,8 +50,7 @@ pub(super) async fn rebuild(args: &StoreArgs) -> anyhow::Result<()> {
         }
     }
     let storage = bb_store::AuthStorage::new(store.database, store.keys, store.seal);
-    let rebuilt =
-        bb_app::text_index::TextIndexStore::rebuild_text_index(&storage, Timestamp::now()).await?;
+    let rebuilt = rebuild_index(&storage, Timestamp::now()).await?;
     let count = |number: u64| i64::try_from(number).unwrap_or(i64::MAX);
     output::line(
         &message::search_index_rebuilt(message::SearchIndexRebuilt {

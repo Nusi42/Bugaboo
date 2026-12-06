@@ -11,6 +11,7 @@ use jiff::Timestamp;
 use super::map::{Touched, touched};
 use super::store::{Rebuilt, TextIndexStore};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
+use crate::documents::queue_missing_texts;
 use crate::outbox_reader::read_all;
 
 /// Reads at most `batch` events the index has not finished and updates the issues they touch.
@@ -72,7 +73,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| internal::<S>(&error))?;
         if rebuilt.is_some() {
-            self.queue_missing_texts().await?;
+            queue_missing_texts(self.store(), &mut self.ids(), self.now()).await?;
         }
         Ok(rebuilt)
     }
@@ -89,7 +90,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .rebuild_text_index(self.now())
             .await
             .map_err(|error| internal::<S>(&error))?;
-        self.queue_missing_texts().await?;
+        queue_missing_texts(self.store(), &mut self.ids(), self.now()).await?;
         Ok(rebuilt)
     }
 }

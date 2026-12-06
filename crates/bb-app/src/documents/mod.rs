@@ -29,6 +29,7 @@ pub use restrict::restrict_document;
 pub use restriction_store::RestrictionStore;
 pub use search::search_documents;
 pub use store::DocumentStore;
+pub use text::queue_missing_texts;
 pub use types::*;
 pub(crate) use write::member;
 pub use write::{change_document, create_document, delete_document, restore_document};
