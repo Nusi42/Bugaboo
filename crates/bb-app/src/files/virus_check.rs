@@ -10,6 +10,7 @@
 use bb_core::ErrorCode;
 use bb_core::event::{FieldChange, RecordKind};
 use bb_core::file_check::{CheckProblem, ScannerAddress, ScannerText, WaitingFiles};
+use bb_core::security_log::Digest;
 use bb_core::settings::{FILES_VIRUS_CHECK, Scope, SettingValue};
 use bb_core::sign_in::SecurityAction;
 use bb_policy::{Authorized, Masked, Permission, Place};
@@ -210,6 +211,17 @@ pub async fn check_scanner<S: AuthStore>(
     Ok(access.authorize(answer))
 }
 
+impl<S: AuthStore> Ctx<'_, S> {
+    /// What follows when waiting files went through as the check was switched off: they may be
+    /// given now, so their previews come, and the text of a file of the documents for search.
+    async fn after_let_through(&self, through: Vec<Digest>) -> Result<(), AppError> {
+        for hash in through {
+            self.queue_waiting_previews(hash).await?;
+        }
+        Ok(())
+    }
+}
+
 /// Switches the virus check on, changes its scanner, or switches it off. A new address is saved
 /// only when the scanner there answered; switching off while files wait lets them through, and is
 /// done only when the person confirmed with their number.
@@ -314,11 +326,7 @@ pub async fn change_virus_check<S: AuthStore>(
                 actor.person.id,
             )
         })?;
-    // What went through may be given now: its previews, and the text of a file of the documents
-    // for search.
-    for hash in through {
-        ctx.queue_waiting_previews(hash).await?;
-    }
+    ctx.after_let_through(through).await?;
     ctx.note(
         SecurityAction::VirusCheckChanged,
         Some(actor.person.id),
