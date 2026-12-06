@@ -108,11 +108,29 @@ pub fn prepare(text: &str) -> Vec<String> {
         .collect()
 }
 
-/// The text of a words list as it is stored in the index: the words, one space between.
+/// The most bytes the prepared words of one text may have in the index: half of what PostgreSQL
+/// keeps in one vector of words (1 MiB), so a text whose letters grow when they are lowered (a
+/// letter of two bytes that becomes three) never passes it. The text inside a file is at most
+/// 1 MiB as read; the words after this many bytes are not stored, and the text is.
+pub const MAX_ROW_WORDS_BYTES: usize = 512 * 1024;
+
+/// The text of a words list as it is stored in the index: the words, one space between, the
+/// words that would pass [`MAX_ROW_WORDS_BYTES`] left out.
 #[must_use]
 #[cfg(any(test, feature = "canonical-text"))]
 pub fn prepare_joined(text: &str) -> String {
-    prepare(text).join(" ")
+    let mut joined = String::new();
+    for word in prepare(text) {
+        let space = usize::from(!joined.is_empty());
+        if joined.len() + space + word.len() > MAX_ROW_WORDS_BYTES {
+            break;
+        }
+        if space == 1 {
+            joined.push(' ');
+        }
+        joined.push_str(&word);
+    }
+    joined
 }
 
 /// The text in lower case, character by character.
@@ -480,5 +498,18 @@ mod tests {
             MAX_WORD_BYTES * most <= POSTGRES_LEXEME_BYTES,
             "NFC grows a word {most} times"
         );
+    }
+
+    #[test]
+    fn doc_05_the_words_of_one_text_stop_at_their_limit_at_a_word() {
+        // Letters that grow when they are lowered: `İ` has two bytes, `i̇` three.
+        let text: String = (0..200_000).map(|n| format!("İ{n} ")).collect();
+        let joined = prepare_joined(&text);
+        assert!(joined.len() <= MAX_ROW_WORDS_BYTES, "{}", joined.len());
+        assert!(joined.len() > MAX_ROW_WORDS_BYTES - 20, "{}", joined.len());
+        assert!(joined.starts_with("i\u{307}0 i\u{307}1 "));
+        // Cut at a word: the last one is whole.
+        let last = joined.rsplit(' ').next().unwrap_or_default();
+        assert!(text.to_lowercase().contains(&format!("{last} ")));
     }
 }

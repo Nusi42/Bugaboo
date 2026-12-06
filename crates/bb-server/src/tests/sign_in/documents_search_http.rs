@@ -173,21 +173,27 @@ async fn doc_05_the_piece_of_a_long_text_is_cut_around_its_word() -> TestResult 
     each_database("doc_05_long_text", async |db| {
         let (rig, app) = rig_and_app(db).await?;
         let (site, mut ada) = Site::start(&rig, &app).await?;
-        // A text of nearly 1 MiB, the most of a file that is read, with the word near its end.
+        // A text of nearly 1 MiB, the most of a file that is read, with the word far inside it,
+        // where the index still keeps the words of one text.
         let mut text = String::new();
         let mut number = 0_u32;
         while text.len() < 1_000_000 {
+            if number == 40_000 {
+                text.push_str("before the needle after ");
+            }
             text.push_str("word");
             text.push_str(&number.to_string());
             text.push(' ');
             number += 1;
         }
-        text.push_str("before the needle after");
         uploaded(&mut ada, &rig, &site.acme, ("long.txt", text.as_bytes())).await?;
         let found = hits(&mut ada, "needle", "").await?;
         assert_eq!(found.len(), 1, "{found:?}");
         let piece = found[0]["piece"].as_str().ok_or("no piece")?;
-        assert!(piece.ends_with("before the needle after"), "{piece}");
+        assert!(
+            piece.contains("before the needle after word40000"),
+            "{piece}"
+        );
         assert!(piece.split(' ').count() <= 16, "{piece}");
         // A word the edge of the part read cut in two is left out.
         assert!(
@@ -195,6 +201,32 @@ async fn doc_05_the_piece_of_a_long_text_is_cut_around_its_word() -> TestResult 
                 || ["before", "the", "needle", "after"].contains(&word)),
             "{piece}"
         );
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_a_text_whose_letters_grow_when_lowered_is_still_kept() -> TestResult {
+    each_database("doc_05_growing_letters", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        // Nearly 1 MiB of different words whose `İ` of two bytes is lowered to three: prepared, it
+        // would pass the most PostgreSQL keeps in one vector of words.
+        let mut text = String::from("alpaca ");
+        let mut number = 0_u32;
+        while text.len() < 1_000_000 {
+            text.push('İ');
+            text.push_str(&number.to_string());
+            text.push(' ');
+            number += 1;
+        }
+        text.push_str("llama");
+        uploaded(&mut ada, &rig, &site.acme, ("grown.txt", text.as_bytes())).await?;
+        assert_eq!(names(&mut ada, "alpaca", "").await?, ["grown.txt"]);
+        // The words past the most one text keeps are not in the index; the text is.
+        assert!(names(&mut ada, "llama", "").await?.is_empty());
+        assert_eq!(rig.database.file_text_rows().await?, (1, 1));
         Ok(())
     })
     .await
