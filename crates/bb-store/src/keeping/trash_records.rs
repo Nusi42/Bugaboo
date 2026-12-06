@@ -21,6 +21,7 @@ use sea_query::{
 use super::{delete_events, events_about, hold_trashed, trashed_before};
 use crate::db::{Database, StoredId as _, Transaction, to_micros};
 use crate::error::StoreError;
+use crate::locks::LockClass;
 use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
     DocumentRow, DocumentVersionRow, FileLockRow, FolderRow, IssueFoundInRow, IssueRow,
@@ -126,6 +127,9 @@ impl TrashedKind {
             ],
             // The rows of the text index go with their document (DOC-05); the reader of the
             // outbox took them out when it went into the trash, unless it has not come so far yet.
+            // The restriction of a document or a folder (`document_restriction` and
+            // `document_restriction_group`, migration 79) goes with it by the cascade of its
+            // foreign key, so it is not listed here.
             Self::Document => vec![
                 part(
                     DocumentVersionRow::Table.into_table_ref(),
@@ -409,6 +413,11 @@ pub(crate) async fn delete_with_parts(
     records: &[Vec<u8>],
 ) -> Result<(), StoreError> {
     let (table, id) = kind.table();
+    if matches!(kind, TrashedKind::Document | TrashedKind::Folder) {
+        // The rows of the text index are written one writer at a time (`LockClass::TextIndex`):
+        // their deletion waits for a writer that reads them, so none comes back.
+        transaction.advisory_lock(LockClass::TextIndex, 0).await?;
+    }
     let mut chosen = Query::select();
     chosen
         .column(id.clone())
