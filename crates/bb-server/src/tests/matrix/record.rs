@@ -239,6 +239,7 @@ pub(super) const fn word(expected: Expect) -> &'static str {
         Expect::Forbidden => words::FORBIDDEN,
         Expect::NotFound => words::NOT_FOUND,
         Expect::NotForKeys => words::NOT_FOR_KEYS,
+        Expect::Invalid => words::INVALID,
     }
 }
 

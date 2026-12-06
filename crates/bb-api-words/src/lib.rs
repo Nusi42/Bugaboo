@@ -320,6 +320,9 @@ pub mod sec_matrix {
     pub const NOT_FOUND: &str = "not-found";
     /// An access key at a route of the owner's own sign-in data.
     pub const NOT_FOR_KEYS: &str = "not-for-keys";
+    /// A request the server could not take as it was sent (`request.invalid`): never an answer the
+    /// record holds, only what a failure of the matrix names (M10-F206).
+    pub const INVALID: &str = "invalid";
     /// What an answer is called in the record.
     pub const ANSWERS: [&str; 5] = [ALLOWED, NOT_SIGNED_IN, FORBIDDEN, NOT_FOUND, NOT_FOR_KEYS];
 }

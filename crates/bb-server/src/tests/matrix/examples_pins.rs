@@ -38,7 +38,12 @@ pub(super) async fn pin_request(
             )
         }
         "orderPins" => {
+            // The order names only what is pinned: the search is pinned first (M10-F206). An actor
+            // that may not pin is turned away again by the order itself.
             let search = their_search(fixture, browser).await?;
+            browser
+                .send("POST", PINS, Some(pinned("saved-search", &search)))
+                .await?;
             (
                 "PUT",
                 format!("{PINS}/order"),

@@ -13,6 +13,9 @@ pub(super) const SEES_THE_ISSUE: Quirk = Quirk::OnTheTargetProject(Permission::S
 /// one would not be an ID of these, and the route would say "not found" before it looked at
 /// anything).
 pub(crate) const NOBODYS_RANDOM_ID: &str = "5b0f6a3e-2d1c-4e8a-9f77-0a1b2c3d4e5f";
+/// An ID ordered by time (UUID version 7) that nothing has: what a request names where an ID of a
+/// record ordered by time is asked for, so the request is taken and finds nothing (M10-F206).
+pub(crate) const NOBODYS_ORDERED_ID: &str = "01890a5d-ac96-774b-bcce-b302099a8057";
 
 /// A short name that no other call of the matrix used, for a project to make.
 pub(super) fn unique_short_name(fixture: &Fixture<'_>) -> String {
@@ -457,7 +460,7 @@ pub(super) fn agent_request(operation: &str) -> Option<Request> {
         "approveAgentRequests" => (
             "POST",
             "/api/v1/agents/requests/approve".into(),
-            Some(json!({"password": wrong, "requests": [NOBODYS_RANDOM_ID]})),
+            Some(json!({"password": wrong, "requests": [NOBODYS_ORDERED_ID]})),
         ),
         "declineAgentRequest" => (
             "POST",

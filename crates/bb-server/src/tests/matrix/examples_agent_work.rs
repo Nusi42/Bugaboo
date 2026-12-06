@@ -5,8 +5,8 @@
 
 use serde_json::json;
 
-use super::examples::NOBODYS_RANDOM_ID;
 use super::examples::Request;
+use super::examples::{NOBODYS_ORDERED_ID, NOBODYS_RANDOM_ID};
 
 /// The request of a route of agent work, or `None` for a route of another area.
 pub(super) fn agent_work_request(operation: &str) -> Option<Request> {
@@ -41,7 +41,9 @@ pub(super) fn agent_work_request(operation: &str) -> Option<Request> {
         "createStandingRule" => (
             "POST",
             "/api/v1/standing-rules".into(),
-            Some(json!({"agent": nobody, "search": nobody, "project": nobody})),
+            Some(
+                json!({"agent": nobody, "search": NOBODYS_ORDERED_ID, "project": NOBODYS_ORDERED_ID}),
+            ),
         ),
         "changeStandingRule" => (
             "PATCH",

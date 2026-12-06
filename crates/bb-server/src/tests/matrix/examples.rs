@@ -25,8 +25,8 @@ mod quirks;
 mod requests;
 pub(super) use dispatch::request;
 pub(super) use quirks::Quirk;
-pub(super) use requests::NOBODYS_RANDOM_ID;
 use requests::*;
+pub(super) use requests::{NOBODYS_ORDERED_ID, NOBODYS_RANDOM_ID};
 
 /// A request: the method, the address and the body.
 pub(super) type Request = (&'static str, String, Option<Value>);
@@ -41,14 +41,14 @@ pub(super) struct Example {
 }
 
 impl Example {
-    const fn route(operation: &'static str) -> Self {
+    pub(super) const fn route(operation: &'static str) -> Self {
         Self {
             operation,
             quirks: &[],
         }
     }
 
-    const fn with(operation: &'static str, quirks: &'static [Quirk]) -> Self {
+    pub(super) const fn with(operation: &'static str, quirks: &'static [Quirk]) -> Self {
         Self { operation, quirks }
     }
 
@@ -107,6 +107,15 @@ const UPLOAD: [Quirk; 4] = [
     Quirk::AtTheTargetProject,
     Quirk::NamesAMissingThing,
     Quirk::TheirOwn,
+];
+
+/// The code of a request the server could not take as it was sent, for the rows that may answer it.
+pub(super) const INVALID_REQUEST: &str = bb_core::ErrorCode::InvalidRequest.code();
+
+/// A search grouped or summed by a field, which some readers may read nowhere.
+const SEARCH_BY_A_FIELD: [Quirk; 2] = [
+    Quirk::KeysActAsThePerson,
+    Quirk::AlsoAnswers(INVALID_REQUEST),
 ];
 
 /// A change of documents needs its permission and the sight of the documents of the project
@@ -451,8 +460,11 @@ pub(super) const EXAMPLES: &[Example] = &[
     // sees no project (SEC-MATRIX, the `search` entry point).
     Example::with("searchIssues", &[Quirk::KeysActAsThePerson]),
     Example::with("countSearchedIssues", &[Quirk::KeysActAsThePerson]),
-    Example::with("groupSearchedIssues", &[Quirk::KeysActAsThePerson]),
-    Example::with("totalSearchedIssues", &[Quirk::KeysActAsThePerson]),
+    // A field the reader may read nowhere is refused as `request.invalid`, as an unknown field is
+    // (architecture §7, *Totals*): a person who sees no project, *HR* and the person with no field
+    // levels cannot group by *Priority*, and a Guest cannot sum *Estimate* (M10-F206).
+    Example::with("groupSearchedIssues", &SEARCH_BY_A_FIELD),
+    Example::with("totalSearchedIssues", &SEARCH_BY_A_FIELD),
     Example::with("listSearchFields", &[Quirk::KeysActAsThePerson]),
     Example::with("listSearchNames", &[Quirk::KeysActAsThePerson]),
     Example::with("listAssignablePeople", &[Quirk::HidesUnseen]),
@@ -757,7 +769,16 @@ pub(super) const EXAMPLES: &[Example] = &[
     // A page of the timeline lets in whoever is signed in and shows what they read, like a search.
     Example::with("getTimeline", &[Quirk::KeysActAsThePerson]),
     Example::with("previewMoveAfter", &[Quirk::AnIssueOfTheTarget]),
-    Example::with("acceptWarning", &[Quirk::AnIssueOfTheTarget]),
+    // A warning that is not told to the reader (*Too much at once* names the person on the bar, whom
+    // a role without levels of people does not see) is answered like a kind the issue does not
+    // have, `request.invalid` (ADR-0030, amendment M8; M10-F206).
+    Example::with(
+        "acceptWarning",
+        &[
+            Quirk::AnIssueOfTheTarget,
+            Quirk::AlsoAnswers(INVALID_REQUEST),
+        ],
+    ),
     Example::with("getTimeFactor", &[Quirk::AnIssueOfTheTarget]),
     Example::with("setTimeFactor", &[Quirk::AnIssueOfTheTarget]),
     Example::with("getProjectTime", &[Quirk::ListsTheIssuesSeen]),

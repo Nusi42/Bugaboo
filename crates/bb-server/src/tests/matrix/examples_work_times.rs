@@ -15,7 +15,8 @@ use super::routes::Fixture;
 use crate::sign_in_tests::http::Browser;
 
 const MINE: &str = "/api/v1/me/work-times";
-const RANGE: &str = "from=2026-01-01&to=2027-12-31";
+/// A stretch of one year, the longest the routes of work times read.
+const RANGE: &str = "from=2026-01-01&to=2026-12-31";
 /// An away time nobody entered.
 const NOBODYS: &str = "01a3185c-5000-73b2-8f37-20757db0778e";
 

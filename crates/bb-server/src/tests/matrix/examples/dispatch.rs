@@ -46,6 +46,9 @@ pub(in super::super) async fn request(
     if let Some(found) = super::super::examples_people::people_request(fixture, operation).await? {
         return Ok(found);
     }
+    if operation == "askToFinish" {
+        super::super::examples_editing::held_by_the_administrator(fixture).await?;
+    }
     if let Some(found) = super::super::examples_editing::editing_request(fixture, operation) {
         return Ok(found);
     }

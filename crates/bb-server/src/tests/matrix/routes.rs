@@ -36,7 +36,7 @@ use super::actors::{
     held_exactly_all, holds_in_some_project, initials, short_name, standing, top_of_the_tree,
     work_times_level,
 };
-use super::examples::{EXAMPLES, Example, Quirk, request};
+use super::examples::{EXAMPLES, Example, INVALID_REQUEST, Quirk, request};
 use super::record::Record;
 use crate::sign_in_tests::http::{Browser, Reply, called};
 use crate::sign_in_tests::policy_rig::{Member, Org};
@@ -56,6 +56,10 @@ pub(super) enum Expect {
     NotFound,
     /// An access key at a route of the owner's own sign-in data: `auth.access-key-not-allowed`.
     NotForKeys,
+    /// The request was answered `request.invalid`: the matrix built it wrong, or the route needs a
+    /// decision for this actor. Never what the matrix expects, and never counted as let in
+    /// (M10-F206), unless the row of the route names that answer.
+    Invalid,
 }
 
 /// A route that lets in whoever holds the permission in at least one project, wherever it is.
@@ -264,7 +268,17 @@ pub(super) fn seen(reply: &Reply) -> Expect {
         "access.forbidden" => Expect::Forbidden,
         "resource.not-found" => Expect::NotFound,
         "auth.access-key-not-allowed" => Expect::NotForKeys,
+        INVALID_REQUEST => Expect::Invalid,
         _ => Expect::Allowed,
+    }
+}
+
+/// What a reply is for the route of `example`: `request.invalid` is let in only where the row of the
+/// route names it as an answer of its own.
+pub(super) fn seen_for(reply: &Reply, example: &Example) -> Expect {
+    match seen(reply) {
+        Expect::Invalid if example.answers(INVALID_REQUEST) => Expect::Allowed,
+        other => other,
     }
 }
 
@@ -670,7 +684,7 @@ pub(super) async fn run(rig: &Rig, actors: &[Actor]) -> Result<Record, Failure> 
             };
             assert!(!reply.status.is_server_error(), "{}", place());
             let expected = expectation(*actor, route, example);
-            let got = seen(&reply);
+            let got = seen_for(&reply, example);
             // A refusal that nothing expects is a failure, not an answer that was let in.
             let refusal = matches!(
                 reply.status,
@@ -725,71 +739,4 @@ async fn sec_01_every_route_answers_every_actor_as_the_permission_table_says() -
         Ok(())
     })
     .await
-}
-
-#[test]
-fn every_route_of_the_description_has_a_row_and_every_row_a_route() {
-    let described: std::collections::BTreeSet<&str> =
-        operations().iter().map(|route| route.id.as_str()).collect();
-    let rows: std::collections::BTreeSet<&str> =
-        EXAMPLES.iter().map(|example| example.operation).collect();
-    assert_eq!(
-        described.difference(&rows).collect::<Vec<_>>(),
-        Vec::<&&str>::new(),
-        "routes without a row in examples.rs"
-    );
-    assert_eq!(
-        rows.difference(&described).collect::<Vec<_>>(),
-        Vec::<&&str>::new(),
-        "rows without a route"
-    );
-}
-
-#[test]
-fn the_expectation_is_a_refusal_for_a_person_who_lacks_the_permission_and_hides_what_they_may_not_know()
--> Result<(), Failure> {
-    let find = |operation: &str| {
-        operations()
-            .iter()
-            .find(|route| route.id == operation)
-            .zip(
-                EXAMPLES
-                    .iter()
-                    .find(|example| example.operation == operation),
-            )
-            .map(|(route, example)| (route, *example))
-            .ok_or("no such route")
-    };
-    let (rename, rename_example) = find("changeProject")?;
-    let lacks = Actor::Role(StartingRole::Viewer);
-    assert_eq!(
-        expectation(lacks, rename, &rename_example),
-        Expect::Forbidden
-    );
-    assert_eq!(
-        expectation(Actor::LeadOnSiblingOnly, rename, &rename_example),
-        Expect::NotFound
-    );
-    assert_eq!(
-        expectation(Actor::Nobody, rename, &rename_example),
-        Expect::NotSignedIn
-    );
-    // Under a *No access* a lead keeps deciding roles, so they know the project: refused, not
-    // hidden; but what is inside the project is hidden from them.
-    assert_eq!(
-        expectation(Actor::NoAccessUnderLead, rename, &rename_example),
-        Expect::Forbidden
-    );
-    let (read, read_example) = find("getProject")?;
-    assert_eq!(
-        expectation(Actor::NoAccessUnderLead, read, &read_example),
-        Expect::NotFound
-    );
-    let (list, list_example) = find("listProjects")?;
-    assert_eq!(
-        expectation(Actor::NoRole, list, &list_example),
-        Expect::Allowed,
-        "M2-F30: the list filters what is seen"
-    );
-    Ok(())
 }
