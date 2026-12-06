@@ -350,7 +350,9 @@ struct IssueDocumentsWalk<'a, 'c, S: AuthStore> {
 }
 
 impl<S: AuthStore> Walk for IssueDocumentsWalk<'_, '_, S> {
-    type Row = Document;
+    /// A document by its ID, and the document when it is still there: one deleted for good
+    /// between the two reads is no row of the page, and does not end the walk early.
+    type Row = (DocumentId, Option<Document>);
     type Key = DocumentId;
 
     async fn fetch(
@@ -358,7 +360,7 @@ impl<S: AuthStore> Walk for IssueDocumentsWalk<'_, '_, S> {
         after: Option<&DocumentId>,
         skip: u64,
         limit: u64,
-    ) -> Result<Vec<Document>, AppError> {
+    ) -> Result<Vec<(DocumentId, Option<Document>)>, AppError> {
         let failed = |error| internal::<S>(&error);
         let ids = self
             .ctx
@@ -374,14 +376,20 @@ impl<S: AuthStore> Walk for IssueDocumentsWalk<'_, '_, S> {
             .map_err(failed)?;
         Ok(ids
             .into_iter()
-            .filter_map(|id| {
-                let at = found.iter().position(|document| document.id == id)?;
-                Some(found.swap_remove(at))
+            .map(|id| {
+                let at = found.iter().position(|document| document.id == id);
+                (id, at.map(|at| found.swap_remove(at)))
             })
             .collect())
     }
 
-    async fn keeps(&mut self, document: &Document) -> Result<bool, AppError> {
+    async fn keeps(
+        &mut self,
+        (_, document): &(DocumentId, Option<Document>),
+    ) -> Result<bool, AppError> {
+        let Some(document) = document else {
+            return Ok(false);
+        };
         let sight = match self.sights.entry(document.project) {
             Slot::Occupied(known) => known.into_mut(),
             Slot::Vacant(free) => free.insert(
@@ -399,8 +407,8 @@ impl<S: AuthStore> Walk for IssueDocumentsWalk<'_, '_, S> {
         true
     }
 
-    fn key_of(document: &Document) -> Result<DocumentId, AppError> {
-        Ok(document.id)
+    fn key_of((id, _): &(DocumentId, Option<Document>)) -> Result<DocumentId, AppError> {
+        Ok(*id)
     }
 }
 
@@ -429,7 +437,11 @@ pub async fn issue_documents<S: AuthStore>(
         sights: HashMap::new(),
     };
     let filled = fill_past_hidden(&mut walk, &start, len).await?;
-    let shown = filled.rows;
+    let shown: Vec<Document> = filled
+        .rows
+        .into_iter()
+        .filter_map(|(_, document)| document)
+        .collect();
     let links = ctx
         .store()
         .links_between(issue.id, shown.iter().map(|document| document.id).collect())
