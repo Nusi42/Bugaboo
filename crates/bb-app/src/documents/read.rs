@@ -7,7 +7,9 @@ use std::cmp::Ordering;
 
 use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentVersion, EntryKind, Folder};
+use bb_core::event::RecordKind;
 use bb_core::files::{LinkTarget, PreviewStatus};
+use bb_core::own_fields_value::OwnValues;
 use bb_core::paging::{page_size, window};
 use bb_core::people_kinds::PeopleKind;
 use bb_core::project::Project;
@@ -153,16 +155,21 @@ impl<S: AuthStore> Ctx<'_, S> {
             Some(text) => Some(self.page_view(actor, text).await?),
             None => None,
         };
-        let following = match entry {
-            Entry::Folder(_) => None,
-            Entry::Document(document) => Some(
-                self.store()
-                    .document_followers(document.id)
-                    .await
-                    .map_err(failed)?
-                    .iter()
-                    .any(|follower| follower.person == actor.person.id),
-            ),
+        let (following, own_fields) = match entry {
+            Entry::Folder(_) => (None, OwnValues::default()),
+            Entry::Document(document) => {
+                let following = Some(
+                    self.store()
+                        .document_followers(document.id)
+                        .await
+                        .map_err(failed)?
+                        .iter()
+                        .any(|follower| follower.person == actor.person.id),
+                );
+                let item = document.id.into();
+                let values = self.load_values(RecordKind::Document, &[item]).await?;
+                (following, values.shown(held, None, item))
+            }
         };
         let file = match &newest {
             Some(version) => self.file_view(actor, version).await?,
@@ -201,6 +208,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 may_restrict,
             },
             following,
+            own_fields,
             version,
         })
     }

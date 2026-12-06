@@ -1,12 +1,16 @@
-//! The chips of pages over HTTP on SQLite and PostgreSQL (DOC-04; ADR-0051, decision 8).
+//! Chips and own fields of documents over HTTP on SQLite and PostgreSQL (DOC-04, CF-08; ADR-0051,
+//! decisions 8 and 12).
 
-use bb_app::access::StartingRole;
+use axum::http::StatusCode;
+use bb_app::access::{Permission, StartingRole};
+use bb_core::access::FieldLevel;
 use bb_core::id::{ProjectId, RoleId};
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::json;
 
 use super::document_links_http::page_with;
-use super::documents_http::get;
+use super::documents_http::{change, get};
+use super::fields_http::{create_field, reader_of};
 use super::http::{Browser, rig_and_app};
 use super::issues_site::{PROJECTS, Site, key_of, ok, text_in};
 
@@ -121,6 +125,94 @@ async fn doc_04_past_the_cap_an_issue_id_stays_text_in_a_page_and_in_a_comment()
             .unwrap_or_default()
             .to_owned();
         assert_eq!(html.matches("data-kind=\"issue-id\"").count(), 1, "{html}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn cf_08_own_fields_on_documents_follow_field_permissions() -> TestResult {
+    each_database("cf_08_document_fields", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = site.acme.clone();
+        let field = create_field(
+            &mut ada,
+            json!({"name": "Audience", "kind": "text", "applies_to": "documents"}),
+        )
+        .await?;
+        let key = text_in(&field, "id")?;
+        let page = page_with(&mut ada, &acme, "Guide", "").await?;
+        let id = text_in(&page, "id")?;
+        let set = change(
+            &mut ada,
+            &acme,
+            &id,
+            json!({"version": page["version"], "fields": {key.clone(): "Support"}}),
+        )
+        .await?;
+        assert_eq!(ok(&set)?["own_fields"][&key], json!("Support"));
+        let changers = [
+            Permission::SeeProjects,
+            Permission::SeeDocuments,
+            Permission::ChangeDocuments,
+        ];
+        // May change documents, and only see the field.
+        let mut seer = reader_of(
+            &site,
+            &rig,
+            "seer@example.test",
+            &changers,
+            &[(&key, None, FieldLevel::CanSee)],
+        )
+        .await?;
+        let now = ok(&get(&mut seer, &acme, &id).await?)?.clone();
+        assert_eq!(now["own_fields"][&key], json!("Support"));
+        let refused = change(
+            &mut seer,
+            &acme,
+            &id,
+            json!({"version": now["version"], "fields": {key.clone(): "Sales"}}),
+        )
+        .await?;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.body);
+        // May change the field: the value is set.
+        let mut writer = reader_of(
+            &site,
+            &rig,
+            "writer@example.test",
+            &changers,
+            &[(&key, None, FieldLevel::CanChange)],
+        )
+        .await?;
+        let now = ok(&get(&mut writer, &acme, &id).await?)?.clone();
+        let set = change(
+            &mut writer,
+            &acme,
+            &id,
+            json!({"version": now["version"], "fields": {key.clone(): "Sales"}}),
+        )
+        .await?;
+        assert_eq!(ok(&set)?["own_fields"][&key], json!("Sales"));
+        // The field hidden: no value, and a change is refused as for a field that is not there.
+        let mut blind = reader_of(
+            &site,
+            &rig,
+            "blind@example.test",
+            &changers,
+            &[(&key, None, FieldLevel::Hidden)],
+        )
+        .await?;
+        let hidden = ok(&get(&mut blind, &acme, &id).await?)?.clone();
+        assert_eq!(hidden["own_fields"], json!({}));
+        let refused = change(
+            &mut blind,
+            &acme,
+            &id,
+            json!({"version": hidden["version"], "fields": {key: "Sales"}}),
+        )
+        .await?;
+        assert_eq!(refused.status, StatusCode::FORBIDDEN, "{}", refused.body);
         Ok(())
     })
     .await

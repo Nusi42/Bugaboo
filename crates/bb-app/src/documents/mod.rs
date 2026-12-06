@@ -8,6 +8,7 @@
 //! (`restriction_store.rs`). Every read and change asks the one rule of sight of `bb-policy`
 //! through `place.rs`; a folder or a document may be *Restricted* to chosen groups (`restrict.rs`).
 
+mod change_plan;
 mod files;
 mod follow;
 mod links;

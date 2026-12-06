@@ -72,6 +72,9 @@ pub const EXPORT_PAGE_YES: MessageKey = MessageKey::new("export.page.yes");
 /// The message `export.readme.basis`.
 pub const EXPORT_README_BASIS: MessageKey = MessageKey::new("export.readme.basis");
 
+/// The message `field-for.documents`.
+pub const FIELD_FOR_DOCUMENTS: MessageKey = MessageKey::new("field-for.documents");
+
 /// The message `first-run.title`.
 pub const FIRST_RUN_TITLE: MessageKey = MessageKey::new("first-run.title");
 

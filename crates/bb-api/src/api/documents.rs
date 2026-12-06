@@ -203,6 +203,7 @@ async fn change_document(
                 version: body.version,
                 name: body.name,
                 folder: body.folder,
+                fields: body.fields,
             },
         )
         .await?;

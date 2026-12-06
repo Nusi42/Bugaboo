@@ -292,6 +292,7 @@ impl Item {
         match self.kind {
             RecordKind::Project => FieldFor::Projects,
             RecordKind::TimeEntry => FieldFor::TimeEntries,
+            RecordKind::Document => FieldFor::Documents,
             _ => FieldFor::Issues,
         }
     }

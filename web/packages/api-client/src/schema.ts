@@ -8128,6 +8128,13 @@ export interface components {
     };
     /** @description What to change about a folder or a document: what is left out stays as it is. */
     ChangeDocumentBody: {
+      /**
+       * @description The values of own fields of a page or a file to set, by the key (ID) of the field; `null`
+       *     takes a value away. They are not versioned with a page.
+       */
+      fields?: {
+        [key: string]: unknown;
+      };
       /** @description The address of the folder it moves into; `null` moves it to the top. */
       folder?: string | null;
       /** @description A new name. */
@@ -9205,6 +9212,11 @@ export interface components {
       name: string;
       /** @description The *Change note* of the newest version of a document, if it has one. */
       note?: string | null;
+      /**
+       * @description The values of the own fields of a page or a file, by the key (ID) of the field: only the
+       *     fields the reader may see.
+       */
+      own_fields: components["schemas"]["OwnValues"];
       page?: components["schemas"]["DocumentPageBody"] | null;
       /** @description The project. */
       project: components["schemas"]["ProjectRef"];
@@ -9668,7 +9680,7 @@ export interface components {
      * @description What an own field is added to.
      * @enum {string}
      */
-    FieldFor: "issues" | "projects" | "time-entries";
+    FieldFor: "issues" | "projects" | "time-entries" | "documents";
     /** @description A field in a section that is saved. */
     FieldInputBody: {
       /** @description The key of the field: the word of a built-in field or the ID of an own field. */

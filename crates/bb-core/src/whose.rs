@@ -205,6 +205,11 @@ pub const IN_CHANGES: &[PersonInChanges] = {
             member: Member::OwnField,
             link: Link::Subject,
         },
+        PersonInChanges {
+            kind: K::Document,
+            member: Member::OwnField,
+            link: Link::Subject,
+        },
     ]
 };
 

@@ -1,12 +1,15 @@
 //! The items and bodies of the routes of documents: what the answers hold and what a request
 //! sends, with the tables of the fields of the lists.
 
+use std::collections::BTreeMap;
+
 use bb_app::documents::{
     DocumentView, EntryView, FileView, PageView, RestrictionsView, VersionView,
 };
 use bb_core::document::EntryKind;
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
+use bb_core::own_fields_value::OwnValues;
 use bb_policy::{Masked, PersonRef};
 use serde::{Deserialize, Serialize};
 use utoipa::ToSchema;
@@ -177,6 +180,9 @@ pub(crate) struct DocumentItem {
     /// Whether the reader follows the document; left out for a folder, which nobody follows.
     #[serde(skip_serializing_if = "Option::is_none")]
     following: Option<bool>,
+    /// The values of the own fields of a page or a file, by the key (ID) of the field: only the
+    /// fields the reader may see.
+    own_fields: OwnValues,
     /// Counts up with every change. A change is made on the version that was looked at.
     version: i64,
 }
@@ -240,7 +246,11 @@ pub(crate) struct RestrictBody {
     pub(super) kept_from_ai: bool,
 }
 
-impl Masked for DocumentItem {}
+impl Masked for DocumentItem {
+    fn mask(value: &mut bb_policy::MaskedValue, mask: &bb_policy::FieldMask) {
+        bb_policy::drop_hidden_own_fields(value, "own_fields", mask);
+    }
+}
 
 impl From<&DocumentView> for DocumentItem {
     fn from(view: &DocumentView) -> Self {
@@ -261,6 +271,7 @@ impl From<&DocumentView> for DocumentItem {
             may_delete: view.may_delete,
             restriction: DocumentRestrictionBody::from(&view.restriction),
             following: view.following,
+            own_fields: view.own_fields.clone(),
             version: view.version,
         }
     }
@@ -336,6 +347,10 @@ pub(crate) struct ChangeDocumentBody {
     #[serde(default, deserialize_with = "bb_core::given::deserialize")]
     #[schema(value_type = Option<String>, nullable)]
     pub(super) folder: Option<SetTo<String>>,
+    /// The values of own fields of a page or a file to set, by the key (ID) of the field; `null`
+    /// takes a value away. They are not versioned with a page.
+    #[serde(default)]
+    pub(super) fields: BTreeMap<String, serde_json::Value>,
 }
 
 /// The text of a page to save under its edit lock.

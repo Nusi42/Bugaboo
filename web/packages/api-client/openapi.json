@@ -27763,6 +27763,14 @@
         "description": "What to change about a folder or a document: what is left out stays as it is.",
         "required": ["version"],
         "properties": {
+          "fields": {
+            "type": "object",
+            "description": "The values of own fields of a page or a file to set, by the key (ID) of the field; `null`\ntakes a value away. They are not versioned with a page.",
+            "additionalProperties": {},
+            "propertyNames": {
+              "type": "string"
+            }
+          },
           "folder": {
             "type": ["string", "null"],
             "description": "The address of the folder it moves into; `null` moves it to the top."
@@ -29783,6 +29791,7 @@
           "may_change",
           "may_delete",
           "restriction",
+          "own_fields",
           "version"
         ],
         "properties": {
@@ -29841,6 +29850,10 @@
           "note": {
             "type": ["string", "null"],
             "description": "The *Change note* of the newest version of a document, if it has one."
+          },
+          "own_fields": {
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of the own fields of a page or a file, by the key (ID) of the field: only the\nfields the reader may see."
           },
           "page": {
             "oneOf": [
@@ -30592,7 +30605,7 @@
       "FieldFor": {
         "type": "string",
         "description": "What an own field is added to.",
-        "enum": ["issues", "projects", "time-entries"]
+        "enum": ["issues", "projects", "time-entries", "documents"]
       },
       "FieldInputBody": {
         "type": "object",

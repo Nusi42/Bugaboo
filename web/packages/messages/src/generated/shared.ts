@@ -622,6 +622,7 @@ export const messages = {
   "field-for.issues": "Issues",
   "field-for.projects": "Projects",
   "field-for.time-entries": "Time entries",
+  "field-for.documents": "Documents",
   "field-look.badge": "Badge",
   "field-look.pill": "Pill",
   "field-look.plain-text": "Plain text",

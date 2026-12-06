@@ -13,7 +13,7 @@ use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, clean_change_note,
     clean_document_name, folders_inside, is_inside,
 };
-use bb_core::event::FieldChange;
+use bb_core::event::{EntityKind, FieldChange, RecordKind};
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
@@ -28,7 +28,6 @@ use super::spot::{Own, Spot, room_for_a_document};
 use super::types::{ChangeDocument, CreateDocument, DeleteDocument, DocumentView};
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, by, internal, set_to};
-use crate::event_members::difference;
 use crate::projects::Why;
 
 /// The names of the members of a folder or a document in its events: defined once, here.
@@ -60,7 +59,7 @@ pub(crate) mod member {
 const ADDRESS_TRIES: usize = 8;
 
 /// The value of a folder in an event: its ID, or nothing for the top.
-fn folder_value(folder: Option<FolderId>) -> serde_json::Value {
+pub(super) fn folder_value(folder: Option<FolderId>) -> serde_json::Value {
     json!(folder.map(|id| id.to_string()))
 }
 
@@ -393,23 +392,6 @@ pub(super) fn changed_entry(
     }
 }
 
-/// The members of the event of a rename or a move of `current` to `name` in `folder`: what
-/// differs, and the version counted up. Only the count when nothing differs.
-fn renamed_and_moved(current: &Entry, name: &str, folder: Option<FolderId>) -> Vec<FieldChange> {
-    [
-        difference(member::NAME, json!(current.name()), json!(name)),
-        difference(
-            member::FOLDER,
-            folder_value(current.parent()),
-            folder_value(folder),
-        ),
-    ]
-    .into_iter()
-    .flatten()
-    .chain(std::iter::once(counted_up(current.version())))
-    .collect()
-}
-
 /// Writes the entry on the version it had; `false` when it was changed since.
 pub(super) async fn update_entry<S: AuthStore>(
     transaction: &mut S::Transaction,
@@ -454,7 +436,7 @@ pub async fn change_document<S: AuthStore>(
     if current.in_trash() {
         return Err(not_found());
     }
-    if input.name.is_none() && input.folder.is_none() {
+    if input.name.is_none() && input.folder.is_none() && input.fields.is_empty() {
         return Err(ErrorCode::InvalidRequest.into());
     }
     let record = current.record();
@@ -474,7 +456,9 @@ pub async fn change_document<S: AuthStore>(
             .await?
             .map(|folder| folder.id),
     };
-    let changes = renamed_and_moved(&current, &name, folder);
+    let (own, changes) = ctx
+        .planned_change(&actor, &held, (&current, &input), (&name, folder))
+        .await?;
     if changes.len() == 1 {
         let view = ctx
             .document_view(&actor, &held, &project, &restrictions, &current)
@@ -491,6 +475,8 @@ pub async fn change_document<S: AuthStore>(
         joins: folder != current.parent(),
     };
     let (why, written, version) = (Why::default(), after.clone(), current.version());
+    let (own_writes, item) = (own.writes(), written.record().id);
+    let kind = EntityKind::from(RecordKind::Document);
     let stopped = why.clone();
     let (from, may_lift) = (current.parent(), held.allows(Permission::DecideRoles));
     let lifted = ctx
@@ -498,6 +484,9 @@ pub async fn change_document<S: AuthStore>(
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 S::lock_documents(transaction, spot.project).await?;
+                for (field, cells) in &own_writes {
+                    S::put_field_value(transaction, kind.clone(), item, *field, cells).await?;
+                }
                 let lifted =
                     judge_move::<S>(transaction, (&spot, &written), (from, may_lift), &stopped)
                         .await?;

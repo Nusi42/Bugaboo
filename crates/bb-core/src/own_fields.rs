@@ -312,8 +312,7 @@ impl FieldType {
 }
 
 words! {
-    /// What a field is added to (CF-08). Working days, documents and releases use the same
-    /// machinery later.
+    /// What a field is added to (CF-08). Working days and releases use the same machinery later.
     pub enum FieldFor {
         /// Issues.
         Issues => "issues",
@@ -322,6 +321,9 @@ words! {
         /// Time entries (TIME-13). The issue and the project hold a value of such a field too: it
         /// is the default of the entries booked there (ADR-0035, decision 1).
         TimeEntries => "time-entries",
+        /// Pages and files of the documents of a project (ADR-0051, decision 12). Their values are
+        /// not versioned with a page and not searched.
+        Documents => "documents",
     }
     messages name = "field-for."
 }

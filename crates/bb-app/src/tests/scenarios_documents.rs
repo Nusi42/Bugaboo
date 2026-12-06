@@ -102,6 +102,7 @@ pub(crate) async fn change_document_scenario(world: &World) -> Added {
                 version: folder.version,
                 name: Some("Specifications".to_owned()),
                 folder: None,
+                fields: std::collections::BTreeMap::new(),
             },
         ),
     )

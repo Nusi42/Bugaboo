@@ -150,15 +150,17 @@ fn default_text(
 
 impl<S: AuthStore> Ctx<'_, S> {
     /// Checks where a field is used: the projects and issue types are there (for the person: a type
-    /// they may not know is as good as none, `offers/known.rs`), and a field for projects has no
-    /// issue types.
+    /// they may not know is as good as none, `offers/known.rs`), and a field for projects or for
+    /// documents has no issue types.
     async fn check_scope(
         &self,
         actor: &Actor,
         applies_to: FieldFor,
         scope: &Scope,
     ) -> Result<Scope, AppError> {
-        if applies_to == FieldFor::Projects && !scope.issue_types.is_empty() {
+        if matches!(applies_to, FieldFor::Projects | FieldFor::Documents)
+            && !scope.issue_types.is_empty()
+        {
             return Err(ErrorCode::InvalidRequest.into());
         }
         let mut checked = Scope::default();
@@ -234,6 +236,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             FieldFor::Issues => Permission::ChangeIssues,
             FieldFor::Projects => Permission::ChangeProjectSettings,
             FieldFor::TimeEntries => Permission::BookTime,
+            FieldFor::Documents => Permission::ChangeDocuments,
         };
         Ok(self
             .store()

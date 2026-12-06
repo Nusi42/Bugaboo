@@ -84,6 +84,9 @@ pub struct ChangeDocument {
     pub name: Option<String>,
     /// The folder it moves into, by its address; `SetTo::Nothing` moves it to the top.
     pub folder: Option<SetTo<String>>,
+    /// The values of own fields of a page or a file, by the key of the field (`null` takes one
+    /// away): set under the version check of the document, not versioned with a page (CF-08).
+    pub fields: std::collections::BTreeMap<String, serde_json::Value>,
 }
 
 /// Put a folder (with what it holds) or a document into the trash, or take it out again (*Undo*).
@@ -264,6 +267,8 @@ pub struct DocumentView {
     pub restriction: RestrictionsView,
     /// Whether the person follows the document (ISS-07); none for a folder, which nobody follows.
     pub following: Option<bool>,
+    /// The values of own fields of a page or a file that the person may see (CF-08).
+    pub own_fields: bb_core::own_fields_value::OwnValues,
     /// Counts up with every change.
     pub version: i64,
 }

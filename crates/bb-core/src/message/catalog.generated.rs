@@ -3163,6 +3163,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("field-example.web-address", "For example: Customer page"),
     ("field-example.whole-number", "For example: Affected users"),
     ("field-example.yes-no", "For example: Needs a refund"),
+    ("field-for.documents", "Documents"),
     ("field-for.issues", "Issues"),
     ("field-for.projects", "Projects"),
     ("field-for.time-entries", "Time entries"),
