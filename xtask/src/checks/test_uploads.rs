@@ -28,7 +28,7 @@ const CHECK: &str = "crates/bb-server/src/tests/sign_in/files_http_check.rs";
 
 /// What the work packages and the security chapter name as proof, and where each test lives. The
 /// server part runs on both databases.
-pub(super) const REQUIRED: [Required; 40] = [
+pub(super) const REQUIRED: [Required; 41] = [
     Required::both(
         "att_02_a_file_is_stored_once_by_its_content_and_deleted_when_nothing_points_to_it",
     )
@@ -75,6 +75,8 @@ pub(super) const REQUIRED: [Required; 40] = [
     Required::anywhere("doc_05_the_text_of_a_file_stops_at_its_limit")
         .within("crates/bb-files/src/preview/tests.rs"),
     Required::both("doc_05_a_file_waiting_for_its_check_or_held_back_is_not_read")
+        .within("crates/bb-server/src/tests/sign_in/documents_search_http.rs"),
+    Required::both("doc_05_a_file_held_back_after_its_text_was_read_is_found_no_more")
         .within("crates/bb-server/src/tests/sign_in/documents_search_http.rs"),
     // The limits and the clean-up, where the rules are written.
     Required::anywhere("att_03_open_uploads_are_limited_in_number_and_in_bytes").within(APP),

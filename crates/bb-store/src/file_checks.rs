@@ -15,8 +15,11 @@ use crate::db::{Database, Row, Transaction, to_micros};
 use crate::documents::{read_version, version_select};
 use crate::error::StoreError;
 use crate::files::{attachment_select, read_attachment};
-use crate::schema::{AttachmentRow, Computed, DocumentVersionRow, FileCheckRow, StoredFileRow};
+use crate::schema::{
+    AttachmentRow, Computed, DocumentVersionRow, FileCheckRow, FileTextRow, StoredFileRow,
+};
 use crate::settings::{count_policy_version_up, policy_version};
+use crate::text_index::reindex_contents;
 use bb_core::settings::FILES_VIRUS_CHECK;
 use bb_core::version::Version;
 
@@ -278,7 +281,14 @@ impl FileCheckStore for AuthStorage {
         check: &FileCheck,
     ) -> Result<(), StoreError> {
         transaction.execute(&insert_check(check, true)?).await?;
-        Ok(())
+        // Held-back content is given to nobody, its text for search included (ADR-0052, decision
+        // 3): a text read while it was given goes, and the index forgets it in the same change.
+        let mut forget = Query::delete();
+        forget
+            .from_table(FileTextRow::Table)
+            .and_where(Expr::col(FileTextRow::Hash).eq(bytes_of(check.hash)));
+        transaction.execute(&forget).await?;
+        reindex_contents(transaction, &[check.hash]).await
     }
 
     async fn let_waiting_files_through(transaction: &mut Transaction) -> Result<u64, StoreError> {

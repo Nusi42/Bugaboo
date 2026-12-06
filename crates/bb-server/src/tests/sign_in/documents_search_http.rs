@@ -12,7 +12,7 @@ use serde_json::Value;
 
 use super::documents_http::{ADA_EDITOR, created, documents, lock, save, token_of, upload};
 use super::files_http::run_jobs;
-use super::files_http_check::check_on;
+use super::files_http_check::{AFTER_THE_START, check_on};
 use super::http::{Browser, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
 use super::perf_queries::{LIST_AT_MOST, assert_as_many_statements, five_and_forty};
@@ -269,11 +269,41 @@ async fn doc_05_a_file_waiting_for_its_check_or_held_back_is_not_read() -> TestR
         fake.behave(bb_testing::clamd::Behaviour::Answer);
         rig.clock.advance(60);
         run_jobs(&rig).await?;
-        // The stand-in is one word of the index: `bugaboo`, `harmless`, … never come from it.
-        assert!(names(&mut ada, "harmless", "").await?.is_empty());
+        // No word of the stand-in is found: the one text read is the waiting file's, found clean
+        // in the same round.
+        assert!(names(&mut ada, "eicar", "").await?.is_empty());
+        assert_eq!(rig.database.file_text_rows().await?, (1, 1));
         assert_eq!(names(&mut ada, "bad", "&names=true").await?, ["bad.txt"]);
         // The waiting file was found clean meanwhile and is read now.
         assert_eq!(names(&mut ada, "pangolin", "").await?, ["wait.txt"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_05_a_file_held_back_after_its_text_was_read_is_found_no_more() -> TestResult {
+    each_database("doc_05_held_back_later", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        // Unchecked: the check is off, so the text is read and found.
+        let bytes = format!("{TEST_HARMFUL} quetzal");
+        uploaded(&mut ada, &rig, acme, ("late.txt", bytes.as_bytes())).await?;
+        assert_eq!(names(&mut ada, "quetzal", "").await?, ["late.txt"]);
+        assert_eq!(rig.database.file_text_rows().await?, (1, 1));
+        // The check is switched on, and its round of the files stored before holds it back.
+        let fake = FakeClamd::start().await?;
+        check_on(&mut ada, &fake).await?;
+        rig.clock.advance(AFTER_THE_START);
+        run_jobs(&rig).await?;
+        assert!(names(&mut ada, "quetzal", "").await?.is_empty());
+        assert!(names(&mut ada, "eicar", "").await?.is_empty());
+        assert_eq!(rig.database.file_text_rows().await?, (0, 0));
+        // Its name is no text of the file: it is still found, with no piece of the file.
+        let found = hits(&mut ada, "late", "").await?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["found_in"], "name");
         Ok(())
     })
     .await

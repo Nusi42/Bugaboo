@@ -29,7 +29,7 @@ const STATUS: &str = "/api/v1/admin/status";
 const NOTIFICATIONS: &str = "/api/v1/notifications";
 
 /// How long after a start the round of the stored files runs (it keeps to the quiet hour).
-const AFTER_THE_START: i64 = 5 * 60;
+pub(super) const AFTER_THE_START: i64 = 5 * 60;
 
 /// Switches the virus check on, or off with `""`; the answer.
 async fn set_check(
