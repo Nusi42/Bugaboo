@@ -15,6 +15,7 @@ use bb_testing::Failure;
 use serde_json::{Value, json};
 
 use super::actors::{Actor, Project};
+use super::examples_documents::{DOCUMENT_LINK, DOCUMENT_UPLOAD, DOCUMENTS_ALSO_SEEN};
 use super::examples_themes::CHANGES_A_THEME_FOR_EVERYONE;
 use super::routes::Fixture;
 use crate::sign_in_tests::http::Browser;
@@ -117,24 +118,6 @@ const UPLOAD: [Quirk; 4] = [
     CHANGES_THE_FILES,
     Quirk::AtTheTargetProject,
     Quirk::NamesAMissingThing,
-    Quirk::TheirOwn,
-];
-
-/// A change of documents needs its permission and the sight of the documents of the project
-/// (*See documents*, ADR-0051, decision 7).
-const DOCUMENTS_ALSO_SEEN: [Quirk; 1] = [Quirk::AlsoNeeds(Permission::SeeDocuments)];
-
-/// A link by hand of a page and an issue of the target project: the issue is nobody's own, so it
-/// needs *Change documents* and the sight of the documents (ADR-0051, decision 8).
-const DOCUMENT_LINK: [Quirk; 2] = [
-    Quirk::OnTheTargetProject(Permission::ChangeDocuments),
-    Quirk::AlsoNeeds(Permission::SeeDocuments),
-];
-
-/// The finish of an upload of the documents names the actor's own upload, of the target project.
-const DOCUMENT_UPLOAD: [Quirk; 3] = [
-    Quirk::AlsoNeeds(Permission::SeeDocuments),
-    Quirk::AtTheTargetProject,
     Quirk::TheirOwn,
 ];
 

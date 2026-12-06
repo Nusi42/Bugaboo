@@ -4,6 +4,7 @@
 //! permission. A route that names an upload or a signed link names the actor's own where the actor
 //! may make one, and else one that is not theirs: an upload and a link belong to one person.
 
+use bb_app::access::Permission;
 use bb_app::documents::{
     CreateDocument, CreateReadyMadePage, DeleteDocument, DocumentQuery, FileLockChange,
     FinishDocumentUpload, StartDocumentUploadQuery,
@@ -14,12 +15,30 @@ use bb_testing::Failure;
 use serde_json::json;
 
 use super::actors::Project;
-use super::examples::Request;
+use super::examples::{Quirk, Request};
 use super::examples_editing::NO_LOCK_TOKEN;
 use super::examples_issues::an_issue;
 use super::routes::Fixture;
 use crate::sign_in_tests::http::Browser;
 use crate::sign_in_tests::rig::Rig;
+
+/// A change of documents needs its permission and the sight of the documents of the project
+/// (*See documents*, ADR-0051, decision 7).
+pub(super) const DOCUMENTS_ALSO_SEEN: [Quirk; 1] = [Quirk::AlsoNeeds(Permission::SeeDocuments)];
+
+/// A link by hand of a page and an issue of the target project: the issue is nobody's own, so it
+/// needs *Change documents* and the sight of the documents (ADR-0051, decision 8).
+pub(super) const DOCUMENT_LINK: [Quirk; 2] = [
+    Quirk::OnTheTargetProject(Permission::ChangeDocuments),
+    Quirk::AlsoNeeds(Permission::SeeDocuments),
+];
+
+/// The finish of an upload of the documents names the actor's own upload, of the target project.
+pub(super) const DOCUMENT_UPLOAD: [Quirk; 3] = [
+    Quirk::AlsoNeeds(Permission::SeeDocuments),
+    Quirk::AtTheTargetProject,
+    Quirk::TheirOwn,
+];
 
 /// An ID that no upload has.
 const NOBODYS_UPLOAD: &str = "5b0f6a3e-2d1c-4e8a-9f77-0a1b2c3d4e5f";

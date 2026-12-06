@@ -11,9 +11,9 @@
 //! lock was taken is refused as stale.
 
 use bb_core::ErrorCode;
-use bb_core::document::{Document, EntryKind, FileLock, FileLockNote};
+use bb_core::document::{Document, EntryKind, FileLock, FileLockNote, folders_inside};
 use bb_core::event::{Actor as EventActor, FieldChange};
-use bb_core::id::{DocumentId, UserId};
+use bb_core::id::{DocumentId, FolderId, ProjectId, UserId};
 use bb_core::keeping::Step;
 use bb_core::people_kinds::PeopleKind;
 use bb_core::sign_in::SecurityAction;
@@ -21,7 +21,7 @@ use bb_core::version::{Version, counted_up};
 use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, Place};
 use serde_json::json;
 
-use super::place::{Reached, Seen, not_found};
+use super::place::{Entry, Reached, Seen, not_found};
 use super::types::{DocumentView, FileLockChange, FileLockView};
 use super::write::member;
 use crate::access::Actor;
@@ -102,10 +102,10 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// `document.file-locked`; the error of the store.
     pub(crate) async fn refuse_others_lock(
         &self,
-        entry: &super::place::Entry,
+        entry: &Entry,
         person: UserId,
     ) -> Result<(), AppError> {
-        if let super::place::Entry::Document(document) = entry {
+        if let Entry::Document(document) = entry {
             self.lock_of_holder(document, person).await?;
         }
         Ok(())
@@ -317,7 +317,7 @@ pub async fn lock_file<S: AuthStore>(
                 &held,
                 &project,
                 &restrictions,
-                &super::place::Entry::Document(document),
+                &Entry::Document(document),
             )
             .await?;
         return Ok(held.authorize(view));
@@ -366,7 +366,7 @@ pub async fn lock_file<S: AuthStore>(
             &held,
             &project,
             &restrictions,
-            &super::place::Entry::Document(after),
+            &Entry::Document(after),
         )
         .await?;
     Ok(held.authorize(view))
@@ -444,7 +444,7 @@ pub async fn unlock_file<S: AuthStore>(
             &held,
             &project,
             &restrictions,
-            &super::place::Entry::Document(after),
+            &Entry::Document(after),
         )
         .await?;
     Ok(held.authorize(view))
@@ -485,4 +485,44 @@ pub async fn ask_to_finish_file<S: AuthStore>(
         .await
         .map_err(|error| change_failed::<S>(&error, Stops::NONE))?;
     Ok(held.authorize(Done))
+}
+
+/// The folders inside `root` of `project`, when no file in `root` or below it is locked by somebody
+/// else than `person`: such a file is renamed, moved and deleted by nobody but its holder, also
+/// with its folder (ADR-0051, decision 10). Judged after the lock of the project's documents, which
+/// taking a file lock holds too, so no lock comes in between.
+///
+/// # Errors
+/// The store's "aborted" error with `document.file-locked` said in `stopped`; the error of the
+/// store.
+pub(crate) async fn no_others_locks_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    (project, root): (ProjectId, FolderId),
+    person: UserId,
+    stopped: &Why,
+) -> Result<Vec<FolderId>, S::Error> {
+    let tree = S::folder_tree_in(transaction, project).await?;
+    let inside = folders_inside(&tree, root);
+    let holders: Vec<FolderId> = inside.iter().copied().chain([root]).collect();
+    if S::files_locked_by_others(transaction, holders, person).await? > 0 {
+        return Err(stopped.stop::<S>(ErrorCode::DocumentFileLocked));
+    }
+    Ok(inside)
+}
+
+/// For a folder `moved` in `project`, that no file in it or below it is locked by somebody else
+/// than `person` ([`no_others_locks_in`]); nothing for a document, whose own lock is judged before.
+///
+/// # Errors
+/// As for [`no_others_locks_in`].
+pub(crate) async fn no_others_locks_below<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    (project, moved): (ProjectId, &Entry),
+    person: UserId,
+    stopped: &Why,
+) -> Result<(), S::Error> {
+    if let Entry::Folder(folder) = moved {
+        no_others_locks_in::<S>(transaction, (project, folder.id), person, stopped).await?;
+    }
+    Ok(())
 }

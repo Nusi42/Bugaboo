@@ -11,11 +11,11 @@ use bb_core::ErrorCode;
 use bb_core::document::links::DocumentFollower;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, clean_change_note,
-    clean_document_name, folders_inside, is_inside,
+    clean_document_name, is_inside,
 };
 use bb_core::event::{EntityKind, FieldChange, RecordKind};
 use bb_core::files::PreviewStatus;
-use bb_core::given::SetTo;
+
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::sign_in::SecurityAction;
 use bb_core::version::{FIRST_VERSION, Version, counted_up, next};
@@ -23,6 +23,7 @@ use bb_policy::{Authorized, Permission, Place, move_lifts_a_restriction};
 use jiff::Timestamp;
 use serde_json::json;
 
+use super::file_lock::{no_others_locks_below, no_others_locks_in};
 use super::place::{Entry, Reached, Seen, not_found};
 use super::spot::{Own, Spot, room_for_a_document};
 use super::types::{ChangeDocument, CreateDocument, DeleteDocument, DocumentView};
@@ -433,29 +434,6 @@ pub(super) fn changed_entry(
     }
 }
 
-/// The folders inside `root` of `project`, when no file in `root` or below it is locked by somebody
-/// else than `person`: such a file is renamed, moved and deleted by nobody but its holder, also
-/// with its folder (ADR-0051, decision 10). Judged after the lock of the project's documents, which
-/// taking a file lock holds too, so no lock comes in between.
-///
-/// # Errors
-/// The store's "aborted" error with `document.file-locked` said in `stopped`; the error of the
-/// store.
-async fn no_others_locks_in<S: AuthStore>(
-    transaction: &mut S::Transaction,
-    (project, root): (ProjectId, FolderId),
-    person: UserId,
-    stopped: &Why,
-) -> Result<Vec<FolderId>, S::Error> {
-    let tree = S::folder_tree_in(transaction, project).await?;
-    let inside = folders_inside(&tree, root);
-    let holders: Vec<FolderId> = inside.iter().copied().chain([root]).collect();
-    if S::files_locked_by_others(transaction, holders, person).await? > 0 {
-        return Err(stopped.stop::<S>(ErrorCode::DocumentFileLocked));
-    }
-    Ok(inside)
-}
-
 /// Writes the entry on the version it had; `false` when it was changed since.
 pub(super) async fn update_entry<S: AuthStore>(
     transaction: &mut S::Transaction,
@@ -516,14 +494,9 @@ pub async fn change_document<S: AuthStore>(
         Some(name) => clean_document_name(name).ok_or(ErrorCode::InvalidRequest)?,
         None => current.name().to_owned(),
     };
-    let folder = match &input.folder {
-        None => current.parent(),
-        Some(SetTo::Nothing) => None,
-        Some(SetTo::Value(address)) => ctx
-            .folder_named(&sight, Some(address))
-            .await?
-            .map(|folder| folder.id),
-    };
+    let folder = ctx
+        .folder_after(&sight, input.folder.as_ref(), current.parent())
+        .await?;
     let (own, changes) = ctx
         .planned_change(&actor, &held, (&current, &input), (&name, folder))
         .await?;
@@ -588,23 +561,6 @@ pub async fn change_document<S: AuthStore>(
         .document_view(&actor, &held, &project, &restrictions, &after)
         .await?;
     Ok(held.authorize(view))
-}
-
-/// For a folder `moved` in `project`, that no file in it or below it is locked by somebody else
-/// than `person` ([`no_others_locks_in`]); nothing for a document, whose own lock is judged before.
-///
-/// # Errors
-/// As for [`no_others_locks_in`].
-async fn no_others_locks_below<S: AuthStore>(
-    transaction: &mut S::Transaction,
-    (project, moved): (ProjectId, &Entry),
-    person: UserId,
-    stopped: &Why,
-) -> Result<(), S::Error> {
-    if let Entry::Folder(folder) = moved {
-        no_others_locks_in::<S>(transaction, (project, folder.id), person, stopped).await?;
-    }
-    Ok(())
 }
 
 /// Judges, inside the change after the lock of the project's documents, a move of `moved` from

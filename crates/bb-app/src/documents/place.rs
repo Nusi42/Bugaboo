@@ -12,6 +12,7 @@ use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentAddress, Folder, FolderTree};
 use bb_core::document_restriction::{DocumentSight, Restriction};
 use bb_core::event::{EntityRef, RecordKind};
+use bb_core::given::SetTo;
 use bb_core::id::{FolderId, GroupId, ProjectId, UserId};
 use bb_core::project::Project;
 use bb_policy::{DocumentReader, Evaluation, Permission, Place};
@@ -489,6 +490,28 @@ impl<S: AuthStore> Ctx<'_, S> {
             Entry::Folder(folder) if folder.deleted_at.is_none() => Ok(Some(folder)),
             _ => Err(not_found()),
         }
+    }
+
+    /// The folder a change of a folder or a document asks for: none asked keeps `current`,
+    /// *Nothing* is the top, and an address names a folder the reader of `sight` sees outside the
+    /// trash.
+    ///
+    /// # Errors
+    /// As for [`Self::folder_named`].
+    pub(crate) async fn folder_after(
+        &self,
+        sight: &DocumentSight,
+        asked: Option<&SetTo<String>>,
+        current: Option<FolderId>,
+    ) -> Result<Option<FolderId>, AppError> {
+        Ok(match asked {
+            None => current,
+            Some(SetTo::Nothing) => None,
+            Some(SetTo::Value(address)) => self
+                .folder_named(sight, Some(address))
+                .await?
+                .map(|folder| folder.id),
+        })
     }
 
     /// The document of the project of `sight` at `address` that its reader sees and that is not in
