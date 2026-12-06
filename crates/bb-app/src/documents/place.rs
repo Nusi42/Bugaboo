@@ -116,7 +116,7 @@ pub(crate) struct Restrictions {
     /// The restricted folders and documents.
     pub(crate) list: Vec<Restriction>,
     /// Where every folder sits; empty when nothing is restricted.
-    pub(crate) tree: FolderTree,
+    pub(crate) tree: Arc<FolderTree>,
 }
 
 impl Actor {
@@ -261,14 +261,14 @@ impl<S: AuthStore> Ctx<'_, S> {
         let mut restricted: Vec<ProjectId> = list.iter().map(|each| each.project).collect();
         restricted.sort();
         restricted.dedup();
-        let tree = if restricted.is_empty() {
+        let tree = Arc::new(if restricted.is_empty() {
             FolderTree::new()
         } else {
             self.store()
                 .folder_places(restricted.clone())
                 .await
                 .map_err(failed)?
-        };
+        });
         Ok(projects
             .iter()
             .map(|project| {
@@ -277,12 +277,12 @@ impl<S: AuthStore> Ctx<'_, S> {
                     .filter(|each| each.project == *project)
                     .cloned()
                     .collect();
-                // The places of the folders of every restricted project: a folder is in one
-                // project, so the others' folders are never asked about.
+                // The places of the folders of every restricted project, shared and read once: a
+                // folder is in one project, so the others' folders are never asked about.
                 let tree = if own.is_empty() {
-                    FolderTree::new()
+                    Arc::default()
                 } else {
-                    tree.clone()
+                    Arc::clone(&tree)
                 };
                 (*project, Restrictions { list: own, tree })
             })
