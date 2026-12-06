@@ -13,6 +13,8 @@ mod common;
 #[cfg(test)] // Clippy lets tests unwrap only inside test modules (clippy.toml).
 mod compile_fail;
 #[cfg(test)] // Clippy lets tests unwrap only inside test modules (clippy.toml).
+mod documents;
+#[cfg(test)] // Clippy lets tests unwrap only inside test modules (clippy.toml).
 mod evaluation;
 #[cfg(test)] // Clippy lets tests unwrap only inside test modules (clippy.toml).
 mod guards;

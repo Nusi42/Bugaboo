@@ -92,6 +92,7 @@ not_personal!(jiff::civil::Date);
 
 impl<T: NotPersonal> NotPersonal for Option<T> {}
 impl<T: NotPersonal> NotPersonal for Vec<T> {}
+impl<T: NotPersonal> NotPersonal for std::collections::BTreeSet<T> {}
 impl<T: NotPersonal + ?Sized> NotPersonal for Box<T> {}
 
 /// What an entity's field holds, as written on the field.

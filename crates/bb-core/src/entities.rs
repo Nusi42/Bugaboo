@@ -35,6 +35,8 @@ crate::entities! {
     crate::document::Document,
     crate::document::DocumentVersion,
     crate::document::Folder,
+    crate::document_restriction::Restriction,
+    crate::document_restriction::RestrictionGroup,
     crate::ai::NeverSentMark,
     crate::ai::ToolCall,
     crate::ai::UsedReference,
