@@ -116,11 +116,13 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
-/// The new folder or page, with the first version of a page.
+/// The new folder or page, with the first version of a page and the issues that version names
+/// (*Mentioned in*).
 #[derive(Clone)]
 struct Made {
     entry: Entry,
     version: Option<DocumentVersion>,
+    mentioned: Vec<bb_core::id::IssueId>,
 }
 
 /// Where a new folder or page goes, what it is called, and who makes it when.
@@ -170,6 +172,7 @@ impl Made {
                         version: FIRST_VERSION,
                     }),
                     version: None,
+                    mentioned: Vec::new(),
                 })
             }
             EntryKind::Page => {
@@ -204,6 +207,7 @@ impl Made {
                 Ok(Self {
                     entry: Entry::Document(document),
                     version: Some(version),
+                    mentioned: Vec::new(),
                 })
             }
             EntryKind::File => Err(ErrorCode::InvalidRequest.into()),
@@ -240,10 +244,17 @@ impl Made {
             Entry::Document(document) => {
                 room_for_a_document::<S>(transaction, project, stopped).await?;
                 S::insert_document(transaction, document).await?;
-                match &self.version {
-                    Some(first) => S::insert_document_version(transaction, first).await,
-                    None => Ok(()),
-                }
+                let Some(first) = &self.version else {
+                    return Ok(());
+                };
+                S::insert_document_version(transaction, first).await?;
+                S::set_mentioned_issues(
+                    transaction,
+                    document.id,
+                    self.mentioned.clone(),
+                    document.made_at,
+                )
+                .await
             }
         }
     }
@@ -285,7 +296,14 @@ pub async fn create_document<S: AuthStore>(
         person: actor.person.id,
         now,
     };
-    let made = Made::of(&input, origin, &mut ctx.ids())?;
+    let mut made = Made::of(&input, origin, &mut ctx.ids())?;
+    if let Some(first) = made
+        .version
+        .as_ref()
+        .and_then(|first| first.text.as_deref())
+    {
+        made.mentioned = ctx.mentioned_issues_of(first).await?;
+    }
     let changes = made.changes();
     let event = ctx.event(by(actor.person.id), made.entry.record(), changes)?;
     let spot = Spot {

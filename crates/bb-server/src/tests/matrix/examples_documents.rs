@@ -15,6 +15,7 @@ use serde_json::json;
 use super::actors::Project;
 use super::examples::Request;
 use super::examples_editing::NO_LOCK_TOKEN;
+use super::examples_issues::an_issue;
 use super::routes::Fixture;
 use crate::sign_in_tests::http::Browser;
 use crate::sign_in_tests::rig::Rig;
@@ -234,6 +235,37 @@ pub(super) async fn document_request(
             Some(json!({})),
         ),
         "downloadDocumentFile" => ("GET", a_link(fixture, browser).await?, None),
+        _ => return link_request(fixture, operation).await,
+    }))
+}
+
+/// The request of a route of the links of documents, if the operation is one.
+async fn link_request(fixture: &Fixture<'_>, operation: &str) -> Result<Option<Request>, Failure> {
+    let documents = documents(fixture);
+    Ok(Some(match operation {
+        "listDocumentIssues" => (
+            "GET",
+            format!("{documents}/{}/issues", a_page(fixture).await?),
+            None,
+        ),
+        "listIssueDocuments" => (
+            "GET",
+            format!("/api/v1/issues/{}/documents", an_issue(fixture).await?),
+            None,
+        ),
+        "linkDocumentIssue" | "unlinkDocumentIssue" => (
+            if operation == "linkDocumentIssue" {
+                "PUT"
+            } else {
+                "DELETE"
+            },
+            format!(
+                "{documents}/{}/issues/{}",
+                a_page(fixture).await?,
+                an_issue(fixture).await?
+            ),
+            None,
+        ),
         _ => return Ok(None),
     }))
 }

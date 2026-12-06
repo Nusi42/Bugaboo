@@ -11,13 +11,12 @@ use bb_core::files::{LinkTarget, PreviewStatus};
 use bb_core::paging::{page_size, window};
 use bb_core::people_kinds::PeopleKind;
 use bb_core::project::Project;
-use bb_markdown::{Options, render};
 use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, PersonRef};
 
 use super::place::{Entry, Restrictions, not_found};
 use super::types::{
     DocumentQuery, DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery, EntryView,
-    FileView, PageView, RestrictionsView, VersionPage, VersionView,
+    FileView, RestrictionsView, VersionPage, VersionView,
 };
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
@@ -56,23 +55,6 @@ impl From<&Document> for EntryView {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// The text of a page as safe HTML for whoever reads it: rendered by `bb-markdown` with the
-    /// organization's image hosts, every issue ID and name left as text (the chips of a page are
-    /// resolved for the reader later, ADR-0051, decision 8), so the HTML tells of nobody's issue.
-    pub(crate) async fn page_html(&self, text: &str) -> Result<String, AppError> {
-        let image_hosts = self.image_hosts().await?;
-        let found = render(text, &Options::default()).tokens.len();
-        Ok(render(
-            text,
-            &Options {
-                image_hosts,
-                plain_tokens: (0..found).collect(),
-                ..Options::default()
-            },
-        )
-        .html)
-    }
-
     /// The file of the version as `actor` gets it: its type and size, and the signed links of the
     /// file and of its preview.
     async fn file_view(
@@ -168,10 +150,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             ),
         };
         let page = match newest.as_ref().and_then(|version| version.text.as_ref()) {
-            Some(text) => Some(PageView {
-                text: text.clone(),
-                html: self.page_html(text).await?,
-            }),
+            Some(text) => Some(self.page_view(actor, text).await?),
             None => None,
         };
         let file = match &newest {

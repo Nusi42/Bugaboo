@@ -98,6 +98,8 @@ mod dashboards_asked_http;
 mod dashboards_boxes_http;
 mod dashboards_http;
 mod dashboards_more_http;
+mod document_links_http;
+mod document_pages_http;
 mod documents_http;
 mod documents_restricted_http;
 mod documents_restricted_property;

@@ -19,10 +19,7 @@ use bb_core::comment::{
 use bb_core::id::{CommentId, GroupId, RoleId, UserId};
 use bb_core::issue::Issue;
 use bb_core::people_kinds::PeopleKind;
-use bb_core::readable_id::ReadableId;
-use bb_markdown::{
-    MAX_RESOLVED_ISSUE_IDS, MAX_RESOLVED_MENTIONS, Options, Token, TokenKind, render,
-};
+use bb_markdown::{MAX_RESOLVED_MENTIONS, Options, Token, TokenKind, render};
 use bb_policy::{Evaluation, PeopleContext, row_reaches};
 
 use crate::access::Actor;
@@ -183,63 +180,26 @@ impl<S: AuthStore> Ctx<'_, S> {
         tokens: &[Token],
     ) -> Result<Resolution, AppError> {
         let level = held.people_level(PeopleKind::Mentions, PeopleContext::Ordinary);
-        let mut resolution = Resolution::default();
-        let mut maker = None;
-        let (mut mentions, mut issue_ids) = (0, 0);
+        // The issue IDs by the one rule of chips (`chips.rs`), with its cap.
+        let chips = self.issue_chips(actor, text, tokens).await?;
+        let mut resolution = Resolution {
+            plain: chips.plain,
+            named: Vec::new(),
+        };
+        let mut mentions = 0;
         for (index, token) in tokens.iter().enumerate() {
-            let written = &text[token.start..token.end];
-            // Past the limits a token stays text, without a look-up: a hostile text cannot make a
+            if token.kind != TokenKind::Mention {
+                continue;
+            }
+            // Past the limit a mention stays text, without a look-up: a hostile text cannot make a
             // page cost thousands of statements for everybody who reads it.
-            let (count, most) = match token.kind {
-                TokenKind::IssueId => (&mut issue_ids, MAX_RESOLVED_ISSUE_IDS),
-                TokenKind::Mention => (&mut mentions, MAX_RESOLVED_MENTIONS),
-            };
-            *count += 1;
-            if *count > most {
+            mentions += 1;
+            if mentions > MAX_RESOLVED_MENTIONS {
                 resolution.plain.push(index);
                 continue;
             }
-            let named = match token.kind {
-                TokenKind::IssueId => {
-                    let known = locked(&self.known.issue_ids)
-                        .get(&(actor.person.id, written.to_owned()))
-                        .copied();
-                    let seen = if let Some(known) = known {
-                        known
-                    } else {
-                        let seen = match written.parse::<ReadableId>() {
-                            Ok(_) => match self.find_issue(written).await? {
-                                Some(found) => {
-                                    if maker.is_none() {
-                                        maker = Some(self.line_maker().await?);
-                                    }
-                                    match maker.as_mut() {
-                                        Some(maker) => self
-                                            .line_of(actor, maker, &found.issue)
-                                            .await?
-                                            .is_some(),
-                                        None => false,
-                                    }
-                                }
-                                None => false,
-                            },
-                            Err(_) => false,
-                        };
-                        locked(&self.known.issue_ids)
-                            .insert((actor.person.id, written.to_owned()), seen);
-                        seen
-                    };
-                    if !seen {
-                        resolution.plain.push(index);
-                    }
-                    continue;
-                }
-                TokenKind::Mention => {
-                    let handle = written.trim_start_matches('@');
-                    self.name_behind(level, issue, handle).await?
-                }
-            };
-            match named {
+            let handle = text[token.start..token.end].trim_start_matches('@');
+            match self.name_behind(level, issue, handle).await? {
                 Some(named) => {
                     if !resolution.named.contains(&named) {
                         resolution.named.push(named);
@@ -248,6 +208,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 None => resolution.plain.push(index),
             }
         }
+        resolution.plain.sort_unstable();
         Ok(resolution)
     }
 

@@ -266,6 +266,11 @@ at = [
 reason = "Ready-made is the glossary's own term (Ready-made box): a box Bugaboo offers ready to use. It does not mean creating something, which the glossary calls Create."
 
 [[allow]]
+term = "link"
+at = ["api:operation linkDocumentIssue", "api:schema LinkKind"]
+reason = "Link a document and Link an issue are the glossary's own terms (ADR-0051, decision 8): a document and an issue connected by hand or by a page that names the issue. Not the connection between two issues, which is a Relation."
+
+[[allow]]
 term = "made"
 at = ["messages/en.json#personal-kind.ready-made-page"]
 reason = "Ready-made page is the glossary's own term (Ready-made page): a page Bugaboo offers to start a new page from. It does not mean creating something, which the glossary calls Create."

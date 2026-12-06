@@ -18,6 +18,7 @@ use super::runs as sru;
 use super::scenarios::{self as s, Added};
 use super::scenarios_ai as sai;
 use super::scenarios_dashboards as sdb;
+use super::scenarios_document_links as sdl;
 use super::scenarios_documents as sdo;
 use super::scenarios_fields as sf;
 use super::scenarios_files as sfi;
@@ -257,6 +258,8 @@ table! {
     "restore_document" => sdo::restore_document_scenario,
     "restrict_document" => sdo::restrict_document_scenario,
     "save_page" => sdo::save_page_scenario,
+    "link_document" => sdl::link_document_scenario,
+    "unlink_document" => sdl::unlink_document_scenario,
     "finish_document_upload" => sdo::finish_document_upload_scenario,
     "save_copy" => ss::save_copy_scenario,
     "set_project_list" => ss::set_project_list_scenario,

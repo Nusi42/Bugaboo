@@ -175,6 +175,7 @@ pub async fn save_page<S: AuthStore>(
         file_name: None,
         preview: PreviewStatus::Without,
     };
+    let mentioned = ctx.mentioned_issues_of(&text).await?;
     let mut changes = version_changes(&version, before.as_deref());
     changes.push(counted_up(base));
     let event = ctx.event(by(actor.person.id), record.clone(), changes)?;
@@ -217,6 +218,7 @@ pub async fn save_page<S: AuthStore>(
                         ..version
                     };
                     S::insert_document_version(transaction, &version).await?;
+                    S::set_mentioned_issues(transaction, id, mentioned, now).await?;
                     Ok(Written::Saved(after))
                 })
             },

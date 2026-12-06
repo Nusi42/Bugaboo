@@ -10,6 +10,8 @@ mod use_cases_macro;
 #[macro_use]
 mod use_case_list_system;
 #[macro_use]
+mod use_case_list_documents;
+#[macro_use]
 mod use_case_list;
 
 mod access_keys;
@@ -90,12 +92,14 @@ use crate::comments::{
     delete_comment, mention_choices, restore_comment, save_comment,
 };
 use crate::documents::{
-    ChangeDocument, CreateDocument, DeleteDocument, DocumentHitPage, DocumentQuery,
-    DocumentSearchQuery, DocumentVersionsQuery, DocumentView, DocumentsPage, DocumentsQuery,
-    FinishDocumentUpload, RestrictDocument, SavePage, StartDocumentUploadQuery, VersionPage,
-    change_document, create_document, delete_document, document, document_versions, documents,
-    finish_document_upload, restore_document, restrict_document, save_page, search_documents,
-    start_document_upload,
+    ChangeDocument, CreateDocument, DeleteDocument, DocumentHitPage, DocumentIssuesQuery,
+    DocumentQuery, DocumentSearchQuery, DocumentVersionsQuery, DocumentView, DocumentsPage,
+    DocumentsQuery, FinishDocumentUpload, IssueDocuments, IssueDocumentsQuery, LinkDocument,
+    RelatedIssues, RestrictDocument, SavePage, StartDocumentUploadQuery, VersionPage,
+    change_document, create_document, delete_document, document, document_issues,
+    document_versions, documents, finish_document_upload, issue_documents, link_document,
+    restore_document, restrict_document, save_page, search_documents, start_document_upload,
+    unlink_document,
 };
 use crate::editing::{
     AskToFinish, CheckVersionsQuery, DraftSlot, DraftView, EditAnyway, HeartbeatAnswer,

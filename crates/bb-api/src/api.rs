@@ -66,6 +66,7 @@ mod comments;
 mod dashboards;
 mod data_exports;
 mod date_range;
+mod document_links;
 mod documents;
 mod editing;
 mod field_permissions;
@@ -232,6 +233,7 @@ where
         .merge(releases::routes())
         .merge(documents::routes())
         .merge(documents::search_routes(limits))
+        .merge(document_links::routes())
         .merge(tags::routes())
         .merge(many_changes::routes())
         .merge(runs::routes())

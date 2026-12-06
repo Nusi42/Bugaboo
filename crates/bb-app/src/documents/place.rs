@@ -5,7 +5,8 @@
 //! [`Ctx::documents_of`], and a folder or document the person may not see answers like one that
 //! does not exist.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::hash_map::Entry as Slot;
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::sync::Arc;
 
 use bb_core::ErrorCode;
@@ -190,6 +191,21 @@ impl<S: AuthStore> Ctx<'_, S> {
         let reached = self.documents_of(actor, project, Some(permission)).await?;
         let entry = self.entry_at(&reached.seen.sight, entry).await?;
         Ok((reached, entry))
+    }
+
+    /// Whether the person sees the project they name (not only knows of it).
+    pub(crate) async fn sees_project_named(
+        &self,
+        actor: &Actor,
+        project: &str,
+    ) -> Result<bool, AppError> {
+        let Some(found) = self.find_project(project).await? else {
+            return Ok(false);
+        };
+        Ok(self
+            .evaluation_of(actor, Place::Project(found.project.id))
+            .await?
+            .sees_project())
     }
 
     /// What the person holds in the project of `project`, and what they see of its documents, when
@@ -382,6 +398,60 @@ impl<S: AuthStore> Ctx<'_, S> {
         } else {
             Err(not_found())
         }
+    }
+
+    /// The documents among `documents` that `actor` sees, in their order: the one rule of sight of
+    /// documents (ADR-0051, decision 7) for documents of any project, as an issue's *Documents*
+    /// lists them, with each project judged once. What is left out is not counted.
+    ///
+    /// # Errors
+    /// An internal error when the engine or the store fails.
+    pub(crate) async fn documents_seen(
+        &self,
+        actor: &Actor,
+        documents: Vec<Document>,
+    ) -> Result<Vec<Document>, AppError> {
+        let mut sights: HashMap<ProjectId, Option<DocumentSight>> = HashMap::new();
+        let mut seen = Vec::with_capacity(documents.len());
+        for document in documents {
+            let sight = match sights.entry(document.project) {
+                Slot::Occupied(found) => found.into_mut(),
+                Slot::Vacant(free) => {
+                    free.insert(self.sight_of_actor(actor, document.project).await?)
+                }
+            };
+            if sight
+                .as_ref()
+                .is_some_and(|sight| sight.sees_document(&document))
+            {
+                seen.push(document);
+            }
+        }
+        Ok(seen)
+    }
+
+    /// What `actor` sees of the documents of `project`, as a request reads them (an agent or an AI
+    /// app as AI); none where they see none.
+    ///
+    /// # Errors
+    /// An internal error when the engine or the store fails.
+    async fn sight_of_actor(
+        &self,
+        actor: &Actor,
+        project: ProjectId,
+    ) -> Result<Option<DocumentSight>, AppError> {
+        let held = self.evaluation_of(actor, Place::Project(project)).await?;
+        if !held.sees_documents() {
+            return Ok(None);
+        }
+        let restrictions = self.restrictions_of_project(project).await?;
+        self.document_sight(
+            actor.person.id,
+            &held,
+            actor.document_reader(),
+            &restrictions,
+        )
+        .await
     }
 
     /// The folder or document of the project at `address`, whoever sees it.

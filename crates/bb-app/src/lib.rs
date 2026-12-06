@@ -10,6 +10,7 @@ pub mod auth;
 pub mod backups;
 pub mod boards;
 pub mod calendar;
+mod chips;
 pub mod comments;
 pub mod context;
 pub mod dashboards;

@@ -14,6 +14,7 @@ use utoipa::ToSchema;
 use super::super::VERSION_PATH;
 use super::super::access_bodies::NamedRef;
 use super::super::projects::ProjectRef;
+use super::super::relations::IssueRef;
 use crate::lean::FieldSpec;
 
 /// The name of the list of a folder, so its cursors are its own.
@@ -85,8 +86,11 @@ pub(crate) struct DocumentPageBody {
     /// The Markdown.
     text: String,
     /// The text as safe HTML, made by the server with the renderer of the editor's preview (the
-    /// mark `x-safe-html`).
+    /// mark `x-safe-html`): an issue ID is a chip only where the reader sees the issue.
     html: String,
+    /// The issues of the chips of the page, each the reader sees, with its status and title; an
+    /// issue the reader does not see is not here and stays text.
+    issues: Vec<IssueRef>,
 }
 
 impl From<&PageView> for DocumentPageBody {
@@ -94,6 +98,7 @@ impl From<&PageView> for DocumentPageBody {
         Self {
             text: page.text.clone(),
             html: page.html.clone(),
+            issues: page.issues.iter().map(IssueRef::from).collect(),
         }
     }
 }

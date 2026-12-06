@@ -2687,6 +2687,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/issues/{issue}/documents": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The documents the issue is linked to (its *Documents*): the pages that name it and the
+     *     documents linked by hand, each only when the reader may see it and it is not in the trash,
+     *     newest first, a page at a time. Needs sight of the issue.
+     */
+    get: operations["listIssueDocuments"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/issues/{issue}/fields/{field}/text": {
     parameters: {
       query?: never;
@@ -4997,6 +5018,52 @@ export interface paths {
      *     Its address stays. Needs *See documents* and *Change documents*.
      */
     patch: operations["changeDocument"];
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/issues": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The issues the document is linked to (*Related issues*): the issues its newest version names
+     *     and the ones linked by hand, each only when the reader sees it. A document in the trash shows
+     *     none. Needs *See documents*.
+     */
+    get: operations["listDocumentIssues"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{project}/documents/{document}/issues/{issue}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Links the document and the issue by hand (*Link a document*, *Link an issue*). Needs sight of
+     *     both and *Change documents* on the document or the right to change the issue. A link that is
+     *     there already changes nothing.
+     */
+    put: operations["linkDocumentIssue"];
+    post?: never;
+    /**
+     * Takes the link by hand between the document and the issue away. A page that names the issue
+     *     stays linked to it (*Mentioned in*). Needs what linking needs.
+     */
+    delete: operations["unlinkDocumentIssue"];
+    options?: never;
+    head?: never;
+    patch?: never;
     trace?: never;
   };
   "/api/v1/projects/{project}/documents/{document}/page": {
@@ -9138,9 +9205,14 @@ export interface components {
     DocumentPageBody: {
       /**
        * @description The text as safe HTML, made by the server with the renderer of the editor's preview (the
-       *     mark `x-safe-html`).
+       *     mark `x-safe-html`): an issue ID is a chip only where the reader sees the issue.
        */
       html: SafeHtml;
+      /**
+       * @description The issues of the chips of the page, each the reader sees, with its status and title; an
+       *     issue the reader does not see is not here and stays text.
+       */
+      issues: components["schemas"]["IssueRef"][];
       /** @description The Markdown. */
       text: string;
     };
@@ -10302,6 +10374,29 @@ export interface components {
       /** @description The long-text own fields as safe HTML, one for each the person may see. */
       own_fields_html: components["schemas"]["OwnHtmlBody"][];
     };
+    /** @description One document an issue is linked to. */
+    IssueDocumentItem: {
+      /** @description The address of the document: `/p/<project>/docs/<id>/<name>`. */
+      id: string;
+      /** @description A page or a file. */
+      kind: components["schemas"]["EntryKind"];
+      /** @description How they are linked: `mentioned-in` (the page names the issue), `by-hand`, or both. */
+      kinds: components["schemas"]["LinkKind"][];
+      /** @description What it is called. */
+      name: string;
+      /** @description The project of the document. */
+      project: components["schemas"]["ProjectRef"];
+    };
+    /**
+     * @description A page of the documents an issue is linked to that the reader may see, newest first, with no
+     *     count of the others.
+     */
+    IssueDocumentsBody: {
+      /** @description The documents, newest first. */
+      items: components["schemas"]["IssueDocumentItem"][];
+      /** @description The cursor of the next page; left out on the last page. */
+      next_cursor?: string | null;
+    };
     /**
      * @description The icon of an issue type, by its name in Lucide.
      * @enum {string}
@@ -10845,6 +10940,11 @@ export interface components {
      * @enum {string}
      */
     LimitKind: "changes-a-minute" | "issues-at-once" | "attempts-on-one-issue";
+    /**
+     * @description How a document and an issue are linked: the page names the issue, or a person linked them by hand.
+     * @enum {string}
+     */
+    LinkKind: "mentioned-in" | "by-hand";
     /** @description The size of a list a text setting holds (items separated by commas). */
     ListLimitsBody: {
       /**
@@ -13558,6 +13658,11 @@ export interface components {
       name: string;
       /** @description What it means (the ID of its kind). */
       relation_kind: string;
+    };
+    /** @description The issues a document is linked to that the reader sees, with no count of the others. */
+    RelatedIssuesBody: {
+      /** @description The issues, in the order they were linked. */
+      items: components["schemas"]["RelatedIssueItem"][];
     };
     /**
      * @description What happened to a relation.
@@ -16443,8 +16548,6 @@ export interface components {
   parameters: {
     /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
     Fields: string;
-    /** @description Where the page starts: the `next_cursor` of the page before. */
-    Cursor: string;
   };
   requestBodies: never;
   headers: {
@@ -16519,7 +16622,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -16553,7 +16656,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -16620,7 +16723,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -16826,7 +16929,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -17316,7 +17419,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -17657,7 +17760,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -17797,7 +17900,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -18031,7 +18134,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description What to list: people (when left out), groups or roles. */
@@ -18070,7 +18173,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -18364,7 +18467,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -19393,7 +19496,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /**
@@ -19577,7 +19680,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -19641,7 +19744,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description The ones the person made (`mine`, the default) or the ones shared with them (`shared`). */
@@ -19805,7 +19908,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Groups or projects. */
@@ -20128,7 +20231,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Words that every found name holds, without regard to capitals. */
@@ -20698,7 +20801,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -21040,7 +21143,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -21202,7 +21305,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Words that every found name holds, without regard to capitals. */
@@ -21243,7 +21346,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -21399,7 +21502,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description The ID or short name of a project. */
@@ -21504,7 +21607,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -21807,6 +21910,42 @@ export interface operations {
       503: components["responses"]["Unavailable"];
     };
   };
+  listIssueDocuments: {
+    parameters: {
+      query?: {
+        /** @description The `next_cursor` of the page before; left out for the first page. */
+        cursor?: string;
+        /** @description How many documents the page holds at most; the usual size when left out. */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The readable ID (WEB-142) or the internal ID of the issue. */
+        issue: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The documents. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["IssueDocumentsBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
   saveIssueFieldText: {
     parameters: {
       query?: never;
@@ -21881,7 +22020,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -22001,7 +22140,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -22039,7 +22178,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Everything (the default), only the comments, or only the changes. */
@@ -22220,7 +22359,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description The start of a name; every choice when left out. */
@@ -22333,7 +22472,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -22501,7 +22640,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -22636,7 +22775,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -22808,7 +22947,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description The ID or short name of a project. */
@@ -22913,7 +23052,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -22987,7 +23126,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description The ID or short name of a project. */
@@ -24111,7 +24250,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -24845,7 +24984,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description All of them (the default), the unread ones, or the ones that mention the person. */
@@ -24935,7 +25074,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -25102,7 +25241,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -25221,7 +25360,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -25286,7 +25425,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /**
@@ -25928,7 +26067,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /**
@@ -26145,7 +26284,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Words that every found name holds, in any order; left out or empty, everybody is listed. */
@@ -26199,7 +26338,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description What to list: people (when left out), groups or roles. */
@@ -26242,7 +26381,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -26319,7 +26458,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -26527,6 +26666,101 @@ export interface operations {
       503: components["responses"]["Unavailable"];
     };
   };
+  listDocumentIssues: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The issues. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["RelatedIssuesBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  linkDocumentIssue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+        /** @description The readable ID (WEB-142) or the internal ID of the issue. */
+        issue: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description They are linked. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  unlinkDocumentIssue: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+        /** @description The address of the document. */
+        document: string;
+        /** @description The readable ID (WEB-142) or the internal ID of the issue. */
+        issue: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description They are not linked by hand. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
   savePage: {
     parameters: {
       query?: never;
@@ -26641,7 +26875,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -26682,7 +26916,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -26893,7 +27127,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -27186,7 +27420,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -27462,7 +27696,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -27591,7 +27825,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Only the roles the person who asks may give: those whose permissions they all hold. */
@@ -27895,7 +28129,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -27999,7 +28233,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description The ones the person made (`mine`, the default) or the ones shared with them (`shared`). */
@@ -28065,7 +28299,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Groups or projects. */
@@ -28508,7 +28742,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -28941,7 +29175,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };
@@ -29680,7 +29914,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
         /** @description Words that every found name holds, without regard to capitals. */
@@ -29719,7 +29953,7 @@ export interface operations {
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
         /** @description Where the page starts: the `next_cursor` of the page before. */
-        cursor?: components["parameters"]["Cursor"];
+        cursor?: string;
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
       };

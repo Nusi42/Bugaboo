@@ -1,12 +1,13 @@
 //! The list of the use cases of [`AuthApi`](super::AuthApi), once: one line per use case, the
 //! name of the function, its input and its output. `api.rs` hands it to `use_cases!`, where the
 //! names are found; ARCH-EVENTS and the API read this list. The use cases of the system pages
-//! (the virus check, the file storage) are in `use_case_list_system.rs`, which adds them.
+//! (the virus check, the file storage) are in `use_case_list_system.rs`, and those of the links,
+//! follows and ready-made pages of documents in `use_case_list_documents.rs`, which add them.
 
 /// Hands the list of the use cases to the macro `$then`.
 macro_rules! each_use_case {
     ($then:ident) => {
-        each_system_use_case! { $then;
+        each_document_use_case! { $then;
             /// Whether setup is open and whether people may sign up.
             status(StatusQuery) -> AuthStatus;
             /// Who is behind a session.

@@ -356,8 +356,9 @@ pub(crate) struct Known {
             Option<crate::comments::Named>,
         >,
     >,
-    /// Whether a reader sees the issue an ID in a text names.
-    pub(crate) issue_ids: Mutex<HashMap<(UserId, String), bool>>,
+    /// The line of the issue an ID in a text names, for a reader who sees it; none for one who
+    /// does not, or for an ID that names nothing (`chips.rs`).
+    pub(crate) issue_ids: Mutex<HashMap<(UserId, String), Option<crate::relations::IssueLine>>>,
     /// The names of the groups and of the roles, read once for all the handles of a request.
     pub(crate) group_names: NamesRead<bb_core::id::GroupId>,
     pub(crate) role_names: NamesRead<bb_core::id::RoleId>,

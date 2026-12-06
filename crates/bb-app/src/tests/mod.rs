@@ -162,6 +162,7 @@ mod saved_searches_receivers;
 mod scenarios;
 mod scenarios_ai;
 mod scenarios_dashboards;
+mod scenarios_document_links;
 mod scenarios_documents;
 mod scenarios_fields;
 mod scenarios_files;

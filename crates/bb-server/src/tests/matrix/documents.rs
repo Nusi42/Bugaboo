@@ -2,7 +2,9 @@
 //! documents, run on a folder, page, file or upload inside a folder restricted to one group, as a
 //! project lead in that group (the member) and as a project lead in no group of it (the outsider).
 //! The member is let in everywhere; the outsider is told on every route that what it names does not
-//! exist. The lines of the record start with `restricted`. Beside it, the property test
+//! exist. A list that belongs to something else, the *Documents* of an issue, tells the outsider
+//! nothing of the restricted page when the page is left out of it, and counts as not there. The
+//! lines of the record start with `restricted`. Beside it, the property test
 //! `doc_03_nothing_tells_of_a_restricted_document` (`sign_in_tests`) tries random trees.
 
 use axum::Router;
@@ -18,7 +20,7 @@ use super::routes::{Expect, seen};
 use crate::sign_in_tests::documents_http::{created, documents, upload};
 use crate::sign_in_tests::documents_restricted_http::restrict;
 use crate::sign_in_tests::http::{Browser, rig_and_app};
-use crate::sign_in_tests::issues_site::{Site, ok, text_in};
+use crate::sign_in_tests::issues_site::{PROJECTS, Site, key_of, ok, text_in};
 
 /// The words of the files the scene uploads.
 const BYTES: &[u8] = b"Inside a restricted folder.";
@@ -45,10 +47,16 @@ impl Answered {
     }
 }
 
+/// The request of one call: its method, its address and its body, and a restricted document that
+/// must not be named in an answer that lists the documents of something else.
+type Request = (&'static str, String, Option<Value>, Option<String>);
+
 /// The restricted folder of the scene, and Ada who makes what each route works on.
 struct Scene<'a> {
     project: &'a str,
     folder: &'a str,
+    /// The issue type of the issues the scene makes.
+    issue_type: &'a str,
     numbers: std::cell::Cell<u32>,
 }
 
@@ -66,6 +74,29 @@ impl Scene<'_> {
             &created(ada, self.project, "page", &name, Some(self.folder)).await?,
             "id",
         )
+    }
+
+    /// A new issue of the project, by its readable ID.
+    async fn issue(&self, ada: &mut Browser) -> Result<String, Failure> {
+        let title = format!("Issue {}", self.next());
+        let made = ada
+            .send(
+                "POST",
+                &format!("{PROJECTS}/{}/issues", self.project),
+                Some(json!({"issue_type": self.issue_type, "title": title})),
+            )
+            .await?;
+        key_of(&made)
+    }
+
+    /// A new page in the folder that names `issue`.
+    async fn page_naming(&self, ada: &mut Browser, issue: &str) -> Result<String, Failure> {
+        let name = format!("Page {}", self.next());
+        let body = json!({"kind": "page", "name": name, "folder": self.folder, "text": issue});
+        let made = ada
+            .send("POST", &documents(self.project), Some(body))
+            .await?;
+        text_in(ok(&made)?, "id")
     }
 
     /// A new file in the folder.
@@ -109,10 +140,13 @@ impl Scene<'_> {
         &self,
         route: &str,
         (ada, member): (&mut Browser, &mut Browser),
-    ) -> Result<(&'static str, String, Option<Value>), Failure> {
+    ) -> Result<Request, Failure> {
         let base = documents(self.project);
+        if let Some(request) = self.link_request(route, ada, &base).await? {
+            return Ok(request);
+        }
         let folder = self.folder;
-        Ok(match route {
+        let (method, address, body) = match route {
             "listDocuments" => ("GET", format!("{base}?folder={folder}"), None),
             "getDocument" => ("GET", format!("{base}/{}", self.page(ada).await?), None),
             "listDocumentVersions" => (
@@ -170,7 +204,39 @@ impl Scene<'_> {
                 ("GET", link.to_owned(), None)
             }
             other => return Err(format!("{other}: no request of a restricted folder").into()),
-        })
+        };
+        Ok((method, address, body, None))
+    }
+
+    /// The request of a route of the links of documents, if `route` is one.
+    async fn link_request(
+        &self,
+        route: &str,
+        ada: &mut Browser,
+        base: &str,
+    ) -> Result<Option<Request>, Failure> {
+        Ok(Some(match route {
+            "listDocumentIssues" => {
+                let page = self.page(ada).await?;
+                ("GET", format!("{base}/{page}/issues"), None, None)
+            }
+            "listIssueDocuments" => {
+                let issue = self.issue(ada).await?;
+                let page = self.page_naming(ada, &issue).await?;
+                let address = format!("/api/v1/issues/{issue}/documents");
+                ("GET", address, None, Some(page))
+            }
+            "linkDocumentIssue" | "unlinkDocumentIssue" => {
+                let (page, issue) = (self.page(ada).await?, self.issue(ada).await?);
+                let method = if route == "linkDocumentIssue" {
+                    "PUT"
+                } else {
+                    "DELETE"
+                };
+                (method, format!("{base}/{page}/issues/{issue}"), None, None)
+            }
+            _ => return Ok(None),
+        }))
     }
 }
 
@@ -181,12 +247,18 @@ async fn ask(
     (ada, member): (&mut Browser, &mut Browser),
     outsider: Option<&mut Browser>,
 ) -> Result<Expect, Failure> {
-    let (method, address, body) = scene.request(route, (ada, &mut *member)).await?;
+    let (method, address, body, hidden) = scene.request(route, (ada, &mut *member)).await?;
     let browser = match outsider {
         Some(outsider) => outsider,
         None => member,
     };
-    Ok(seen(&browser.send(method, &address, body).await?))
+    let reply = browser.send(method, &address, body).await?;
+    Ok(match (seen(&reply), hidden) {
+        (Expect::Allowed, Some(document)) if !reply.body.to_string().contains(&document) => {
+            Expect::NotFound
+        }
+        (said, _) => said,
+    })
 }
 
 /// Every route of documents for the member and the outsider of a restricted folder.
@@ -213,6 +285,7 @@ pub(super) async fn run(db: &TestDatabase) -> Result<Vec<Answered>, Failure> {
     let scene = Scene {
         project: &site.acme,
         folder: &folder,
+        issue_type: &site.kind,
         numbers: std::cell::Cell::new(0),
     };
     let mut answered = Vec::new();

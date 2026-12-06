@@ -11,6 +11,7 @@ use jiff::Timestamp;
 use serde::Serialize;
 
 use crate::projects::ProjectRef;
+use crate::relations::IssueLine;
 
 /// Ask for the folders and documents directly in a folder of a project, or at its top.
 pub struct DocumentsQuery {
@@ -184,13 +185,31 @@ pub struct DocumentsPage {
 
 impl Masked for DocumentsPage {}
 
+/// A page or a file as a line of a list outside its folder: an issue's *Documents*, a
+/// notification.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct DocumentLine {
+    /// The project of the document.
+    pub project: ProjectRef,
+    /// Its address.
+    pub id: DocumentAddress,
+    /// A page or a file.
+    pub kind: EntryKind,
+    /// What it is called.
+    pub name: String,
+}
+
 /// The text of a page as a person reads it.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct PageView {
     /// The Markdown.
     pub text: String,
-    /// The text as safe HTML, rendered by `bb-markdown` with the organization's image hosts.
+    /// The text as safe HTML, rendered by `bb-markdown` with the organization's image hosts: an
+    /// issue ID is a chip only where the reader sees the issue.
     pub html: String,
+    /// The issues of the chips, as the reader sees them: their status and title. An issue the
+    /// reader does not see is not here and stays text in the HTML.
+    pub issues: Vec<IssueLine>,
 }
 
 /// The file of a file document, its newest version, as a person gets it.

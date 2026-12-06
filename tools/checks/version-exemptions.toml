@@ -112,11 +112,13 @@ routes = [
   "POST /api/v1/projects/{project}/documents/{document}/restore",
   "PUT /api/v1/issues/{issue}/follow",
   "DELETE /api/v1/issues/{issue}/follow",
+  "PUT /api/v1/projects/{project}/documents/{document}/issues/{issue}",
+  "DELETE /api/v1/projects/{project}/documents/{document}/issues/{issue}",
   "DELETE /api/v1/roles/{role}",
   "PUT /api/v1/groups/{group}/members/{person}",
   "DELETE /api/v1/groups/{group}/members/{person}",
 ]
-reason = "Taking one row away (or putting one in) is the same however often it is asked and holds no text to lose: a second removal answers resource.not-found, and a row that is there already is there. An issue, a comment, a release, a folder or a document goes to the trash and comes back whole with its text, so the trash and its undo hold nothing to overwrite. A relation is one fact between two issues, and following an issue is a mark of one person: neither has text to lose."
+reason = "Taking one row away (or putting one in) is the same however often it is asked and holds no text to lose: a second removal answers resource.not-found, and a row that is there already is there. An issue, a comment, a release, a folder or a document goes to the trash and comes back whole with its text, so the trash and its undo hold nothing to overwrite. A relation is one fact between two issues, a link of a document and an issue one fact between them, and following an issue is a mark of one person: none has text to lose."
 
 [[exempt]]
 routes = ["POST /api/v1/projects/{project}/move"]
