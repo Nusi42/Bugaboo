@@ -175,21 +175,101 @@ pub(super) fn steps() -> Vec<Step> {
 #[cfg(test)]
 mod tests {
     use bb_testing::{TestResult, each_database};
-    use sea_query::{Expr, IntoIden as _};
+    use sea_query::{DynIden, Expr, ExprTrait as _, IntoIden as _, Query};
 
     use super::super::Database;
     use super::super::old_rows::insert;
-    use crate::schema::RestrictionRow;
+    use crate::schema::{FolderRow, GroupRow, RestrictionGroupRow, RestrictionRow};
     use crate::test_support::at;
 
+    /// The bytes of an ID, made from one number.
+    fn id(number: u8) -> Vec<u8> {
+        vec![number; 16]
+    }
+
+    /// A folder of a project, a group, and a restriction of the folder to the group, as rows.
+    async fn restricted_folder(database: &Database) -> TestResult {
+        let folder: [DynIden; 12] = [
+            FolderRow::Id.into_iden(),
+            FolderRow::Address.into_iden(),
+            FolderRow::Project.into_iden(),
+            FolderRow::Parent.into_iden(),
+            FolderRow::Name.into_iden(),
+            FolderRow::MadeBy.into_iden(),
+            FolderRow::MadeAt.into_iden(),
+            FolderRow::ChangedBy.into_iden(),
+            FolderRow::ChangedAt.into_iden(),
+            FolderRow::DeletedAt.into_iden(),
+            FolderRow::DeletedWith.into_iden(),
+            FolderRow::Version.into_iden(),
+        ];
+        insert(
+            database,
+            FolderRow::Table,
+            folder,
+            [
+                Expr::val(id(1)),
+                Expr::val("ABCDEFGH"),
+                Expr::val(id(2)),
+                Expr::val(Option::<Vec<u8>>::None),
+                Expr::val("Contracts"),
+                Expr::val(id(3)),
+                Expr::val(0_i64),
+                Expr::val(id(3)),
+                Expr::val(0_i64),
+                Expr::val(Option::<i64>::None),
+                Expr::val(Option::<Vec<u8>>::None),
+                Expr::val(1_i64),
+            ],
+        )
+        .await?;
+        insert(
+            database,
+            GroupRow::Table,
+            [
+                GroupRow::Id.into_iden(),
+                GroupRow::Name.into_iden(),
+                GroupRow::Version.into_iden(),
+            ],
+            [Expr::val(id(4)), Expr::val("Legal"), Expr::val(1_i64)],
+        )
+        .await?;
+        insert(
+            database,
+            RestrictionRow::Table,
+            [
+                RestrictionRow::Project.into_iden(),
+                RestrictionRow::Folder.into_iden(),
+                RestrictionRow::KeptFromAi.into_iden(),
+            ],
+            [Expr::val(id(2)), Expr::val(id(1)), Expr::val(false)],
+        )
+        .await
+    }
+
+    /// Names the group in the restriction of the folder.
+    async fn group_row(database: &Database) -> TestResult {
+        insert(
+            database,
+            RestrictionGroupRow::Table,
+            [
+                RestrictionGroupRow::Folder.into_iden(),
+                RestrictionGroupRow::Group.into_iden(),
+            ],
+            [Expr::val(id(1)), Expr::val(id(4))],
+        )
+        .await
+    }
+
     #[tokio::test]
-    async fn doc_03_migration_79_makes_the_tables_of_restrictions() -> TestResult {
+    async fn doc_03_migration_79_keeps_the_rows_of_a_restriction_whole() -> TestResult {
         each_database("migration_79_restricted_documents", async |db| {
             let database = Database::connect(db.url()).await?;
             database.migrate_until(77, at(0)).await?;
             let ran = database.migrate(at(1)).await?;
             assert!(ran.contains(&79));
-            // A restriction is on a folder or on a document: a row on neither is refused.
+            // A restriction is on a folder or on a document: a row on neither is refused by the
+            // check of the table.
             let on_nothing = insert(
                 &database,
                 RestrictionRow::Table,
@@ -197,10 +277,28 @@ mod tests {
                     RestrictionRow::Project.into_iden(),
                     RestrictionRow::KeptFromAi.into_iden(),
                 ],
-                [Expr::val(vec![1_u8; 16]), Expr::val(false)],
+                [Expr::val(id(2)), Expr::val(false)],
             )
-            .await;
-            assert!(on_nothing.is_err());
+            .await
+            .err()
+            .ok_or("a restriction on nothing was taken")?;
+            assert!(
+                on_nothing.to_string().to_lowercase().contains("check"),
+                "{on_nothing}"
+            );
+            // A group is named once in a restriction.
+            restricted_folder(&database).await?;
+            group_row(&database).await?;
+            assert!(group_row(&database).await.is_err());
+            // The groups go with their restriction.
+            let mut gone = Query::delete();
+            gone.from_table(RestrictionRow::Table)
+                .and_where(Expr::col(RestrictionRow::Folder).eq(id(1)));
+            database.execute(&gone).await?;
+            let mut left = Query::select();
+            left.column(RestrictionGroupRow::Group)
+                .from(RestrictionGroupRow::Table);
+            assert!(database.fetch_all(&left).await?.is_empty());
             Ok(())
         })
         .await
