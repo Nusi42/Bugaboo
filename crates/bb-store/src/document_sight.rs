@@ -4,7 +4,8 @@
 //! documents the reader sees); every statement that lists documents builds on these conditions,
 //! so no statement has its own idea of what a person may see. They take a slice of sights: a folder
 //! of one project passes one, and document search over every project the reader sees passes one for
-//! each project.
+//! each project. The columns are named with their tables, so a statement that joins another table
+//! with the same names (the versions of a document) reads them right.
 
 use bb_core::document_restriction::DocumentSight;
 use sea_query::{Cond, Expr, ExprTrait as _};
@@ -24,10 +25,11 @@ pub(crate) fn folder_sight_condition(sights: &[DocumentSight]) -> Cond {
         return nowhere();
     }
     sights.iter().fold(Cond::any(), |any, sight| {
-        let mut seen = Cond::all().add(Expr::col(FolderRow::Project).eq(sight.project.stored()));
+        let mut seen = Cond::all()
+            .add(Expr::col((FolderRow::Table, FolderRow::Project)).eq(sight.project.stored()));
         if !sight.hidden_folders.is_empty() {
             seen = seen.add(
-                Expr::col(FolderRow::Id)
+                Expr::col((FolderRow::Table, FolderRow::Id))
                     .is_not_in(sight.hidden_folders.iter().copied().map(StoredId::stored)),
             );
         }
@@ -42,20 +44,21 @@ pub(crate) fn document_sight_condition(sights: &[DocumentSight]) -> Cond {
         return nowhere();
     }
     sights.iter().fold(Cond::any(), |any, sight| {
-        let mut seen = Cond::all().add(Expr::col(DocumentRow::Project).eq(sight.project.stored()));
+        let mut seen = Cond::all()
+            .add(Expr::col((DocumentRow::Table, DocumentRow::Project)).eq(sight.project.stored()));
         if !sight.hidden_folders.is_empty() {
             seen = seen.add(
                 Cond::any()
-                    .add(Expr::col(DocumentRow::Folder).is_null())
+                    .add(Expr::col((DocumentRow::Table, DocumentRow::Folder)).is_null())
                     .add(
-                        Expr::col(DocumentRow::Folder)
+                        Expr::col((DocumentRow::Table, DocumentRow::Folder))
                             .is_not_in(sight.hidden_folders.iter().copied().map(StoredId::stored)),
                     ),
             );
         }
         if !sight.hidden_documents.is_empty() {
             seen = seen.add(
-                Expr::col(DocumentRow::Id)
+                Expr::col((DocumentRow::Table, DocumentRow::Id))
                     .is_not_in(sight.hidden_documents.iter().copied().map(StoredId::stored)),
             );
         }
