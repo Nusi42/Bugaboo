@@ -51,10 +51,12 @@ mod preview {
 
     use bb_app::context::SystemIds;
     use bb_app::files::FileStore as _;
-    use bb_core::files::{LinkTarget, PreviewKind, PreviewStatus};
+    use bb_core::files::{LinkTarget, PreviewKind, PreviewStatus, TextKind};
     use bb_core::id::UploadId;
     use bb_core::security_log::Digest;
-    use bb_files::fixtures::{Format, PDF, pdf_bomb, picture, pretending_png};
+    use bb_files::fixtures::{
+        Format, PDF, pdf_bomb, pdf_text_bomb, picture, pretending_png, text_pdf,
+    };
     use bb_files::preview::{MAX_CHILD_MEMORY_BYTES, PreviewOutcome, TIME_LIMIT};
     use bb_files::{PreviewCommand, PreviewRefusal, StoredFiles};
 
@@ -179,6 +181,71 @@ mod preview {
         assert_eq!(
             files.create_preview(next, PreviewKind::Pdf).await.unwrap(),
             PreviewStatus::Ready
+        );
+    }
+
+    #[tokio::test]
+    async fn doc_05_the_program_reads_the_text_of_a_pdf_and_of_a_text_file() {
+        let (folder, files) = files();
+        let pdf = stored(&files, &text_pdf(&["Wireframes for Zephyr"])).await;
+        let text = files.read_text(pdf, TextKind::Pdf).await.unwrap().unwrap();
+        assert_eq!(
+            text.split_whitespace().collect::<Vec<_>>(),
+            ["Wireframes", "for", "Zephyr"]
+        );
+        let plain = stored(&files, "Grüße aus Köln".as_bytes()).await;
+        assert_eq!(
+            files.read_text(plain, TextKind::Plain).await.unwrap(),
+            Some("Grüße aus Köln".to_owned())
+        );
+        // A picture read as text is none, and nothing is left in the folder where the child works.
+        let shot = stored(&files, &picture(20, 20, Format::Png)).await;
+        assert_eq!(files.read_text(shot, TextKind::Plain).await.unwrap(), None);
+        let work = folder.path().join("previews").join("work");
+        assert_eq!(std::fs::read_dir(&work).map_or(0, Iterator::count), 0);
+    }
+
+    #[tokio::test]
+    async fn doc_05_a_pdf_bomb_costs_the_child_its_limits_and_the_text_only() {
+        let (folder, files) = files();
+        // A PDF of a few megabytes whose page unpacks to one and a half times what the child may
+        // use: the child cannot get the memory, ends, and the server reads that as no text.
+        let bytes = pdf_text_bomb(MAX_CHILD_MEMORY_BYTES + MAX_CHILD_MEMORY_BYTES / 2);
+        let bomb = stored(&files, &bytes).await;
+        assert_eq!(files.read_text(bomb, TextKind::Pdf).await.unwrap(), None);
+        // How it ended is read from the outcome of the child, with a clock long enough that only
+        // its limits can stop it, as for a preview.
+        let input = folder.path().join("bomb.pdf");
+        std::fs::write(&input, &bytes).unwrap();
+        let (outcome, text) = bb_files::preview::read_text(
+            &PreviewCommand::new(PROGRAM, &["preview"]).within(TIME_LIMIT * 10),
+            TextKind::Pdf,
+            &input,
+            folder.path(),
+        )
+        .await
+        .unwrap();
+        assert_eq!(text, None);
+        assert_ne!(outcome, PreviewOutcome::TimedOut, "it ended by its limit");
+        // The picture bomb of the previews costs the reader of the text nothing: it never decodes a
+        // picture.
+        let picture_bomb = stored(&files, &pdf_bomb(MAX_CHILD_MEMORY_BYTES * 2)).await;
+        assert_eq!(
+            files
+                .read_text(picture_bomb, TextKind::Pdf)
+                .await
+                .unwrap()
+                .map(|text| text.trim().to_owned()),
+            Some(String::new())
+        );
+        // The server goes on: the next file gives its text as usual.
+        let next = stored(&files, &text_pdf(&["After the bomb"])).await;
+        assert!(
+            files
+                .read_text(next, TextKind::Pdf)
+                .await
+                .unwrap()
+                .is_some_and(|text| text.contains("bomb"))
         );
     }
 

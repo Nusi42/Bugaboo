@@ -7,7 +7,7 @@
 
 use std::io;
 
-use bb_core::files::{FileStoreKind, LinkTarget, MediaType, PreviewKind, PreviewStatus};
+use bb_core::files::{FileStoreKind, LinkTarget, MediaType, PreviewKind, PreviewStatus, TextKind};
 use bb_core::id::UploadId;
 use bb_core::security_log::Digest;
 
@@ -122,6 +122,13 @@ pub trait FileStore: Send + Sync {
         kind: PreviewKind,
     ) -> BoxFuture<'_, io::Result<PreviewStatus>>;
 
+    /// Reads the text of a stored file for search in the same process of its own as a preview, with
+    /// the same limits (DOC-05, ADR-0016, amendment 2026-12-04): at most
+    /// [`FILE_TEXT_MAX_BYTES`](bb_core::files::FILE_TEXT_MAX_BYTES) of it, or `None` when the file
+    /// is not there, too big, takes too long, is broken or crashes the process. Either way the
+    /// server goes on.
+    fn read_text(&self, hash: Digest, kind: TextKind) -> BoxFuture<'_, io::Result<Option<String>>>;
+
     /// Deletes a file and its preview. A file that is not there is no error.
     fn delete(&self, hash: Digest) -> BoxFuture<'_, io::Result<()>>;
 
@@ -204,6 +211,14 @@ impl FileStore for NoFileStore {
         _hash: Digest,
         _kind: PreviewKind,
     ) -> BoxFuture<'_, io::Result<PreviewStatus>> {
+        unavailable()
+    }
+
+    fn read_text(
+        &self,
+        _hash: Digest,
+        _kind: TextKind,
+    ) -> BoxFuture<'_, io::Result<Option<String>>> {
         unavailable()
     }
 

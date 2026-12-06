@@ -20,7 +20,9 @@ use bb_app::backups::StoredFileCopies;
 use bb_app::context::SystemIds;
 use bb_app::files::{ChunkReader, FileBody, FileHold, FileStore, Inspected, PartError, Sniffed};
 use bb_app::ports::BoxFuture;
-use bb_core::files::{DISK_KEPT_FREE_BYTES, FileStoreKind, LinkTarget, PreviewKind, PreviewStatus};
+use bb_core::files::{
+    DISK_KEPT_FREE_BYTES, FileStoreKind, LinkTarget, PreviewKind, PreviewStatus, TextKind,
+};
 use bb_core::hex;
 use bb_core::id::{IdSource as _, UploadId};
 use bb_core::security_log::Digest;
@@ -235,13 +237,17 @@ impl StoredFiles {
     /// at the same file, a job taken again after its lease ran out, never write into each other's
     /// work file), its folder made.
     async fn work_file(&self, name: &str, extension: &str) -> io::Result<PathBuf> {
-        let path = self
-            .root
-            .join(PREVIEWS)
-            .join(WORK)
-            .join(format!("{name}-{}.{extension}", attempt_name()));
-        create_parent(&path).await?;
-        Ok(path)
+        Ok(self
+            .work_folder()
+            .await?
+            .join(format!("{name}-{}.{extension}", attempt_name())))
+    }
+
+    /// The folder where previews are made and children work, made if it is not there.
+    async fn work_folder(&self) -> io::Result<PathBuf> {
+        let folder = self.root.join(PREVIEWS).join(WORK);
+        tokio::fs::create_dir_all(&folder).await?;
+        Ok(folder)
     }
 
     fn upload_path(&self, upload: UploadId) -> PathBuf {
@@ -552,6 +558,27 @@ impl FileStore for StoredFiles {
             }
             self.objects.put_file(&preview_key(&hash), &work).await?;
             Ok(PreviewStatus::Ready)
+        })
+    }
+
+    fn read_text(&self, hash: Digest, kind: TextKind) -> BoxFuture<'_, io::Result<Option<String>>> {
+        Box::pin(async move {
+            let Some((input, copied)) = self.readable_copy(hash).await? else {
+                return Ok(None);
+            };
+            // The child works in the folder of the previews, as a preview does, and writes nothing.
+            let read = match self.work_folder().await {
+                Ok(folder) => preview::read_text(&self.command, kind, &input, &folder).await,
+                Err(error) => Err(error),
+            };
+            if copied {
+                remove(&input).await?;
+            }
+            let (outcome, text) = read?;
+            if text.is_none() {
+                tracing::info!(?outcome, kind = kind.code(), "a file gave no text");
+            }
+            Ok(text)
         })
     }
 

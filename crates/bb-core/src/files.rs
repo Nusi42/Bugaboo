@@ -202,6 +202,65 @@ impl PreviewKind {
     }
 }
 
+/// The most text of one file that search reads and keeps, in bytes of UTF-8: its first MiB (DOC-05,
+/// ADR-0016, amendment 2026-12-04). The child stops reading there, and the server cuts what it
+/// gets back to it.
+pub const FILE_TEXT_MAX_BYTES: u64 = MEGABYTE;
+
+words! {
+    /// The kinds of file whose text search reads (DOC-05), each read in the child process of the
+    /// previews, never by the server.
+    pub enum TextKind {
+        /// A PDF: the text its pages draw.
+        Pdf => "pdf-text",
+        /// A file of no type its first bytes tell: read as UTF-8, and no text if it is not.
+        Plain => "plain-text",
+    }
+}
+
+impl TextKind {
+    /// The kind of text a file of this real type has, if search reads it (ADR-0016, amendment
+    /// 2026-12-04): a PDF, and a file of no known type, which is plain text when it decodes as
+    /// UTF-8. Never HTML, a script or a picture.
+    #[must_use]
+    pub fn of_media_type(media_type: &MediaType) -> Option<Self> {
+        match media_type.as_str() {
+            "application/pdf" => Some(Self::Pdf),
+            UNKNOWN_MEDIA_TYPE => Some(Self::Plain),
+            _ => None,
+        }
+    }
+}
+
+/// What the child process of the previews (`bugaboo preview`) is asked to do: make a preview, or
+/// read the text of a file. The word on its command line is the word of the kind.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChildWork {
+    /// A small picture of a picture or of the first page of a PDF.
+    Preview(PreviewKind),
+    /// The text of a PDF or of a plain-text file.
+    Text(TextKind),
+}
+
+impl ChildWork {
+    /// The word of the work on the command line of the child.
+    #[must_use]
+    pub const fn code(self) -> &'static str {
+        match self {
+            Self::Preview(kind) => kind.code(),
+            Self::Text(kind) => kind.code(),
+        }
+    }
+
+    /// The work of a word on the command line; `None` for a word that is none.
+    #[must_use]
+    pub fn from_code(word: &str) -> Option<Self> {
+        PreviewKind::from_code(word)
+            .map(Self::Preview)
+            .or_else(|| TextKind::from_code(word).map(Self::Text))
+    }
+}
+
 /// The name of a file as it is kept: the last part of what the browser sent (a path is cut off,
 /// both `/` and `\` count), without control or format characters, without the dots and spaces at
 /// its end (Windows drops them, so `run.bat.` is `run.bat` there), at most [`NAME_MAX_CHARS`]
@@ -621,6 +680,30 @@ mod tests {
         assert_eq!(MediaType::new("image/PNG"), None);
         assert_eq!(MediaType::new("png"), None);
         assert_eq!(MediaType::new("a/b c"), None);
+    }
+
+    #[test]
+    fn doc_05_only_pdf_and_files_of_no_known_type_have_their_text_read() {
+        let kind = |text: &str| TextKind::of_media_type(&MediaType::new(text).unwrap());
+        assert_eq!(kind("application/pdf"), Some(TextKind::Pdf));
+        assert_eq!(kind(UNKNOWN_MEDIA_TYPE), Some(TextKind::Plain));
+        for none in ["image/png", "text/html", "application/zip"] {
+            assert_eq!(kind(none), None, "{none}");
+        }
+    }
+
+    #[test]
+    fn doc_05_every_work_of_the_child_has_its_own_word() {
+        let works = PreviewKind::ALL
+            .iter()
+            .map(|kind| ChildWork::Preview(*kind))
+            .chain(TextKind::ALL.iter().map(|kind| ChildWork::Text(*kind)));
+        let mut seen = std::collections::BTreeSet::new();
+        for work in works {
+            assert!(seen.insert(work.code()), "{} twice", work.code());
+            assert_eq!(ChildWork::from_code(work.code()), Some(work));
+        }
+        assert_eq!(ChildWork::from_code("text"), None);
     }
 
     #[test]

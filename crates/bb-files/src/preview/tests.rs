@@ -128,7 +128,10 @@ impl Read for Broken {
 fn att_04_the_child_writes_a_png_or_answers_with_the_code_of_its_refusal() {
     let run = |kind, bytes: &[u8]| {
         let mut sent = Vec::new();
-        (run_streams(kind, bytes, &mut sent), sent)
+        (
+            run_streams(ChildWork::Preview(kind), bytes, &mut sent),
+            sent,
+        )
     };
     let (code, sent) = run(PreviewKind::Image, &picture(50, 50, ImageFormat::Png));
     assert_eq!(code, 0);
@@ -138,7 +141,10 @@ fn att_04_the_child_writes_a_png_or_answers_with_the_code_of_its_refusal() {
     assert_eq!(code, PreviewRefusal::TooManyPixels.exit_code());
     assert!(sent.is_empty(), "a refused file sends nothing");
     // A file the child cannot read at all is an error of the file system, not a refusal.
-    assert_eq!(run_streams(PreviewKind::Pdf, Broken, Vec::new()), 1);
+    assert_eq!(
+        run_streams(ChildWork::Preview(PreviewKind::Pdf), Broken, Vec::new()),
+        1
+    );
 }
 
 #[test]
@@ -173,4 +179,84 @@ fn att_04_the_pictures_and_pages_of_a_sample_differ_and_all_get_a_preview() {
             assert!(seen.insert(bytes), "number {number} is a file seen before");
         }
     }
+}
+
+#[test]
+fn doc_05_a_word_inside_a_pdf_is_read_by_the_child() {
+    use crate::fixtures::text_pdf;
+    let text = text_of(
+        TextKind::Pdf,
+        &text_pdf(&["Release checklist", "Rollback with Zephyr"]),
+    )
+    .unwrap();
+    let words: Vec<&str> = text.split_whitespace().collect();
+    assert_eq!(
+        words,
+        ["Release", "checklist", "Rollback", "with", "Zephyr"],
+        "{text:?}"
+    );
+    // A PDF that draws no text has none; a broken one is refused.
+    assert_eq!(
+        text_of(TextKind::Pdf, &varied_pdf_zero()).unwrap().trim(),
+        ""
+    );
+    assert_eq!(
+        text_of(TextKind::Pdf, b"%PDF-1.4 not really"),
+        Err(PreviewRefusal::Unreadable)
+    );
+}
+
+/// A PDF with a rectangle and no text.
+fn varied_pdf_zero() -> Vec<u8> {
+    crate::fixtures::varied_pdf(0)
+}
+
+#[test]
+fn doc_05_a_text_file_is_read_as_utf_8_and_nothing_else() {
+    assert_eq!(
+        text_of(TextKind::Plain, "\u{feff}Grüße aus Köln".as_bytes()).unwrap(),
+        "Grüße aus Köln"
+    );
+    // Latin-1 is not guessed, and a file with a zero byte is no text.
+    assert_eq!(
+        text_of(TextKind::Plain, b"Gr\xfc\xdfe"),
+        Err(PreviewRefusal::Unreadable)
+    );
+    assert_eq!(
+        text_of(TextKind::Plain, b"text\0more"),
+        Err(PreviewRefusal::Unreadable)
+    );
+}
+
+#[test]
+fn doc_05_the_text_of_a_file_stops_at_its_limit() {
+    use bb_core::files::FILE_TEXT_MAX_BYTES;
+    let most = usize::try_from(FILE_TEXT_MAX_BYTES).unwrap();
+    // A text twice the limit, of characters of two bytes and one more byte first, so the limit
+    // falls inside a character: that character is left out.
+    let long = format!("a{}", "ä".repeat(most));
+    let kept = text_of(TextKind::Plain, long.as_bytes()).unwrap();
+    assert_eq!(kept.len(), most - 1);
+    assert!(long.starts_with(&kept));
+    // A PDF stops at the limit too: many lines of the same words.
+    let line = "The quick brown fox jumps over the lazy dog again and again";
+    let lines = vec![line; most / line.len() + 100];
+    let read = text_of(TextKind::Pdf, &crate::fixtures::text_pdf(&lines)).unwrap();
+    assert!(read.len() <= most, "{}", read.len());
+    assert!(read.len() > most - line.len() - 2, "{}", read.len());
+}
+
+#[test]
+fn doc_05_the_child_writes_the_text_or_answers_with_the_code_of_its_refusal() {
+    let mut sent = Vec::new();
+    let code = run_streams(
+        ChildWork::Text(TextKind::Plain),
+        &b"plain words"[..],
+        &mut sent,
+    );
+    assert_eq!((code, sent.as_slice()), (0, &b"plain words"[..]));
+    let mut sent = Vec::new();
+    let code = run_streams(ChildWork::Text(TextKind::Plain), &b"\0"[..], &mut sent);
+    assert_eq!(code, PreviewRefusal::Unreadable.exit_code());
+    assert!(sent.is_empty());
 }

@@ -29,7 +29,7 @@ mod update;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
-use bb_core::files::PreviewKind;
+use bb_core::files::ChildWork;
 use bb_core::message::{self, Message, MessageKey};
 use clap::{Args, Parser, Subcommand};
 
@@ -92,24 +92,25 @@ enum Command {
         #[command(subcommand)]
         command: update::UpdateCommand,
     },
-    /// Started by the server, never by a person: creates the preview of one file in a process of
-    /// its own, with limits on pixels, time, size and memory (ADR-0032 §4). The file comes on the
-    /// standard input and the preview leaves on the standard output.
+    /// Started by the server, never by a person: creates the preview of one file, or reads its
+    /// text for search, in a process of its own, with limits on pixels, time, size and memory
+    /// (ADR-0032 §4). The file comes on the standard input and the preview or the text leaves on
+    /// the standard output.
     #[command(name = "preview", hide = true)]
     Preview(PreviewArgs),
 }
 
-/// What `bugaboo preview` is told: the kind of preview. The rest comes on its standard streams.
+/// What `bugaboo preview` is told: its work. The rest comes on its standard streams.
 #[derive(Args)]
 pub(crate) struct PreviewArgs {
-    /// `image` or `pdf`.
-    #[arg(value_parser = preview_kind)]
-    kind: PreviewKind,
+    /// `image` or `pdf` for a preview, `pdf-text` or `plain-text` for the text of a file.
+    #[arg(value_parser = child_work)]
+    work: ChildWork,
 }
 
-/// The kind of a preview, as the server names it on the command line.
-fn preview_kind(word: &str) -> Result<PreviewKind, String> {
-    PreviewKind::from_code(word).ok_or_else(|| word.to_owned())
+/// The work of the child, as the server names it on the command line.
+fn child_work(word: &str) -> Result<ChildWork, String> {
+    ChildWork::from_code(word).ok_or_else(|| word.to_owned())
 }
 
 #[derive(Subcommand)]
@@ -238,7 +239,7 @@ fn given<const N: usize>(
 pub(crate) fn start() -> ExitCode {
     let cli = Cli::parse();
     if let Command::Preview(args) = cli.command {
-        return preview::run(args.kind);
+        return preview::run(args.work);
     }
     match tokio::runtime::Builder::new_multi_thread()
         .enable_all()

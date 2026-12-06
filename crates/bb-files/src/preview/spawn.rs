@@ -1,6 +1,7 @@
 //! The server's side of a preview: runs `bugaboo preview` as a child process, gives it the bytes of
 //! the file on its standard input, waits for it for at most [`TIME_LIMIT`], and accepts only a small
-//! PNG on its standard output (ADR-0032 §4). The child gets nothing else: no environment, no path
+//! PNG on its standard output (ADR-0032 §4), or, when it reads the text of a file for search, UTF-8
+//! text of at most [`FILE_TEXT_MAX_BYTES`]. The child gets nothing else: no environment, no path
 //! of the file, the folder of the previews as its working folder. On its standard error it says how
 //! far the kernel shut it in; the command keeps the last answer for the status page
 //! ([`ShutInSeen`]) and logs it once when the child is not shut in fully.
@@ -12,7 +13,7 @@ use std::process::Stdio;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
 
-use bb_core::files::{PreviewKind, ShutIn};
+use bb_core::files::{ChildWork, FILE_TEXT_MAX_BYTES, PreviewKind, ShutIn, TextKind};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::process::Command;
 
@@ -154,28 +155,8 @@ pub async fn create(
     input: &Path,
     output: &Path,
 ) -> io::Result<PreviewOutcome> {
-    let (outcome, sent) = match &command.runner {
-        Runner::Child { program, arguments } => {
-            let work = output.parent().unwrap_or_else(|| Path::new("."));
-            run_child(program, arguments, command, kind, input, work).await?
-        }
-        #[cfg(any(test, feature = "testing"))]
-        Runner::InProcess => {
-            let bytes = tokio::fs::read(input).await?;
-            let (code, sent) = tokio::task::spawn_blocking(move || {
-                let mut sent = Vec::new();
-                let code = super::run_streams(kind, &bytes[..], &mut sent);
-                (code, sent)
-            })
-            .await
-            .map_err(io::Error::other)?;
-            if code == 0 {
-                (PreviewOutcome::Created, sent)
-            } else {
-                (PreviewOutcome::Without(Some(code)), sent)
-            }
-        }
-    };
+    let work = output.parent().unwrap_or_else(|| Path::new("."));
+    let (outcome, sent) = run(command, ChildWork::Preview(kind), input, work).await?;
     if outcome != PreviewOutcome::Created {
         return Ok(outcome);
     }
@@ -186,23 +167,98 @@ pub async fn create(
     Ok(PreviewOutcome::Created)
 }
 
+/// Runs the child on the file at `input` to read its text (DOC-05), in the folder `work`: the text,
+/// cut to [`FILE_TEXT_MAX_BYTES`], or `None` when the child gave none (it refused the file, crashed,
+/// took too long, or sent what is not UTF-8), with how the child ended.
+///
+/// # Errors
+/// The error of the system when the child cannot be started.
+pub async fn read_text(
+    command: &PreviewCommand,
+    kind: TextKind,
+    input: &Path,
+    work: &Path,
+) -> io::Result<(PreviewOutcome, Option<String>)> {
+    let (outcome, sent) = run(command, ChildWork::Text(kind), input, work).await?;
+    if outcome != PreviewOutcome::Created {
+        return Ok((outcome, None));
+    }
+    Ok((outcome, text_within_limit(sent)))
+}
+
+/// The text the child sent, cut to [`FILE_TEXT_MAX_BYTES`] at a character; `None` when it is not
+/// UTF-8.
+fn text_within_limit(mut sent: Vec<u8>) -> Option<String> {
+    sent.truncate(usize::try_from(FILE_TEXT_MAX_BYTES).unwrap_or(usize::MAX));
+    match String::from_utf8(sent) {
+        Ok(text) => Some(text),
+        Err(error) if error.utf8_error().error_len().is_none() => {
+            let valid = error.utf8_error().valid_up_to();
+            let mut bytes = error.into_bytes();
+            bytes.truncate(valid);
+            String::from_utf8(bytes).ok()
+        }
+        Err(_) => None,
+    }
+}
+
+/// The most the server reads of what the child sends for a work: one byte more than it accepts,
+/// so a bigger answer is seen as bigger.
+const fn most_sent(work: ChildWork) -> u64 {
+    match work {
+        ChildWork::Preview(_) => MAX_OUTPUT_BYTES + 1,
+        ChildWork::Text(_) => FILE_TEXT_MAX_BYTES + 1,
+    }
+}
+
+/// Runs the work in a child, or in this process for the tests, and answers what came of it and what
+/// it sent.
+async fn run(
+    command: &PreviewCommand,
+    work: ChildWork,
+    input: &Path,
+    folder: &Path,
+) -> io::Result<(PreviewOutcome, Vec<u8>)> {
+    match &command.runner {
+        Runner::Child { program, arguments } => {
+            run_child(program, arguments, command, work, input, folder).await
+        }
+        #[cfg(any(test, feature = "testing"))]
+        Runner::InProcess => {
+            let bytes = tokio::fs::read(input).await?;
+            let (code, sent) = tokio::task::spawn_blocking(move || {
+                let mut sent = Vec::new();
+                let code = super::run_streams(work, &bytes[..], &mut sent);
+                (code, sent)
+            })
+            .await
+            .map_err(io::Error::other)?;
+            Ok(if code == 0 {
+                (PreviewOutcome::Created, sent)
+            } else {
+                (PreviewOutcome::Without(Some(code)), sent)
+            })
+        }
+    }
+}
+
 /// Starts the child with nothing of the server's, feeds it the file, collects what it sends (never
-/// more than [`MAX_OUTPUT_BYTES`] and one byte) and what it reports, and waits for it, for at most
-/// the time limit of the command.
+/// more than the work accepts and one byte) and what it reports, and waits for it, for at most the
+/// time limit of the command.
 async fn run_child(
     program: &Path,
     arguments: &[OsString],
     command: &PreviewCommand,
-    kind: PreviewKind,
+    work: ChildWork,
     input: &Path,
-    work: &Path,
+    folder: &Path,
 ) -> io::Result<(PreviewOutcome, Vec<u8>)> {
     let mut process = Command::new(program);
     process
         .args(arguments)
-        .arg(kind.code())
+        .arg(work.code())
         .env_clear()
-        .current_dir(work)
+        .current_dir(folder)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -219,13 +275,13 @@ async fn run_child(
             stdin.shutdown().await.ok();
         }
     };
-    // One byte more than a preview may have is read, so one that is bigger is seen as bigger; the
-    // pipe is closed after that, so a child that goes on writing ends.
+    // One byte more than the work may send is read, so an answer that is bigger is seen as bigger;
+    // the pipe is closed after that, so a child that goes on writing ends.
     let collect = async {
         let mut sent = Vec::new();
         if let Some(stdout) = stdout {
             stdout
-                .take(MAX_OUTPUT_BYTES + 1)
+                .take(most_sent(work))
                 .read_to_end(&mut sent)
                 .await
                 .ok();

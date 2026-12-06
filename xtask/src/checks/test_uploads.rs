@@ -6,7 +6,8 @@
 //! nothing points to it, an interrupted upload goes on, the type comes from the content, a file over
 //! the limit or of a type the organization never accepts is refused before it is stored, SVG and
 //! HTML are only downloaded (`attachment`, `nosniff`), a decompression bomb, a broken PDF and a huge
-//! picture get no preview and the server goes on, a link stops working when access ends and is
+//! picture get no preview and the server goes on, the text of a file is read in the same child and
+//! a PDF bomb costs it its text only, a link stops working when access ends and is
 //! for one person and five minutes, and while the virus check is on nothing is given before the
 //! check finds it clean (`files_http_check.rs`, the client of the daemon in `bb-files`). The server part runs on both databases
 //! (`crates/bb-server/src/tests/sign_in/files_http.rs`), the child process of the previews is tried
@@ -27,7 +28,7 @@ const CHECK: &str = "crates/bb-server/src/tests/sign_in/files_http_check.rs";
 
 /// What the work packages and the security chapter name as proof, and where each test lives. The
 /// server part runs on both databases.
-pub(super) const REQUIRED: [Required; 36] = [
+pub(super) const REQUIRED: [Required; 39] = [
     Required::both(
         "att_02_a_file_is_stored_once_by_its_content_and_deleted_when_nothing_points_to_it",
     )
@@ -64,6 +65,14 @@ pub(super) const REQUIRED: [Required; 36] = [
     Required::anywhere("att_04_a_pdf_bomb_costs_the_child_its_memory_limit_and_the_preview_only")
         .within(CHILD),
     Required::anywhere("att_04_a_huge_image_is_refused_by_the_pixel_limit")
+        .within("crates/bb-files/src/preview/tests.rs"),
+    // The same child reads the text of a file for search (DOC-05): a bomb costs it its limits and
+    // the text only, and the text stops at its limit.
+    Required::anywhere("doc_05_a_pdf_bomb_costs_the_child_its_limits_and_the_text_only")
+        .within(CHILD),
+    Required::anywhere("doc_05_the_program_reads_the_text_of_a_pdf_and_of_a_text_file")
+        .within(CHILD),
+    Required::anywhere("doc_05_the_text_of_a_file_stops_at_its_limit")
         .within("crates/bb-files/src/preview/tests.rs"),
     // The limits and the clean-up, where the rules are written.
     Required::anywhere("att_03_open_uploads_are_limited_in_number_and_in_bytes").within(APP),

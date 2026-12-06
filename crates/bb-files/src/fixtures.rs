@@ -202,3 +202,49 @@ trailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF\n",
     )
     .into_bytes()
 }
+
+/// A PDF of one page that writes each of `lines` on a line of its own in Helvetica, one of the
+/// fonts every reader of PDF knows: what a person types and saves as a PDF.
+#[must_use]
+pub fn text_pdf(lines: &[&str]) -> Vec<u8> {
+    let mut content = String::from("BT /F1 12 Tf 14 TL 20 280 Td\n");
+    for line in lines {
+        // A line of the fixtures has no bracket or backslash, the marks a PDF string escapes.
+        content.push('(');
+        content.push_str(line);
+        content.push_str(") Tj T*\n");
+    }
+    content.push_str("ET");
+    format!(
+        "%PDF-1.4\n\
+1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n\
+3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 300] /Contents 4 0 R \
+/Resources << /Font << /F1 5 0 R >> >> >>\nendobj\n\
+4 0 obj\n<< /Length {} >>\nstream\n{content}\nendstream\nendobj\n\
+5 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n\
+trailer\n<< /Root 1 0 R /Size 6 >>\n%%EOF\n",
+        content.len()
+    )
+    .into_bytes()
+}
+
+/// A PDF of a few megabytes whose page is drawn by a stream that unpacks to about
+/// `unpacked_bytes` bytes of zeros: a decompression bomb that a reader of the text has to unpack,
+/// where [`pdf_bomb`] hides it in a picture, which a reader of the text never decodes.
+#[must_use]
+pub fn pdf_text_bomb(unpacked_bytes: u64) -> Vec<u8> {
+    let (stream, _) = zeros_deflated(unpacked_bytes);
+    let mut pdf = format!(
+        "%PDF-1.4\n\
+         1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+         2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n\
+         3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Contents 4 0 R >>\nendobj\n\
+         4 0 obj\n<< /Filter /FlateDecode /Length {length} >>\nstream\n",
+        length = stream.len()
+    )
+    .into_bytes();
+    pdf.extend_from_slice(&stream);
+    pdf.extend_from_slice(b"\nendstream\nendobj\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF\n");
+    pdf
+}

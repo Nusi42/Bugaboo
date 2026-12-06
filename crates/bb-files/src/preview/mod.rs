@@ -20,16 +20,22 @@
 //!
 //! A file that is refused, broken, too slow or that crashes the child gets no preview, and the
 //! server goes on.
+//!
+//! The same child, under the same limits, reads the text of a PDF or a plain-text file for search
+//! ([`ChildWork::Text`], DOC-05): reading a PDF is parsing a hostile file too. Its answer is UTF-8
+//! text of at most [`FILE_TEXT_MAX_BYTES`](bb_core::files::FILE_TEXT_MAX_BYTES), and a file that is
+//! refused, broken, too slow or that crashes the child has no text.
 
 mod limits;
 mod pdf;
 mod raster;
 mod spawn;
+mod text;
 
 use std::io::{Read, Write};
 use std::time::Duration;
 
-use bb_core::files::{BIGGEST_FILE_BYTES, MEGABYTE, PreviewKind};
+use bb_core::files::{BIGGEST_FILE_BYTES, ChildWork, MEGABYTE, PreviewKind, TextKind};
 
 pub use limits::{
     ChildAllocator, MAX_CHILD_ADDRESS_SPACE_BYTES, MAX_CHILD_MEMORY_BYTES, SHUT_IN_REPORT,
@@ -37,7 +43,7 @@ pub use limits::{
 };
 // `create` is public in every build: the tests of the server run the child by hand to read how it
 // ended, and a re-export only for them would leave it an unreachable `pub` in the program's build.
-pub use spawn::{PreviewCommand, PreviewOutcome, ShutInSeen, create};
+pub use spawn::{PreviewCommand, PreviewOutcome, ShutInSeen, create, read_text};
 
 /// The longest side of a preview, in pixels. Big enough to see what a screenshot shows in the row
 /// of the *Files* block and in the larger view, small enough to send at once.
@@ -89,23 +95,51 @@ impl PreviewRefusal {
 /// # Errors
 /// The reason the file gets no preview.
 pub fn render(kind: PreviewKind, bytes: &[u8]) -> Result<Vec<u8>, PreviewRefusal> {
+    guarded(bytes, |bytes| match kind {
+        PreviewKind::Image => raster::render(bytes),
+        PreviewKind::Pdf => pdf::render(bytes),
+    })
+}
+
+/// The text of a PDF or a plain-text file, at most
+/// [`FILE_TEXT_MAX_BYTES`](bb_core::files::FILE_TEXT_MAX_BYTES) of it.
+///
+/// # Errors
+/// The reason the file has no text.
+pub fn text_of(kind: TextKind, bytes: &[u8]) -> Result<String, PreviewRefusal> {
+    guarded(bytes, |bytes| text::read(kind, bytes))
+}
+
+/// What the child makes of `bytes` for its work, as the bytes it writes.
+///
+/// # Errors
+/// The reason the file gets nothing.
+pub fn work_on(work: ChildWork, bytes: &[u8]) -> Result<Vec<u8>, PreviewRefusal> {
+    match work {
+        ChildWork::Preview(kind) => render(kind, bytes),
+        ChildWork::Text(kind) => text_of(kind, bytes).map(String::into_bytes),
+    }
+}
+
+/// Runs a reader of the libraries on `bytes` within the limit of the input: a file that is too big
+/// is not read, and a library that panics on a crafted file ends in the same place as one that
+/// refuses it.
+fn guarded<T>(
+    bytes: &[u8],
+    reader: impl FnOnce(&[u8]) -> Result<T, PreviewRefusal> + std::panic::UnwindSafe,
+) -> Result<T, PreviewRefusal> {
     if u64::try_from(bytes.len()).map_err(|_| PreviewRefusal::TooLarge)? > MAX_INPUT_BYTES {
         return Err(PreviewRefusal::TooLarge);
     }
-    // A library that panics on a crafted file ends in the same place as one that refuses it.
-    let made = std::panic::catch_unwind(|| match kind {
-        PreviewKind::Image => raster::render(bytes),
-        PreviewKind::Pdf => pdf::render(bytes),
-    });
-    made.unwrap_or(Err(PreviewRefusal::Unreadable))
+    std::panic::catch_unwind(|| reader(bytes)).unwrap_or(Err(PreviewRefusal::Unreadable))
 }
 
 /// What `bugaboo preview` does: limits its own memory and shuts itself in (the child must not go on
 /// without that), tells the server on its standard error how far the kernel shut it in, reads the
-/// file from its standard input, writes the preview to its standard output, and answers the exit
-/// code of the process (see [`PreviewRefusal::exit_code`]).
+/// file from its standard input, writes the preview or the text to its standard output, and answers
+/// the exit code of the process (see [`PreviewRefusal::exit_code`]).
 #[must_use]
-pub fn run(kind: PreviewKind, allocator: &ChildAllocator) -> i32 {
+pub fn run(work: ChildWork, allocator: &ChildAllocator) -> i32 {
     let Ok(shut_in) = limits::apply(allocator) else {
         return 1;
     };
@@ -116,12 +150,13 @@ pub fn run(kind: PreviewKind, allocator: &ChildAllocator) -> i32 {
             .and_then(|()| said.flush())
             .ok();
     }
-    run_streams(kind, std::io::stdin().lock(), std::io::stdout().lock())
+    run_streams(work, std::io::stdin().lock(), std::io::stdout().lock())
 }
 
-/// Reads the file from `input`, writes the preview to `output`, and answers the exit code.
+/// Reads the file from `input`, writes the preview or the text to `output`, and answers the exit
+/// code.
 #[must_use]
-pub fn run_streams(kind: PreviewKind, input: impl Read, mut output: impl Write) -> i32 {
+pub fn run_streams(work: ChildWork, input: impl Read, mut output: impl Write) -> i32 {
     let mut bytes = Vec::new();
     // One byte more than the limit is read, so a bigger file is seen as bigger.
     if input
@@ -131,10 +166,10 @@ pub fn run_streams(kind: PreviewKind, input: impl Read, mut output: impl Write) 
     {
         return 1;
     }
-    match render(kind, &bytes) {
-        Ok(png) => i32::from(
+    match work_on(work, &bytes) {
+        Ok(made) => i32::from(
             output
-                .write_all(&png)
+                .write_all(&made)
                 .and_then(|()| output.flush())
                 .is_err(),
         ),

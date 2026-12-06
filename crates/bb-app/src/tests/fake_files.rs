@@ -6,7 +6,7 @@ use std::io;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use bb_core::files::{
-    Attachment, LinkTarget, MediaType, PreviewKind, PreviewStatus, StoredFile, Upload,
+    Attachment, LinkTarget, MediaType, PreviewKind, PreviewStatus, StoredFile, TextKind, Upload,
 };
 use bb_core::id::{AttachmentId, IssueId, UploadId};
 use bb_core::security_log::Digest;
@@ -561,6 +561,20 @@ impl FileStore for FakeFiles {
             }
             Ok(self.made_preview(hash))
         })
+    }
+
+    fn read_text(
+        &self,
+        hash: Digest,
+        _kind: TextKind,
+    ) -> BoxFuture<'_, io::Result<Option<String>>> {
+        // The fake reads every file as UTF-8 text: the child that reads a PDF is the adapter's.
+        let text = self
+            .held()
+            .files
+            .get(&hash)
+            .and_then(|bytes| String::from_utf8(bytes.clone()).ok());
+        Box::pin(async move { Ok(text) })
     }
 
     fn delete(&self, hash: Digest) -> BoxFuture<'_, io::Result<()>> {
