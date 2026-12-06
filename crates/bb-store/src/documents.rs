@@ -4,12 +4,13 @@
 //! A read of a folder is two statements, one for its folders and one for its documents, however
 //! many it holds; a page with its newest version is one more (PERF-N1).
 
+use crate::sight::{Entries, document_sight_condition};
 use bb_app::documents::DocumentStore;
 use bb_app::search::SearchFailure;
 use bb_core::document::{
     Document, DocumentAddress, DocumentVersion, EntryKind, Folder, FolderTree,
 };
-use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
+use bb_core::document_search::{DocumentSearch, DocumentSight, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId, UserId};
 use bb_core::security_log::Digest;
@@ -496,26 +497,41 @@ impl DocumentStore for AuthStorage {
         crate::document_search::pieces_of(self.database(), hits, search).await
     }
 
-    async fn folders_of_projects(
+    async fn folders_above(
         &self,
-        projects: Vec<ProjectId>,
+        parents: Vec<FolderId>,
+        sight: &DocumentSight,
     ) -> Result<Vec<Folder>, StoreError> {
-        if projects.is_empty() {
-            return Ok(Vec::new());
+        let mut found: Vec<Folder> = Vec::new();
+        let mut level = parents;
+        level.sort();
+        level.dedup();
+        while !level.is_empty() {
+            let mut select = folder_select();
+            select
+                .and_where(
+                    Expr::col((FolderRow::Table, FolderRow::Id))
+                        .is_in(level.iter().map(|folder| folder.stored())),
+                )
+                .cond_where(document_sight_condition(sight, Entries::Folders));
+            let folders = self
+                .database()
+                .fetch_all(&select)
+                .await?
+                .iter()
+                .map(read_folder)
+                .collect::<Result<Vec<_>, _>>()?;
+            let mut next: Vec<FolderId> = folders
+                .iter()
+                .filter_map(|folder| folder.parent)
+                .filter(|parent| !found.iter().any(|each| each.id == *parent))
+                .collect();
+            next.sort();
+            next.dedup();
+            found.extend(folders);
+            level = next;
         }
-        let mut select = folder_select();
-        select
-            .and_where(
-                Expr::col(FolderRow::Project)
-                    .is_in(projects.iter().map(|project| project.stored())),
-            )
-            .and_where(Expr::col(FolderRow::DeletedAt).is_null());
-        self.database()
-            .fetch_all(&select)
-            .await?
-            .iter()
-            .map(read_folder)
-            .collect()
+        Ok(found)
     }
 
     async fn file_text(&self, hash: Digest) -> Result<Option<FileText>, StoreError> {

@@ -2,7 +2,7 @@
 
 use crate::search::SearchFailure;
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
-use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
+use bb_core::document_search::{DocumentSearch, DocumentSight, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
@@ -188,18 +188,32 @@ impl DocumentStore for FakeStore {
         Ok(Vec::new())
     }
 
-    async fn folders_of_projects(
+    async fn folders_above(
         &self,
-        projects: Vec<ProjectId>,
+        parents: Vec<FolderId>,
+        sight: &DocumentSight,
     ) -> Result<Vec<Folder>, FakeError> {
-        Ok(self
-            .lock()
-            .state
-            .folders
-            .iter()
-            .filter(|each| projects.contains(&each.project) && each.deleted_at.is_none())
-            .cloned()
-            .collect())
+        let shared = self.lock();
+        let seen = |id: FolderId| {
+            shared.state.folders.iter().find(|each| {
+                each.id == id && sight.projects.contains(&each.project) && each.deleted_at.is_none()
+            })
+        };
+        let mut found: Vec<Folder> = Vec::new();
+        let mut level = parents;
+        while !level.is_empty() {
+            let mut next = Vec::new();
+            for id in level {
+                if let Some(folder) = seen(id)
+                    && !found.iter().any(|each| each.id == folder.id)
+                {
+                    next.extend(folder.parent);
+                    found.push(folder.clone());
+                }
+            }
+            level = next;
+        }
+        Ok(found)
     }
 
     async fn file_text(&self, hash: Digest) -> Result<Option<FileText>, FakeError> {

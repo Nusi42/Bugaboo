@@ -53,7 +53,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
-/// The folders above a folder, the top first, from the folders of its project.
+/// The folders above a folder, the top first, from the folders the reader sees: the path ends
+/// below the first folder they may not see, as if it were the top.
 fn path_of(parent: Option<FolderId>, folders: &HashMap<FolderId, &Folder>) -> Vec<FolderStep> {
     let mut path = Vec::new();
     let mut at = parent;
@@ -100,6 +101,7 @@ pub async fn search_documents<S: AuthStore>(
         .transpose()
         .map_err(|_| AppError::Refused(ErrorCode::InvalidRequest))?;
     let (sight, shown) = ctx.document_sight(&actor, input.project.as_deref()).await?;
+    let paths_sight = sight.clone();
     let wanted = u64::from(page_size(Some(input.limit)));
     let began = std::time::Instant::now();
     let mut hits = ctx
@@ -127,12 +129,10 @@ pub async fn search_documents<S: AuthStore>(
         .pieces_of(&hits, (&input.words, began))
         .await
         .map_err(stopped)?;
-    let mut projects: Vec<_> = hits.iter().map(|entry| entry.project).collect();
-    projects.sort();
-    projects.dedup();
+    let parents: Vec<FolderId> = hits.iter().filter_map(|entry| entry.parent).collect();
     let folders = ctx
         .store()
-        .folders_of_projects(projects)
+        .folders_above(parents, &paths_sight)
         .await
         .map_err(|error| internal::<S>(&error))?;
     let by_id: HashMap<FolderId, &Folder> =
@@ -197,5 +197,14 @@ mod tests {
             .collect();
         assert_eq!(names, ["Specs", "Login"]);
         assert!(path_of(None, &by_id).is_empty());
+        // A folder the reader may not see is not among the folders read: the path ends below it.
+        let below = folder(&mut ids, Some(inner.id), "Screens");
+        let seen = [inner.clone(), below.clone()];
+        let by_id: HashMap<FolderId, &Folder> = seen.iter().map(|each| (each.id, each)).collect();
+        let names: Vec<String> = path_of(Some(below.id), &by_id)
+            .into_iter()
+            .map(|step| step.name)
+            .collect();
+        assert_eq!(names, ["Login", "Screens"]);
     }
 }

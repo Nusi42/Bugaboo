@@ -6,7 +6,7 @@
 use std::future::Future;
 
 use bb_core::document::{Document, DocumentAddress, DocumentVersion, Folder, FolderTree};
-use bb_core::document_search::{DocumentSearch, FoundEntry, HitPiece};
+use bb_core::document_search::{DocumentSearch, DocumentSight, FoundEntry, HitPiece};
 use bb_core::files::PreviewStatus;
 use bb_core::id::{DocumentId, DocumentVersionId, FolderId, ProjectId};
 use bb_core::security_log::Digest;
@@ -74,8 +74,10 @@ pub trait DocumentStore: AttachmentStore + 'static {
         /// (they cannot be restored any more), with the versions of the documents, at most
         /// `limit` of each, and says how many folders and documents went.
         fn purge_trashed_documents(before: Timestamp, limit: u64) -> u64;
-        /// The folders of these projects that are not in the trash: where the hits of a search sit.
-        fn folders_of_projects(projects: Vec<ProjectId>) -> Vec<Folder>;
+        /// The folders above these, up to the top or to the first one the reader may not see, which
+        /// is left out with everything above it: the paths of the hits of a search. One statement
+        /// for each level, whatever the number of hits.
+        fn folders_above(parents: Vec<FolderId>, sight: &DocumentSight) -> Vec<Folder>;
         /// The text read from a stored content for search, if it was read.
         fn file_text(hash: Digest) -> Option<FileText>;
         /// Keeps the text read from a stored content (a second reading of the same content keeps
