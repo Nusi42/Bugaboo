@@ -34,7 +34,7 @@ pub fn field_of(member: &str) -> Option<Field> {
 }
 
 /// The ID a cell of the row holds, read as `T`.
-fn id_in<T: std::str::FromStr>(row: &FoundRow, field: &str) -> Option<T> {
+pub(super) fn id_in<T: std::str::FromStr>(row: &FoundRow, field: &str) -> Option<T> {
     row.cells.iter().find_map(|cell| match &cell.value {
         Value::Id(text) if cell.field == field => text.parse().ok(),
         _ => None,

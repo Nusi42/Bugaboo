@@ -2,6 +2,7 @@
 //! writes one, and what goes into it.
 
 mod ask;
+mod documents;
 mod files;
 mod issue_fields;
 mod job;

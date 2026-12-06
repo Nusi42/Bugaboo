@@ -26,6 +26,7 @@ use bb_policy::{Evaluation, PeopleContext, PersonRef, Place};
 use serde_json::{Value, json};
 
 use super::ask::EXPORT_KEY;
+use super::documents::SeenDocuments;
 use super::issue_fields::SeenInProjects;
 use super::shape::{ShapedKind, people_in, shape_row};
 use super::writer::ExportWriter;
@@ -233,6 +234,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         let mut seen = BTreeMap::new();
         let mut uploads = Vec::new();
         let mut in_projects = SeenInProjects::default();
+        let mut documents = SeenDocuments::default();
         let kinds = self
             .store()
             .kinds_of(person)
@@ -252,6 +254,12 @@ impl<S: AuthStore> Ctx<'_, S> {
                     uploads.extend(page.rows.iter().filter_map(upload_of));
                 }
                 for row in page.rows {
+                    if !self
+                        .document_row_seen(person, (&found.kind, &row), &mut documents)
+                        .await?
+                    {
+                        continue;
+                    }
                     let row = if found.kind == RecordKind::Issue.code() {
                         self.issue_as_seen(person, row, &mut in_projects).await?
                     } else if found.marks == StoredFieldValue::MARKS {

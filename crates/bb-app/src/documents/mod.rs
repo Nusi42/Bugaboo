@@ -21,6 +21,7 @@ mod write;
 
 pub use files::{finish_document_upload, start_document_upload};
 pub use page::save_page;
+pub(crate) use place::Entry;
 pub use read::{document, document_versions, documents};
 pub use restrict::restrict_document;
 pub use restriction_store::RestrictionStore;

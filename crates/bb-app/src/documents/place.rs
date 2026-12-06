@@ -302,17 +302,29 @@ impl<S: AuthStore> Ctx<'_, S> {
         person: UserId,
         entry: &Entry,
     ) -> Result<bool, AppError> {
-        let held = self
-            .evaluate(person, Place::Project(entry.project()))
-            .await?;
-        if !held.sees_documents() {
-            return Ok(false);
-        }
-        let restrictions = self.restrictions_of_project(entry.project()).await?;
         Ok(self
-            .document_sight(person, &held, DocumentReader::Person, &restrictions)
+            .sight_of_person(person, entry.project())
             .await?
             .is_some_and(|sight| entry.seen_in(&sight)))
+    }
+
+    /// What `person` sees of the documents of `project` now, judged on the person (not on the
+    /// actor of a request); none where they see none.
+    ///
+    /// # Errors
+    /// An internal error when the engine or the store fails.
+    pub(crate) async fn sight_of_person(
+        &self,
+        person: UserId,
+        project: ProjectId,
+    ) -> Result<Option<DocumentSight>, AppError> {
+        let held = self.evaluate(person, Place::Project(project)).await?;
+        if !held.sees_documents() {
+            return Ok(None);
+        }
+        let restrictions = self.restrictions_of_project(project).await?;
+        self.document_sight(person, &held, DocumentReader::Person, &restrictions)
+            .await
     }
 
     /// The folder or document of the project of `sight` at `address` that its reader sees, also

@@ -294,3 +294,60 @@ async fn priv_03_download_my_data_holds_the_versions_a_person_wrote() -> TestRes
     })
     .await
 }
+
+#[tokio::test]
+async fn priv_03_download_my_data_leaves_out_a_document_hidden_from_the_person() -> TestResult {
+    each_database("priv_03_hidden_document", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut ana, _) = site
+            .person_called(StartingRole::TeamMember, "ana", "Ana Alves")
+            .await?;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let written = "Ana's first steps.";
+        let page = ok(&ana
+            .send(
+                "POST",
+                &documents(acme),
+                Some(json!({"kind": "page", "name": "Draft", "folder": specs, "text": written})),
+            )
+            .await?)?
+        .clone();
+        let id = text_in(&page, "id")?;
+        // The folder is restricted to a group Ana is not in, and the page renamed after.
+        ok(&super::documents_restricted_http::restrict(
+            &mut ada,
+            acme,
+            &specs,
+            1,
+            &[design],
+            false,
+        )
+        .await?)?;
+        ok(&change(
+            &mut ada,
+            acme,
+            &id,
+            json!({"version": 1, "name": "Secret plan"}),
+        )
+        .await?)?;
+        let mut file = super::data_exports_http::my_file(&rig, &mut ana).await?;
+        let documents = file.rows("document")?;
+        assert!(documents.is_empty(), "{documents:?}");
+        let versions = file.rows("document_version")?;
+        assert_eq!(versions.len(), 1, "{versions:?}");
+        assert_eq!(versions[0]["text"], written);
+        assert!(
+            !format!("{versions:?}").contains("Secret plan"),
+            "{versions:?}"
+        );
+        Ok(())
+    })
+    .await
+}
