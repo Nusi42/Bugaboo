@@ -247,6 +247,10 @@ pub const THEME_PART: &str = \"theme\";
         COMMENT_SOURCE.to_owned(),
         "pub const TEXT_PART: &str = \"text\";".to_owned(),
     );
+    let document = (
+        DOCUMENT_SOURCE.to_owned(),
+        "pub const PAGE_PART: &str = \"page\";".to_owned(),
+    );
     let version = (
         VERSION_SOURCE.to_owned(),
         "pub const FIRST_VERSION: i64 = 1;".to_owned(),
@@ -258,7 +262,15 @@ pub const MINUTES_PER_HOUR: u32 = 60;
 pub const SECONDS_PER_DAY: i64 = 86_400;"
             .to_owned(),
     );
-    let text = editing(&[source, comment, version, time, error_codes_source()]).unwrap();
+    let text = editing(&[
+        source,
+        comment,
+        document,
+        version,
+        time,
+        error_codes_source(),
+    ])
+    .unwrap();
     assert!(text.contains("leaseSeconds = 60;"), "{text}");
     assert!(text.contains("heartbeatSeconds = 15;"), "{text}");
     assert!(text.contains("watchSeconds = 30;"), "{text}");
@@ -276,6 +288,7 @@ pub const SECONDS_PER_DAY: i64 = 86_400;"
         "{text}"
     );
     assert!(text.contains("commentEditPart = \"text\";"), "{text}");
+    assert!(text.contains("pageEditPart = \"page\";"), "{text}");
     assert!(text.contains("themeEditPart = \"theme\";"), "{text}");
     assert!(text.contains("firstVersion = 1;"), "{text}");
     assert!(text.contains("secondsPerDay = 86400;"), "{text}");
