@@ -218,3 +218,23 @@ export async function saveOutsideProvider(page: Page): Promise<void> {
 export function assistantStatusAnswered(page: Page): Promise<unknown> {
   return answerTo(page, "GET", "/api/v1/assistant");
 }
+
+/**
+ * Makes the page *Release checklist* in WEB and has the model read it with `get_document`, then
+ * answer: the address of the page.
+ */
+export async function willReadAPage(server: Instance, model: FakeModel): Promise<string> {
+  const admin = await signInThroughApi(server, ada);
+  const made = dataOf(
+    await admin.client.POST("/api/v1/projects/{project}/documents", {
+      params: { path: { project: "WEB" } },
+      body: { kind: "page", name: "Release checklist", text: "Tag the release." },
+    }),
+  );
+  await admin.dispose();
+  model.will(
+    { tool: "get_document", arguments: { project: "WEB", document: made.id } },
+    { text: "Tag the release, then publish the notes." },
+  );
+  return made.id;
+}

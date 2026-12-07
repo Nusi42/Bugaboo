@@ -2,3 +2,5 @@
 
 /** The most turns, and the most characters of a question and of a turn, that a question to the assistant carries (`TURNS_MAX`, `QUESTION_CHARS_MAX` and `TURN_CHARS_MAX` of the server). */
 export const assistantLimits = { turns: 20, question: 4000, turn: 8000 } as const;
+/** The tools whose proposals the panel draws in a way of their own, by the names of the registry (`Tool`). */
+export const assistantTools = { createPage: "create_page" } as const;

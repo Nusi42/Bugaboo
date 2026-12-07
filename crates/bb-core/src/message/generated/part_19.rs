@@ -250,6 +250,15 @@ pub fn ai_setup_agreement_text_confirmed(provider: impl std::fmt::Display) -> Me
     )
 }
 
+/// The message `assistant.card.new-page`.
+#[must_use]
+pub fn assistant_card_new_page(project: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("assistant.card.new-page"),
+        vec![("project", Value::Text(project.to_string()))],
+    )
+}
+
 /// The values of the message `board.count-over`, by name.
 #[derive(Clone, Copy)]
 pub struct BoardCountOver {

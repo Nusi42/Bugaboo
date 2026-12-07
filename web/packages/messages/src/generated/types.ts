@@ -252,6 +252,7 @@ export interface MessageArguments {
     field: string | number;
   };
   "assistant.card.new-issue": { project: string | number };
+  "assistant.card.new-page": { project: string | number };
   "assistant.card.people": { count: number };
   "assistant.leave-out": { name: string | number };
   "assistant.never-sent": { names: string | number };

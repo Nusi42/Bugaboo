@@ -43,6 +43,9 @@ pub const COMMON_SAVED_SHARED: MessageKey = MessageKey::new("common.saved-shared
 /// The message `cookie.csrf.purpose`.
 pub const COOKIE_CSRF_PURPOSE: MessageKey = MessageKey::new("cookie.csrf.purpose");
 
+/// The message `document-member.folder`.
+pub const DOCUMENT_MEMBER_FOLDER: MessageKey = MessageKey::new("document-member.folder");
+
 /// The message `error.workflow.cannot-fill`.
 pub const ERROR_WORKFLOW_CANNOT_FILL: MessageKey = MessageKey::new("error.workflow.cannot-fill");
 

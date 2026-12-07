@@ -23,6 +23,9 @@ pub const ASSIGNMENTS_SEARCH_PEOPLE: MessageKey = MessageKey::new("assignments.s
 /// The message `assistant.card.apply`.
 pub const ASSISTANT_CARD_APPLY: MessageKey = MessageKey::new("assistant.card.apply");
 
+/// The message `assistant.read`.
+pub const ASSISTANT_READ: MessageKey = MessageKey::new("assistant.read");
+
 /// The message `backup-page.create-help`.
 pub const BACKUP_PAGE_CREATE_HELP: MessageKey = MessageKey::new("backup-page.create-help");
 

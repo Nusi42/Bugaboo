@@ -14,6 +14,7 @@ import {
   proposalCard,
   proposeCritical,
   setUpAssistant,
+  willReadAPage,
 } from "./support/assistant.ts";
 import { startFakeModel } from "./support/fake-model.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -238,5 +239,23 @@ test("ai_05 undo of a change is refused when somebody changed the issue since, a
     .click();
   await expect(card(page).getByRole("alert")).toContainText(t("assistant.card.undo-changed"));
   expect((await priorityAndVersion(server, "WEB-2")).priority).toBe("critical");
+  await model.close();
+});
+
+test("doc_09 the answer names the pages the assistant read, each a link to its page", async ({
+  page,
+  server,
+}) => {
+  const model = await startFakeModel();
+  await setUpAssistant(server, model);
+  const checklist = await willReadAPage(server, model);
+  await signIn(page, ada);
+  await page.goto(issueAddress("WEB-1"));
+  const panel = await openAssistant(page);
+  await ask(page, "How is a release made?");
+  const read = panel.getByRole("list", { name: t("assistant.read") });
+  const link = read.getByRole("link", { name: "Release checklist" });
+  await expect(link).toBeVisible();
+  await expect(link).toHaveAttribute("href", new RegExp(`/p/WEB/docs/${checklist}$`, "u"));
   await model.close();
 });

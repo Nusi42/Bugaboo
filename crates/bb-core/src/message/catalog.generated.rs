@@ -1218,6 +1218,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("assistant.card.discard", "Discard"),
     ("assistant.card.discarded", "Discarded. Nothing was saved."),
     ("assistant.card.new-issue", "A new issue in {project}"),
+    ("assistant.card.new-page", "A new page in {project}"),
     (
         "assistant.card.nothing-saved",
         "Nothing is saved until you apply it.",
@@ -1300,6 +1301,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "This question is longer than {count, number} characters. Shorten it to send it.",
     ),
     ("assistant.quick-ask", "Ask the assistant"),
+    (
+        "assistant.read",
+        "Documents the assistant read for this answer",
+    ),
     (
         "assistant.source-anthropic",
         "Answers come from Claude (Anthropic). Your organization chose this.",
@@ -2456,6 +2461,9 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "data-folder.unknown",
         "{part} {path} could not be checked, because Bugaboo could not read its access rights. Check them yourself: other accounts on this computer should not be able to open it, unless you want that.",
     ),
+    ("document-member.folder", "Folder"),
+    ("document-member.name", "Name"),
+    ("document-member.text", "Text"),
     ("documents.bold-tool", "Bold"),
     ("documents.change-note", "Change note"),
     (

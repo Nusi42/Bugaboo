@@ -1,3 +1,4 @@
+import { assistantTools } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 
 import type { Proposal } from "./assistant.ts";
@@ -11,10 +12,19 @@ import { inputText, useApplyProposal } from "./use-apply-proposal.ts";
 export function AssistantProposal({ proposal }: { readonly proposal: Proposal }) {
   const control = useApplyProposal(proposal);
   const project = inputText(proposal.input, "project");
+  // A new page is about no issue; a new issue names its project.
+  const subject =
+    project === undefined
+      ? undefined
+      : proposal.tool === assistantTools.createPage
+        ? t("assistant.card.new-page", { project })
+        : t("assistant.card.new-issue", { project });
   return (
     <ProposalCard
-      issue={inputText(proposal.input, "issue")}
-      subject={project === undefined ? undefined : t("assistant.card.new-issue", { project })}
+      issue={
+        proposal.tool === assistantTools.createPage ? undefined : inputText(proposal.input, "issue")
+      }
+      subject={subject}
       changes={control.changes}
       state={control.state}
       onApply={control.apply}

@@ -642,7 +642,10 @@ pub(super) fn assistant_limits(sources: &[Source]) -> anyhow::Result<String> {
     Ok(format!(
         "{TS_HEADER}/** The most turns, and the most characters of a question and of a turn, that a question to the assistant carries (`TURNS_MAX`, `QUESTION_CHARS_MAX` and `TURN_CHARS_MAX` of the server). */
 export const assistantLimits = {{ turns: {turns}, question: {question}, turn: {turn} }} as const;
-"
+/** The tools whose proposals the panel draws in a way of their own, by the names of the registry (`Tool`). */
+export const assistantTools = {{ createPage: {create_page:?} }} as const;
+",
+        create_page = bb_core::ai::Tool::CreatePage.code(),
     ))
 }
 

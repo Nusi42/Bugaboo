@@ -33,6 +33,7 @@ export const messages = {
   "assistant.empty":
     "Ask about what you are looking at, for example: “Summarize the comments on this issue.”",
   "assistant.answered": "The assistant gave answer {count}.",
+  "assistant.read": "Documents the assistant read for this answer",
   "assistant.working": "The assistant is working on it…",
   "assistant.question": "Your question",
   "assistant.question-limit": "At most {count, number} characters.",
@@ -56,6 +57,7 @@ export const messages = {
   "assistant.card.other-value": "another value",
   "assistant.card.people": "{count, plural, one {# person} other {# people}}",
   "assistant.card.new-issue": "A new issue in {project}",
+  "assistant.card.new-page": "A new page in {project}",
 } as const;
 
 register(messages);

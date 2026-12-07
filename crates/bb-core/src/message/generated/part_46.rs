@@ -45,6 +45,9 @@ pub const CODE_APP_TURNED_OFF: MessageKey = MessageKey::new("code-app.turned-off
 /// The message `connect-ai-app.address`.
 pub const CONNECT_AI_APP_ADDRESS: MessageKey = MessageKey::new("connect-ai-app.address");
 
+/// The message `document-member.text`.
+pub const DOCUMENT_MEMBER_TEXT: MessageKey = MessageKey::new("document-member.text");
+
 /// The message `documents.details-none`.
 pub const DOCUMENTS_DETAILS_NONE: MessageKey = MessageKey::new("documents.details-none");
 

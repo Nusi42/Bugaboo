@@ -15,13 +15,14 @@ import {
   saveOutsideProvider,
   setUpAssistant,
   setUpOutsideProvider,
+  willReadAPage,
 } from "./support/assistant.ts";
 import { startFakeModel } from "./support/fake-model.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { inFourChosenThemes } from "./support/four-themes.ts";
 import { prepareWeb } from "./support/issues.ts";
-import { screenshotFolder } from "./support/screenshots.ts";
+import { screenshotFolder, shoot } from "./support/screenshots.ts";
 
 // The assistant and setting up AI in the four themes, computer and phone, for the review of M7 (WP-10).
 // They are only taken when `BB_SCREENSHOT_DIR` names the folder they go to.
@@ -189,5 +190,18 @@ test("the switches of a project and of the fields", async ({ page, server }) => 
     await page.goto(paths.fields);
     await expect(page.getByRole("switch", { name: t("issue-field.description") })).toBeVisible();
   });
+  await model.close();
+});
+
+test("the documents the assistant read, under its answer", async ({ page, server }) => {
+  const model = await startFakeModel();
+  await setUpAssistant(server, model);
+  await willReadAPage(server, model);
+  await signIn(page, ada);
+  await page.goto(issueAddress("WEB-1"));
+  const panel = await openAssistant(page);
+  await ask(page, "How is a release made?");
+  await expect(panel.getByRole("link", { name: "Release checklist" })).toBeVisible();
+  await shoot(page, "assistant-read-documents", "M11/assistant");
   await model.close();
 });

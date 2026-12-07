@@ -20436,6 +20436,14 @@ part "assistant-label" {
     color "$fg-muted"
 }
 
+// The documents the assistant read for its answer, each a link to its page (DOC-09).
+part "assistant-read" {
+    use "list-reset"
+    display flex
+    flex-direction column
+    gap "$space-1"
+}
+
 part "assistant-question" {
     margin 0
     overflow-wrap anywhere

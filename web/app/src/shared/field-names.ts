@@ -17,6 +17,9 @@ const memberKeys: Readonly<Record<string, string>> = {
   relations: "issue-field.relations",
   comments: "issue-field.comments",
   attachments: "issue-field.attachments",
+  name: "document-member.name",
+  folder: "document-member.folder",
+  text: "document-member.text",
 };
 
 /**

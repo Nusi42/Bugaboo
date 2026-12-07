@@ -35,6 +35,9 @@ pub const DASHBOARDS_BOX_SEARCH: MessageKey = MessageKey::new("dashboards.box-se
 /// The message `dashboards.create`.
 pub const DASHBOARDS_CREATE: MessageKey = MessageKey::new("dashboards.create");
 
+/// The message `document-member.name`.
+pub const DOCUMENT_MEMBER_NAME: MessageKey = MessageKey::new("document-member.name");
+
 /// The message `documents.change-note-hint`.
 pub const DOCUMENTS_CHANGE_NOTE_HINT: MessageKey = MessageKey::new("documents.change-note-hint");
 

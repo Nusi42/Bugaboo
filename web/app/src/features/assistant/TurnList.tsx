@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Announce, Icon, iconName, iconSize, MarkdownView, partOf, part } from "@bugaboo/ui";
+import { Announce, Icon, iconName, iconSize, Link, MarkdownView, partOf, part } from "@bugaboo/ui";
 
 import { AssistantProposal } from "./AssistantProposal.tsx";
 import type { Turn } from "./conversation.ts";
@@ -21,6 +21,18 @@ function OneTurn({ turn }: { readonly turn: Turn }) {
         {t("assistant.label")}
       </span>
       <MarkdownView html={turn.answer.html} />
+      {turn.answer.read === undefined || turn.answer.read.length === 0 ? null : (
+        <>
+          <span {...partOf(part.muted)}>{t("assistant.read")}</span>
+          <ul {...partOf(part.assistantRead)} aria-label={t("assistant.read")}>
+            {turn.answer.read.map((document) => (
+              <li key={document.address}>
+                <Link href={document.address}>{document.name}</Link>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       {turn.answer.proposals.map((proposal) => (
         <AssistantProposal key={proposal.reference} proposal={proposal} />
       ))}
