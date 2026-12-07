@@ -10018,6 +10018,30 @@ textarea,
   border-radius: var(--r-ctl);
 }
 
+[data-part="documents.badge"] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+  padding: var(--space-3);
+  overflow-wrap: anywhere;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--r-ctl);
+  background: var(--bg-sunken);
+}
+
+[data-part="documents.version"] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  min-width: 0;
+  padding: var(--space-3);
+  border: var(--border-width) solid var(--border-subtle);
+  border-radius: var(--r-ctl);
+  background: var(--bg-surface);
+}
+
 [data-part="field-badge"] {
   display: inline-flex;
   align-items: center;

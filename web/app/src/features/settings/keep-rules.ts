@@ -9,6 +9,9 @@ export type DataKind = Schema<"KeepKind">;
 /** Work days, the kind an administrator deletes that *Working hours* shows too. */
 export const workDaysKind: DataKind = "work-days";
 
+/** Documents, the kind an administrator deletes one project at a time: the settings of a project show it. */
+export const documentsKind: DataKind = "documents";
+
 /** One row of *Keep and delete rules*, as the server sends it. */
 export type KeepRule = Schema<"KeepRuleBody">;
 

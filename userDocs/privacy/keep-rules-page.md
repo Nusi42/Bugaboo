@@ -32,3 +32,7 @@ For each kind an administrator deletes, a part of the page counts what is older 
 What is deleted takes along everything that tells about it (breaks, the history of changes, notes). Afterwards the page says how many went: *2 work days were deleted.* Every deletion is written to the security log, with whose records and how many. The same part stands on *Organization settings › Working hours* for work days.
 
 When the period changed or a day passed between the count and **Delete them**, nothing is deleted: the page counts again, so you delete only what you saw.
+
+### Documents
+
+Documents are kept for each project, so this page has no part for them. The same part stands on the settings of each project (*Project settings*), for people who may change the settings of the organization: *3 documents are older than the keep period of 6 years.* **Delete them all** there deletes only that project's documents, and only those you see; a document inside the project's keep period is never counted.

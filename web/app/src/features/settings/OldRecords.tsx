@@ -57,8 +57,8 @@ function DeleteAll({
 }
 
 /** What is past the keep period: the count, for each person, and *Delete them*. */
-function OldList({ old }: { readonly old: Old }) {
-  const { deleted, send, error, busy } = useDeleteOld(old.kind, old.before);
+function OldList({ old, project }: { readonly old: Old; readonly project: string | undefined }) {
+  const { deleted, send, error, busy } = useDeleteOld(old.kind, old.before, project);
   return (
     <div {...partOf(part.stack)}>
       {error === undefined ? null : <Alert tone={alertTone.danger}>{messageOf(error)}</Alert>}
@@ -100,14 +100,22 @@ function OldList({ old }: { readonly old: Old }) {
  * The records of a kind an administrator deletes (work days, time entries) that are older than the keep period,
  * counted when the page is read, for each person and in total, with *Delete them* for everybody or for one person after
  * a question in the page (ADR-0045, decision 6; ADR-0035, decision 7). The one part for every such kind: *Working
- * hours* and *Keep and delete rules* show it. The server lets only holders of *Change organization settings* ask.
+ * hours*, *Keep and delete rules* and, for the documents of one project (`project`, counted and deleted one project
+ * at a time), the settings of that project show it. The server lets only holders of *Change organization settings*
+ * ask.
  */
-export function OldRecords({ kind }: { readonly kind: DataKind }) {
-  const old = useQuery(oldRecordsOptions(kind));
+export function OldRecords({
+  kind,
+  project,
+}: {
+  readonly kind: DataKind;
+  readonly project?: string;
+}) {
+  const old = useQuery(oldRecordsOptions(kind, project));
   return (
     <Card heading={t("old-records.title", { kind: kindName(kind) })} intro={t("old-records.intro")}>
       {old.error === null ? null : <Alert tone={alertTone.danger}>{messageOf(old.error)}</Alert>}
-      {old.data === undefined ? null : <OldList old={old.data} />}
+      {old.data === undefined ? null : <OldList old={old.data} project={project} />}
     </Card>
   );
 }

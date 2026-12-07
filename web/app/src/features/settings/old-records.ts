@@ -4,12 +4,15 @@ import { api } from "../../shared/api.ts";
 import { queryClient } from "../../shared/query-client.ts";
 import type { DataKind } from "./keep-rules.ts";
 
-/** The count of the records of a kind past its keep period, read again every time the page opens. */
-export function oldRecordsOptions(kind: DataKind) {
+/**
+ * The count of the records of a kind past its keep period, read again every time the page opens. A kind that is
+ * kept for each project (the documents) is counted for the one project `project` names.
+ */
+export function oldRecordsOptions(kind: DataKind, project?: string) {
   return api.query.queryOptions(
     "get",
     "/api/v1/admin/keep-rules/{kind}/past",
-    { params: { path: { kind } } },
+    { params: { path: { kind }, query: project === undefined ? {} : { project } } },
     { staleTime: 0 },
   );
 }
@@ -20,14 +23,14 @@ export function oldRecordsOptions(kind: DataKind) {
  * it, and refuses with `keeping.past-changed` otherwise (the count is then read again). The one way any kind an
  * administrator deletes is deleted (ADR-0045, decision 6).
  */
-export function useDeleteOld(kind: DataKind, before: string) {
+export function useDeleteOld(kind: DataKind, before: string, project?: string) {
   const [deleted, setDeleted] = useState<number>();
   const remove = api.query.useMutation("post", "/api/v1/admin/keep-rules/{kind}/delete-past", {
     onSuccess: ({ deleted: count }) => {
       setDeleted(count);
     },
     onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: oldRecordsOptions(kind).queryKey });
+      void queryClient.invalidateQueries({ queryKey: oldRecordsOptions(kind, project).queryKey });
     },
   });
   const send = (person?: string): void => {
@@ -35,7 +38,11 @@ export function useDeleteOld(kind: DataKind, before: string) {
     remove.mutate({
       params: {
         path: { kind },
-        query: person === undefined ? { before } : { person, before },
+        query: {
+          before,
+          ...(person === undefined ? {} : { person }),
+          ...(project === undefined ? {} : { project }),
+        },
       },
     });
   };
