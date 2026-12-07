@@ -40,6 +40,9 @@ pub const DATA_FOLDER_PART_BACKUPS: MessageKey = MessageKey::new("data-folder.pa
 /// The message `documents.file-download`.
 pub const DOCUMENTS_FILE_DOWNLOAD: MessageKey = MessageKey::new("documents.file-download");
 
+/// The message `documents.more-related`.
+pub const DOCUMENTS_MORE_RELATED: MessageKey = MessageKey::new("documents.more-related");
+
 /// The message `documents.nav`.
 pub const DOCUMENTS_NAV: MessageKey = MessageKey::new("documents.nav");
 

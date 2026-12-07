@@ -61,6 +61,9 @@ pub const COMMON_LOADING: MessageKey = MessageKey::new("common.loading");
 /// The message `connect.allow`.
 pub const CONNECT_ALLOW: MessageKey = MessageKey::new("connect.allow");
 
+/// The message `documents.more-versions`.
+pub const DOCUMENTS_MORE_VERSIONS: MessageKey = MessageKey::new("documents.more-versions");
+
 /// The message `documents.ready-made.new`.
 pub const DOCUMENTS_READY_MADE_NEW: MessageKey = MessageKey::new("documents.ready-made.new");
 

@@ -30,7 +30,7 @@ export function RelatedPart({ item }: SidePartProps) {
           ))}
         </ListGrid>
       )}
-      <ShowMoreOf label={t("documents.show-more")} list={list} />
+      <ShowMoreOf label={t("documents.more-related")} list={list} />
       {item.may_change ? (
         <Button
           onPress={() => {

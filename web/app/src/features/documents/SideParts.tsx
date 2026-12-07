@@ -75,7 +75,7 @@ export function VersionsPart({ item }: SidePartProps) {
           );
         })}
       </ul>
-      <ShowMoreOf label={t("documents.show-more")} list={list} />
+      <ShowMoreOf label={t("documents.more-versions")} list={list} />
     </>
   );
 }

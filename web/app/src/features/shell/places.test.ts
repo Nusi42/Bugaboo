@@ -125,6 +125,7 @@ describe("ux_01 the topics of a settings screen", () => {
       paths.signInRules,
       paths.themes,
       paths.workingHours,
+      paths.readyMadePages,
       paths.mailServer,
       paths.aiApps,
       paths.ai,
