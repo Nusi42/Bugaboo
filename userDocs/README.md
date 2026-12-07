@@ -17,6 +17,7 @@ End-user and administrator documentation. It is written alongside the work on Bu
 - [Documents](documents/README.md): the folders, pages and files of a project, editing a page, ready-made pages, chips and related issues
 - [Working hours and time settings](working-hours/README.md): the rules, the keep period, Totals only, Billable and the defaults of a project
 - [Notifications](notifications/README.md): the page, Notification settings, your handle, and the mail server
+- Documents: [files and locks](documents/files.md), [versions](documents/versions.md), [the trash](documents/trash.md) and [restricted folders](documents/restricted.md)
 - [Time and working hours](time/README.md): the timesheet and working hours of others
 - [Writing text](writing/README.md): the marks, the buttons and the preview for descriptions and comments
 - [Your first sign-in](sign-in/first-sign-in.md)
