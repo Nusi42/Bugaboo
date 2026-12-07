@@ -58,6 +58,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             })
             .collect();
         let mut stored = self.stored_searches(&searches).await?;
+        let mut documents = self.viewed_documents(actor, targets, &projects).await?;
         let mut views = Vec::with_capacity(targets.len());
         for target in targets {
             let view = match *target {
@@ -66,6 +67,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                     id: target.record(),
                     name: project.name.clone(),
                     short_name: Some(project.short_name.as_str().to_owned()),
+                    address: None,
                 }),
                 PinTarget::SavedSearch(id) => match (stored.remove(&id), &mut judge) {
                     (Some(found), Some(judged)) => self
@@ -76,6 +78,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                             id: target.record(),
                             name: found.search.name.clone(),
                             short_name: None,
+                            address: None,
                         }),
                     _ => None,
                 },
@@ -92,7 +95,11 @@ impl<S: AuthStore> Ctx<'_, S> {
                         id: target.record(),
                         name: found.dashboard.name,
                         short_name: None,
+                        address: None,
                     }),
+                PinTarget::Page(_) | PinTarget::File(_) | PinTarget::Folder(_) => {
+                    documents.remove(target)
+                }
             };
             views.push(view);
         }

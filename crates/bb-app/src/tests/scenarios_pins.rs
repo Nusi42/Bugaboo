@@ -17,6 +17,7 @@ pub(crate) fn request(world: &World, search: SavedSearchId) -> PinRequest {
         session_token: token(world),
         kind: PinKind::SavedSearch,
         target: search.to_string(),
+        project: None,
     }
 }
 
@@ -56,6 +57,7 @@ pub(crate) async fn order_pins_scenario(world: &World) -> Added {
                 pins: vec![NamedPin {
                     kind: PinKind::SavedSearch,
                     target: made.to_string(),
+                    project: None,
                 }],
             },
         ),

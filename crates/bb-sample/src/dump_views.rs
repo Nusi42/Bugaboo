@@ -464,7 +464,8 @@ impl Sample {
                     .project(id)
                     .await?
                     .map(|project| project.short_name.as_str().to_owned()),
-                None => None,
+                // The sample pins no document.
+                Some(PinTarget::Page(_) | PinTarget::File(_) | PinTarget::Folder(_)) | None => None,
             };
             named.push((pin.kind.code().to_owned(), name.unwrap_or_default()));
         }

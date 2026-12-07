@@ -23,15 +23,18 @@ use crate::errors::{ApiError, ApiJson, ApiQuery};
 /// One pin of the person.
 #[derive(Serialize, ToSchema)]
 pub(crate) struct PinItem {
-    /// A project or a saved search.
+    /// What the pin points to.
     kind: PinKind,
-    /// The ID of the project or the saved search.
+    /// The ID of the record; of a page, file or folder its address in the project.
     id: String,
     /// Its name.
     name: String,
-    /// The short name of a project, which is in its address; none for a saved search.
+    /// The short name of a project, which is in its address; set for a project; of a page, file or folder, the short name of its project.
     #[serde(skip_serializing_if = "Option::is_none")]
     short_name: Option<String>,
+    /// The address of a page, file or folder in its project; none for the other kinds.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    address: Option<String>,
 }
 
 /// The pins of the person that they may open, in their order.
@@ -51,9 +54,10 @@ impl From<PinList> for PinListBody {
                 .into_iter()
                 .map(|view| PinItem {
                     kind: view.kind,
-                    id: view.id.to_string(),
+                    id: view.address.clone().unwrap_or_else(|| view.id.to_string()),
                     name: view.name,
                     short_name: view.short_name,
+                    address: view.address,
                 })
                 .collect(),
         }
@@ -63,20 +67,25 @@ impl From<PinList> for PinListBody {
 /// What a pin points to.
 #[derive(Deserialize, ToSchema)]
 pub(crate) struct PinBody {
-    /// A project or a saved search.
+    /// What the pin points to.
     kind: PinKind,
-    /// The ID of the project or the saved search.
+    /// The ID of the record.
     target: String,
+    /// The project of a page, file or folder, by its short name or ID; left out for the other kinds.
+    #[serde(default)]
+    project: Option<String>,
 }
 
 /// What a pin to take away points to.
 #[derive(Deserialize, utoipa::IntoParams)]
 #[into_params(parameter_in = Query)]
 pub(crate) struct PinParams {
-    /// A project or a saved search.
+    /// What the pin points to.
     kind: PinKind,
-    /// The ID of the project or the saved search.
+    /// The ID of the record.
     target: String,
+    /// The project of a page, file or folder.
+    project: Option<String>,
 }
 
 /// The pins in the order the person wants them.
@@ -86,11 +95,12 @@ pub(crate) struct OrderBody {
     pins: Vec<PinBody>,
 }
 
-fn request(session_token: String, kind: PinKind, target: String) -> PinRequest {
+fn request(session_token: String, pin: NamedPin) -> PinRequest {
     PinRequest {
         session_token,
-        kind,
-        target,
+        kind: pin.kind,
+        target: pin.target,
+        project: pin.project,
     }
 }
 
@@ -138,7 +148,7 @@ async fn create_pin(
 ) -> Result<Response, ApiError> {
     let ApiJson(body) = auth.after_who_asks(&info, &session_token, body).await?;
     auth.api()?
-        .pin_to_sidebar(info, request(session_token, body.kind, body.target))
+        .pin_to_sidebar(info, request(session_token, body.into()))
         .await?;
     Ok(done())
 }
@@ -160,7 +170,7 @@ async fn delete_pin(
 ) -> Result<Response, ApiError> {
     let ApiQuery(params) = auth.after_who_asks(&info, &session_token, params).await?;
     auth.api()?
-        .unpin(info, request(session_token, params.kind, params.target))
+        .unpin(info, request(session_token, params.into()))
         .await?;
     Ok(done())
 }
@@ -181,14 +191,7 @@ async fn order_pins(
     body: Result<ApiJson<OrderBody>, ApiError>,
 ) -> Result<Response, ApiError> {
     let ApiJson(body) = auth.after_who_asks(&info, &session_token, body).await?;
-    let pins = body
-        .pins
-        .into_iter()
-        .map(|pin| NamedPin {
-            kind: pin.kind,
-            target: pin.target,
-        })
-        .collect();
+    let pins = body.pins.into_iter().map(NamedPin::from).collect();
     auth.api()?
         .order_pins(
             info,
@@ -210,4 +213,24 @@ where
     OpenApiRouter::new()
         .routes(routes!(list_pins, create_pin, delete_pin))
         .routes(routes!(order_pins))
+}
+
+impl From<PinBody> for NamedPin {
+    fn from(body: PinBody) -> Self {
+        Self {
+            kind: body.kind,
+            target: body.target,
+            project: body.project,
+        }
+    }
+}
+
+impl From<PinParams> for NamedPin {
+    fn from(params: PinParams) -> Self {
+        Self {
+            kind: params.kind,
+            target: params.target,
+            project: params.project,
+        }
+    }
 }

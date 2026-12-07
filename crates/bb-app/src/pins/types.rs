@@ -17,16 +17,21 @@ pub struct PinRequest {
     pub session_token: String,
     /// What the pin points to.
     pub kind: PinKind,
-    /// The ID of the project or the saved search, as the person wrote it.
+    /// The ID of the project, saved search or dashboard, or the address of a page, file or folder,
+    /// as the person wrote it.
     pub target: String,
+    /// The project of a page, file or folder, by its short name or ID; none for the other kinds.
+    pub project: Option<String>,
 }
 
 /// A pin as a request names it.
 pub struct NamedPin {
     /// What the pin points to.
     pub kind: PinKind,
-    /// The ID of the project or the saved search, as the person wrote it.
+    /// The ID of the record, or the address of a page, file or folder, as the person wrote it.
     pub target: String,
+    /// The project of a page, file or folder; none for the other kinds.
+    pub project: Option<String>,
 }
 
 /// Put the pins in a new order: the pins the person sees, in the order they want them.
@@ -42,12 +47,15 @@ pub struct OrderPins {
 pub struct PinView {
     /// What it points to.
     pub kind: PinKind,
-    /// The ID of the project or the saved search.
+    /// The ID of the record the pin points to.
     pub id: EntityId,
-    /// The name of the project or the saved search.
+    /// The name of the record.
     pub name: String,
-    /// The short name of a project, which is in its address.
+    /// The short name of a project, which is in its address; of a page, file or folder, the short
+    /// name of its project.
     pub short_name: Option<String>,
+    /// The address of a page, file or folder in its project; none for the other kinds.
+    pub address: Option<String>,
 }
 
 /// The pins of the person that they may open now, in their order. A pin to something they may no

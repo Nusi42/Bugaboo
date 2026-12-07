@@ -13171,7 +13171,7 @@
           {
             "name": "kind",
             "in": "query",
-            "description": "A project or a saved search.",
+            "description": "What the pin points to.",
             "required": true,
             "schema": {
               "$ref": "#/components/schemas/PinKind"
@@ -13180,8 +13180,17 @@
           {
             "name": "target",
             "in": "query",
-            "description": "The ID of the project or the saved search.",
+            "description": "The ID of the record.",
             "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "description": "The project of a page, file or folder.",
+            "required": false,
             "schema": {
               "type": "string"
             }
@@ -37998,11 +38007,15 @@
         "properties": {
           "kind": {
             "$ref": "#/components/schemas/PinKind",
-            "description": "A project or a saved search."
+            "description": "What the pin points to."
+          },
+          "project": {
+            "type": ["string", "null"],
+            "description": "The project of a page, file or folder, by its short name or ID; left out for the other kinds."
           },
           "target": {
             "type": "string",
-            "description": "The ID of the project or the saved search."
+            "description": "The ID of the record."
           }
         }
       },
@@ -38011,13 +38024,17 @@
         "description": "One pin of the person.",
         "required": ["kind", "id", "name"],
         "properties": {
+          "address": {
+            "type": ["string", "null"],
+            "description": "The address of a page, file or folder in its project; none for the other kinds."
+          },
           "id": {
             "type": "string",
-            "description": "The ID of the project or the saved search."
+            "description": "The ID of the record; of a page, file or folder its address in the project."
           },
           "kind": {
             "$ref": "#/components/schemas/PinKind",
-            "description": "A project or a saved search."
+            "description": "What the pin points to."
           },
           "name": {
             "type": "string",
@@ -38025,14 +38042,14 @@
           },
           "short_name": {
             "type": ["string", "null"],
-            "description": "The short name of a project, which is in its address; none for a saved search."
+            "description": "The short name of a project, which is in its address; set for a project; of a page, file or folder, the short name of its project."
           }
         }
       },
       "PinKind": {
         "type": "string",
-        "description": "What a pin points to: a project, a saved search or a dashboard.",
-        "enum": ["project", "saved-search", "dashboard"]
+        "description": "What a pin points to: a project, a saved search, a dashboard, or a page, a file or a folder of documents.",
+        "enum": ["project", "saved-search", "dashboard", "page", "file", "folder"]
       },
       "PinListBody": {
         "type": "object",

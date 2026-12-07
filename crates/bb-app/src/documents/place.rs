@@ -55,6 +55,14 @@ impl Entry {
         }
     }
 
+    /// Its random address in the project.
+    pub(crate) const fn address(&self) -> &DocumentAddress {
+        match self {
+            Self::Folder(folder) => &folder.address,
+            Self::Document(document) => &document.address,
+        }
+    }
+
     /// What it is called.
     pub(crate) fn name(&self) -> &str {
         match self {
@@ -512,7 +520,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     ///
     /// # Errors
     /// An internal error when the engine or the store fails.
-    pub(super) async fn sight_of_actor(
+    pub(crate) async fn sight_of_actor(
         &self,
         actor: &Actor,
         project: ProjectId,

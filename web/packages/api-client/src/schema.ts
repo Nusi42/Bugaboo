@@ -13176,27 +13176,31 @@ export interface components {
         };
     /** @description What a pin points to. */
     PinBody: {
-      /** @description A project or a saved search. */
+      /** @description What the pin points to. */
       kind: components["schemas"]["PinKind"];
-      /** @description The ID of the project or the saved search. */
+      /** @description The project of a page, file or folder, by its short name or ID; left out for the other kinds. */
+      project?: string | null;
+      /** @description The ID of the record. */
       target: string;
     };
     /** @description One pin of the person. */
     PinItem: {
-      /** @description The ID of the project or the saved search. */
+      /** @description The address of a page, file or folder in its project; none for the other kinds. */
+      address?: string | null;
+      /** @description The ID of the record; of a page, file or folder its address in the project. */
       id: string;
-      /** @description A project or a saved search. */
+      /** @description What the pin points to. */
       kind: components["schemas"]["PinKind"];
       /** @description Its name. */
       name: string;
-      /** @description The short name of a project, which is in its address; none for a saved search. */
+      /** @description The short name of a project, which is in its address; set for a project; of a page, file or folder, the short name of its project. */
       short_name?: string | null;
     };
     /**
-     * @description What a pin points to: a project, a saved search or a dashboard.
+     * @description What a pin points to: a project, a saved search, a dashboard, or a page, a file or a folder of documents.
      * @enum {string}
      */
-    PinKind: "project" | "saved-search" | "dashboard";
+    PinKind: "project" | "saved-search" | "dashboard" | "page" | "file" | "folder";
     /** @description The pins of the person that they may open, in their order. */
     PinListBody: {
       /** @description The pins. */
@@ -24467,10 +24471,12 @@ export interface operations {
   deletePin: {
     parameters: {
       query: {
-        /** @description A project or a saved search. */
+        /** @description What the pin points to. */
         kind: components["schemas"]["PinKind"];
-        /** @description The ID of the project or the saved search. */
+        /** @description The ID of the record. */
         target: string;
+        /** @description The project of a page, file or folder. */
+        project?: string;
       };
       header?: never;
       path?: never;

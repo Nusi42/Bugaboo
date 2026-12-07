@@ -25,7 +25,7 @@ use crate::locks::LockClass;
 use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
     DocumentRow, DocumentVersionRow, FileLockRow, FolderRow, IssueFoundInRow, IssueRow,
-    NotificationRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow, SearchCardLimitRow,
+    NotificationRow, PinRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow, SearchCardLimitRow,
     SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow, TextMarkRow,
 };
 
@@ -155,11 +155,23 @@ impl TrashedKind {
                     NotificationRow::Table.into_table_ref(),
                     NotificationRow::Record.into_column_ref(),
                 ),
+                // A pin to a document goes with it when it is deleted for good (ADR-0050, decision 12);
+                // until then it is left out of what the person sees while the document is in the trash.
+                part(
+                    PinRow::Table.into_table_ref(),
+                    PinRow::Target.into_column_ref(),
+                ),
             ],
-            Self::Folder => vec![part(
-                TextIndexRow::Table.into_table_ref(),
-                TextIndexRow::Folder.into_column_ref(),
-            )],
+            Self::Folder => vec![
+                part(
+                    TextIndexRow::Table.into_table_ref(),
+                    TextIndexRow::Folder.into_column_ref(),
+                ),
+                part(
+                    PinRow::Table.into_table_ref(),
+                    PinRow::Target.into_column_ref(),
+                ),
+            ],
             Self::Release => Vec::new(),
         }
     }

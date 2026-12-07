@@ -1,7 +1,7 @@
 //! Pins (CFG-05, ADR-0050, decision 12): what a person pinned to their sidebar, in their own order.
 //! A pin is the person's own: nobody pins for somebody else, and the organization sets none.
 
-use crate::id::{DashboardId, EntityId, ProjectId, SavedSearchId, UserId};
+use crate::id::{DashboardId, DocumentId, EntityId, FolderId, ProjectId, SavedSearchId, UserId};
 use crate::personal::Entity;
 
 /// The most pins a person has.
@@ -16,17 +16,23 @@ words! {
         SavedSearch => "saved-search",
         /// A dashboard.
         Dashboard => "dashboard",
+        /// A page of the documents of a project.
+        Page => "page",
+        /// A file of the documents of a project.
+        File => "file",
+        /// A folder of the documents of a project.
+        Folder => "folder",
     }
 }
 
 words_in_api!(
     PinKind,
-    "What a pin points to: a project, a saved search or a dashboard."
+    "What a pin points to: a project, a saved search, a dashboard, or a page, a file or a folder of documents."
 );
 
 /// What a pin points to, with the typed ID of the record: the one place that tells a kind of pin
 /// and its record apart from the two columns a pin is stored in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub enum PinTarget {
     /// A project.
     Project(ProjectId),
@@ -34,6 +40,12 @@ pub enum PinTarget {
     SavedSearch(SavedSearchId),
     /// A dashboard.
     Dashboard(DashboardId),
+    /// A page of the documents of a project.
+    Page(DocumentId),
+    /// A file of the documents of a project.
+    File(DocumentId),
+    /// A folder of the documents of a project.
+    Folder(FolderId),
 }
 
 impl PinTarget {
@@ -44,6 +56,9 @@ impl PinTarget {
             Self::Project(_) => PinKind::Project,
             Self::SavedSearch(_) => PinKind::SavedSearch,
             Self::Dashboard(_) => PinKind::Dashboard,
+            Self::Page(_) => PinKind::Page,
+            Self::File(_) => PinKind::File,
+            Self::Folder(_) => PinKind::Folder,
         }
     }
 
@@ -54,6 +69,8 @@ impl PinTarget {
             Self::Project(id) => id.into(),
             Self::SavedSearch(id) => id.into(),
             Self::Dashboard(id) => id.into(),
+            Self::Page(id) | Self::File(id) => id.into(),
+            Self::Folder(id) => id.into(),
         }
     }
 
@@ -65,6 +82,9 @@ impl PinTarget {
             PinKind::Project => ProjectId::from_bytes(bytes).ok().map(Self::Project),
             PinKind::SavedSearch => SavedSearchId::from_bytes(bytes).ok().map(Self::SavedSearch),
             PinKind::Dashboard => DashboardId::from_bytes(bytes).ok().map(Self::Dashboard),
+            PinKind::Page => DocumentId::from_bytes(bytes).ok().map(Self::Page),
+            PinKind::File => DocumentId::from_bytes(bytes).ok().map(Self::File),
+            PinKind::Folder => FolderId::from_bytes(bytes).ok().map(Self::Folder),
         }
     }
 }
@@ -79,7 +99,7 @@ pub struct Pin {
     /// What it points to.
     #[personal(category = "activity", basis = "contract")]
     pub kind: PinKind,
-    /// The record it points to: a project or a saved search, never a person.
+    /// The record it points to: a project, a saved search, a dashboard, a document or a folder, never a person.
     #[personal(category = "activity", basis = "contract")]
     #[names_no_person]
     pub target: EntityId,

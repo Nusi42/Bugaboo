@@ -85,6 +85,7 @@ impl Maker<'_, '_> {
                     session_token: token.clone(),
                     kind,
                     target,
+                    project: None,
                 },
             )
             .await

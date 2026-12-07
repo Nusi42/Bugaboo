@@ -3,19 +3,13 @@
 
 use bb_core::ErrorCode;
 use bb_core::event::{FieldChange, RecordKind};
-use bb_core::pin::{PINS_MAX, PinKind, PinTarget, holds, next_place};
+use bb_core::pin::{PINS_MAX, PinTarget, holds, next_place};
 use serde_json::{Value, json};
 
 use super::types::{OrderPins, PinRequest};
 use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, by, change_failed, entity};
 use crate::member::pin as member;
 use crate::projects::Why;
-
-/// The target a request names, when its ID is one of the kind it names.
-fn target_of(kind: PinKind, text: &str) -> Option<PinTarget> {
-    let id = text.parse().ok()?;
-    PinTarget::of(kind, id)
-}
 
 /// A target as one value of an event.
 fn target_json(target: PinTarget) -> Value {
@@ -33,7 +27,10 @@ pub async fn pin_to_sidebar<S: AuthStore>(
     input: PinRequest,
 ) -> Result<Done, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
-    let target = target_of(input.kind, &input.target).ok_or(ErrorCode::NotFound)?;
+    let target = ctx
+        .pin_target_named(&actor, input.kind, &input.target, input.project.as_deref())
+        .await?
+        .ok_or(ErrorCode::NotFound)?;
     if ctx.viewed(&actor, &[target]).await?.remove(0).is_none() {
         return Err(ErrorCode::NotFound.into());
     }
@@ -80,7 +77,10 @@ pub async fn pin_to_sidebar<S: AuthStore>(
 pub async fn unpin<S: AuthStore>(ctx: &Ctx<'_, S>, input: PinRequest) -> Result<Done, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
     let person = actor.person.id;
-    let Some(target) = target_of(input.kind, &input.target) else {
+    let Some(target) = ctx
+        .pin_target_named(&actor, input.kind, &input.target, input.project.as_deref())
+        .await?
+    else {
         return Ok(Done);
     };
     let pinned = ctx.pins_of_actor(&actor).await?;
@@ -119,11 +119,14 @@ pub async fn order_pins<S: AuthStore>(
 ) -> Result<Done, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
     let person = actor.person.id;
-    let named: Vec<PinTarget> = input
-        .pins
-        .iter()
-        .map(|pin| target_of(pin.kind, &pin.target).ok_or(ErrorCode::InvalidRequest))
-        .collect::<Result<_, _>>()?;
+    let mut named: Vec<PinTarget> = Vec::with_capacity(input.pins.len());
+    for pin in &input.pins {
+        let target = ctx
+            .pin_target_named(&actor, pin.kind, &pin.target, pin.project.as_deref())
+            .await?
+            .ok_or(ErrorCode::InvalidRequest)?;
+        named.push(target);
+    }
     // Only what the person sees can be named: a pin to something they may no longer open counts as
     // not pinned, so a refused order tells nothing of why (ADR-0050, decision 12).
     if ctx

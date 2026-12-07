@@ -125,6 +125,7 @@ mod perf_pins_and_mails;
 mod perf_queries;
 mod perf_timeline_http;
 mod permissions_http;
+mod pins_documents_http;
 mod pins_http;
 mod plan_accepted_http;
 mod plan_card_http;
