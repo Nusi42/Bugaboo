@@ -9,11 +9,19 @@ pub const ISSUE_PARAM: &str = "issue";
 /// The name of the changing part of [`SAVED_SEARCH`].
 pub const SEARCH_PARAM: &str = "search";
 
+/// The name of the changing part of [`DOCUMENT`] that names the document.
+pub const DOCUMENT_PARAM: &str = "document";
+
 /// The name of the changing part of [`PROJECT_SETTINGS`].
 pub const PROJECT_PARAM: &str = "project";
 
 /// The settings page of a project; the short name of the project takes the place of `$project`.
 pub const PROJECT_SETTINGS: &str = "/p/$project/settings";
+
+/// The page of a folder or a document of a project (ADR-0051, decision 2): the short name of the
+/// project takes the place of `$project` and the address of the folder or document, the only part
+/// that counts, the place of `$document`.
+pub const DOCUMENT: &str = "/p/$project/docs/$document";
 
 /// The page of an issue; the readable ID of the issue takes the place of `$issue`.
 pub const ISSUE: &str = "/issues/$issue";
@@ -55,6 +63,15 @@ pub fn saved_search(id: &str) -> String {
     SAVED_SEARCH.replace(&format!("${SEARCH_PARAM}"), id)
 }
 
+/// The address of the page of a folder or a document from the short name of its project and its
+/// address.
+#[must_use]
+pub fn document(short_name: &str, address: &str) -> String {
+    DOCUMENT
+        .replace(&format!("${PROJECT_PARAM}"), short_name)
+        .replace(&format!("${DOCUMENT_PARAM}"), address)
+}
+
 /// The address of the settings page of a project from its short name.
 #[must_use]
 pub fn project_settings(short_name: &str) -> String {
@@ -68,6 +85,11 @@ mod tests {
     #[test]
     fn the_address_of_an_issue_has_its_readable_id_in_it() {
         assert_eq!(issue("WEB-142"), "/issues/WEB-142");
+    }
+
+    #[test]
+    fn doc_01_the_address_of_a_document_has_its_project_and_its_address_in_it() {
+        assert_eq!(document("WEB", "K7Q2X"), "/p/WEB/docs/K7Q2X");
     }
 
     #[test]

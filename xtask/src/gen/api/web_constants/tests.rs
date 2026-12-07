@@ -35,6 +35,7 @@ pub const E_MAIL_CHANGE: &str = \"/e\";
 pub const SESSIONS: &str = \"/s\";
 pub const NOTIFICATION_SETTINGS: &str = \"/me/n\";
 pub const SAVED_SEARCH: &str = \"/s/$search\";
+pub const DOCUMENT: &str = \"/p/$project/docs/$document\";
 "
         .to_owned(),
     );
@@ -50,6 +51,10 @@ pub const SAVED_SEARCH: &str = \"/s/$search\";
     );
     assert!(
         written.contains("savedSearch: \"/s/$search\","),
+        "{written}"
+    );
+    assert!(
+        written.contains("document: \"/p/$project/docs/$document\","),
         "{written}"
     );
     assert!(app_paths(&[]).is_err());

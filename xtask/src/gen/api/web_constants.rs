@@ -711,8 +711,9 @@ export const nameableMembers = [{list}] as const;
 }
 
 /// The addresses of `app_paths.rs` the browser app takes: the name in `appPaths` and the constant.
-const APP_PATHS: [(&str, &str); 10] = [
+const APP_PATHS: [(&str, &str); 11] = [
     ("issue", "ISSUE"),
+    ("document", "DOCUMENT"),
     ("projectSettings", "PROJECT_SETTINGS"),
     ("invitation", "INVITATION"),
     ("signIn", "SIGN_IN"),
