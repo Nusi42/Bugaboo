@@ -10,7 +10,10 @@ mod by_ids;
 mod locks;
 mod numbers;
 mod old;
+mod trash;
 mod versions;
+
+pub(crate) use trash::{trashed_documents_where, trashed_folders_where};
 
 use bb_app::documents::DocumentStore;
 use bb_app::keeping::OldCount;
@@ -80,13 +83,13 @@ const VERSION_COLUMNS: [DocumentVersionRow; 11] = [
     DocumentVersionRow::Number,
 ];
 
-fn folder_select() -> SelectStatement {
+pub(super) fn folder_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(FOLDER_COLUMNS).from(FolderRow::Table);
     select
 }
 
-fn document_select() -> SelectStatement {
+pub(super) fn document_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(DOCUMENT_COLUMNS).from(DocumentRow::Table);
     select
@@ -176,7 +179,7 @@ fn in_folder(
     }
 }
 
-async fn folders_where(
+pub(super) async fn folders_where(
     transaction: &mut Transaction,
     select: &SelectStatement,
 ) -> Result<Vec<Folder>, StoreError> {
@@ -188,7 +191,7 @@ async fn folders_where(
         .collect()
 }
 
-async fn documents_where(
+pub(super) async fn documents_where(
     transaction: &mut Transaction,
     select: &SelectStatement,
 ) -> Result<Vec<Document>, StoreError> {

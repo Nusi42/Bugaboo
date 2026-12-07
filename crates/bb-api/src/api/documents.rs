@@ -34,6 +34,7 @@ mod items;
 mod search;
 
 pub(crate) use search::routes as search_routes;
+mod trash;
 mod versions;
 
 use items::{
@@ -573,5 +574,6 @@ where
         .routes(routes!(start_document_upload))
         .routes(routes!(finish_document_upload))
         .routes(routes!(download_document_file))
+        .merge(trash::routes())
         .merge(versions::routes())
 }

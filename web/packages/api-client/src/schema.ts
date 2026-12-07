@@ -4991,6 +4991,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{project}/documents/trash": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /**
+     * The folders and documents in the trash of the project that the reader sees, the newest first,
+     *     each with who put it there and when. What went in with a folder is not listed: it comes back
+     *     with the folder. Needs *See documents*.
+     */
+    get: operations["listDocumentsTrash"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{project}/documents/uploads": {
     parameters: {
       query?: never;
@@ -9507,6 +9528,20 @@ export interface components {
       /** @description Whether a folder above it is restricted, which holds for it too. */
       restricted_above: boolean;
     };
+    /** @description A folder or a document in the trash of a project: one that was deleted on its own. */
+    DocumentTrashedItem: {
+      /**
+       * Format: date-time
+       * @description When it went into the trash.
+       */
+      deleted_at?: string | null;
+      deleted_by?: components["schemas"]["PersonRef"] | null;
+      /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
+      id?: string | null;
+      kind?: components["schemas"]["EntryKind"] | null;
+      /** @description What it is called. */
+      name?: string | null;
+    };
     /** @description One version of a document. */
     DocumentVersionItem: {
       author?: components["schemas"]["PersonRef"] | null;
@@ -12676,6 +12711,9 @@ export interface components {
     Page_DocumentIssueItem: {
       /** @description The items of this page. */
       items: components["schemas"]["DocumentIssueItem"][];
+    Page_DocumentTrashedItem: {
+      /** @description The items of this page. */
+      items: components["schemas"]["DocumentTrashedItem"][];
       /** @description The cursor of the next page; `null` on the last page. */
       next_cursor: string | null;
     };
@@ -27070,6 +27108,45 @@ export interface operations {
       404: components["responses"]["NotFound"];
       409: components["responses"]["Conflict"];
       413: components["responses"]["TooLarge"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  listDocumentsTrash: {
+    parameters: {
+      query?: {
+        /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
+        fields?: components["parameters"]["Fields"];
+        /** @description Where the page starts: the `next_cursor` of the page before. */
+        cursor?: components["parameters"]["Cursor"];
+        /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
+        limit?: number;
+      };
+      header?: never;
+      path: {
+        /** @description The ID or the short name of the project. */
+        project: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description What is in the trash. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["Page_DocumentTrashedItem"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      404: components["responses"]["NotFound"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

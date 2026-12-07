@@ -167,6 +167,12 @@ impl Scene<'_> {
         if let Some(request) = self.lock_request(route, (ada, &mut *member), &base).await? {
             return Ok(request);
         }
+        if route == "listDocumentsTrash" {
+            // What is in the trash is the page of the scene: an outsider is not told of it.
+            let page = self.page(ada).await?;
+            ok(&ada.send("DELETE", &format!("{base}/{page}"), None).await?)?;
+            return Ok(("GET", format!("{base}/trash"), None, Some(page)));
+        }
         let folder = self.folder;
         let (method, address, body) = match route {
             "listDocuments" => ("GET", format!("{base}?folder={folder}"), None),

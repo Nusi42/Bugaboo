@@ -17777,6 +17777,85 @@
         "x-permission": "change-documents"
       }
     },
+    "/api/v1/projects/{project}/documents/trash": {
+      "get": {
+        "tags": ["documents"],
+        "summary": "The folders and documents in the trash of the project that the reader sees, the newest first,\neach with who put it there and when. What went in with a folder is not listed: it comes back\nwith the folder. Needs *See documents*.",
+        "operationId": "listDocumentsTrash",
+        "parameters": [
+          {
+            "name": "project",
+            "in": "path",
+            "description": "The ID or the short name of the project.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/Fields"
+          },
+          {
+            "$ref": "#/components/parameters/Cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`.",
+              "maximum": 100,
+              "minimum": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What is in the trash.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_DocumentTrashedItem"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "see-documents"
+      }
+    },
     "/api/v1/projects/{project}/documents/uploads": {
       "post": {
         "tags": ["documents"],
@@ -30638,6 +30717,47 @@
           }
         }
       },
+      "DocumentTrashedItem": {
+        "type": "object",
+        "description": "A folder or a document in the trash of a project: one that was deleted on its own.",
+        "properties": {
+          "deleted_at": {
+            "type": ["string", "null"],
+            "description": "When it went into the trash.",
+            "format": "date-time"
+          },
+          "deleted_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef",
+                "description": "Who put it there, as the reader may see people of the kind *Last changed by*."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": ["string", "null"],
+            "description": "Its address: only this counts in `/p/<project>/docs/<id>/<name>`."
+          },
+          "kind": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntryKind",
+                "description": "A folder, a page or a file."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": ["string", "null"],
+            "description": "What it is called."
+          }
+        }
+      },
       "DocumentVersionItem": {
         "type": "object",
         "description": "One version of a document.",
@@ -36934,6 +37054,7 @@
         }
       },
       "Page_DocumentIssueItem": {
+      "Page_DocumentTrashedItem": {
         "type": "object",
         "description": "One page of a list: its items, and where the next page starts.",
         "required": ["items", "next_cursor"],
@@ -36942,6 +37063,7 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentIssueItem"
+              "$ref": "#/components/schemas/DocumentTrashedItem"
             },
             "description": "The items of this page."
           },

@@ -10,6 +10,8 @@ macro_rules! each_document_use_case {
             $($listed)*
             /// Lists what a folder of a project's documents holds, or the top of them.
             documents(DocumentsQuery) -> Authorized<DocumentsPage>;
+            /// What is in the trash of a project's documents.
+            documents_trash(TrashQuery) -> Authorized<TrashPage>;
             /// One folder or document of a project.
             document(DocumentQuery) -> Authorized<DocumentView>;
             /// The versions of a document, newest first.

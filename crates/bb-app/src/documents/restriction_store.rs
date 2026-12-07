@@ -4,6 +4,8 @@
 
 use std::future::Future;
 
+use jiff::Timestamp;
+
 use bb_core::document::{Document, Folder, FolderTree};
 use bb_core::document_restriction::{DocumentSight, Restricted, Restriction};
 use bb_core::id::{FolderId, GroupId, ProjectId};
@@ -28,6 +30,14 @@ pub trait RestrictionStore: super::DocumentStore {
         /// that `sight` lets the reader see.
         fn seen_child_documents(folder: Option<FolderId>, sight: DocumentSight) -> Vec<Document>
             = seen_child_documents_in;
+        /// The folders of the project that were deleted on their own and are in the trash since
+        /// `since` or later, that `sight` lets the reader see.
+        fn seen_trashed_folders(sight: DocumentSight, since: Timestamp) -> Vec<Folder>
+            = seen_trashed_folders_in;
+        /// The documents of the project that were deleted on their own and are in the trash since
+        /// `since` or later, that `sight` lets the reader see.
+        fn seen_trashed_documents(sight: DocumentSight, since: Timestamp) -> Vec<Document>
+            = seen_trashed_documents_in;
     }
 
     writes! {

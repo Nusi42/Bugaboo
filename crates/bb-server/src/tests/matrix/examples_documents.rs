@@ -222,6 +222,7 @@ pub(super) async fn document_request(
             format!("{documents}/{}", a_page(fixture).await?),
             None,
         ),
+        "listDocumentsTrash" => ("GET", format!("{documents}/trash"), None),
         "listDocumentVersions" => (
             "GET",
             format!("{documents}/{}/versions", a_page(fixture).await?),

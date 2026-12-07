@@ -107,6 +107,7 @@ mod documents_notify_http;
 mod documents_restricted_http;
 mod documents_restricted_property;
 mod documents_search_http;
+mod documents_trash_http;
 mod documents_versions_http;
 mod documents_versions_more_http;
 mod file_locks_http;

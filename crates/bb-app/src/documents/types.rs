@@ -27,6 +27,18 @@ pub struct DocumentsQuery {
     pub limit: u32,
 }
 
+/// Ask for the folders and documents in the trash of a project.
+pub struct TrashQuery {
+    /// The secret of the session of the request.
+    pub session_token: String,
+    /// The project, by its ID or short name.
+    pub project: String,
+    /// Where the page starts.
+    pub cursor: Option<String>,
+    /// How many to give at most.
+    pub limit: u32,
+}
+
 /// Ask for one folder or document of a project.
 pub struct DocumentQuery {
     /// The secret of the session of the request.
@@ -250,6 +262,33 @@ pub struct DocumentsPage {
 }
 
 impl Masked for DocumentsPage {}
+
+/// One folder or document in the trash of a project: one that was deleted on its own, not with a
+/// folder above it.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct TrashedView {
+    /// Its address.
+    pub id: DocumentAddress,
+    /// A folder, a page or a file.
+    pub kind: EntryKind,
+    /// What it is called.
+    pub name: String,
+    /// When it went into the trash.
+    pub deleted_at: Timestamp,
+    /// Who put it there, shown as *Last changed by* is.
+    pub deleted_by: PersonRef,
+}
+
+/// A page of the trash of a project, the newest first.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct TrashPage {
+    /// The folders and documents.
+    pub items: Vec<TrashedView>,
+    /// The cursor of the next page, if there is one.
+    pub next_cursor: Option<String>,
+}
+
+impl Masked for TrashPage {}
 
 /// A page or a file as a line of a list outside its folder: an issue's *Documents*, a
 /// notification.

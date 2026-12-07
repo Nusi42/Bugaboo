@@ -12,12 +12,16 @@ use bb_app::documents::RestrictionStore;
 use bb_core::document::{Document, Folder, FolderTree};
 use bb_core::document_restriction::{DocumentSight, Restricted, Restriction};
 use bb_core::id::{DocumentId, FolderId, GroupId, ProjectId};
+use jiff::Timestamp;
 use sea_query::{Cond, Expr, ExprTrait as _, Query};
 
 use crate::auth::AuthStorage;
 use crate::db::{Row, StoredId, Transaction};
 use crate::document_sight::{document_sight_condition, folder_sight_condition};
-use crate::documents::{Trashed, child_documents_where, child_folders_where, folder_places};
+use crate::documents::{
+    Trashed, child_documents_where, child_folders_where, folder_places, trashed_documents_where,
+    trashed_folders_where,
+};
 use crate::error::StoreError;
 use crate::schema::{GroupRow, RestrictionGroupRow, RestrictionRow};
 
@@ -162,6 +166,24 @@ impl RestrictionStore for AuthStorage {
     ) -> Result<Vec<Document>, StoreError> {
         let seen = document_sight_condition(std::slice::from_ref(&sight));
         child_documents_where(transaction, folder, seen).await
+    }
+
+    async fn seen_trashed_folders_in(
+        transaction: &mut Transaction,
+        sight: DocumentSight,
+        since: Timestamp,
+    ) -> Result<Vec<Folder>, StoreError> {
+        let seen = folder_sight_condition(std::slice::from_ref(&sight));
+        trashed_folders_where(transaction, seen, since).await
+    }
+
+    async fn seen_trashed_documents_in(
+        transaction: &mut Transaction,
+        sight: DocumentSight,
+        since: Timestamp,
+    ) -> Result<Vec<Document>, StoreError> {
+        let seen = document_sight_condition(std::slice::from_ref(&sight));
+        trashed_documents_where(transaction, seen, since).await
     }
 
     async fn set_restriction(

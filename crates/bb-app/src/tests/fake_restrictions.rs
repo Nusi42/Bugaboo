@@ -66,6 +66,42 @@ impl RestrictionStore for FakeStore {
             .collect())
     }
 
+    async fn seen_trashed_folders_in(
+        tx: &mut Tx,
+        sight: DocumentSight,
+        since: jiff::Timestamp,
+    ) -> Result<Vec<Folder>, FakeError> {
+        Ok(tx
+            .state
+            .folders
+            .iter()
+            .filter(|each| {
+                each.deleted_with.is_none()
+                    && each.deleted_at.is_some_and(|at| at >= since)
+                    && sight.sees_folder(each)
+            })
+            .cloned()
+            .collect())
+    }
+
+    async fn seen_trashed_documents_in(
+        tx: &mut Tx,
+        sight: DocumentSight,
+        since: jiff::Timestamp,
+    ) -> Result<Vec<Document>, FakeError> {
+        Ok(tx
+            .state
+            .documents
+            .iter()
+            .filter(|each| {
+                each.deleted_with.is_none()
+                    && each.deleted_at.is_some_and(|at| at >= since)
+                    && sight.sees_document(each)
+            })
+            .cloned()
+            .collect())
+    }
+
     async fn set_restriction(tx: &mut Tx, restriction: &Restriction) -> Result<(), FakeError> {
         tx.state
             .restrictions

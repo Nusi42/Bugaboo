@@ -401,6 +401,7 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("restoreRelease", &[Quirk::HidesUnseen]),
     Example::route("listDocuments"),
     Example::route("getDocument"),
+    Example::route("listDocumentsTrash"),
     Example::route("listDocumentVersions"),
     Example::with("createDocument", &DOCUMENTS_ALSO_SEEN),
     Example::with("changeDocument", &DOCUMENTS_ALSO_SEEN),

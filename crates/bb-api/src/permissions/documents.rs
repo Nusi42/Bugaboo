@@ -24,6 +24,11 @@ pub(super) const ROUTES: &[Route] = &[
         Answer::NeverStored,
     ),
     route(
+        "listDocumentsTrash",
+        Declared::Permission(Permission::SeeDocuments),
+        Answer::NeverStored,
+    ),
+    route(
         "listDocumentVersions",
         Declared::Permission(Permission::SeeDocuments),
         Answer::NeverStored,

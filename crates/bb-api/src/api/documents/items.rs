@@ -4,8 +4,8 @@
 use std::collections::BTreeMap;
 
 use bb_app::documents::{
-    DocumentView, EntryView, FileLockView, FileView, PageView, RestrictionsView, VersionComparison,
-    VersionContent, VersionView,
+    DocumentView, EntryView, FileLockView, FileView, PageView, RestrictionsView, TrashedView,
+    VersionComparison, VersionContent, VersionView,
 };
 use bb_core::document::EntryKind;
 use bb_core::file_check::CheckState;
@@ -35,6 +35,18 @@ pub(super) const ENTRY_FIELDS: [FieldSpec; 5] = [
     FieldSpec::by_default("name"),
     FieldSpec::by_default("changed_at"),
     FieldSpec::by_default("version"),
+];
+
+/// The name of the list of the trash of a project, so its cursors are its own.
+pub(super) const TRASH_LIST: &str = "documents-trash";
+
+/// The fields of an entry of the trash: all of them by default, an entry is small.
+pub(super) const TRASHED_FIELDS: [FieldSpec; 5] = [
+    FieldSpec::by_default("id"),
+    FieldSpec::by_default("kind"),
+    FieldSpec::by_default("name"),
+    FieldSpec::by_default("deleted_at"),
+    FieldSpec::by_default("deleted_by"),
 ];
 
 /// The fields of a version: all of them by default.
@@ -83,6 +95,40 @@ impl From<&EntryView> for DocumentEntryItem {
             name: Some(entry.name.clone()),
             changed_at: Some(entry.changed_at.to_string()),
             version: Some(entry.version),
+        }
+    }
+}
+
+/// A folder or a document in the trash of a project: one that was deleted on its own.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct DocumentTrashedItem {
+    /// Its address: only this counts in `/p/<project>/docs/<id>/<name>`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    id: Option<String>,
+    /// A folder, a page or a file.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kind: Option<EntryKind>,
+    /// What it is called.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    name: Option<String>,
+    /// When it went into the trash.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    deleted_at: Option<String>,
+    /// Who put it there, as the reader may see people of the kind *Last changed by*.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    deleted_by: Option<PersonRef>,
+}
+
+impl Masked for DocumentTrashedItem {}
+
+impl From<&TrashedView> for DocumentTrashedItem {
+    fn from(entry: &TrashedView) -> Self {
+        Self {
+            id: Some(entry.id.to_string()),
+            kind: Some(entry.kind),
+            name: Some(entry.name.clone()),
+            deleted_at: Some(entry.deleted_at.to_string()),
+            deleted_by: Some(entry.deleted_by.clone()),
         }
     }
 }
@@ -560,6 +606,14 @@ mod tests {
             version: Some(1),
         };
         crate::lean::assert_fields_are_the_keys_of(&ENTRY_FIELDS, &entry);
+        let trashed = DocumentTrashedItem {
+            id: Some(String::new()),
+            kind: Some(EntryKind::Page),
+            name: Some(String::new()),
+            deleted_at: Some(String::new()),
+            deleted_by: Some(PersonRef::Someone),
+        };
+        crate::lean::assert_fields_are_the_keys_of(&TRASHED_FIELDS, &trashed);
         let version = DocumentVersionItem {
             id: Some(String::new()),
             number: Some(1),

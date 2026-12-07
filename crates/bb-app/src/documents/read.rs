@@ -129,7 +129,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// A person as the reader sees the one who changed a document last (PRIV-04, PRIV-12).
-    async fn changer(
+    pub(super) async fn changer(
         &self,
         held: &Evaluation,
         person: bb_core::id::UserId,
