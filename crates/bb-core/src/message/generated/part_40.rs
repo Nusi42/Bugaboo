@@ -276,6 +276,15 @@ pub const WORKFLOWS_CUSTOMIZE_ORGANIZATION: MessageKey =
 /// The message `workflows.test-filled`.
 pub const WORKFLOWS_TEST_FILLED: MessageKey = MessageKey::new("workflows.test-filled");
 
+/// The message `documents.new-folder-in`.
+#[must_use]
+pub fn documents_new_folder_in(folder: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.new-folder-in"),
+        vec![("folder", Value::Text(folder.to_string()))],
+    )
+}
+
 /// The message `fields.pick-take-out-name`.
 #[must_use]
 pub fn fields_pick_take_out_name(name: impl std::fmt::Display) -> Message {

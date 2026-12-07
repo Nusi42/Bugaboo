@@ -14,6 +14,10 @@ export const windowForms = {
   addDependency: "add-dependency",
   someonesData: "someones-data",
   removePerson: "remove-person",
+  documentName: "document-name",
+  newPage: "new-page",
+  moveDocument: "move-document",
+  savePage: "save-page",
 } as const;
 
 /** The name of a form that opens as a window. */

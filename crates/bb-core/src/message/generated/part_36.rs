@@ -21,6 +21,12 @@ pub const BOARD_ONLY_THIS_PROJECT: MessageKey = MessageKey::new("board.only-this
 /// The message `documents.choose`.
 pub const DOCUMENTS_CHOOSE: MessageKey = MessageKey::new("documents.choose");
 
+/// The message `documents.new-page-here`.
+pub const DOCUMENTS_NEW_PAGE_HERE: MessageKey = MessageKey::new("documents.new-page-here");
+
+/// The message `documents.new-page-title`.
+pub const DOCUMENTS_NEW_PAGE_TITLE: MessageKey = MessageKey::new("documents.new-page-title");
+
 /// The message `error.document.into-itself`.
 pub const ERROR_DOCUMENT_INTO_ITSELF: MessageKey = MessageKey::new("error.document.into-itself");
 

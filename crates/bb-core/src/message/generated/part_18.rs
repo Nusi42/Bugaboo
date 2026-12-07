@@ -47,6 +47,9 @@ pub const DASHBOARDS_CREATE_TEXT: MessageKey = MessageKey::new("dashboards.creat
 /// The message `dashboards.own-box`.
 pub const DASHBOARDS_OWN_BOX: MessageKey = MessageKey::new("dashboards.own-box");
 
+/// The message `documents.move-to`.
+pub const DOCUMENTS_MOVE_TO: MessageKey = MessageKey::new("documents.move-to");
+
 /// The message `documents.of-issue`.
 pub const DOCUMENTS_OF_ISSUE: MessageKey = MessageKey::new("documents.of-issue");
 

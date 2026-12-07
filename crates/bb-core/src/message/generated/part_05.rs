@@ -28,6 +28,9 @@ pub const COMMON_SHOW_TOOLS: MessageKey = MessageKey::new("common.show-tools");
 /// The message `connect-ai-app.connected`.
 pub const CONNECT_AI_APP_CONNECTED: MessageKey = MessageKey::new("connect-ai-app.connected");
 
+/// The message `documents.new-folder-here`.
+pub const DOCUMENTS_NEW_FOLDER_HERE: MessageKey = MessageKey::new("documents.new-folder-here");
+
 /// The message `editing.the-description`.
 pub const EDITING_THE_DESCRIPTION: MessageKey = MessageKey::new("editing.the-description");
 

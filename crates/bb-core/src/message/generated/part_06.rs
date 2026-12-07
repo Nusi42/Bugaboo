@@ -45,6 +45,9 @@ pub const DASHBOARDS_RESIZE: MessageKey = MessageKey::new("dashboards.resize");
 /// The message `data-folder.part.database`.
 pub const DATA_FOLDER_PART_DATABASE: MessageKey = MessageKey::new("data-folder.part.database");
 
+/// The message `documents.empty-page`.
+pub const DOCUMENTS_EMPTY_PAGE: MessageKey = MessageKey::new("documents.empty-page");
+
 /// The message `error.workflow.status-in-use`.
 pub const ERROR_WORKFLOW_STATUS_IN_USE: MessageKey =
     MessageKey::new("error.workflow.status-in-use");

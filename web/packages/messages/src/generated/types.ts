@@ -400,9 +400,16 @@ export interface MessageArguments {
   "documents.info-of": { name: string | number };
   "documents.inside": { name: string | number };
   "documents.more-of": { name: string | number };
+  "documents.move-title": { name: string | number };
+  "documents.moved": { name: string | number };
+  "documents.new-folder-in": { folder: string | number };
+  "documents.new-page-in": { folder: string | number };
+  "documents.open-folder": { name: string | number };
   "documents.page-title": { project: string | number };
+  "documents.rename-title": { name: string | number };
   "documents.restored-from": { number: string | number };
   "documents.show": { part: string | number };
+  "documents.up": { name: string | number };
   "documents.version-row": { number: string | number; who: string | number };
   "documents.version-row-note": {
     note: string | number;

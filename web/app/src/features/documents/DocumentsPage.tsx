@@ -1,37 +1,15 @@
-import { t } from "@bugaboo/messages";
 import { partOf, part, useLayout } from "@bugaboo/ui";
 import { useMemo, useState } from "react";
 
 import { projectPages } from "../../shared/project-pages.ts";
 import { ProjectGate, type OneProject } from "../projects/index.ts";
-import { DocumentTree } from "./DocumentTree.tsx";
 import { OpenDocument } from "./OpenDocument.tsx";
+import { NothingOpen, TreeColumn } from "./SectionColumns.tsx";
 import { registerDocumentParts } from "./register-parts.ts";
 import type { WindowOf } from "./row-actions.ts";
 import { SectionContext, type Section } from "./section.ts";
 
 registerDocumentParts();
-
-/** The middle while nothing is open: the name of the documents and where to begin. */
-function NothingOpen({ project }: { readonly project: OneProject }) {
-  return (
-    <div {...partOf(part.documentsMain)}>
-      <h1 {...partOf(part.documentHeadName)}>
-        {t("documents.heading", { project: project.project.name })}
-      </h1>
-      <p {...partOf(part.muted)}>{t("documents.choose")}</p>
-    </div>
-  );
-}
-
-/** The column of the tree, with what stands above it. */
-function TreeColumn() {
-  return (
-    <div {...partOf(part.documentsTree)}>
-      <DocumentTree />
-    </div>
-  );
-}
 
 interface SectionProps {
   readonly project: OneProject;

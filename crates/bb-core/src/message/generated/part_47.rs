@@ -251,6 +251,15 @@ pub fn data_folder_open_windows_unknown_account(
     )
 }
 
+/// The message `documents.move-title`.
+#[must_use]
+pub fn documents_move_title(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.move-title"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `fields.choice-color`.
 #[must_use]
 pub fn fields_choice_color(name: impl std::fmt::Display) -> Message {

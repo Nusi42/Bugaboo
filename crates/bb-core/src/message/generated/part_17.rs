@@ -58,6 +58,9 @@ pub const DASHBOARDS_SPAN_MY_WEEK: MessageKey = MessageKey::new("dashboards.span
 /// The message `data-exports.col.file`.
 pub const DATA_EXPORTS_COL_FILE: MessageKey = MessageKey::new("data-exports.col.file");
 
+/// The message `documents.move-here`.
+pub const DOCUMENTS_MOVE_HERE: MessageKey = MessageKey::new("documents.move-here");
+
 /// The message `error.access.would-lock-out`.
 pub const ERROR_ACCESS_WOULD_LOCK_OUT: MessageKey = MessageKey::new("error.access.would-lock-out");
 

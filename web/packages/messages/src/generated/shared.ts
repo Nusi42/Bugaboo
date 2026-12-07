@@ -786,6 +786,7 @@ export const messages = {
   "documents.nav": "Documents",
   "documents.page-title": "{project} documents",
   "documents.tree": "Folders, pages and files",
+  "documents.move-to": "Move to …",
   "documents.of-issue": "Documents",
   "release-state.planned": "Planned",
   "release-state.released": "Released",

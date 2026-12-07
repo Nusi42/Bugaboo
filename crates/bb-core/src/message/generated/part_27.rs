@@ -56,6 +56,12 @@ pub const DASHBOARDS_SAVE_COPY: MessageKey = MessageKey::new("dashboards.save-co
 pub const DATA_FOLDER_PART_SETUP_CODE_FILE: MessageKey =
     MessageKey::new("data-folder.part.setup-code-file");
 
+/// The message `documents.new-folder-title`.
+pub const DOCUMENTS_NEW_FOLDER_TITLE: MessageKey = MessageKey::new("documents.new-folder-title");
+
+/// The message `documents.new-page`.
+pub const DOCUMENTS_NEW_PAGE: MessageKey = MessageKey::new("documents.new-page");
+
 /// The message `error.project.move-lifts-no-access`.
 pub const ERROR_PROJECT_MOVE_LIFTS_NO_ACCESS: MessageKey =
     MessageKey::new("error.project.move-lifts-no-access");

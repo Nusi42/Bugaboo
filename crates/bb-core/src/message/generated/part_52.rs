@@ -29,6 +29,9 @@ pub const CHECK_ACCESS_GROUP_THE_SAME: MessageKey = MessageKey::new("check-acces
 /// The message `common.share-more-groups`.
 pub const COMMON_SHARE_MORE_GROUPS: MessageKey = MessageKey::new("common.share-more-groups");
 
+/// The message `documents.new-folder`.
+pub const DOCUMENTS_NEW_FOLDER: MessageKey = MessageKey::new("documents.new-folder");
+
 /// The message `keep-kind.name.e-mail-change-links`.
 pub const KEEP_KIND_NAME_E_MAIL_CHANGE_LINKS: MessageKey =
     MessageKey::new("keep-kind.name.e-mail-change-links");

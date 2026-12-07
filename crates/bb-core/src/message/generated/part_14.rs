@@ -58,6 +58,9 @@ pub const DATA_EXPORTS_PICK_NOTHING: MessageKey = MessageKey::new("data-exports.
 /// The message `data-folder.account-unknown`.
 pub const DATA_FOLDER_ACCOUNT_UNKNOWN: MessageKey = MessageKey::new("data-folder.account-unknown");
 
+/// The message `documents.start-from`.
+pub const DOCUMENTS_START_FROM: MessageKey = MessageKey::new("documents.start-from");
+
 /// The message `error.access.cannot-lift`.
 pub const ERROR_ACCESS_CANNOT_LIFT: MessageKey = MessageKey::new("error.access.cannot-lift");
 

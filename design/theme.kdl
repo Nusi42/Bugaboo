@@ -21279,16 +21279,62 @@ part "document-tree" {
     min-width 0
 }
 
+// A row is the place a dragged folder or document is dropped on; its line is what a pointer drags. The reason a drop
+// is not allowed stands over the row and adds no height (UX §6.4).
 part "document-tree.row" {
-    display flex
-    align-items center
-    gap "$space-1"
+    position relative
     min-width 0
     border-radius "$r-ctl"
 }
 
 part "document-tree.row[state=current]" {
     use "current-item"
+}
+
+part "document-tree.row[state=faded]" {
+    color "$fg-muted"
+    opacity "$opacity-faint"
+}
+
+part "document-tree.row[state=over]" "document-tree[state=over]" {
+    background "$bg-selected"
+    use "marked"
+}
+
+part "document-tree.line" {
+    display flex
+    align-items center
+    gap "$space-1"
+    min-width 0
+}
+
+part "document-tree.line[state=dragging]" {
+    opacity "$opacity-faint"
+}
+
+part "document-tree.reason" {
+    position absolute
+    inset-inline "$space-1"
+    inset-block-start "100%"
+    z-index "$z-raised"
+    padding "$space-2 $space-3"
+    border-radius "$r-ctl"
+    background "$bg-raised"
+    color "$fg"
+    font-size "$fs-sm"
+    box-shadow "inset 0 0 0 $border-width $border-control"
+}
+
+part "documents.tree-head" {
+    display flex
+    justify-content flex-end
+}
+
+part "document-move.place" {
+    display flex
+    align-items center
+    gap "$space-2"
+    margin 0
 }
 
 part "document-tree.toggle" "document-tree.spacer" {

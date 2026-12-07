@@ -260,6 +260,15 @@ pub fn common_time_24(values: CommonTime24<'_>) -> Message {
     )
 }
 
+/// The message `documents.rename-title`.
+#[must_use]
+pub fn documents_rename_title(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.rename-title"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `files.sending`.
 #[must_use]
 pub fn files_sending(name: impl std::fmt::Display) -> Message {

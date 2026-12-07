@@ -291,6 +291,15 @@ pub fn data_folder_create_failed(values: DataFolderCreateFailed<'_>) -> Message 
     )
 }
 
+/// The message `documents.moved`.
+#[must_use]
+pub fn documents_moved(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.moved"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `groups.used`.
 #[must_use]
 pub fn groups_used(places: impl std::fmt::Display) -> Message {

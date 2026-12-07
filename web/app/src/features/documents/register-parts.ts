@@ -1,3 +1,4 @@
+import { registerRowActions } from "./actions.tsx";
 import { setDocumentBody } from "./bodies.ts";
 import { FileDownload, FolderView, PageReading } from "./DocumentBodies.tsx";
 import { entryKind } from "./documents.ts";
@@ -12,4 +13,5 @@ export function registerDocumentParts(): void {
   setDocumentBody(entryKind.file, { view: FileDownload });
   setSidePart(sideParts.contents, ContentsPart);
   setSidePart(sideParts.versions, VersionsPart);
+  registerRowActions();
 }

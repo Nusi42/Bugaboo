@@ -316,6 +316,24 @@ pub fn config_files_store_invalid(value: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.open-folder`.
+#[must_use]
+pub fn documents_open_folder(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.open-folder"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The message `documents.up`.
+#[must_use]
+pub fn documents_up(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.up"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `groups.add-name`.
 #[must_use]
 pub fn groups_add_name(name: impl std::fmt::Display) -> Message {

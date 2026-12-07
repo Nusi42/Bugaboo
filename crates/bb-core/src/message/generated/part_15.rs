@@ -59,6 +59,9 @@ pub const CONNECT_AI_APP_CLAUDE_CODE_ADD: MessageKey =
 /// The message `dashboards.stale`.
 pub const DASHBOARDS_STALE: MessageKey = MessageKey::new("dashboards.stale");
 
+/// The message `documents.rename`.
+pub const DOCUMENTS_RENAME: MessageKey = MessageKey::new("documents.rename");
+
 /// The message `editing.this-comment`.
 pub const EDITING_THIS_COMMENT: MessageKey = MessageKey::new("editing.this-comment");
 

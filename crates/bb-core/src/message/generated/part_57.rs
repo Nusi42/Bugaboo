@@ -31,6 +31,9 @@ pub const CODE_APP_ON: MessageKey = MessageKey::new("code-app.on");
 pub const DASHBOARDS_KIND_NUMBERS_AND_CHART: MessageKey =
     MessageKey::new("dashboards.kind.numbers-and-chart");
 
+/// The message `documents.drop-same`.
+pub const DOCUMENTS_DROP_SAME: MessageKey = MessageKey::new("documents.drop-same");
+
 /// The message `error.agent-work.not-ready`.
 pub const ERROR_AGENT_WORK_NOT_READY: MessageKey = MessageKey::new("error.agent-work.not-ready");
 

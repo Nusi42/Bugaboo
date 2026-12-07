@@ -52,6 +52,9 @@ pub const CONNECT_AI_APP_COPIED: MessageKey = MessageKey::new("connect-ai-app.co
 /// The message `dashboards.done`.
 pub const DASHBOARDS_DONE: MessageKey = MessageKey::new("dashboards.done");
 
+/// The message `documents.name`.
+pub const DOCUMENTS_NAME: MessageKey = MessageKey::new("documents.name");
+
 /// The message `error.auth.passkey-rejected`.
 pub const ERROR_AUTH_PASSKEY_REJECTED: MessageKey = MessageKey::new("error.auth.passkey-rejected");
 

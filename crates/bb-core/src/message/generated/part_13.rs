@@ -249,6 +249,15 @@ pub fn documents_info_of(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.new-page-in`.
+#[must_use]
+pub fn documents_new_page_in(folder: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.new-page-in"),
+        vec![("folder", Value::Text(folder.to_string()))],
+    )
+}
+
 /// The values of the message `issues.title-of`, by name.
 #[derive(Clone, Copy)]
 pub struct IssuesTitleOf<'a> {

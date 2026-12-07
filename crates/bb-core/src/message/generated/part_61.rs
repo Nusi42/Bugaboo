@@ -42,6 +42,9 @@ pub const DASHBOARDS_EMPTY_MINE: MessageKey = MessageKey::new("dashboards.empty-
 /// The message `data-exports.none`.
 pub const DATA_EXPORTS_NONE: MessageKey = MessageKey::new("data-exports.none");
 
+/// The message `documents.new`.
+pub const DOCUMENTS_NEW: MessageKey = MessageKey::new("documents.new");
+
 /// The message `error.document.folder-in-trash`.
 pub const ERROR_DOCUMENT_FOLDER_IN_TRASH: MessageKey =
     MessageKey::new("error.document.folder-in-trash");
