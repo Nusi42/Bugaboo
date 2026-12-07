@@ -1,4 +1,7 @@
 import { appPaths } from "@bugaboo/api-client";
+import { partsOfAddress } from "./address-parts.ts";
+
+export { partsOfAddress };
 
 /** The addresses of the pages (UX §2.1: `/me/…`, `/settings/…`), written once for routes, links and redirects (ODR). */
 export const paths = {
@@ -115,36 +118,6 @@ export type RouteParam = (typeof routeParam)[keyof typeof routeParam];
 /** The address of a route with one changing part filled in: `/p/$project` and `WEB` is `/p/WEB`. */
 export function filled(path: Path, param: RouteParam, value: string): string {
   return path.replace(`$${param}`, encodeURIComponent(value));
-}
-
-/**
- * The changing parts of an address that has the form of the address of a route, by their names, or none when the
- * address is of another form: `/p/WEB/issues` against `/p/$project/issues` gives `{ project: "WEB" }`. The one matcher
- * of addresses: a slash at the end of the address does not count, and a changing part is never empty.
- */
-export function partsOfAddress(
-  path: string,
-  address: string,
-): Readonly<Record<string, string>> | undefined {
-  const whole = address.length > 1 && address.endsWith("/") ? address.slice(0, -1) : address;
-  const want = path.split("/");
-  const have = whole.split("/");
-  if (want.length !== have.length) {
-    return undefined;
-  }
-  const parts: Record<string, string> = {};
-  for (const [at, word] of want.entries()) {
-    const given = have[at] ?? "";
-    if (word.startsWith("$")) {
-      if (given === "") {
-        return undefined;
-      }
-      parts[word.slice(1)] = decodeURIComponent(given);
-    } else if (word !== given) {
-      return undefined;
-    }
-  }
-  return parts;
 }
 
 /** The word of one changing part of an address of the form of `path`: `project` of `/p/WEB/issues` is `WEB`. */
