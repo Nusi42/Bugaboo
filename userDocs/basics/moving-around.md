@@ -6,7 +6,9 @@ Bugaboo looks a little different on a computer, a tablet and a phone, but it has
 
 A **menu** stands on the left. It has a search button, the start page, *My settings* and, for administrators, *Organization settings*. Press "Narrow the menu" to keep only the icons and give the page more room; press "Widen the menu" to bring the words back. Bugaboo remembers your choice on this device.
 
-Under the menu entries comes **Pinned**: the projects and saved searches you pinned, in your order. Pin one with "Pin to sidebar" on its page and take it off with "Unpin". The button beside each pinned item opens its menu: "Move up", "Move down" and "Unpin". You can pin 30 things at most. When more than 8 are pinned the menu shows 8 and "Show all pinned". With the narrow menu only the icons show; the name is read aloud and shows when you point at it. Something you can no longer open is not shown; it comes back when you can open it again, and it is gone for good when it is deleted.
+Under the menu entries comes **Pinned**: the projects, saved searches, dashboards, folders, pages and files you pinned, in your order. Pin one with "Pin to sidebar" on its page and take it off with "Unpin". Drag a pin onto the place of another to move it, or use "Move up" and "Move down" in the menu of the pin; the button beside each pinned item opens that menu, and with the narrow menu the button stands under the icon. You can pin 30 things at most. The menu shows as many pins as there is room for and "Show all pinned" for the rest, so it needs no more scrolling than without pins; in a low window that may be one. Something you can no longer open is not shown; it comes back when you can open it again, and it is gone for good when it is deleted.
+
+Under the project you are in, the menu lists its pages that you may open: Overview, Issues, Releases, Documents and Settings.
 
 The bar at the top says where you are, for example "My settings › Appearance". Every part except the last one can be pressed to take you one step up.
 
@@ -31,11 +33,12 @@ Swiping is never needed: the same actions are in the row's "More" button (the th
 
 ## Quick search
 
-Press `Ctrl+K` (or the search button) to open quick search. It finds issues, saved searches, projects, settings pages and a few actions, in groups with their kind and how many were found above them:
+Press `Ctrl+K` (or the search button) to open quick search. It finds issues, saved searches, projects, documents, settings pages and a few actions, in groups with their kind and how many were found above them:
 
-- Before you type, it shows your saved searches, the actions and a short hint.
+- Before you type, it shows what you opened last (**Recent**), your saved searches, the actions and a short hint.
 - Type the ID of an issue, such as "WEB-142", to open it.
 - Type words of a title to see the first ten issues whose title has them. The list follows you when you stop typing for a moment. The letters that match what you typed are marked in a soft yellow, the one color that always means "matches what you typed".
+- Type words of a name to see documents, folders, pages and files, in a group of their own after the issues. Quick search looks in names only; "Search documents" looks inside pages and files too.
 - Each result shows what it is and where it lives: an issue its project, a page the section it is in, a saved search how it shows its results and who created it.
 - "Search all issues for …" at the end of the issues opens the Search page with your words in its words box. When nothing at all is found, quick search says where it looked and also offers "Create issue …" with your words as its title.
 
