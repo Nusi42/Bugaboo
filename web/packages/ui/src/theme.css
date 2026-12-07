@@ -2205,6 +2205,8 @@ textarea,
   border: 0;
   background: transparent;
   font-size: var(--fs-md);
+  justify-content: flex-start;
+  text-align: start;
 }
 
 [data-part="choice-group.choices"][data-variant~="tiles"] {

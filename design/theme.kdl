@@ -2412,6 +2412,8 @@ part "choice-group.choices[variant=radios] choice-group.label" {
     border 0
     background transparent
     font-size "$fs-md"
+    justify-content flex-start
+    text-align start
 }
 
 // The samples of the themes: as high as the highest of them in each line, with the room of a row between them.
