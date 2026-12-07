@@ -42,6 +42,9 @@ pub const DATA_EXPORTS_DOWNLOAD: MessageKey = MessageKey::new("data-exports.down
 /// The message `documents.image-address`.
 pub const DOCUMENTS_IMAGE_ADDRESS: MessageKey = MessageKey::new("documents.image-address");
 
+/// The message `documents.ready-made.delete`.
+pub const DOCUMENTS_READY_MADE_DELETE: MessageKey = MessageKey::new("documents.ready-made.delete");
+
 /// The message `error.ai.unavailable`.
 pub const ERROR_AI_UNAVAILABLE: MessageKey = MessageKey::new("error.ai.unavailable");
 

@@ -186,6 +186,23 @@ const organizationTopics: readonly Place[] = [
     listed: true,
   },
   {
+    // *Ready-made pages* (DOC-06, ADR-0051, decision 9): the pages a new page of the documents starts from.
+    path: paths.readyMadePages,
+    name: "nav.ready-made-pages",
+    icon: iconName.page,
+    parent: paths.organizationSettings,
+    anyOf: ["change-organization-settings"],
+    group: "nav.group.work",
+    listed: true,
+  },
+  {
+    path: paths.readyMadePage,
+    name: "nav.ready-made-pages",
+    icon: iconName.page,
+    parent: paths.readyMadePages,
+    listed: false,
+  },
+  {
     // *Keep and delete rules* (PRIV-05, ADR-0045): the periods, what a change would delete, and *Delete them*.
     path: paths.keepRules,
     name: "nav.keep-rules",

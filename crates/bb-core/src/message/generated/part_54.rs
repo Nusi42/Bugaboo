@@ -43,6 +43,12 @@ pub const DOCUMENTS_FILE_DOWNLOAD: MessageKey = MessageKey::new("documents.file-
 /// The message `documents.nav`.
 pub const DOCUMENTS_NAV: MessageKey = MessageKey::new("documents.nav");
 
+/// The message `documents.ready-made.intro`.
+pub const DOCUMENTS_READY_MADE_INTRO: MessageKey = MessageKey::new("documents.ready-made.intro");
+
+/// The message `documents.ready-made.none`.
+pub const DOCUMENTS_READY_MADE_NONE: MessageKey = MessageKey::new("documents.ready-made.none");
+
 /// The message `error.issue.start-after-due`.
 pub const ERROR_ISSUE_START_AFTER_DUE: MessageKey = MessageKey::new("error.issue.start-after-due");
 

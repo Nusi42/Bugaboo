@@ -80,6 +80,8 @@ import {
   dataExportsRoute,
   keepRulesRoute,
   myDataRoute,
+  readyMadePageRoute,
+  readyMadePagesRoute,
 } from "./app-pages.tsx";
 import { profileRoute, shortcutsRoute } from "./shortcuts-pages.tsx";
 import { eMailChangeRoute, invitationRoute, signUpRoute } from "./guest-pages.tsx";
@@ -187,6 +189,8 @@ export const routeTree = rootRoute.addChildren([
       signInRulesRoute,
       workingHoursRoute,
       keepRulesRoute,
+      readyMadePagesRoute,
+      readyMadePageRoute,
       dataExportsRoute,
       themesRoute,
       themeRoute,

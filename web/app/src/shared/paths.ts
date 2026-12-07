@@ -59,6 +59,8 @@ export const paths = {
   theme: "/settings/themes/$theme",
   workingHours: "/settings/working-hours",
   keepRules: "/settings/keep-rules",
+  readyMadePages: "/settings/ready-made-pages",
+  readyMadePage: "/settings/ready-made-pages/$page",
   dataExports: "/settings/data-exports",
   status: "/settings/status",
   backups: "/settings/backups",
@@ -115,6 +117,7 @@ export const routeParam = {
   theme: "theme",
   document: "document",
   name: "name",
+  page: "page",
 } as const;
 
 /** The name of a part of an address that changes. */

@@ -300,6 +300,15 @@ pub fn dashboards_added(title: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.ready-made.edit-named`.
+#[must_use]
+pub fn documents_ready_made_edit_named(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.ready-made.edit-named"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The values of the message `editing.lost-changed`, by name.
 #[derive(Clone, Copy)]
 pub struct EditingLostChanged<'a> {

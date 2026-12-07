@@ -296,6 +296,15 @@ pub fn board_sorted_by_now(field: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.ready-made.deleted`.
+#[must_use]
+pub fn documents_ready_made_deleted(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.ready-made.deleted"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The values of the message `documents.version-row-note`, by name.
 #[derive(Clone, Copy)]
 pub struct DocumentsVersionRowNote<'a> {

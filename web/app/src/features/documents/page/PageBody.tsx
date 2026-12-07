@@ -5,6 +5,7 @@ import { editedThing } from "../../../shared/editing/edited-thing.ts";
 import { ChangedAfterNote, LongTextNotices } from "../../../shared/editing/LongTextNotices.tsx";
 import { useComparing } from "../../../shared/editing/use-comparing.tsx";
 import { personName } from "../../../shared/person.ts";
+import { PageReading } from "../DocumentBodies.tsx";
 import { EditorInPlace } from "./EditorInPlace.tsx";
 import type { PageActionsProps } from "./PageActions.tsx";
 import { ReadingBox } from "./ReadingBox.tsx";
@@ -36,7 +37,7 @@ export function PageBody({ item, page }: PageActionsProps) {
       {reading ? (
         <ReadingBox item={item} opens={item.may_change && kind === "reading"} onOpen={text.open} />
       ) : (
-        <EditorInPlace item={item} page={page} />
+        <EditorInPlace name={item.name} text={text} fallback={<PageReading item={item} />} />
       )}
     </div>
   );

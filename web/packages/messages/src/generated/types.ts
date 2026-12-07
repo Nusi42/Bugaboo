@@ -407,6 +407,8 @@ export interface MessageArguments {
   "documents.open-folder": { name: string | number };
   "documents.page-text": { name: string | number };
   "documents.page-title": { project: string | number };
+  "documents.ready-made.deleted": { name: string | number };
+  "documents.ready-made.edit-named": { name: string | number };
   "documents.rename-title": { name: string | number };
   "documents.restored-from": { number: string | number };
   "documents.save-title": { name: string | number };

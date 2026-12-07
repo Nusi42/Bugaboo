@@ -33,7 +33,7 @@ export type ScreenValues = Readonly<Record<RouteParam, string>> & {
   readonly personalTheme: string;
 };
 
-/** A saved search and a page of the documents of the sample's project, made for the screens. */
+/** A saved search, a page of the documents of the sample's project and a ready-made page, made for the screens. */
 async function madeSearchAndPage(admin: ApiSession, name: string) {
   const search = dataOf(
     await admin.client.POST("/api/v1/saved-searches", {
@@ -46,7 +46,10 @@ async function madeSearchAndPage(admin: ApiSession, name: string) {
       body: { kind: "page", name },
     }),
   );
-  return { search, page: page.id, pageName: nameInAddress(page.name) };
+  const readyMade = dataOf(
+    await admin.client.POST("/api/v1/ready-made-pages", { body: { name } }),
+  ).id;
+  return { search, page: page.id, pageName: nameInAddress(page.name), readyMade };
 }
 
 /**
@@ -94,6 +97,7 @@ export async function screenValues(server: Instance): Promise<ScreenValues> {
       [routeParam.theme]: await theme("for-everyone"),
       [routeParam.document]: made.page,
       [routeParam.name]: made.pageName,
+      [routeParam.page]: made.readyMade,
       personalTheme: await theme("personal"),
     };
   } finally {

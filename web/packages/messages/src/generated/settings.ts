@@ -245,6 +245,10 @@ export const messages = {
   "setting.issues.id-length.name": "Length of random issue IDs",
   "setting.issues.id-length.help":
     "How many letters and digits a random issue ID has after the dash. It grows by itself when the short ones run out.",
+  "documents.ready-made.intro": "The pages people can start a new page from, in every project.",
+  "documents.ready-made.edit-named": "Edit {name}",
+  "documents.ready-made.new": "New ready-made page",
+  "documents.ready-made.none": "No ready-made pages. People start new pages empty.",
   "setting.notifications.mentioned-in-app.name": "You are mentioned: in the app",
   "setting.notifications.mentioned-in-app.help":
     "Tells you under Notifications when a comment or a page mentions you, or a group or role you are in.",

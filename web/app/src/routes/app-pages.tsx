@@ -47,6 +47,7 @@ export {
 export { myThemeRoute, themeRoute } from "./theme-pages.tsx";
 export { personWorkTimesRoute, projectMembersRoute, workTimesRoute } from "./work-times-pages.tsx";
 export { dataExportsRoute, keepRulesRoute, myDataRoute } from "./privacy-pages.tsx";
+export { readyMadePageRoute, readyMadePagesRoute } from "./ready-made-pages.tsx";
 
 export const homeRoute = createRoute({
   getParentRoute: () => appRoute,

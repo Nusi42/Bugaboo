@@ -21,6 +21,8 @@ export const documentKeys = {
   ofIssue: (issue: string) => ["documents", "of-issue", issue],
   /** The ready-made pages of the organization. */
   readyMade: () => ["documents", "ready-made"],
+  /** One ready-made page with its text. */
+  readyMadePage: (id: string) => ["documents", "ready-made", id],
 } as const;
 
 /**

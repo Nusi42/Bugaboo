@@ -20,6 +20,8 @@ export { ThemesPage } from "./ThemesPage.tsx";
 export { useThemeControl } from "./theme-control.tsx";
 export { WorkingHoursPage } from "./WorkingHoursPage.tsx";
 export { KeepRulesPage } from "./KeepRulesPage.tsx";
+export { ReadyMadePagesPage } from "./ReadyMadePagesPage.tsx";
+export { ReadyMadePageScreen } from "./ReadyMadePageScreen.tsx";
 export { DataExportsPage } from "./DataExportsPage.tsx";
 // *My data* shows the same rules as *Keep and delete rules*, read only.
 export { KeepRulesTables } from "./KeepRulesTables.tsx";

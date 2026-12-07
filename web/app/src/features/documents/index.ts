@@ -28,3 +28,22 @@ export function registerDocumentBlocks(): void {
     component: IssueDocumentsBlock,
   });
 }
+
+/** The editor of a ready-made page, for *Organization settings › Ready-made pages*: loaded when it is opened. */
+export const ReadyMadeEditor = lazyRouteComponent(
+  () => import("./page/ReadyMadeEditor.tsx"),
+  "ReadyMadeEditor",
+);
+
+export {
+  createReadyMadePage,
+  deleteReadyMadePage,
+  useReadyMadePage,
+  useReadyMadePages,
+} from "./ready-made.ts";
+
+/** The window that asks for a name: *New ready-made page* uses it as *New folder* and *Rename* do. */
+export const NameWindow = lazyRouteComponent(
+  () => import("./windows/NameWindow.tsx"),
+  "NameWindow",
+);

@@ -61,6 +61,9 @@ pub const COMMON_LOADING: MessageKey = MessageKey::new("common.loading");
 /// The message `connect.allow`.
 pub const CONNECT_ALLOW: MessageKey = MessageKey::new("connect.allow");
 
+/// The message `documents.ready-made.new`.
+pub const DOCUMENTS_READY_MADE_NEW: MessageKey = MessageKey::new("documents.ready-made.new");
+
 /// The message `documents.unheld.heading-level`.
 pub const DOCUMENTS_UNHELD_HEADING_LEVEL: MessageKey =
     MessageKey::new("documents.unheld.heading-level");
@@ -122,6 +125,9 @@ pub const MY_DATA_CORRECT_OTHERS: MessageKey = MessageKey::new("my-data.correct-
 
 /// The message `nav.group.sign-in`.
 pub const NAV_GROUP_SIGN_IN: MessageKey = MessageKey::new("nav.group.sign-in");
+
+/// The message `nav.ready-made-pages`.
+pub const NAV_READY_MADE_PAGES: MessageKey = MessageKey::new("nav.ready-made-pages");
 
 /// The message `nav.work-times`.
 pub const NAV_WORK_TIMES: MessageKey = MessageKey::new("nav.work-times");

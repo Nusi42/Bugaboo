@@ -24,7 +24,6 @@ export const messages = {
   "documents.empty-page": "Empty page",
   "documents.copy-note":
     "The new page is a copy. Changing a ready-made page later changes no page created from it.",
-  "documents.create-page": "Create page",
   "documents.create-folder": "Create folder",
   "documents.rename": "Rename",
   "documents.rename-title": 'Rename "{name}"',
@@ -87,6 +86,8 @@ export const messages = {
   "documents.of-issue": "Documents",
   "documents.of-issue-none": "No documents yet.",
   "documents.of-issue-list": "Documents of this issue",
+  "documents.ready-made.delete": "Delete",
+  "documents.ready-made.deleted": '"{name}" is deleted.',
 } as const;
 
 register(messages);

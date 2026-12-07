@@ -1,6 +1,6 @@
 import { t } from "@bugaboo/messages";
 
-import { addressInProject, paths } from "../src/shared/paths.ts";
+import { addressInProject, filled, paths, routeParam } from "../src/shared/paths.ts";
 import { ada } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import {
@@ -8,6 +8,7 @@ import {
   documents,
   openDocument,
   prepareDocuments,
+  readyMade,
   treeOf,
 } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -28,5 +29,15 @@ test("a11y the documents of a project and a page", async ({ page }) => {
   await expect(
     page.getByText(t("documents.changed-line", { who: "", when: "" }).slice(0, 7)),
   ).toBeVisible();
+  await expectGoodInEveryLook(page);
+});
+
+test("a11y the ready-made pages and the editor of one", async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto(paths.readyMadePages);
+  await expect(page.getByText(readyMade.name, { exact: true })).toBeVisible();
+  await expectGoodInEveryLook(page);
+  await page.goto(filled(paths.readyMadePage, routeParam.page, readyMade.id));
+  await expect(page.getByRole("heading", { name: readyMade.name, level: 1 })).toBeVisible();
   await expectGoodInEveryLook(page);
 });

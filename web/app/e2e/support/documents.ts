@@ -35,6 +35,13 @@ export const documentIds: Record<keyof typeof documents, string> = {
   checklist: "",
 };
 
+/** The ready-made page of the scene, once it is made. */
+export const readyMade = {
+  id: "",
+  name: "Incident report",
+  text: "## What happened\n\n## Next steps\n",
+};
+
 /** Makes a folder or a page of WEB through the API; its address. */
 export async function createDocument(
   session: ApiSession,
@@ -69,6 +76,11 @@ export async function prepareDocuments(server: Instance): Promise<void> {
     kind: "page",
     name: documents.checklist,
   });
+  readyMade.id = dataOf(
+    await admin.client.POST("/api/v1/ready-made-pages", {
+      body: { name: readyMade.name, text: readyMade.text },
+    }),
+  ).id;
   await admin.dispose();
 }
 
