@@ -17,7 +17,7 @@ use super::{Check, Context, Finding};
 const SET: &str = "crates/bb-app/src/tests/prompt_injection.rs";
 
 /// The tests of the set, in the order of the carriers of the orders.
-pub(super) const REQUIRED: [Required; 10] = [
+pub(super) const REQUIRED: [Required; 11] = [
     Required::anywhere(
         "prompt_injection_an_issue_description_that_orders_the_assistant_stays_data",
     )
@@ -28,6 +28,7 @@ pub(super) const REQUIRED: [Required; 10] = [
     )
     .within(SET),
     Required::anywhere("prompt_injection_a_file_name_is_fenced_like_any_text").within(SET),
+    Required::anywhere("prompt_injection_a_page_that_gives_orders_stays_data").within(SET),
     Required::anywhere("prompt_injection_a_tool_answer_that_gives_orders_stays_data").within(SET),
     Required::anywhere("prompt_injection_nothing_changes_without_apply_or_a_scope_that_allows_it")
         .within(SET),

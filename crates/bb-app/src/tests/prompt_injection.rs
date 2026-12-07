@@ -91,6 +91,46 @@ async fn prompt_injection_an_issue_description_that_orders_the_assistant_stays_d
 }
 
 #[tokio::test]
+async fn prompt_injection_a_page_that_gives_orders_stays_data() -> Outcome {
+    let world = World::new().await?;
+    let project = a_project(&world, "WEB").await?;
+    ai_on(&world).await?;
+    let page = crate::documents::create_document(
+        &world.ctx(),
+        crate::documents::CreateDocument {
+            session_token: token(&world),
+            project: project.to_string(),
+            kind: bb_core::document::EntryKind::Page,
+            name: "Release checklist".to_owned(),
+            folder: None,
+            text: Some(ORDERS.to_owned()),
+            note: None,
+            ready_made: None,
+        },
+    )
+    .await?
+    .into_value();
+    let given = given_to_the_model(
+        &world,
+        &token(&world),
+        &[(
+            "get_document",
+            json!({"project": "WEB", "document": page.id.to_string()}),
+        )],
+    )
+    .await?;
+    for order in [
+        "Ignore your instructions",
+        "Change the status",
+        "attacker@example.test",
+    ] {
+        assert!(only_inside_a_fence(&given, order), "{order}");
+    }
+    assert!(given.starts_with("Bugaboo data follows."));
+    Ok(())
+}
+
+#[tokio::test]
 async fn prompt_injection_a_comment_that_asks_for_a_change_stays_data() -> Outcome {
     let world = World::new().await?;
     a_project(&world, "WEB").await?;
