@@ -11,6 +11,7 @@ use super::documents_http::{created, documents};
 use super::documents_restricted_http::{restrict, restricted};
 use super::http::{Browser, Reply, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
+use super::pins_http::{pair, shown};
 
 const PINS: &str = "/api/v1/me/pins";
 const ORDER: &str = "/api/v1/me/pins/order";
@@ -29,26 +30,6 @@ async fn pin(
             Some(json!({"kind": kind, "target": address, "project": project})),
         )
         .await
-}
-
-/// The pins `browser` sees, as `(kind, name)` in order.
-async fn shown(browser: &mut Browser) -> Result<Vec<(String, String)>, Failure> {
-    let list = browser.send("GET", PINS, None).await?;
-    Ok(ok(&list)?["items"]
-        .as_array()
-        .ok_or("no items")?
-        .iter()
-        .map(|item| {
-            (
-                item["kind"].as_str().unwrap_or_default().to_owned(),
-                item["name"].as_str().unwrap_or_default().to_owned(),
-            )
-        })
-        .collect())
-}
-
-fn pair(kind: &str, name: &str) -> (String, String) {
-    (kind.to_owned(), name.to_owned())
 }
 
 #[tokio::test]

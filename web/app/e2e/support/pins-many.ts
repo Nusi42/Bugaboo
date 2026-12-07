@@ -58,3 +58,15 @@ export async function pinProjects(
   const mine = new Set(made.map((each) => each.id));
   return pins.items.filter((pin) => mine.has(pin.id)).map((pin) => pin.name);
 }
+
+/**
+ * Moves the pin called `name` up with the keyboard, from its menu (the typed way of a drag): the menu is opened with
+ * *Enter*, and *Move up* is chosen with it.
+ */
+export async function movePinUp(page: Page, name: string): Promise<void> {
+  const more = pinned(page).getByRole("button", { name: t("pins.menu", { name }) });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: t("pins.up"), exact: true }).focus();
+  await page.keyboard.press("Enter");
+}

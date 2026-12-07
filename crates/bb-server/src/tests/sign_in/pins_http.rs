@@ -40,7 +40,7 @@ async fn unpin(browser: &mut Browser, kind: &str, target: &str) -> Result<Reply,
 }
 
 /// The pins `browser` sees, as `(kind, name)` in order.
-async fn shown(browser: &mut Browser) -> Result<Vec<(String, String)>, Failure> {
+pub(super) async fn shown(browser: &mut Browser) -> Result<Vec<(String, String)>, Failure> {
     let list = browser.send("GET", PINS, None).await?;
     Ok(ok(&list)?["items"]
         .as_array()
@@ -68,7 +68,7 @@ async fn search(browser: &mut Browser, name: &str) -> Result<String, Failure> {
     )
 }
 
-fn pair(kind: &str, name: &str) -> (String, String) {
+pub(super) fn pair(kind: &str, name: &str) -> (String, String) {
     (kind.to_owned(), name.to_owned())
 }
 

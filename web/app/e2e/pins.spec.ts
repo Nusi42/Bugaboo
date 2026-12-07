@@ -7,7 +7,7 @@ import { test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { prepareWeb } from "./support/issues.ts";
 import { layoutOf } from "./support/layout.ts";
-import { pinned, pinProjects, project } from "./support/pins-many.ts";
+import { movePinUp, pinned, pinProjects, project } from "./support/pins-many.ts";
 import { inOrder } from "./support/sequence.ts";
 
 // Pinned navigation (CFG-05, M10 WP-09): the section *Pinned* of the sidebar, its place first in *More* on a phone, the
@@ -93,11 +93,7 @@ test("cfg_05_a_pin_is_moved_by_the_keyboard_as_by_drag", async ({ page, server }
   await page.setViewportSize({ width: 1280, height: 1400 });
   await page.goto(projectAddress(project.shortName));
   const section = pinned(page);
-  const more = section.getByRole("button", { name: t("pins.menu", { name: second }) });
-  await more.focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: t("pins.up"), exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await movePinUp(page, second);
   const links = section.getByRole("link");
   await expect(links.first()).toHaveAccessibleName(second);
   await expect(links.nth(1)).toHaveAccessibleName(first);
@@ -111,11 +107,7 @@ test("cfg_05 the narrow sidebar gives each pin its menu", async ({ page, server 
   await page.goto(projectAddress(project.shortName));
   await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
   const section = pinned(page);
-  const more = section.getByRole("button", { name: t("pins.menu", { name: second }) });
-  await more.focus();
-  await page.keyboard.press("Enter");
-  await page.getByRole("button", { name: t("pins.up"), exact: true }).focus();
-  await page.keyboard.press("Enter");
+  await movePinUp(page, second);
   const links = section.getByRole("link");
   await expect(links.first()).toHaveAccessibleName(second);
   await expect(links.nth(1)).toHaveAccessibleName(first);
