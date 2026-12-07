@@ -118,6 +118,7 @@ const TABLE_ORDER: &str = "rowid";
 /// end to end, so it is left as it is. It finds the same issues either way. PostgreSQL reads the
 /// rows of a big part of a table in their order itself (a bitmap scan).
 pub(super) fn found_in_table_order(compiler: &Compiler<'_>) -> Result<Cond, CompileError> {
+    // `found` is compiled first: compiling it is what sets the flag of `project within`.
     let found = found(compiler)?;
     Ok(match compiler.dialect {
         Dialect::Sqlite if compiler.within_a_project() => {

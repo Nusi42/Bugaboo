@@ -251,7 +251,8 @@ impl Compiler<'_> {
             rows.join_to(&mut select);
         }
         // A row joined to each issue or a sum of the time spent or of an own field reads every
-        // issue from the table for its ID; a count of a column may come from an index alone.
+        // issue from the table for its ID; a count of a column may come from an index alone
+        // (by status, `issue_by_filters`), which the order of the table would only slow down.
         let by_id = split.is_some_and(|split| split.rows.is_some())
             || sums
                 .iter()

@@ -81,8 +81,9 @@ pub(crate) struct Compiler<'a> {
     /// Whether the issues are known to have the words that decide the order by title hits (they
     /// have them in the title), so a `contains` of those words anywhere is true without asking.
     pub(crate) has_the_words: Cell<bool>,
-    /// Whether the condition made so far keeps the issues of one project and those inside it
-    /// (`project within`).
+    /// Whether the condition made so far has a `project within` anywhere in it. A hint for speed
+    /// only (`statements::found_in_table_order`): under `or` or `not` it may keep more than one
+    /// project, and the statement finds the same issues either way.
     within_a_project: Cell<bool>,
     tables: RefCell<Vec<CommonTableExpression>>,
 }
@@ -125,8 +126,9 @@ impl<'a> Compiler<'a> {
         self.text_used.get()
     }
 
-    /// Whether the issues of the statement are a part of the issues the person sees: the search
-    /// looks within one project, or its condition keeps one project and those inside it.
+    /// Whether the issues of the statement are likely a part of the issues the person sees: the
+    /// search looks within one project, or its condition names `project within`. A hint for speed
+    /// only; what the statement finds does not depend on it.
     pub(crate) fn within_a_project(&self) -> bool {
         self.request.within_a_project || self.within_a_project.get()
     }
