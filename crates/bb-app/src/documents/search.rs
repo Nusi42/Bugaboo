@@ -80,7 +80,10 @@ impl<S: AuthStore> Ctx<'_, S> {
 
 /// The folders above a folder, the top first, from the folders the reader sees: the path ends
 /// below the first folder they may not see, as if it were the top.
-fn path_of(parent: Option<FolderId>, folders: &HashMap<FolderId, &Folder>) -> Vec<FolderStep> {
+pub(super) fn path_of(
+    parent: Option<FolderId>,
+    folders: &HashMap<FolderId, &Folder>,
+) -> Vec<FolderStep> {
     let mut path = Vec::new();
     let mut at = parent;
     // A tree has no loop; the bound keeps a broken one from turning forever.

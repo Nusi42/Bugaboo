@@ -37,6 +37,20 @@ fn groups_value(groups: &BTreeSet<GroupId>) -> serde_json::Value {
     json!(groups.iter().map(ToString::to_string).collect::<Vec<_>>())
 }
 
+/// Whether a folder or document is restricted, by itself or by a folder above it: the one fact that the list of a
+/// folder (`restricted`) and the answer of one entry (`own` and `restricted_above`) are made of.
+pub(crate) fn restricted_here(
+    restrictions: &Restrictions,
+    parent: Option<bb_core::id::FolderId>,
+    on: Restricted,
+) -> bool {
+    groups_allowed_at(&restrictions.tree, &restrictions.list, parent).is_some()
+        || restrictions
+            .list
+            .iter()
+            .any(|restriction| restriction.on == on)
+}
+
 impl<S: AuthStore> Ctx<'_, S> {
     /// What the reader of a folder or document is told of the `restrictions` of its project: its
     /// own restriction, with its groups by name only for a person who may restrict it (the others

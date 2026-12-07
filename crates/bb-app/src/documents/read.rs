@@ -7,6 +7,7 @@ use std::cmp::Ordering;
 
 use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentVersion, EntryKind, Folder};
+use bb_core::document_restriction::Restricted;
 use bb_core::event::RecordKind;
 use bb_core::files::{LinkTarget, PreviewStatus};
 use bb_core::own_fields_value::OwnValues;
@@ -16,6 +17,7 @@ use bb_core::project::Project;
 use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, PersonRef};
 
 use super::place::{Entry, Restrictions, not_found};
+use super::restrict::restricted_here;
 use super::types::{
     DocumentQuery, DocumentRights, DocumentVersionsQuery, DocumentView, DocumentsPage,
     DocumentsQuery, EntryView, FileView, RestrictionsView, VersionPage, VersionView,
@@ -32,26 +34,32 @@ fn in_order(one: &EntryView, other: &EntryView) -> Ordering {
         .then_with(|| one.id.cmp(&other.id))
 }
 
-impl From<&Folder> for EntryView {
-    fn from(folder: &Folder) -> Self {
+impl EntryView {
+    /// A folder of the list, restricted or not.
+    fn of_folder(folder: &Folder, restrictions: &Restrictions) -> Self {
         Self {
             id: folder.address.clone(),
             kind: EntryKind::Folder,
             name: folder.name.clone(),
             changed_at: folder.changed_at,
             version: folder.version,
+            restricted: restricted_here(restrictions, folder.parent, Restricted::Folder(folder.id)),
         }
     }
-}
 
-impl From<&Document> for EntryView {
-    fn from(document: &Document) -> Self {
+    /// A page or a file of the list, restricted or not.
+    fn of_document(document: &Document, restrictions: &Restrictions) -> Self {
         Self {
             id: document.address.clone(),
             kind: document.kind,
             name: document.name.clone(),
             changed_at: document.changed_at,
             version: document.version,
+            restricted: restricted_here(
+                restrictions,
+                document.folder,
+                Restricted::Document(document.id),
+            ),
         }
     }
 }
@@ -366,10 +374,15 @@ pub async fn documents<S: AuthStore>(
         .await
         .map_err(failed)?;
     let held = reached.seen.held;
+    let restrictions = reached.seen.restrictions;
     let mut items: Vec<EntryView> = folders
         .iter()
-        .map(EntryView::from)
-        .chain(documents.iter().map(EntryView::from))
+        .map(|folder| EntryView::of_folder(folder, &restrictions))
+        .chain(
+            documents
+                .iter()
+                .map(|document| EntryView::of_document(document, &restrictions)),
+        )
         .collect();
     items.sort_by(in_order);
     let page = window(items.len(), input.cursor.as_deref(), input.limit)

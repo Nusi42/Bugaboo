@@ -9377,6 +9377,8 @@ export interface components {
       kind?: components["schemas"]["EntryKind"] | null;
       /** @description What it is called. */
       name?: string | null;
+      /** @description Whether it or a folder above it is restricted: the tree marks it quietly. Never says to whom. */
+      restricted?: boolean | null;
       /**
        * Format: int64
        * @description Counts up with every change.
@@ -9536,6 +9538,8 @@ export interface components {
        */
       deleted_at?: string | null;
       deleted_by?: components["schemas"]["PersonRef"] | null;
+      /** @description The folders it was in, the top first, as far as the reader sees them. */
+      from?: components["schemas"]["NamedRef"][] | null;
       /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
       id?: string | null;
       kind?: components["schemas"]["EntryKind"] | null;

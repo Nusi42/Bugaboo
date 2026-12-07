@@ -30398,6 +30398,10 @@
             "type": ["string", "null"],
             "description": "What it is called."
           },
+          "restricted": {
+            "type": ["boolean", "null"],
+            "description": "Whether it or a folder above it is restricted: the tree marks it quietly. Never says to whom."
+          },
           "version": {
             "type": ["integer", "null"],
             "format": "int64",
@@ -30736,6 +30740,13 @@
                 "type": "null"
               }
             ]
+          },
+          "from": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "description": "The folders it was in, the top first, as far as the reader sees them."
           },
           "id": {
             "type": ["string", "null"],

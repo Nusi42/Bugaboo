@@ -29,24 +29,26 @@ pub(super) const DOCUMENTS_LIST: &str = "documents";
 pub(super) const VERSIONS_LIST: &str = "document-versions";
 
 /// The fields of an entry of a folder: all of them by default, an entry is small.
-pub(super) const ENTRY_FIELDS: [FieldSpec; 5] = [
+pub(super) const ENTRY_FIELDS: [FieldSpec; 6] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("kind"),
     FieldSpec::by_default("name"),
     FieldSpec::by_default("changed_at"),
     FieldSpec::by_default("version"),
+    FieldSpec::by_default("restricted"),
 ];
 
 /// The name of the list of the trash of a project, so its cursors are its own.
 pub(super) const TRASH_LIST: &str = "documents-trash";
 
 /// The fields of an entry of the trash: all of them by default, an entry is small.
-pub(super) const TRASHED_FIELDS: [FieldSpec; 5] = [
+pub(super) const TRASHED_FIELDS: [FieldSpec; 6] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("kind"),
     FieldSpec::by_default("name"),
     FieldSpec::by_default("deleted_at"),
     FieldSpec::by_default("deleted_by"),
+    FieldSpec::by_default("from"),
 ];
 
 /// The fields of a version: all of them by default.
@@ -83,6 +85,9 @@ pub(crate) struct DocumentEntryItem {
     /// Counts up with every change.
     #[serde(skip_serializing_if = "Option::is_none")]
     version: Option<i64>,
+    /// Whether it or a folder above it is restricted: the tree marks it quietly. Never says to whom.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    restricted: Option<bool>,
 }
 
 impl Masked for DocumentEntryItem {}
@@ -95,6 +100,7 @@ impl From<&EntryView> for DocumentEntryItem {
             name: Some(entry.name.clone()),
             changed_at: Some(entry.changed_at.to_string()),
             version: Some(entry.version),
+            restricted: Some(entry.restricted),
         }
     }
 }
@@ -117,6 +123,9 @@ pub(crate) struct DocumentTrashedItem {
     /// Who put it there, as the reader may see people of the kind *Last changed by*.
     #[serde(skip_serializing_if = "Option::is_none")]
     deleted_by: Option<PersonRef>,
+    /// The folders it was in, the top first, as far as the reader sees them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    from: Option<Vec<NamedRef>>,
 }
 
 impl Masked for DocumentTrashedItem {}
@@ -129,6 +138,7 @@ impl From<&TrashedView> for DocumentTrashedItem {
             name: Some(entry.name.clone()),
             deleted_at: Some(entry.deleted_at.to_string()),
             deleted_by: Some(entry.deleted_by.clone()),
+            from: Some(entry.from.iter().map(NamedRef::from).collect()),
         }
     }
 }
@@ -604,6 +614,7 @@ mod tests {
             name: Some(String::new()),
             changed_at: Some(String::new()),
             version: Some(1),
+            restricted: Some(false),
         };
         crate::lean::assert_fields_are_the_keys_of(&ENTRY_FIELDS, &entry);
         let trashed = DocumentTrashedItem {
@@ -612,6 +623,7 @@ mod tests {
             name: Some(String::new()),
             deleted_at: Some(String::new()),
             deleted_by: Some(PersonRef::Someone),
+            from: Some(Vec::new()),
         };
         crate::lean::assert_fields_are_the_keys_of(&TRASHED_FIELDS, &trashed);
         let version = DocumentVersionItem {

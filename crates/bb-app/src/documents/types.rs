@@ -248,6 +248,8 @@ pub struct EntryView {
     pub changed_at: Timestamp,
     /// Counts up with every change.
     pub version: i64,
+    /// Whether it or a folder above it is restricted.
+    pub restricted: bool,
 }
 
 impl Masked for EntryView {}
@@ -277,6 +279,8 @@ pub struct TrashedView {
     pub deleted_at: Timestamp,
     /// Who put it there, shown as *Last changed by* is.
     pub deleted_by: PersonRef,
+    /// The folders it was in, the top first, as far as the reader sees them.
+    pub from: Vec<FolderStep>,
 }
 
 /// A page of the trash of a project, the newest first.

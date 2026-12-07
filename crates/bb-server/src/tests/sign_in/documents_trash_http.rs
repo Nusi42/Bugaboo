@@ -3,10 +3,12 @@
 //! what went in with a folder is not, a restored entry leaves the list, and the list is a page at
 //! a time.
 
+use bb_app::access::StartingRole;
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::Value;
 
-use super::documents_http::{created, documents};
+use super::documents_http::{created, documents, names_in};
+use super::documents_restricted_http::restricted;
 use super::http::{Browser, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
 
@@ -61,6 +63,88 @@ async fn doc_08_the_trash_lists_what_was_deleted_on_its_own_newest_first() -> Te
             .send("POST", &format!("{}/restore", delete(&top)), None)
             .await?)?;
         assert_eq!(names(&trash(&mut ada, acme, "").await?), ["Alone"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_08_the_trash_says_which_folders_an_entry_was_in_as_far_as_the_reader_sees_them()
+-> TestResult {
+    each_database("doc_08_trash_from", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut bob, _) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let outer = text_in(
+            &created(&mut ada, acme, "folder", "Outer", None).await?,
+            "id",
+        )?;
+        let inner = text_in(
+            &created(&mut ada, acme, "folder", "Inner", Some(&outer)).await?,
+            "id",
+        )?;
+        let page = text_in(
+            &created(&mut ada, acme, "page", "Moved", Some(&inner)).await?,
+            "id",
+        )?;
+        ok(&ada
+            .send("DELETE", &format!("{}/{page}", documents(acme)), None)
+            .await?)?;
+        let from = |answer: &Value| -> Vec<String> {
+            answer["items"][0]["from"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|step| step["name"].as_str().map(str::to_owned))
+                .collect()
+        };
+        assert_eq!(from(&trash(&mut ada, acme, "").await?), ["Outer", "Inner"]);
+        // The top folder is restricted to a group Bob is not in: his path starts below it, which he does not see.
+        restricted(&mut ada, acme, &outer, &[design]).await?;
+        assert!(names_in(&mut bob, acme, None).await?.is_empty());
+        assert!(names(&trash(&mut bob, acme, "").await?).is_empty());
+        assert_eq!(from(&trash(&mut ada, acme, "").await?), ["Outer", "Inner"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_the_list_of_a_folder_marks_what_is_restricted_by_itself_or_by_a_folder_above()
+-> TestResult {
+    each_database("doc_03_list_marks", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let open = created(&mut ada, acme, "folder", "Open", None).await?;
+        let closed = text_in(
+            &created(&mut ada, acme, "folder", "Closed", None).await?,
+            "id",
+        )?;
+        let inside = created(&mut ada, acme, "page", "Inside", Some(&closed)).await?;
+        restricted(&mut ada, acme, &closed, &[design]).await?;
+        let marked = |list: &Value, name: &str| -> Option<bool> {
+            list["items"]
+                .as_array()?
+                .iter()
+                .find(|item| item["name"] == name)?["restricted"]
+                .as_bool()
+        };
+        let top = ok(&ada.send("GET", &documents(acme), None).await?)?.clone();
+        assert_eq!(marked(&top, "Open"), Some(false));
+        assert_eq!(marked(&top, "Closed"), Some(true));
+        let below = ok(&ada
+            .send("GET", &format!("{}?folder={closed}", documents(acme)), None)
+            .await?)?
+        .clone();
+        // A page in a restricted folder is restricted by it, though it names no group of its own.
+        assert_eq!(marked(&below, "Inside"), Some(true));
+        assert!(open["id"].is_string() && inside["id"].is_string());
         Ok(())
     })
     .await
