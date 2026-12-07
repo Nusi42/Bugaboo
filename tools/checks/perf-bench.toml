@@ -47,9 +47,9 @@ follow_up = "M5-F89"
 reason = "SQLite reads the whole table of the issues for the IDs of the about 116,000 that match; reading the IDs from an index, only the rows found, and parallel slices were measured and each failed another scenario or did not help; kept counts come later (numbers: architecture section 11); at 900 ms on 2026-11-28, since the dataset with the releases and relations took 733 ms, to be cut in M11 (M5-F89, M10-F152)"
 
 [known_gaps.project-time-totals.sqlite]
-p95_ms_at_most = 2250
+p95_ms_at_most = 900
 follow_up = "M6-F186"
-reason = "the totals of the biggest project sum the minutes spent with one probe of the entries by issue for each of its about 260,000 issues, and work out the time left of the about 73,000 of them with an estimate; one statement reads each issue once (numbers and cause: architecture section 11, M6-F186); at 2250 ms on 2026-11-28, since the dataset with the releases and relations took 2031 ms, to be cut in M11 (M10-F152)"
+reason = "the totals of the biggest project sum the minutes spent with one probe of the entries by issue for each of its about 260,000 issues, and work out the time left of the about 73,000 of them with an estimate; one statement reads each issue once (numbers and cause: architecture section 11, M6-F186); at 2250 ms on 2026-11-28, since the dataset with the releases and relations took 2031 ms, to be cut in M11 (M10-F152). On 2026-12-07 SQLite reads the issues of a search within one project in the order of the table, which cut it to 814 ms at p95 at most in six runs; the limit is that with a tenth more, rounded up to 50 ms (architecture section 11)"
 
 [known_gaps.project-time-totals.postgres]
 p95_ms_at_most = 900
@@ -57,9 +57,9 @@ follow_up = "M6-F186"
 reason = "the same cause as on SQLite: one probe of the entries by issue for each issue of the biggest project, and the time left of those with an estimate; accepted at 650 ms on 2026-11-16, since the one statement leaves no room under 600, and at 700 ms on 2026-11-24, since runs on 1 M issues took 630 to 679 ms (numbers and cause: architecture section 11, M6-F186); at 900 ms on 2026-11-28, since the dataset with the releases and relations took 808 ms, to be cut in M11 (M10-F152)"
 
 [known_gaps.board-biggest-project.sqlite]
-p95_ms_at_most = 5250
+p95_ms_at_most = 3050
 follow_up = "M10-F150"
-reason = "the four statements of the board read every row of the issues of the biggest project (about 245,000), since the time of deletion and the ID are in no index that covers them; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
+reason = "the four statements of the board read every row of the issues of the biggest project (about 245,000), since the time of deletion and the ID are in no index that covers them; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11). On 2026-12-07 SQLite reads the issues of a search within one project in the order of the table, which cut it to 2,744 ms at p95 at most in six runs; the limit is that with a tenth more, rounded up to 50 ms (architecture section 11)"
 
 [known_gaps.board-biggest-project.postgres]
 p95_ms_at_most = 2150
@@ -67,9 +67,9 @@ follow_up = "M10-F150"
 reason = "the four statements of the board read every row of the issues of the biggest project (about 245,000), since the time of deletion and the ID are in no index that covers them; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
 
 [known_gaps.totals-by-priority-biggest-project.sqlite]
-p95_ms_at_most = 1900
+p95_ms_at_most = 800
 follow_up = "M10-F151"
-reason = "the total reads every row of the issues of the biggest project, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
+reason = "the total reads every row of the issues of the biggest project, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11). On 2026-12-07 SQLite reads the issues of a search within one project in the order of the table, which cut it to 725 ms at p95 at most in six runs; the limit is that with a tenth more, rounded up to 50 ms (architecture section 11)"
 
 [known_gaps.totals-by-priority-biggest-project.postgres]
 p95_ms_at_most = 550
@@ -77,9 +77,9 @@ follow_up = "M10-F151"
 reason = "the total reads every row of the issues of the biggest project, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
 
 [known_gaps.totals-time-spent-biggest-project.sqlite]
-p95_ms_at_most = 1700
+p95_ms_at_most = 750
 follow_up = "M10-F151"
-reason = "the total reads every row of the issues of the biggest project, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
+reason = "the total reads every row of the issues of the biggest project, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11). On 2026-12-07 SQLite reads the issues of a search within one project in the order of the table, which cut it to 650 ms at p95 at most in six runs; the limit is that with a tenth more, rounded up to 50 ms (architecture section 11)"
 
 [known_gaps.totals-time-spent-biggest-project.postgres]
 p95_ms_at_most = 750
@@ -107,9 +107,9 @@ follow_up = "M10-F151"
 reason = "the box adds up or groups the issues of its search over the biggest project and reads every row of it, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
 
 [known_gaps.release-counts-of-a-project.sqlite]
-p95_ms_at_most = 2300
+p95_ms_at_most = 1400
 follow_up = "M10-F153"
-reason = "the page Releases groups the totals of the biggest project by Planned for release and by Found in release and reads every row of it, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
+reason = "the page Releases groups the totals of the biggest project by Planned for release and by Found in release and reads every row of it, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11). On 2026-12-07 SQLite reads the issues of a search within one project in the order of the table, which cut it to 1,254 ms at p95 at most in six runs; the limit is that with a tenth more, rounded up to 50 ms (architecture section 11)"
 
 [known_gaps.dashboard-box-my-open-issues.sqlite]
 p95_ms_at_most = 1000
