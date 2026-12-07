@@ -51,13 +51,15 @@ pub(super) async fn pin_request(
                 Some(json!({"pins": [pinned("saved-search", &search)]})),
             )
         }
-        // *Recently opened* is the person's own list like the pins (CFG-03); the example opens an issue
-        // that is not there, which every signed-in person is told the same way.
+        // *Recently opened* is the person's own list like the pins (CFG-03); the example opens an issue of
+        // the target project, which a person who does not see it is told is not there (`NamesAMissingThing`).
         "listRecentlyOpened" => ("GET", RECENTLY_OPENED.into(), None),
         "openRecently" => (
             "PUT",
             RECENTLY_OPENED.into(),
-            Some(json!({"kind": "issue", "target": "NOWHERE-1"})),
+            Some(
+                json!({"kind": "issue", "target": super::examples_issues::an_issue(fixture).await?}),
+            ),
         ),
         _ => return Ok(None),
     }))

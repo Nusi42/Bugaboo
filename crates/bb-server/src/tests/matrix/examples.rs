@@ -534,6 +534,11 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("createPin", &[Quirk::SessionOnly]),
     Example::with("deletePin", &[Quirk::SessionOnly]),
     Example::with("orderPins", &[Quirk::SessionOnly]),
+    Example::with("listRecentlyOpened", &[Quirk::SessionOnly]),
+    Example::with(
+        "openRecently",
+        &[Quirk::SessionOnly, Quirk::NamesAMissingThing],
+    ),
     Example::with("listSavedSearches", &[Quirk::SessionOnly]),
     Example::with("listShareChoices", &[Quirk::SessionOnly]),
     Example::with("createSavedSearch", &[Quirk::SessionOnly]),
