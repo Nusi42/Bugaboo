@@ -45,6 +45,9 @@ pub const DATA_EXPORTS_LIST: MessageKey = MessageKey::new("data-exports.list");
 /// The message `documents.lock.unlock-title`.
 pub const DOCUMENTS_LOCK_UNLOCK_TITLE: MessageKey = MessageKey::new("documents.lock.unlock-title");
 
+/// The message `documents.restricted.mark`.
+pub const DOCUMENTS_RESTRICTED_MARK: MessageKey = MessageKey::new("documents.restricted.mark");
+
 /// The message `editing.this-theme`.
 pub const EDITING_THIS_THEME: MessageKey = MessageKey::new("editing.this-theme");
 
@@ -282,6 +285,27 @@ pub fn common_made_by(person: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("common.made-by"),
         vec![("person", Value::Text(person.to_string()))],
+    )
+}
+
+/// The values of the message `documents.trash.path-step`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsTrashPathStep<'a> {
+    /// The value of `{name}`.
+    pub name: &'a dyn std::fmt::Display,
+    /// The value of `{path}`.
+    pub path: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.trash.path-step`.
+#[must_use]
+pub fn documents_trash_path_step(values: DocumentsTrashPathStep<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.path-step"),
+        vec![
+            ("name", Value::Text(values.name.to_string())),
+            ("path", Value::Text(values.path.to_string())),
+        ],
     )
 }
 

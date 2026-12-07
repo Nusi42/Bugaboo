@@ -29,11 +29,24 @@ export interface Entry {
   readonly name: string;
   /** Counts up with every change: a move or a rename is made on it. */
   readonly version: number;
+  /** Whether it or a folder above it is restricted: the tree marks it quietly. */
+  readonly restricted: boolean;
+  /**
+   * The lock for editing of a file, where it is known (the open file): none held, or who may do what with it. Left out
+   * for a row of the tree, which does not know.
+   */
+  readonly lock?: EntryLock | null;
+}
+
+/** What the menu of a file needs of its lock for editing: whether the person holds it and may end it. */
+export interface EntryLock {
+  readonly mine: boolean;
+  readonly mayUnlock: boolean;
 }
 
 /** The line of an item of a folder, or nothing for an item that came without what a line needs. */
 function entryOf(item: Schema<"DocumentEntryItem">): Entry | undefined {
-  const { id, kind, name, version } = item;
+  const { id, kind, name, version, restricted } = item;
   if (
     id === undefined ||
     id === null ||
@@ -46,7 +59,7 @@ function entryOf(item: Schema<"DocumentEntryItem">): Entry | undefined {
   ) {
     return undefined;
   }
-  return { id, kind, name, version };
+  return { id, kind, name, version, restricted: restricted ?? false };
 }
 
 /**

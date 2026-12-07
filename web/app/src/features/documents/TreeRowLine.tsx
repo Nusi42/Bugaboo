@@ -1,20 +1,11 @@
 import { t } from "@bugaboo/messages";
-import {
-  ariaCurrent,
-  Icon,
-  iconName,
-  iconSize,
-  ItemActions,
-  partOf,
-  part,
-  useLayout,
-} from "@bugaboo/ui";
-import { Button as TreeButton, Link } from "react-aria-components";
+import { Icon, iconName, iconSize, ItemActions, partOf, part, useLayout } from "@bugaboo/ui";
+import { Button as TreeButton } from "react-aria-components";
 
-import { documentAddress } from "../../shared/document-address.ts";
 import { dragKinds } from "../../shared/drag-kinds.ts";
 import { useDragOf } from "../../shared/drop-of.ts";
-import { entryIcon, entryKind, type Entry } from "./documents.ts";
+import { entryKind, type Entry } from "./documents.ts";
+import { EntryLink } from "./EntryLink.tsx";
 import { rowActionsOf } from "./row-actions.ts";
 import { mayChangeDocuments, useSection } from "./section.ts";
 import { hold, toggleFolder, useOpenFolders } from "./tree-state.ts";
@@ -79,14 +70,7 @@ export function TreeRowLine({ entry, above }: TreeRowProps) {
       {...partOf(part.documentTreeLine, { states: [drag.isDragging && "dragging"] })}
     >
       <FolderToggle entry={entry} />
-      <Link
-        {...partOf(part.documentTreeLink)}
-        href={documentAddress(section.project, entry.id, entry.name)}
-        {...(section.current === entry.id ? { "aria-current": ariaCurrent.page } : {})}
-      >
-        <Icon name={entryIcon[entry.kind]} size={iconSize.small} />
-        <span {...partOf(part.wrap)}>{entry.name}</span>
-      </Link>
+      <EntryLink entry={entry} />
       {actions.length === 0 ? null : (
         <ItemActions
           label={t("documents.more-of", { name: entry.name })}

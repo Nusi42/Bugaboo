@@ -46,5 +46,14 @@ export function rowActionsOf(context: RowContext): readonly MenuAction[] {
 
 /** The row of an open document, for the menu of its page. */
 export function entryOfItem(item: DocumentShown): Entry {
-  return { id: item.id, kind: item.kind, name: item.name, version: item.version };
+  const { restriction, lock } = item;
+  return {
+    id: item.id,
+    kind: item.kind,
+    name: item.name,
+    version: item.version,
+    restricted: restriction.own !== undefined || restriction.restricted_above,
+    lock:
+      lock === undefined || lock === null ? null : { mine: lock.mine, mayUnlock: lock.may_unlock },
+  };
 }

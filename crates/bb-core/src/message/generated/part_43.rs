@@ -62,6 +62,9 @@ pub const COMMON_SAVED_MINE: MessageKey = MessageKey::new("common.saved-mine");
 /// The message `connect.cancel`.
 pub const CONNECT_CANCEL: MessageKey = MessageKey::new("connect.cancel");
 
+/// The message `documents.trash.from-top`.
+pub const DOCUMENTS_TRASH_FROM_TOP: MessageKey = MessageKey::new("documents.trash.from-top");
+
 /// The message `error.document.version-newest`.
 pub const ERROR_DOCUMENT_VERSION_NEWEST: MessageKey =
     MessageKey::new("error.document.version-newest");

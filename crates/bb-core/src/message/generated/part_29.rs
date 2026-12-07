@@ -266,6 +266,15 @@ pub fn calendar_locked(values: CalendarLocked<'_>) -> Message {
     )
 }
 
+/// The message `documents.trash.from`.
+#[must_use]
+pub fn documents_trash_from(path: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.from"),
+        vec![("path", Value::Text(path.to_string()))],
+    )
+}
+
 /// The message `invitations.created`.
 #[must_use]
 pub fn invitations_created(email: impl std::fmt::Display) -> Message {

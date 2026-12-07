@@ -3,7 +3,7 @@ import { Alert, alertTone, Card, partOf, part, ShowMoreOf, Skeleton } from "@bug
 import { useQuery } from "@tanstack/react-query";
 
 import { messageOf } from "../../shared/errors.ts";
-import { itemsOf } from "../../shared/paged.ts";
+import { linesFrom } from "../../shared/paged.ts";
 import { projectPages } from "../../shared/project-pages.ts";
 import { ProjectGate, type OneProject } from "../projects/index.ts";
 import { keepRulesOptions, periodText } from "../settings/index.ts";
@@ -23,7 +23,7 @@ function StaysText() {
 function Trash({ project }: { readonly project: OneProject }) {
   const { short_name: shortName, name } = project.project;
   const trash = useTrash(shortName);
-  const items = itemsOf(trash.data?.pages);
+  const items = linesFrom(trash.data?.pages, trashed);
   return (
     <Card heading={t("documents.trash.title", { project: name })} level={1}>
       <StaysText />
@@ -33,17 +33,14 @@ function Trash({ project }: { readonly project: OneProject }) {
         <p {...partOf(part.muted)}>{t("documents.trash.none")}</p>
       ) : (
         <ul {...partOf(part.list)} aria-label={t("documents.trash.list")}>
-          {items.map((entry) => {
-            const item = trashed(entry);
-            return item === undefined ? null : (
-              <TrashRow
-                key={item.id}
-                project={shortName}
-                item={item}
-                mayRestore={project.permissions.includes("delete-documents")}
-              />
-            );
-          })}
+          {items.map((item) => (
+            <TrashRow
+              key={item.id}
+              project={shortName}
+              item={item}
+              mayRestore={project.permissions.includes("delete-documents")}
+            />
+          ))}
         </ul>
       )}
       <ShowMoreOf label={t("documents.trash.show-more")} list={trash} />
