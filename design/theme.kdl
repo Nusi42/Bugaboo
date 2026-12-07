@@ -8977,6 +8977,23 @@ part "pinned.more" {
     flex none
 }
 
+// In the sidebar narrowed to icons the menu of a pin stands under its icon: the row has no room for them side by side.
+part "pinned.row[variant=narrow]" {
+    flex-direction column
+    gap 0
+}
+
+// The pin in hand keeps its place with a dashed edge, never an opacity; the place it is dropped on is marked as a column
+// of the board is.
+part "pinned.row[state=dragging]" {
+    outline "$border-width dashed $border-control"
+}
+
+part "pinned.row[state=over]" {
+    background "$bg-selected"
+    use "marked"
+}
+
 // ───────────── Dashboards (UX §4.10) ─────────────
 
 // The page of a dashboard: its head, then the grid of its boxes.

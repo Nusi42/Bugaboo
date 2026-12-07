@@ -50,6 +50,16 @@ export function pinKey(pin: Pin): string {
   return `${pin.kind}/${inDocuments(pin.kind) ? (pin.short_name ?? "") : ""}/${pin.id}`;
 }
 
+/** The pins in the order they stand after the pin at `from` is put at `to`: the order a request names. */
+export function movedPins(pins: readonly Pin[], from: number, to: number): readonly PinTarget[] {
+  const moved = pins.map((each) => namedPin(each));
+  const [taken] = moved.splice(from, 1);
+  if (taken !== undefined) {
+    moved.splice(to, 0, taken);
+  }
+  return moved;
+}
+
 /** The pin as a request names it. */
 export function namedPin(pin: Pin): PinTarget {
   return inDocuments(pin.kind) && typeof pin.short_name === "string"

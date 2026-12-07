@@ -1,35 +1,37 @@
 import { t } from "@bugaboo/messages";
-import { iconName, part, partOf, useHoldWhileReading, useShortWindow } from "@bugaboo/ui";
+import { Announce, iconName, part, partOf, useHoldWhileReading } from "@bugaboo/ui";
 import { useState } from "react";
 
-import { pinsShown, pinsShownLow } from "../../shared/pin-folds.ts";
 import { NavButton, SectionFrame, type SidebarSectionView } from "../shell/index.ts";
 import { PinRow } from "./PinRow.tsx";
 import { pinKey, pinsHeading, usePins } from "./pins.ts";
+import { useDropPin } from "./use-drop-pin.ts";
 import { useFocusAfterUnpin } from "./use-focus-after-unpin.ts";
+import { usePinsRoom } from "./use-pins-room.ts";
 
 /**
- * *Pinned* in the sidebar and at the top of *More* (UX §3.1, §3.3, CFG-05): the projects, saved searches and dashboards the person pinned,
- * in their order, each with its icon and its name and, beside it, its menu. With more than eight the sidebar shows eight and
- * *Show all pinned*, and in a window 600 px high one, so it needs no more scrolling than without pins; narrowed to icons it
- * shows the icons, named for screen readers and on pointing, and *Show all pinned* as an icon too. Nothing is shown for a
- * person with no pins in the sidebar, and a pin to something the person no longer sees is not there at all.
+ * *Pinned* in the sidebar and at the top of *More* (UX §3.1, §3.3, CFG-05): the projects, saved searches, dashboards and
+ * the pages, files and folders of documents the person pinned, in their order, each with its icon and its name and,
+ * beside it, its menu (also in the sidebar narrowed to icons). A pin is moved by dragging it onto the place of another,
+ * or with *Move up* and *Move down*. In the sidebar as many pins show as the room left holds, followed by *Show all
+ * pinned*, so it needs no more scrolling than without pins; the sheet *More* shows all. Nothing is shown for a person
+ * with no pins, and a pin to something the person no longer sees is not there at all.
  */
 export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
   const { narrow, place } = view;
   const [all, setAll] = useState(false);
-  const low = useShortWindow();
   const read = usePins();
   useHoldWhileReading(read.isLoading);
   const items = read.data?.items;
   const pins = items ?? [];
   const { list, unpinning, keepMenu } = useFocusAfterUnpin(items);
+  const { drop, said } = useDropPin(pins);
+  const room = usePinsRoom(list, pins.length, place === "sidebar" && !all);
   if (pins.length === 0) {
     return null;
   }
-  const limit = low ? pinsShownLow : pinsShown;
-  const folds = place === "sidebar" && pins.length > limit;
-  const shown = folds && !all ? pins.slice(0, limit) : pins;
+  const folds = place === "sidebar" && (all || room < pins.length);
+  const shown = all ? pins : pins.slice(0, room);
   return (
     <SectionFrame heading={pinsHeading} view={view}>
       <ul {...partOf(part.sidebarList)} ref={list}>
@@ -44,6 +46,7 @@ export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
             onUnpinned={() => {
               unpinning(pins, at);
             }}
+            onDropped={drop}
           />
         ))}
         {folds ? (
@@ -60,6 +63,7 @@ export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
           </li>
         ) : null}
       </ul>
+      {said === null ? null : <Announce>{said}</Announce>}
     </SectionFrame>
   );
 }

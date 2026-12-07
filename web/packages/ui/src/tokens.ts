@@ -2091,7 +2091,7 @@ export const partWords = {
   "nav-item.label": { variant: [], state: [] },
   "nav-item.by": { variant: [], state: [] },
   "nav-item.tooltip": { variant: [], state: [] },
-  "pinned.row": { variant: [], state: [] },
+  "pinned.row": { variant: ["narrow"], state: ["dragging", "over"] },
   "pinned.more": { variant: [], state: [] },
   dashboard: { variant: [], state: [] },
   "dashboard.actions": { variant: [], state: [] },

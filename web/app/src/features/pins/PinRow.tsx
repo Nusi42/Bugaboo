@@ -1,12 +1,14 @@
 import { iconName, part, partOf, type IconName } from "@bugaboo/ui";
 import { useLocation } from "@tanstack/react-router";
+import { useRef } from "react";
 
 import { documentAddress } from "../../shared/document-address.ts";
 import { projectAddress, savedSearchAddress } from "../../shared/paths.ts";
 import { dashboardAddress, howCurrent, placeCurrent } from "../../shared/places.ts";
 import { NavLink, type SidebarSectionView } from "../shell/index.ts";
 import { PinMenu } from "./PinMenu.tsx";
-import { inDocuments, pinKind, type Pin } from "./pins.ts";
+import { inDocuments, pinKey, pinKind, type Pin } from "./pins.ts";
+import { usePinDrag } from "./use-pin-drag.ts";
 
 /** Where a pin leads. */
 function addressOf(pin: Pin): string {
@@ -37,6 +39,7 @@ export function PinRow({
   view,
   menuBox,
   onUnpinned,
+  onDropped,
 }: {
   readonly pin: Pin;
   readonly place: number;
@@ -44,11 +47,22 @@ export function PinRow({
   readonly view: SidebarSectionView;
   readonly menuBox: (element: HTMLElement | null) => void;
   readonly onUnpinned: () => void;
+  /** Another pin was dropped on this one: the key of the dragged pin and the place it is dropped on. */
+  readonly onDropped: (dragged: string, to: number) => void;
 }) {
   const { pathname } = useLocation();
   const { narrow, onNavigate } = view;
+  const row = useRef<HTMLLIElement>(null);
+  const drag = usePinDrag({ row, key: pinKey(pin), place, onDropped });
   return (
-    <li {...partOf(part.pinnedRow)}>
+    <li
+      ref={row}
+      {...partOf(part.pinnedRow, {
+        variants: [narrow && "narrow"],
+        states: [drag.dragging && "dragging", drag.over && "over"],
+      })}
+      {...drag.props}
+    >
       <NavLink
         icon={pinIcon[pin.kind]}
         label={pin.name}
@@ -57,11 +71,9 @@ export function PinRow({
         current={howCurrent(addressOf(pin), pathname) === placeCurrent.page}
         {...(onNavigate === undefined ? {} : { onNavigate })}
       />
-      {narrow ? null : (
-        <span {...partOf(part.pinnedMore)} ref={menuBox}>
-          <PinMenu pin={pin} place={place} pins={pins} onUnpinned={onUnpinned} />
-        </span>
-      )}
+      <span {...partOf(part.pinnedMore)} ref={menuBox}>
+        <PinMenu pin={pin} place={place} pins={pins} onUnpinned={onUnpinned} />
+      </span>
     </li>
   );
 }

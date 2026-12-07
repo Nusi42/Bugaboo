@@ -7807,6 +7807,25 @@ textarea,
   flex: none;
 }
 
+[data-part="pinned.row"][data-variant~="narrow"] {
+  flex-direction: column;
+  gap: 0;
+}
+
+[data-part="pinned.row"][data-state~="dragging"] {
+  outline: var(--border-width) dashed var(--border-control);
+}
+
+[data-part="pinned.row"][data-state~="over"] {
+  background: var(--bg-selected);
+}
+
+@media (forced-colors: active) {
+  [data-part="pinned.row"][data-state~="over"] {
+    outline: var(--ring-width) solid var(--accent);
+  }
+}
+
 [data-part="dashboard"] {
   display: flex;
   flex-direction: column;
