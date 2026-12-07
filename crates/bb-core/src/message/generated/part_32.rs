@@ -44,6 +44,9 @@ pub const DASHBOARDS_BOX_TITLE: MessageKey = MessageKey::new("dashboards.box-tit
 /// The message `data-exports.file.failed`.
 pub const DATA_EXPORTS_FILE_FAILED: MessageKey = MessageKey::new("data-exports.file.failed");
 
+/// The message `documents.change-note`.
+pub const DOCUMENTS_CHANGE_NOTE: MessageKey = MessageKey::new("documents.change-note");
+
 /// The message `documents.top`.
 pub const DOCUMENTS_TOP: MessageKey = MessageKey::new("documents.top");
 

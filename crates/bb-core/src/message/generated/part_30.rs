@@ -252,6 +252,15 @@ pub fn documents_restored_from(number: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.unlink`.
+#[must_use]
+pub fn documents_unlink(issue: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.unlink"),
+        vec![("issue", Value::Text(issue.to_string()))],
+    )
+}
+
 /// The message `error.relation-kind.date-effect-most`.
 #[must_use]
 pub fn error_relation_kind_date_effect_most(most: impl std::fmt::Display) -> Message {

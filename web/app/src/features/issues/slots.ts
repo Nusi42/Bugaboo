@@ -36,6 +36,8 @@ export const issueSlots = {
   relatedIssues: "related-issues",
   /** *Files*, below the related issues (M4 WP-05). */
   files: "files",
+  /** *Documents*, below the files (UX §4.4). */
+  documents: "documents",
   /** *History*: comments and changes, at the end of the main column (WP-07). */
   history: "history",
   /** Sections of own fields that the layout puts into the main column (WP-05). */

@@ -43,6 +43,9 @@ pub const CONNECT_HELP_SEE_ONLY: MessageKey = MessageKey::new("connect.help.see-
 /// The message `dashboards.what`.
 pub const DASHBOARDS_WHAT: MessageKey = MessageKey::new("dashboards.what");
 
+/// The message `documents.image-add`.
+pub const DOCUMENTS_IMAGE_ADD: MessageKey = MessageKey::new("documents.image-add");
+
 /// The message `error.role.in-use`.
 pub const ERROR_ROLE_IN_USE: MessageKey = MessageKey::new("error.role.in-use");
 

@@ -53,6 +53,9 @@ pub const DASHBOARDS_BOX_BY: MessageKey = MessageKey::new("dashboards.box-by");
 /// The message `dashboards.move`.
 pub const DASHBOARDS_MOVE: MessageKey = MessageKey::new("dashboards.move");
 
+/// The message `documents.create-page`.
+pub const DOCUMENTS_CREATE_PAGE: MessageKey = MessageKey::new("documents.create-page");
+
 /// The message `error.field.unknown-reference`.
 pub const ERROR_FIELD_UNKNOWN_REFERENCE: MessageKey =
     MessageKey::new("error.field.unknown-reference");

@@ -35,6 +35,9 @@ pub const DASHBOARDS_BOX_SEARCH: MessageKey = MessageKey::new("dashboards.box-se
 /// The message `dashboards.create`.
 pub const DASHBOARDS_CREATE: MessageKey = MessageKey::new("dashboards.create");
 
+/// The message `documents.change-note-hint`.
+pub const DOCUMENTS_CHANGE_NOTE_HINT: MessageKey = MessageKey::new("documents.change-note-hint");
+
 /// The message `error.request.wrong-origin`.
 pub const ERROR_REQUEST_WRONG_ORIGIN: MessageKey = MessageKey::new("error.request.wrong-origin");
 
@@ -337,6 +340,15 @@ pub fn data_folder_open_windows(values: DataFolderOpenWindows<'_>) -> Message {
             ("part", Value::Text(values.part.to_string())),
             ("path", Value::Text(values.path.to_string())),
         ],
+    )
+}
+
+/// The message `documents.page-text`.
+#[must_use]
+pub fn documents_page_text(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.page-text"),
+        vec![("name", Value::Text(name.to_string()))],
     )
 }
 

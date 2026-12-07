@@ -50,6 +50,9 @@ pub const COMMON_SAVED_BY_SEPARATOR: MessageKey = MessageKey::new("common.saved-
 /// The message `data-folder.part.folder`.
 pub const DATA_FOLDER_PART_FOLDER: MessageKey = MessageKey::new("data-folder.part.folder");
 
+/// The message `documents.bold-tool`.
+pub const DOCUMENTS_BOLD_TOOL: MessageKey = MessageKey::new("documents.bold-tool");
+
 /// The message `error.data-export.waiting`.
 pub const ERROR_DATA_EXPORT_WAITING: MessageKey = MessageKey::new("error.data-export.waiting");
 

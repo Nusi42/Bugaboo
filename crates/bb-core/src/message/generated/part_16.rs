@@ -39,6 +39,9 @@ pub const DASHBOARDS_DAY: MessageKey = MessageKey::new("dashboards.day");
 /// The message `dashboards.name-need`.
 pub const DASHBOARDS_NAME_NEED: MessageKey = MessageKey::new("dashboards.name-need");
 
+/// The message `documents.create-folder`.
+pub const DOCUMENTS_CREATE_FOLDER: MessageKey = MessageKey::new("documents.create-folder");
+
 /// The message `error.assignment.conflict`.
 pub const ERROR_ASSIGNMENT_CONFLICT: MessageKey = MessageKey::new("error.assignment.conflict");
 

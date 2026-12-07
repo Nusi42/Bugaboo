@@ -41,6 +41,9 @@ pub const DASHBOARDS_ISSUES: MessageKey = MessageKey::new("dashboards.issues");
 /// The message `dashboards.remove`.
 pub const DASHBOARDS_REMOVE: MessageKey = MessageKey::new("dashboards.remove");
 
+/// The message `documents.heading-tool`.
+pub const DOCUMENTS_HEADING_TOOL: MessageKey = MessageKey::new("documents.heading-tool");
+
 /// The message `error.label.pick-one-conflict`.
 pub const ERROR_LABEL_PICK_ONE_CONFLICT: MessageKey =
     MessageKey::new("error.label.pick-one-conflict");

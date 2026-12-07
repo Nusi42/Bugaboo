@@ -39,6 +39,12 @@ pub const DASHBOARDS_ADD_THE_BOX: MessageKey = MessageKey::new("dashboards.add-t
 /// The message `dashboards.create-confirm`.
 pub const DASHBOARDS_CREATE_CONFIRM: MessageKey = MessageKey::new("dashboards.create-confirm");
 
+/// The message `documents.link-issue`.
+pub const DOCUMENTS_LINK_ISSUE: MessageKey = MessageKey::new("documents.link-issue");
+
+/// The message `documents.of-issue-none`.
+pub const DOCUMENTS_OF_ISSUE_NONE: MessageKey = MessageKey::new("documents.of-issue-none");
+
 /// The message `documents.related-issues`.
 pub const DOCUMENTS_RELATED_ISSUES: MessageKey = MessageKey::new("documents.related-issues");
 

@@ -42,6 +42,9 @@ pub const DATA_EXPORTS_REASON: MessageKey = MessageKey::new("data-exports.reason
 /// The message `documents.copy-note`.
 pub const DOCUMENTS_COPY_NOTE: MessageKey = MessageKey::new("documents.copy-note");
 
+/// The message `documents.image-refused`.
+pub const DOCUMENTS_IMAGE_REFUSED: MessageKey = MessageKey::new("documents.image-refused");
+
 /// The message `error.request.invalid`.
 pub const ERROR_REQUEST_INVALID: MessageKey = MessageKey::new("error.request.invalid");
 

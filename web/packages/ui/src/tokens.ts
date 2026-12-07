@@ -1461,6 +1461,11 @@ export const part = {
   documentSideShown: "document-side.shown",
   documentContentsItem: "document-contents.item",
   documentVersion: "document-version",
+  documentPageActions: "document-page.actions",
+  documentPageBody: "document-page.body",
+  documentPageReading: "document-page.reading",
+  documentSideFollow: "document-side.follow",
+  issueDocument: "issue-document",
 } as const;
 export type PartName = (typeof part)[keyof typeof part];
 
@@ -2597,6 +2602,11 @@ export const partWords = {
   "document-side.shown": { variant: [], state: [] },
   "document-contents.item": { variant: ["sub", "deep"], state: [] },
   "document-version": { variant: [], state: [] },
+  "document-page.actions": { variant: [], state: [] },
+  "document-page.body": { variant: [], state: [] },
+  "document-page.reading": { variant: [], state: [] },
+  "document-side.follow": { variant: [], state: [] },
+  "issue-document": { variant: [], state: [] },
 } as const;
 
 /** The places of a window to drag: the variants of the part `window.handle`. */

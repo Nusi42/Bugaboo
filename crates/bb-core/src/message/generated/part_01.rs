@@ -38,6 +38,9 @@ pub const CONNECT_AI_APP_CERTIFICATE_DOWNLOAD: MessageKey =
 /// The message `dashboards.changing`.
 pub const DASHBOARDS_CHANGING: MessageKey = MessageKey::new("dashboards.changing");
 
+/// The message `documents.unlink-short`.
+pub const DOCUMENTS_UNLINK_SHORT: MessageKey = MessageKey::new("documents.unlink-short");
+
 /// The message `error.document.file-locked`.
 pub const ERROR_DOCUMENT_FILE_LOCKED: MessageKey = MessageKey::new("error.document.file-locked");
 

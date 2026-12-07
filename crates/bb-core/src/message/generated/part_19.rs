@@ -44,6 +44,9 @@ pub const CODE_APP_TURN_OFF: MessageKey = MessageKey::new("code-app.turn-off");
 /// The message `common.words-failed`.
 pub const COMMON_WORDS_FAILED: MessageKey = MessageKey::new("common.words-failed");
 
+/// The message `documents.image-tool`.
+pub const DOCUMENTS_IMAGE_TOOL: MessageKey = MessageKey::new("documents.image-tool");
+
 /// The message `editing.this-workflow`.
 pub const EDITING_THIS_WORKFLOW: MessageKey = MessageKey::new("editing.this-workflow");
 

@@ -44,6 +44,9 @@ pub const CLI_ABOUT_SERVICE_UNINSTALL: MessageKey = MessageKey::new("cli.about.s
 /// The message `common.undo`.
 pub const COMMON_UNDO: MessageKey = MessageKey::new("common.undo");
 
+/// The message `documents.toolbar`.
+pub const DOCUMENTS_TOOLBAR: MessageKey = MessageKey::new("documents.toolbar");
+
 /// The message `export.readme.files`.
 pub const EXPORT_README_FILES: MessageKey = MessageKey::new("export.readme.files");
 

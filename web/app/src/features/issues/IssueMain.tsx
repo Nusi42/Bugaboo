@@ -67,6 +67,7 @@ export function IssueMain({ detail, address, blocks }: IssueMainProps) {
         <SectionBlocks slot={issueSlots.subIssues} blocks={blocks} />
         <SectionBlocks slot={issueSlots.relatedIssues} blocks={blocks} />
         <SectionBlocks slot={issueSlots.files} blocks={blocks} />
+        <SectionBlocks slot={issueSlots.documents} blocks={blocks} />
         <section id={historyId} aria-label={t("history.title")} {...partOf(part.issueMainSection)}>
           <SlotBlocks slot={issueSlots.history} blocks={blocks} />
         </section>

@@ -326,6 +326,15 @@ pub fn dashboards_more(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.save-title`.
+#[must_use]
+pub fn documents_save_title(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.save-title"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The values of the message `history.time-changed`, by name.
 #[derive(Clone, Copy)]
 pub struct HistoryTimeChanged<'a> {

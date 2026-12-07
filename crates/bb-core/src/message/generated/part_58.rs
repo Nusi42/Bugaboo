@@ -36,9 +36,6 @@ pub const CONNECT_OFF: MessageKey = MessageKey::new("connect.off");
 /// The message `data-folder.part.files`.
 pub const DATA_FOLDER_PART_FILES: MessageKey = MessageKey::new("data-folder.part.files");
 
-/// The message `documents.make-folder`.
-pub const DOCUMENTS_MAKE_FOLDER: MessageKey = MessageKey::new("documents.make-folder");
-
 /// The message `documents.show-more`.
 pub const DOCUMENTS_SHOW_MORE: MessageKey = MessageKey::new("documents.show-more");
 

@@ -25,6 +25,7 @@ const OWN_THEME_SHEETS: &str = "pub const OWN_THEME_SHEETS: &str = ";
 const PAGING_SOURCE: &str = "crates/bb-core/src/paging.rs";
 const EDIT_SOURCE: &str = "crates/bb-core/src/edit.rs";
 const COMMENT_SOURCE: &str = "crates/bb-core/src/comment.rs";
+const DOCUMENT_SOURCE: &str = "crates/bb-core/src/document.rs";
 const ISSUE_SOURCE: &str = "crates/bb-core/src/issue.rs";
 const ERROR_CODE_SOURCE: &str = "crates/bb-core/src/error_code.rs";
 const VERSION_SOURCE: &str = "crates/bb-core/src/version.rs";
@@ -393,6 +394,11 @@ pub(super) fn editing(sources: &[Source]) -> anyhow::Result<String> {
     };
     let comment_part = text_const(comments, "TEXT_PART")
         .with_context(|| format!("{COMMENT_SOURCE} has no `const TEXT_PART` that is text"))?;
+    let Some((_, documents)) = sources.iter().find(|(path, _)| path == DOCUMENT_SOURCE) else {
+        bail!("{DOCUMENT_SOURCE} is missing");
+    };
+    let page_part = text_const(documents, "PAGE_PART")
+        .with_context(|| format!("{DOCUMENT_SOURCE} has no `const PAGE_PART` that is text"))?;
     Ok(format!(
         "{TS_HEADER}/** How long an edit lock lasts after the last heartbeat, in seconds. */
 export const leaseSeconds = {};
@@ -429,6 +435,9 @@ export const descriptionEditPart = {description_part:?};
 
 /** The name of the part of a comment that holds its text. */
 export const commentEditPart = {comment_part:?};
+
+/** The name of the part of a page of the documents, and of a ready-made page, that holds its text. */
+export const pageEditPart = {page_part:?};
 
 /** The name of the part of an own theme that its edit lock and the draft of the theme editor are about: a theme is edited as a whole. */
 export const themeEditPart = {theme_part:?};

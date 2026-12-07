@@ -41,6 +41,12 @@ pub const CHECK_ACCESS_PLACE_NOTHING: MessageKey = MessageKey::new("check-access
 /// The message `dashboards.show-all`.
 pub const DASHBOARDS_SHOW_ALL: MessageKey = MessageKey::new("dashboards.show-all");
 
+/// The message `documents.related-none`.
+pub const DOCUMENTS_RELATED_NONE: MessageKey = MessageKey::new("documents.related-none");
+
+/// The message `documents.unheld.footnote`.
+pub const DOCUMENTS_UNHELD_FOOTNOTE: MessageKey = MessageKey::new("documents.unheld.footnote");
+
 /// The message `export.readme.purpose`.
 pub const EXPORT_README_PURPOSE: MessageKey = MessageKey::new("export.readme.purpose");
 

@@ -36,6 +36,9 @@ pub const CONNECT_HELP_SEE_AND_CHANGE: MessageKey = MessageKey::new("connect.hel
 /// The message `connect.reach-all`.
 pub const CONNECT_REACH_ALL: MessageKey = MessageKey::new("connect.reach-all");
 
+/// The message `documents.list-tool`.
+pub const DOCUMENTS_LIST_TOOL: MessageKey = MessageKey::new("documents.list-tool");
+
 /// The message `editing.changes-drop`.
 pub const EDITING_CHANGES_DROP: MessageKey = MessageKey::new("editing.changes-drop");
 

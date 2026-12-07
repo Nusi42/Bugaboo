@@ -41,6 +41,9 @@ pub const DASHBOARDS_RENAME_TEXT: MessageKey = MessageKey::new("dashboards.renam
 /// The message `data-exports.window-intro`.
 pub const DATA_EXPORTS_WINDOW_INTRO: MessageKey = MessageKey::new("data-exports.window-intro");
 
+/// The message `documents.linked-by-hand`.
+pub const DOCUMENTS_LINKED_BY_HAND: MessageKey = MessageKey::new("documents.linked-by-hand");
+
 /// The message `error.auth.password-needed`.
 pub const ERROR_AUTH_PASSWORD_NEEDED: MessageKey = MessageKey::new("error.auth.password-needed");
 

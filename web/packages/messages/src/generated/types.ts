@@ -405,10 +405,13 @@ export interface MessageArguments {
   "documents.new-folder-in": { folder: string | number };
   "documents.new-page-in": { folder: string | number };
   "documents.open-folder": { name: string | number };
+  "documents.page-text": { name: string | number };
   "documents.page-title": { project: string | number };
   "documents.rename-title": { name: string | number };
   "documents.restored-from": { number: string | number };
+  "documents.save-title": { name: string | number };
   "documents.show": { part: string | number };
+  "documents.unlink": { issue: string | number };
   "documents.up": { name: string | number };
   "documents.version-row": { number: string | number; who: string | number };
   "documents.version-row-note": {

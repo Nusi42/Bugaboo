@@ -34,6 +34,9 @@ pub const DASHBOARDS_KIND_NUMBERS_AND_CHART: MessageKey =
 /// The message `documents.drop-same`.
 pub const DOCUMENTS_DROP_SAME: MessageKey = MessageKey::new("documents.drop-same");
 
+/// The message `editing.this-page`.
+pub const EDITING_THIS_PAGE: MessageKey = MessageKey::new("editing.this-page");
+
 /// The message `error.agent-work.not-ready`.
 pub const ERROR_AGENT_WORK_NOT_READY: MessageKey = MessageKey::new("error.agent-work.not-ready");
 

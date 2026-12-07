@@ -23,6 +23,7 @@ export {
   draftTextMax,
   heartbeatSeconds,
   layoutEditPart,
+  pageEditPart,
   themeEditPart,
   workflowEditPart,
   leaseSeconds,

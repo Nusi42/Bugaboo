@@ -42,6 +42,12 @@ pub const CONNECTED_APPS_TAKE_BACK_TEXT: MessageKey =
 /// The message `dashboards.heading`.
 pub const DASHBOARDS_HEADING: MessageKey = MessageKey::new("dashboards.heading");
 
+/// The message `documents.checklist-tool`.
+pub const DOCUMENTS_CHECKLIST_TOOL: MessageKey = MessageKey::new("documents.checklist-tool");
+
+/// The message `documents.mentioned-in`.
+pub const DOCUMENTS_MENTIONED_IN: MessageKey = MessageKey::new("documents.mentioned-in");
+
 /// The message `editing.lost-ran-out`.
 pub const EDITING_LOST_RAN_OUT: MessageKey = MessageKey::new("editing.lost-ran-out");
 

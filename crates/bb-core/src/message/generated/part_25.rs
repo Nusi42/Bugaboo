@@ -32,9 +32,6 @@ pub const DASHBOARDS_KIND_TIME_TOTALS: MessageKey = MessageKey::new("dashboards.
 /// The message `data-exports.reason-help`.
 pub const DATA_EXPORTS_REASON_HELP: MessageKey = MessageKey::new("data-exports.reason-help");
 
-/// The message `documents.make-page`.
-pub const DOCUMENTS_MAKE_PAGE: MessageKey = MessageKey::new("documents.make-page");
-
 /// The message `field-look.plain-text`.
 pub const FIELD_LOOK_PLAIN_TEXT: MessageKey = MessageKey::new("field-look.plain-text");
 

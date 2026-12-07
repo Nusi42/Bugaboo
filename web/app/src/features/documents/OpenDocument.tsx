@@ -1,16 +1,14 @@
-import { t } from "@bugaboo/messages";
-import { Button, buttonLook, partOf, part, useLayout } from "@bugaboo/ui";
-import { useState } from "react";
+import { partOf, part } from "@bugaboo/ui";
 
 import { documentKeys } from "../../shared/document-keys.ts";
 import { NotFoundPage, QueryGate } from "../shell/index.ts";
-import { DocumentAround } from "./DocumentAround.tsx";
-import { DocumentMain } from "./DocumentMain.tsx";
-import { useDocument, type DocumentShown } from "./documents.ts";
-import { useActionsOf, useNameInAddress, useTreeOpenAt } from "./open-hooks.ts";
+import { entryKind, useDocument, type DocumentShown } from "./documents.ts";
+import { OpenedFrame } from "./OpenedFrame.tsx";
+import { useNameInAddress, useTreeOpenAt } from "./open-hooks.ts";
+import { PageOpened } from "./page/PageOpened.tsx";
 import { useSection } from "./section.ts";
 
-/** One open document in the middle, with what stands around it. */
+/** One open document: a page is read and edited; a folder and a file show the body of their kind. */
 function Opened({
   item,
   name,
@@ -20,31 +18,7 @@ function Opened({
 }) {
   useNameInAddress(item, name);
   useTreeOpenAt(item);
-  const tablet = useLayout() === "tablet";
-  const actions = useActionsOf(item);
-  const [info, setInfo] = useState(false);
-  return (
-    <>
-      <div {...partOf(part.documentsMain)}>
-        <DocumentMain
-          item={item}
-          actions={
-            tablet ? (
-              <Button
-                look={buttonLook.quiet}
-                onPress={() => {
-                  setInfo(true);
-                }}
-              >
-                {t("documents.info")}
-              </Button>
-            ) : null
-          }
-        />
-      </div>
-      <DocumentAround item={item} actions={actions} info={info} onInfo={setInfo} />
-    </>
-  );
+  return item.kind === entryKind.page ? <PageOpened item={item} /> : <OpenedFrame item={item} />;
 }
 
 export interface OpenDocumentProps {

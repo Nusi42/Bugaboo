@@ -47,6 +47,12 @@ pub const DATA_EXPORTS_PICK_LIST: MessageKey = MessageKey::new("data-exports.pic
 /// The message `data-exports.pick-search`.
 pub const DATA_EXPORTS_PICK_SEARCH: MessageKey = MessageKey::new("data-exports.pick-search");
 
+/// The message `documents.edit`.
+pub const DOCUMENTS_EDIT: MessageKey = MessageKey::new("documents.edit");
+
+/// The message `documents.unheld.raw-html`.
+pub const DOCUMENTS_UNHELD_RAW_HTML: MessageKey = MessageKey::new("documents.unheld.raw-html");
+
 /// The message `error.edit.taken-over`.
 pub const ERROR_EDIT_TAKEN_OVER: MessageKey = MessageKey::new("error.edit.taken-over");
 

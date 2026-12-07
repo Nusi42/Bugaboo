@@ -61,6 +61,10 @@ pub const COMMON_LOADING: MessageKey = MessageKey::new("common.loading");
 /// The message `connect.allow`.
 pub const CONNECT_ALLOW: MessageKey = MessageKey::new("connect.allow");
 
+/// The message `documents.unheld.heading-level`.
+pub const DOCUMENTS_UNHELD_HEADING_LEVEL: MessageKey =
+    MessageKey::new("documents.unheld.heading-level");
+
 /// The message `field-permissions.fewer-options`.
 pub const FIELD_PERMISSIONS_FEWER_OPTIONS: MessageKey =
     MessageKey::new("field-permissions.fewer-options");

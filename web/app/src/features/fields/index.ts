@@ -7,6 +7,7 @@ export { FieldsPage } from "./FieldsPage.tsx";
 export { LengthBox, type LengthBoxProps } from "./LengthBox.tsx";
 export { NumberBox, type NumberBoxProps } from "./NumberBox.tsx";
 export { OwnFieldInput, type OwnFieldInputProps } from "./OwnFieldInput.tsx";
+export { OwnFieldsOfDocument } from "./OwnFieldsOfDocument.tsx";
 export { OwnFieldsOfProject } from "./OwnFieldsOfProject.tsx";
 export { TimeDefaultsOfProject } from "./TimeDefaultsOfProject.tsx";
 export { useFieldName } from "./use-field-name.ts";

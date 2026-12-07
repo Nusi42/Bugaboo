@@ -5,6 +5,7 @@ export const editedThing = {
   layout: "editing.this-layout",
   workflow: "editing.this-workflow",
   theme: "editing.this-theme",
+  page: "editing.this-page",
 } as const;
 
 export type EditedThing = (typeof editedThing)[keyof typeof editedThing];

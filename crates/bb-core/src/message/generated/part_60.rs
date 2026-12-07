@@ -32,6 +32,9 @@ pub const DASHBOARDS_KIND_MY_TIMER: MessageKey = MessageKey::new("dashboards.kin
 /// The message `dashboards.no-issues`.
 pub const DASHBOARDS_NO_ISSUES: MessageKey = MessageKey::new("dashboards.no-issues");
 
+/// The message `documents.table-tool`.
+pub const DOCUMENTS_TABLE_TOOL: MessageKey = MessageKey::new("documents.table-tool");
+
 /// The message `error.agent-work.budget-reached`.
 pub const ERROR_AGENT_WORK_BUDGET_REACHED: MessageKey =
     MessageKey::new("error.agent-work.budget-reached");

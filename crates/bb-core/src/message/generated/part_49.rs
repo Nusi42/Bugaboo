@@ -48,6 +48,9 @@ pub const DATA_EXPORTS_COL_ASKED_AT: MessageKey = MessageKey::new("data-exports.
 /// The message `data-exports.col.asked-by`.
 pub const DATA_EXPORTS_COL_ASKED_BY: MessageKey = MessageKey::new("data-exports.col.asked-by");
 
+/// The message `documents.item-not-done`.
+pub const DOCUMENTS_ITEM_NOT_DONE: MessageKey = MessageKey::new("documents.item-not-done");
+
 /// The message `error.correction.reason-needed`.
 pub const ERROR_CORRECTION_REASON_NEEDED: MessageKey =
     MessageKey::new("error.correction.reason-needed");

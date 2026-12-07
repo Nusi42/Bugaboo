@@ -21492,3 +21492,44 @@ part "document-version" {
     min-width 0
     overflow-wrap anywhere
 }
+
+// Where the save of a page stands and its buttons, beside its name: they stay where they are when the editor opens.
+part "document-page.actions" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-2"
+}
+
+part "document-page.body" {
+    display flex
+    flex-direction column
+    gap "$space-3"
+    min-width 0
+}
+
+// The page that is read takes the focus, so the first key typed in it opens the editor in its place.
+part "document-page.reading" {
+    min-width 0
+    border-radius "$r-ctl"
+}
+
+part "document-page.reading[focus-visible]" {
+    use "ring"
+}
+
+part "document-side.follow" {
+    display flex
+    flex-direction column
+    align-items flex-start
+    gap "$space-2"
+}
+
+// A document of an issue: its icon, its link and how it is linked, on one line that wraps where it must.
+part "issue-document" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-2"
+    min-width 0
+}

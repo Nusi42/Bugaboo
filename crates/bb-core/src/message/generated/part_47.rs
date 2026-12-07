@@ -39,6 +39,9 @@ pub const DASHBOARDS_ASK_RELEASE: MessageKey = MessageKey::new("dashboards.ask-r
 /// The message `data-exports.download`.
 pub const DATA_EXPORTS_DOWNLOAD: MessageKey = MessageKey::new("data-exports.download");
 
+/// The message `documents.image-address`.
+pub const DOCUMENTS_IMAGE_ADDRESS: MessageKey = MessageKey::new("documents.image-address");
+
 /// The message `error.ai.unavailable`.
 pub const ERROR_AI_UNAVAILABLE: MessageKey = MessageKey::new("error.ai.unavailable");
 

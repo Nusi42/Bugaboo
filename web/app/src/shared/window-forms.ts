@@ -18,6 +18,7 @@ export const windowForms = {
   newPage: "new-page",
   moveDocument: "move-document",
   savePage: "save-page",
+  linkIssue: "link-issue",
 } as const;
 
 /** The name of a form that opens as a window. */

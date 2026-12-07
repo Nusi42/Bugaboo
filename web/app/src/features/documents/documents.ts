@@ -160,3 +160,23 @@ export function useFolderPath(project: string, item: DocumentShown | undefined) 
     queryFn: () => pathTo(project, item?.folder),
   });
 }
+
+/** Links a page or file to an issue by hand (*Link an issue*, DOC-04); the issue by its readable ID. */
+export async function linkIssue(item: DocumentShown, issue: string): Promise<void> {
+  dataOf(
+    await api.client.PUT("/api/v1/projects/{project}/documents/{document}/issues/{issue}", {
+      params: { path: { project: item.project.short_name, document: item.id, issue } },
+    }),
+  );
+  await refreshDocuments();
+}
+
+/** Takes away a link made by hand; a page that names the issue stays linked to it. */
+export async function unlinkIssue(item: DocumentShown, issue: string): Promise<void> {
+  dataOf(
+    await api.client.DELETE("/api/v1/projects/{project}/documents/{document}/issues/{issue}", {
+      params: { path: { project: item.project.short_name, document: item.id, issue } },
+    }),
+  );
+  await refreshDocuments();
+}

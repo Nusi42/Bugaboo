@@ -33,6 +33,20 @@ async function joinProjects(): Promise<void> {
   }
 }
 
+let documentsJoined = false;
+
+/** The *Documents* of an issue join its page once somebody is signed in; the section itself loads with its route. */
+async function joinDocuments(): Promise<void> {
+  if (documentsJoined) {
+    return;
+  }
+  const documents = await import("../features/documents/index.ts");
+  if (!documentsJoined) {
+    documentsJoined = true;
+    documents.registerDocumentBlocks();
+  }
+}
+
 let timeJoined = false;
 
 /** The timer and the work day join the shell once somebody is signed in, like the projects do. */
@@ -122,6 +136,7 @@ export async function joinTheShell(): Promise<void> {
   await loadMySettings();
   await joinProjects();
   await joinIssues();
+  await joinDocuments();
   await joinTime();
   await joinAssistant();
 }
