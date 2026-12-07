@@ -7,6 +7,7 @@ import { itemsOf } from "../../shared/paged.ts";
 import { personName } from "../../shared/person.ts";
 import { useNow } from "../../shared/use-now.ts";
 import { entryKind, useFolderPath, useVersions, type DocumentShown } from "./documents.ts";
+import { ReachDocument } from "./reach.tsx";
 
 export interface DocumentHeadProps {
   readonly item: DocumentShown;
@@ -49,6 +50,7 @@ export function DocumentHead({ item, actions }: DocumentHeadProps) {
       <div {...partOf(part.documentHeadTitle)}>
         <h1 {...partOf(part.documentHeadName, { variants: [phone && "phone"] })}>{item.name}</h1>
         {actions}
+        <ReachDocument item={item} />
       </div>
     </header>
   );

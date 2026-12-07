@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import type { Pin } from "./pins.ts";
+import { pinKey, type Pin } from "./pins.ts";
 
 /** Where the focus goes when a pin is taken away: the menu of the next pin, or else what stands above the section. */
 interface FocusAfter {
@@ -20,7 +20,7 @@ export function useFocusAfterUnpin(items: readonly Pin[] | undefined) {
   const after = useRef<FocusAfter | null>(null);
   useEffect(() => {
     const wanted = after.current;
-    if (wanted === null || items?.some((pin) => pin.id === wanted.gone) === true) {
+    if (wanted === null || items?.some((pin) => pinKey(pin) === wanted.gone) === true) {
       return;
     }
     after.current = null;
@@ -34,8 +34,8 @@ export function useFocusAfterUnpin(items: readonly Pin[] | undefined) {
       return;
     }
     after.current = {
-      gone: gone.id,
-      next: near?.id ?? null,
+      gone: pinKey(gone),
+      next: near === undefined ? null : pinKey(near),
       fallback:
         list.current?.closest("nav, [role=dialog]")?.querySelector<HTMLElement>("a, button") ??
         null,

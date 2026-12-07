@@ -15,15 +15,46 @@ export const pinKind = {
   project: "project",
   savedSearch: "saved-search",
   dashboard: "dashboard",
+  page: "page",
+  file: "file",
+  folder: "folder",
 } as const satisfies Record<string, PinnedKind>;
+
+/** The kinds that point into the documents of a project: they are named by their address and the project. */
+const documentKinds: ReadonlySet<PinnedKind> = new Set([
+  pinKind.page,
+  pinKind.file,
+  pinKind.folder,
+]);
+
+/** Whether a kind of pin points into the documents of a project. */
+export function inDocuments(kind: PinnedKind): boolean {
+  return documentKinds.has(kind);
+}
 
 /** A pin as the person sees it. */
 export type Pin = Schema<"PinItem">;
 
-/** What a pin or a page names: the kind and the ID of the project or the saved search. */
+/**
+ * What a pin or a page names: the kind and the ID of the record, or for a page, a file or a folder its address, with
+ * the short name of the project it is in.
+ */
 export interface PinTarget {
   readonly kind: PinnedKind;
   readonly target: string;
+  readonly project?: string;
+}
+
+/** What names a pin among the pins of a person: two documents of two projects may have the same address. */
+export function pinKey(pin: Pin): string {
+  return `${pin.kind}/${inDocuments(pin.kind) ? (pin.short_name ?? "") : ""}/${pin.id}`;
+}
+
+/** The pin as a request names it. */
+export function namedPin(pin: Pin): PinTarget {
+  return inDocuments(pin.kind) && typeof pin.short_name === "string"
+    ? { kind: pin.kind, target: pin.id, project: pin.short_name }
+    : { kind: pin.kind, target: pin.id };
 }
 
 /** The pins of the person that they may open, in their order. */
@@ -38,11 +69,18 @@ export interface TurnThen {
 }
 
 /** The pin of a project or a saved search and the way to turn it round: *Pin to sidebar* and *Unpin*. */
-export function usePinning({ kind, target }: PinTarget) {
+export function usePinning({ kind, target, project }: PinTarget) {
   const pins = usePins();
   const pin = api.query.useMutation("post", "/api/v1/me/pins", { onSuccess: refreshPins });
   const unpin = api.query.useMutation("delete", "/api/v1/me/pins", { onSuccess: refreshPins });
-  const pinned = pins.data?.items.some((item) => item.kind === kind && item.id === target) === true;
+  const pinned =
+    pins.data?.items.some(
+      (item) =>
+        item.kind === kind &&
+        item.id === target &&
+        (project === undefined || item.short_name === project),
+    ) === true;
+  const named = project === undefined ? { kind, target } : { kind, target, project };
   return {
     /** The pins were read: until they are, `pinned` says nothing. */
     known: pins.isSuccess,
@@ -53,9 +91,9 @@ export function usePinning({ kind, target }: PinTarget) {
     problem: pin.error ?? unpin.error,
     turn: (then?: TurnThen) => {
       if (pinned) {
-        unpin.mutate({ params: { query: { kind, target } } }, then);
+        unpin.mutate({ params: { query: named } }, then);
       } else {
-        pin.mutate({ body: { kind, target } }, then);
+        pin.mutate({ body: named }, then);
       }
     },
   };

@@ -5,7 +5,7 @@ import { useState } from "react";
 import { pinsShown, pinsShownLow } from "../../shared/pin-folds.ts";
 import { NavButton, SectionFrame, type SidebarSectionView } from "../shell/index.ts";
 import { PinRow } from "./PinRow.tsx";
-import { pinsHeading, usePins } from "./pins.ts";
+import { pinKey, pinsHeading, usePins } from "./pins.ts";
 import { useFocusAfterUnpin } from "./use-focus-after-unpin.ts";
 
 /**
@@ -35,12 +35,12 @@ export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
       <ul {...partOf(part.sidebarList)} ref={list}>
         {shown.map((pin, at) => (
           <PinRow
-            key={pin.id}
+            key={pinKey(pin)}
             pin={pin}
             place={at}
             pins={pins}
             view={view}
-            menuBox={keepMenu(pin.id)}
+            menuBox={keepMenu(pinKey(pin))}
             onUnpinned={() => {
               unpinning(pins, at);
             }}

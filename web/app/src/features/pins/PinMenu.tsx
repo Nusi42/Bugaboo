@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import { messageOf } from "../../shared/errors.ts";
 
-import { usePinning, type Pin } from "./pins.ts";
+import { namedPin, usePinning, type Pin } from "./pins.ts";
 import { useMovePin } from "./use-move-pin.ts";
 
 /** What the menu of a pin offers: where the pin can go, and *Unpin*. */
@@ -49,7 +49,7 @@ export function PinMenu({
   readonly onUnpinned: () => void;
 }) {
   const { move, said } = useMovePin(pin, place, pins);
-  const pinning = usePinning({ kind: pin.kind, target: pin.id });
+  const pinning = usePinning(namedPin(pin));
   const [refused, setRefused] = useState<string | null>(null);
   // A refused *Unpin* is said, and the focus is moved only for one that went through.
   const unpin = (): void => {
