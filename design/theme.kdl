@@ -21475,6 +21475,15 @@ part "document-head.name" {
     overflow-wrap anywhere
 }
 
+// One line of *Recently opened* on the start page: the icon, the name as a link, and where it is, quiet at the end.
+part "recent.row" {
+    display flex
+    align-items center
+    gap "$space-2"
+    min-width 0
+    padding-block "$space-1"
+}
+
 // One hit of *Search documents*: its name, where it is and where the words were found, then the words around them.
 part "document-hit" {
     display flex

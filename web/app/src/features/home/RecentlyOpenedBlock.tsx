@@ -62,7 +62,7 @@ export function RecentlyOpenedBlock() {
       ) : (
         <ul {...partOf(part.list)}>
           {items.map((item) => (
-            <li key={keyOf(item)}>
+            <li key={keyOf(item)} {...partOf(part.recentRow)}>
               <Icon name={iconOf(item)} size={iconSize.small} />
               <Link href={addressOf(item)}>{item.name}</Link>
               <span {...partOf(part.muted)}>{placeOf(item)}</span>

@@ -7,7 +7,6 @@ export const messages = {
   "pins.pin": "Pin to sidebar",
   "pins.unpin": "Unpin",
   "pins.menu": "Actions for {name}",
-  "pins.up": "Move up",
   "pins.down": "Move down",
   "pins.moved": "{name} is now number {place, number} of {total, number}",
   "pins.show-all": "Show all pinned",

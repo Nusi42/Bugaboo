@@ -14648,6 +14648,14 @@ textarea,
   overflow-wrap: anywhere;
 }
 
+[data-part="recent.row"] {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  padding-block: var(--space-1);
+}
+
 [data-part="document-hit"] {
   display: flex;
   flex-direction: column;
