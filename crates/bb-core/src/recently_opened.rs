@@ -23,7 +23,9 @@ words! {
 
 words_in_api!(OpenedKind, "What a person opened: an issue or a document.");
 
-/// One thing a person opened, among the last few they did.
+/// One thing a person opened, among the last few they did. A row lives until it falls out of the last
+/// ten (the eleventh thing opened takes its place), until its document is deleted for good, or until the
+/// person is removed; one for a thing that is gone or not seen any more is left out of every answer.
 #[derive(Clone, Debug, PartialEq, Eq, Entity)]
 pub struct Opened {
     /// Whose list it is.

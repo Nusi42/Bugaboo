@@ -1308,7 +1308,7 @@ Defined in `crates/bb-core/src/offer.rs`.
 
 ### Opened
 
-One thing a person opened, among the last few they did.
+One thing a person opened, among the last few they did. A row lives until it falls out of the last ten (the eleventh thing opened takes its place), until its document is deleted for good, or until the person is removed; one for a thing that is gone or not seen any more is left out of every answer.
 
 Defined in `crates/bb-core/src/recently_opened.rs`.
 
