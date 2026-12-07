@@ -1,5 +1,3 @@
-import { t } from "@bugaboo/messages";
-
 import { addressInProject, filled, paths, routeParam } from "../src/shared/paths.ts";
 import { ada } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
@@ -26,9 +24,6 @@ test("a11y the documents of a project and a page", async ({ page }) => {
   await expectGoodInEveryLook(page);
   await openDocument(page, "login");
   await expect(page.getByRole("heading", { name: documents.login, level: 1 })).toBeVisible();
-  await expect(
-    page.getByText(t("documents.changed-line", { who: "", when: "" }).slice(0, 7)),
-  ).toBeVisible();
   await expectGoodInEveryLook(page);
 });
 

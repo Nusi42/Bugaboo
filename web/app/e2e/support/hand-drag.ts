@@ -87,3 +87,8 @@ export async function dragAcross(page: Page, what: Locator, pixels: number): Pro
   await page.mouse.move(x + pixels, y, { steps: 4 });
   await page.mouse.up();
 }
+
+/** Carries what the mouse holds to the middle of `target` and holds it there, without letting go. */
+export async function carryOnto(page: Page, target: Locator): Promise<void> {
+  await carryTo(page, await middleOf(target));
+}

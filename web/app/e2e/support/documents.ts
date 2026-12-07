@@ -1,6 +1,6 @@
 import { dataOf, type Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
-import { type Locator, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { documentAddress } from "../../src/shared/document-address.ts";
 import { ada, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
@@ -24,7 +24,7 @@ export const documents = {
 
 /** The text of *Login flow*: two headings and a chip of WEB-1. */
 export const loginText =
-  "# Login flow\n\nPeople sign in with a passkey first.\n\n## Known problems\n\nSee WEB-1.\n";
+  "People sign in with a passkey first.\n\n## Known problems\n\nSee WEB-1.\n\n## Steps\n\nOpen the page.\n";
 
 /** The addresses of the folders and pages of the scene, once it is made. */
 export const documentIds: Record<keyof typeof documents, string> = {
@@ -92,4 +92,93 @@ export async function openDocument(page: Page, which: keyof typeof documents): P
 /** The tree of the documents. */
 export function treeOf(page: Page): Locator {
   return page.getByRole("navigation", { name: t("documents.tree") });
+}
+
+/** The link of a folder, page or file in the tree. */
+export function rowLink(page: Page, name: string): Locator {
+  return treeOf(page).getByRole("link", { name, exact: true });
+}
+
+/** The line of a row of the tree: what a pointer drags. */
+export function rowLine(page: Page, name: string): Locator {
+  return treeOf(page)
+    .locator('[data-part="document-tree.line"]')
+    .filter({ has: page.getByRole("link", { name, exact: true }) });
+}
+
+/** The row of the tree with its line: where a drag is dropped and the reason of a refusal stands. */
+export function rowOf(page: Page, name: string): Locator {
+  return treeOf(page)
+    .locator('[data-part="document-tree.row"]')
+    .filter({ has: page.getByRole("link", { name, exact: true }) })
+    .first();
+}
+
+/** Opens the *More* of a row and chooses one of its entries. */
+export async function chooseInRow(page: Page, name: string, entry: string): Promise<void> {
+  await page.getByRole("button", { name: t("documents.more-of", { name }), exact: true }).click();
+  await page.getByRole("button", { name: entry, exact: true }).click();
+}
+
+/** Opens a folder of the tree, so what it holds shows. */
+export async function openFolder(page: Page, name: string): Promise<void> {
+  const toggle = treeOf(page).getByRole("button", {
+    name: t("documents.inside", { name }),
+    exact: true,
+  });
+  if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+}
+
+/** The text box of the page editor of a page. */
+export function pageTextBox(page: Page, name: string): Locator {
+  return page.getByRole("textbox", { name: t("documents.page-text", { name }), exact: true });
+}
+
+/** The folder a document of WEB is in now, as the API says; `undefined` at the top. */
+export async function folderOf(session: ApiSession, id: string): Promise<string | undefined> {
+  const found = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents/{document}", {
+      params: { path: { project: DOCUMENTS_PROJECT, document: id } },
+    }),
+  );
+  return found.folder ?? undefined;
+}
+
+/** The newest version of the document named so in a folder of WEB, as the API gives it. */
+export async function newestVersionOf(
+  session: ApiSession,
+  folder: string,
+  name: string,
+): Promise<Schema<"DocumentVersionItem"> | undefined> {
+  const entries = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents", {
+      params: { path: { project: DOCUMENTS_PROJECT }, query: { folder } },
+    }),
+  ).items;
+  const id = entries.find((entry) => entry.name === name)?.id;
+  if (id === undefined || id === null) {
+    return undefined;
+  }
+  const versions = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents/{document}/versions", {
+      params: { path: { project: DOCUMENTS_PROJECT, document: id } },
+    }),
+  );
+  return versions.items[0];
+}
+
+/** Opens *Info* where the side of a page stands behind it (a tablet, a phone); on a computer the side is there. */
+export async function showInfo(page: Page): Promise<void> {
+  await expect(page.locator('[data-part="document-head.name"]')).toBeVisible();
+  const info = page.getByRole("button", { name: t("documents.info"), exact: true });
+  if (await info.isVisible()) {
+    await info.click();
+  }
+}
+
+/** *Edit* of the open page: beside its name, or in the bar of a phone. */
+export function editButton(page: Page): Locator {
+  return page.getByRole("button", { name: t("documents.edit"), exact: true });
 }

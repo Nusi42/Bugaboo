@@ -72,23 +72,30 @@ export default defineConfig({
   // The servers use the certificate they made themselves.
   use: { ignoreHTTPSErrors: true, trace: "retain-on-failure", locale: browserLocale },
   projects: [
-    // A tablet: the sidebar is a menu that slides in. Only the tests of the shell look at it.
+    // A tablet: the sidebar is a menu that slides in, and the side of a document is behind Info. Only the tests of the
+    // shell and those for a tablet (`*-tablet.spec.ts`) look at it.
     {
       name: "tablet",
-      testMatch: "**/shell.spec.ts",
+      testMatch: ["**/shell.spec.ts", "**/*-tablet.spec.ts"],
       use: { ...chromium, viewport: viewports.tablet, hasTouch: true },
     },
     {
       name: "desktop",
       // A spec for a phone only (`*-phone.spec.ts`) is not run here.
-      testIgnore: [speedFiles, visualFiles, "**/*-phone.spec.ts"],
+      testIgnore: [speedFiles, visualFiles, "**/*-phone.spec.ts", "**/*-tablet.spec.ts"],
       use: { ...chromium, viewport: viewports.computer },
     },
     {
       name: "phone",
       // Ten browsers at once are shown on a computer; the phone has the locks in WebKit below.
       // A spec for a computer only (`*-computer.spec.ts`) is not run here.
-      testIgnore: ["**/concurrent/**", speedFiles, visualFiles, "**/*-computer.spec.ts"],
+      testIgnore: [
+        "**/concurrent/**",
+        speedFiles,
+        visualFiles,
+        "**/*-computer.spec.ts",
+        "**/*-tablet.spec.ts",
+      ],
       use: { ...chromium, viewport: viewports.phone, hasTouch: true },
     },
     // A phone in a browser that is not Chromium (M2-F12): only what a phone is used for most, the
