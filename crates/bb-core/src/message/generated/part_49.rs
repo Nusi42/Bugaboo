@@ -305,25 +305,31 @@ pub fn documents_ready_made_deleted(name: impl std::fmt::Display) -> Message {
     )
 }
 
-/// The values of the message `documents.version-row-note`, by name.
+/// The message `documents.trash.stays`.
+#[must_use]
+pub fn documents_trash_stays(period: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.stays"),
+        vec![("period", Value::Text(period.to_string()))],
+    )
+}
+
+/// The values of the message `documents.version-saved`, by name.
 #[derive(Clone, Copy)]
-pub struct DocumentsVersionRowNote<'a> {
-    /// The value of `{note}`.
-    pub note: &'a dyn std::fmt::Display,
-    /// The value of `{number}`.
-    pub number: &'a dyn std::fmt::Display,
+pub struct DocumentsVersionSaved<'a> {
+    /// The value of `{when}`.
+    pub when: &'a dyn std::fmt::Display,
     /// The value of `{who}`.
     pub who: &'a dyn std::fmt::Display,
 }
 
-/// The message `documents.version-row-note`.
+/// The message `documents.version-saved`.
 #[must_use]
-pub fn documents_version_row_note(values: DocumentsVersionRowNote<'_>) -> Message {
+pub fn documents_version_saved(values: DocumentsVersionSaved<'_>) -> Message {
     Message::with_arguments(
-        MessageKey::new("documents.version-row-note"),
+        MessageKey::new("documents.version-saved"),
         vec![
-            ("note", Value::Text(values.note.to_string())),
-            ("number", Value::Text(values.number.to_string())),
+            ("when", Value::Text(values.when.to_string())),
             ("who", Value::Text(values.who.to_string())),
         ],
     )

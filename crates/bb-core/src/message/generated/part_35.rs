@@ -42,6 +42,9 @@ pub const DASHBOARDS_CHANGING_HOME: MessageKey = MessageKey::new("dashboards.cha
 /// The message `data-exports.list`.
 pub const DATA_EXPORTS_LIST: MessageKey = MessageKey::new("data-exports.list");
 
+/// The message `documents.lock.unlock-title`.
+pub const DOCUMENTS_LOCK_UNLOCK_TITLE: MessageKey = MessageKey::new("documents.lock.unlock-title");
+
 /// The message `editing.this-theme`.
 pub const EDITING_THIS_THEME: MessageKey = MessageKey::new("editing.this-theme");
 

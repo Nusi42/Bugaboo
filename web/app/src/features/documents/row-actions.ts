@@ -1,6 +1,7 @@
 import type { MenuAction } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
+import type { PermissionKey } from "../../shared/permissions.ts";
 import { orderedRegistry, type Ordered } from "../../shared/ordered-registry.ts";
 import type { DocumentShown, Entry } from "./documents.ts";
 
@@ -16,6 +17,8 @@ export interface RowContext {
   readonly parent: string | null;
   /** Whether the person may change the documents of the project (*Change documents*). */
   readonly mayChange: boolean;
+  /** What the person holds in the project: the entries that need more than *Change documents* are offered by it. */
+  readonly permissions: readonly PermissionKey[];
   /** Opens a window over the documents. */
   readonly show: (window: WindowOf) => void;
 }

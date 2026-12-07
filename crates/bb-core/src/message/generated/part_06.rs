@@ -317,6 +317,27 @@ pub fn dashboards_resized(title: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `documents.versions.delete-title`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsVersionsDeleteTitle<'a> {
+    /// The value of `{name}`.
+    pub name: &'a dyn std::fmt::Display,
+    /// The value of `{number}`.
+    pub number: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.versions.delete-title`.
+#[must_use]
+pub fn documents_versions_delete_title(values: DocumentsVersionsDeleteTitle<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.delete-title"),
+        vec![
+            ("name", Value::Text(values.name.to_string())),
+            ("number", Value::Text(values.number.to_string())),
+        ],
+    )
+}
+
 /// The message `fields.chosen-count`.
 #[must_use]
 pub fn fields_chosen_count(count: i64) -> Message {

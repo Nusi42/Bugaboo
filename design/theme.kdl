@@ -11087,6 +11087,32 @@ part "files.large" {
     border-radius "$r-ctl"
 }
 
+// ───────────── Documents (features/documents, M11 WP-16) ─────────────
+//
+// The badge of the lock for editing of a file (who holds it and since when, in words, so it is told by more than a
+// color) and a row of a list in a project's documents: a version, an entry of the trash. The rest uses the shared parts
+// (the two texts of *Compare* are the parts of *Compare and save*).
+
+part "documents.badge" {
+    display flex
+    flex-direction column
+    gap "$space-2"
+    min-width 0
+    padding "$space-3"
+    overflow-wrap anywhere
+    use "sunken-box"
+}
+
+part "documents.version" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-2" "$space-3"
+    min-width 0
+    padding "$space-3"
+    use "surface-box"
+}
+
 // ───────────── Own fields (features/fields, packages/ui: FieldValue) ─────────────
 //
 // How the value of an own field is shown (CF-04): a badge, a pill, plain text, a progress bar or an
@@ -21587,13 +21613,6 @@ part "document-side.shown" {
 // the name of the page being its only level 1, so only the headings below that stand in.
 part "document-contents.item[variant=deep]" {
     padding-inline-start "$space-3"
-}
-
-part "document-version" {
-    display flex
-    flex-direction column
-    min-width 0
-    overflow-wrap anywhere
 }
 
 // Where the save of a page stands and its buttons, beside its name: they stay where they are when the editor opens.

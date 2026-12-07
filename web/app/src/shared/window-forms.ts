@@ -19,6 +19,9 @@ export const windowForms = {
   moveDocument: "move-document",
   savePage: "save-page",
   linkIssue: "link-issue",
+  documentUpload: "document-upload",
+  restricted: "restricted",
+  compareVersions: "compare-versions",
 } as const;
 
 /** The name of a form that opens as a window. */

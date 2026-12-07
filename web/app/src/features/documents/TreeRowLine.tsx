@@ -69,6 +69,7 @@ export function TreeRowLine({ entry, above }: TreeRowProps) {
     entry,
     parent,
     mayChange,
+    permissions: section.permissions,
     show: section.show,
   });
   return (

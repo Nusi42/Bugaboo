@@ -68,18 +68,22 @@ export function useFolder(project: string, folder: string | null) {
   return { list, entries: linesFrom(list.data?.pages, entryOf) };
 }
 
-/** One folder or document, with a page's text and a file's links. */
-export function useDocument(project: string, id: string | undefined) {
-  return useQuery({
-    queryKey: documentKeys.one(project, id ?? ""),
-    enabled: id !== undefined,
+/** The read of one folder or document, with a page's text and a file's links. */
+export function documentQuery(project: string, id: string) {
+  return {
+    queryKey: documentKeys.one(project, id),
     queryFn: async () =>
       dataOf(
         await api.client.GET("/api/v1/projects/{project}/documents/{document}", {
-          params: { path: { project, document: id ?? "" } },
+          params: { path: { project, document: id } },
         }),
       ),
-  });
+  };
+}
+
+/** One folder or document, with a page's text and a file's links. */
+export function useDocument(project: string, id: string | undefined) {
+  return useQuery({ ...documentQuery(project, id ?? ""), enabled: id !== undefined });
 }
 
 /** What is changed of a folder or a document: a new name, another folder (`null` is the top), or own fields. */

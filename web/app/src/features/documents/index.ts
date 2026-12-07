@@ -36,3 +36,7 @@ export const NameWindow = lazyRouteComponent(
   () => import("./windows/NameWindow.tsx"),
   "NameWindow",
 );
+/** The trash of a project's documents, loaded when it is first opened. */
+export function loadTrashPage(): Promise<typeof import("./TrashPage.tsx")> {
+  return import("./TrashPage.tsx");
+}

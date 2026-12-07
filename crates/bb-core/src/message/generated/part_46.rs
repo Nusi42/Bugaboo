@@ -270,27 +270,6 @@ pub fn common_share_title(name: impl std::fmt::Display) -> Message {
     )
 }
 
-/// The values of the message `documents.version-row`, by name.
-#[derive(Clone, Copy)]
-pub struct DocumentsVersionRow<'a> {
-    /// The value of `{number}`.
-    pub number: &'a dyn std::fmt::Display,
-    /// The value of `{who}`.
-    pub who: &'a dyn std::fmt::Display,
-}
-
-/// The message `documents.version-row`.
-#[must_use]
-pub fn documents_version_row(values: DocumentsVersionRow<'_>) -> Message {
-    Message::with_arguments(
-        MessageKey::new("documents.version-row"),
-        vec![
-            ("number", Value::Text(values.number.to_string())),
-            ("who", Value::Text(values.who.to_string())),
-        ],
-    )
-}
-
 /// The message `export.page.role`.
 #[must_use]
 pub fn export_page_role(role: impl std::fmt::Display) -> Message {

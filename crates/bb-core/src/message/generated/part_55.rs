@@ -44,6 +44,10 @@ pub const CLI_HELP_RESTORE_FILE: MessageKey = MessageKey::new("cli.help.restore-
 /// The message `connect.name-unchecked`.
 pub const CONNECT_NAME_UNCHECKED: MessageKey = MessageKey::new("connect.name-unchecked");
 
+/// The message `documents.restricted.show-more`.
+pub const DOCUMENTS_RESTRICTED_SHOW_MORE: MessageKey =
+    MessageKey::new("documents.restricted.show-more");
+
 /// The message `editing.edit-anyway`.
 pub const EDITING_EDIT_ANYWAY: MessageKey = MessageKey::new("editing.edit-anyway");
 

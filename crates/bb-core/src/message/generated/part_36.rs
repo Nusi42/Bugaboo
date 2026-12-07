@@ -27,6 +27,9 @@ pub const DOCUMENTS_NEW_PAGE_HERE: MessageKey = MessageKey::new("documents.new-p
 /// The message `documents.new-page-title`.
 pub const DOCUMENTS_NEW_PAGE_TITLE: MessageKey = MessageKey::new("documents.new-page-title");
 
+/// The message `documents.versions.title`.
+pub const DOCUMENTS_VERSIONS_TITLE: MessageKey = MessageKey::new("documents.versions.title");
+
 /// The message `error.document.into-itself`.
 pub const ERROR_DOCUMENT_INTO_ITSELF: MessageKey = MessageKey::new("error.document.into-itself");
 

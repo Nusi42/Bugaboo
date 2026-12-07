@@ -338,6 +338,27 @@ pub fn dashboards_more(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `documents.lock.badge`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsLockBadge<'a> {
+    /// The value of `{name}`.
+    pub name: &'a dyn std::fmt::Display,
+    /// The value of `{since}`.
+    pub since: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.lock.badge`.
+#[must_use]
+pub fn documents_lock_badge(values: DocumentsLockBadge<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.badge"),
+        vec![
+            ("name", Value::Text(values.name.to_string())),
+            ("since", Value::Text(values.since.to_string())),
+        ],
+    )
+}
+
 /// The message `documents.save-title`.
 #[must_use]
 pub fn documents_save_title(name: impl std::fmt::Display) -> Message {

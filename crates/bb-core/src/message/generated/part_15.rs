@@ -62,6 +62,10 @@ pub const DASHBOARDS_STALE: MessageKey = MessageKey::new("dashboards.stale");
 /// The message `documents.rename`.
 pub const DOCUMENTS_RENAME: MessageKey = MessageKey::new("documents.rename");
 
+/// The message `documents.versions.show-more`.
+pub const DOCUMENTS_VERSIONS_SHOW_MORE: MessageKey =
+    MessageKey::new("documents.versions.show-more");
+
 /// The message `editing.this-comment`.
 pub const EDITING_THIS_COMMENT: MessageKey = MessageKey::new("editing.this-comment");
 

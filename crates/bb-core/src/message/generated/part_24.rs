@@ -338,6 +338,15 @@ pub fn dashboards_add_this(title: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.lock.asked`.
+#[must_use]
+pub fn documents_lock_asked(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.asked"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `documents.show`.
 #[must_use]
 pub fn documents_show(part: impl std::fmt::Display) -> Message {

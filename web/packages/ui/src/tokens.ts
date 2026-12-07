@@ -1199,6 +1199,8 @@ export const part = {
   filesRefusal: "files.refusal",
   filesProgress: "files.progress",
   filesLarge: "files.large",
+  documentsBadge: "documents.badge",
+  documentsVersion: "documents.version",
   fieldBadge: "field-badge",
   fieldPill: "field-pill",
   labelChip: "label-chip",
@@ -1465,7 +1467,6 @@ export const part = {
   documentSideTitle: "document-side.title",
   documentSideShown: "document-side.shown",
   documentContentsItem: "document-contents.item",
-  documentVersion: "document-version",
   documentPageActions: "document-page.actions",
   documentPageBody: "document-page.body",
   documentPageStack: "document-page.stack",
@@ -2266,6 +2267,8 @@ export const partWords = {
   "files.refusal": { variant: [], state: [] },
   "files.progress": { variant: [], state: [] },
   "files.large": { variant: [], state: [] },
+  "documents.badge": { variant: [], state: [] },
+  "documents.version": { variant: [], state: [] },
   "field-badge": {
     variant: [
       "cat1",

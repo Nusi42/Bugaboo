@@ -31,6 +31,10 @@ pub const CONNECT_AI_APP_CONNECTED: MessageKey = MessageKey::new("connect-ai-app
 /// The message `documents.new-folder-here`.
 pub const DOCUMENTS_NEW_FOLDER_HERE: MessageKey = MessageKey::new("documents.new-folder-here");
 
+/// The message `documents.versions.compare-hint`.
+pub const DOCUMENTS_VERSIONS_COMPARE_HINT: MessageKey =
+    MessageKey::new("documents.versions.compare-hint");
+
 /// The message `editing.the-description`.
 pub const EDITING_THE_DESCRIPTION: MessageKey = MessageKey::new("editing.the-description");
 

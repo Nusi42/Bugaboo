@@ -41,6 +41,9 @@ pub const DASHBOARDS_ISSUES: MessageKey = MessageKey::new("dashboards.issues");
 /// The message `dashboards.remove`.
 pub const DASHBOARDS_REMOVE: MessageKey = MessageKey::new("dashboards.remove");
 
+/// The message `documents.delete`.
+pub const DOCUMENTS_DELETE: MessageKey = MessageKey::new("documents.delete");
+
 /// The message `documents.heading-tool`.
 pub const DOCUMENTS_HEADING_TOOL: MessageKey = MessageKey::new("documents.heading-tool");
 
@@ -203,6 +206,15 @@ pub fn data_exports_deleted_on(date: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("data-exports.deleted-on"),
         vec![("date", Value::Text(date.to_string()))],
+    )
+}
+
+/// The message `documents.deleted`.
+#[must_use]
+pub fn documents_deleted(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.deleted"),
+        vec![("name", Value::Text(name.to_string()))],
     )
 }
 

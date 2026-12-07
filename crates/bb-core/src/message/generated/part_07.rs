@@ -241,6 +241,15 @@ pub fn data_folder_not_a_data_folder(path: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.versions.delete-text`.
+#[must_use]
+pub fn documents_versions_delete_text(number: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.delete-text"),
+        vec![("number", Value::Text(number.to_string()))],
+    )
+}
+
 /// The message `export.page.former`.
 #[must_use]
 pub fn export_page_former(code: impl std::fmt::Display) -> Message {

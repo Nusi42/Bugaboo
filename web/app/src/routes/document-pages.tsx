@@ -27,6 +27,11 @@ export const searchDocumentsRoute = createRoute({
   },
 });
 
+const TrashScreen = lazyRouteComponent(
+  async () => (await import("../features/documents/index.ts")).loadTrashPage(),
+  "TrashPage",
+);
+
 /** The documents section with what the address names open in it; nothing before the project is in the address. */
 function useDocumentsAt(): ReactNode {
   const project = useAddressPart(routeParam.project);
@@ -44,6 +49,17 @@ export const projectDocumentsRoute = createRoute({
   loader: loadsScreen(DocumentsScreen),
   component: function Documents() {
     return useDocumentsAt();
+  },
+});
+
+/** The trash of a project's documents, `/p/WEB/docs/trash`. */
+export const projectDocumentsTrashRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: paths.projectDocumentsTrash,
+  loader: loadsScreen(TrashScreen),
+  component: function ProjectDocumentsTrash() {
+    const project = useAddressPart(routeParam.project);
+    return project === undefined ? null : <TrashScreen address={project} />;
   },
 });
 

@@ -55,6 +55,15 @@ pub const DASHBOARDS_DONE: MessageKey = MessageKey::new("dashboards.done");
 /// The message `documents.name`.
 pub const DOCUMENTS_NAME: MessageKey = MessageKey::new("documents.name");
 
+/// The message `documents.restricted.groups`.
+pub const DOCUMENTS_RESTRICTED_GROUPS: MessageKey = MessageKey::new("documents.restricted.groups");
+
+/// The message `documents.upload.open`.
+pub const DOCUMENTS_UPLOAD_OPEN: MessageKey = MessageKey::new("documents.upload.open");
+
+/// The message `documents.upload.submit`.
+pub const DOCUMENTS_UPLOAD_SUBMIT: MessageKey = MessageKey::new("documents.upload.submit");
+
 /// The message `error.auth.passkey-rejected`.
 pub const ERROR_AUTH_PASSKEY_REJECTED: MessageKey = MessageKey::new("error.auth.passkey-rejected");
 

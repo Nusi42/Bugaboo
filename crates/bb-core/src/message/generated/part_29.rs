@@ -50,6 +50,9 @@ pub const DOCUMENTS_RELATED_NONE: MessageKey = MessageKey::new("documents.relate
 /// The message `documents.unheld.footnote`.
 pub const DOCUMENTS_UNHELD_FOOTNOTE: MessageKey = MessageKey::new("documents.unheld.footnote");
 
+/// The message `documents.versions.delete`.
+pub const DOCUMENTS_VERSIONS_DELETE: MessageKey = MessageKey::new("documents.versions.delete");
+
 /// The message `export.readme.purpose`.
 pub const EXPORT_README_PURPOSE: MessageKey = MessageKey::new("export.readme.purpose");
 

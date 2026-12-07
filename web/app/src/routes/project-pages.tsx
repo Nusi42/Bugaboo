@@ -56,4 +56,5 @@ export {
   documentRoute,
   projectDocumentsRoute,
   searchDocumentsRoute,
+  projectDocumentsTrashRoute,
 } from "./document-pages.tsx";

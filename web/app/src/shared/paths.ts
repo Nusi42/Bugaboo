@@ -91,6 +91,7 @@ export const paths = {
   projectDocuments: appPaths.projectDocuments,
   document: appPaths.document,
   documentNamed: `${appPaths.document}/$name`,
+  projectDocumentsTrash: "/p/$project/docs/trash",
   issue: appPaths.issue,
   issueMap: `${appPaths.issue}/map`,
   run: "/runs/$run",
@@ -269,7 +270,6 @@ export function projectIssuesAddress(shortName: string): string {
 export function savedSearchAddress(id: string): string {
   return filled(paths.savedSearch, routeParam.search, id);
 }
-
 /** The name of the parameter that asks for the menu of the settings of a project instead of a section. */
 const SETTINGS_MENU_PARAM = "menu";
 /** The menu of the settings of a project, which a phone shows as a screen of its own before a section. */

@@ -1,6 +1,6 @@
 import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
-import { Icon, iconName, iconSize, Link, partOf, part } from "@bugaboo/ui";
+import { Link, partOf, part } from "@bugaboo/ui";
 import { useRef } from "react";
 
 import { documentAddress } from "../../shared/document-address.ts";
@@ -44,18 +44,5 @@ export function FolderView({ item }: DocumentBodyProps) {
         </li>
       ))}
     </ul>
-  );
-}
-
-/** A file: its download, until the part that shows files puts its preview here. */
-export function FileDownload({ item }: DocumentBodyProps) {
-  const file = item.file;
-  return file === undefined || file === null ? null : (
-    <p>
-      <Icon name={iconName.file} size={iconSize.small} />
-      <Link href={file.download_url} external>
-        {t("documents.file-download")}
-      </Link>
-    </p>
   );
 }

@@ -260,12 +260,30 @@ pub fn data_folder_open_windows_unknown_account(
     )
 }
 
+/// The message `documents.lock.holds-until`.
+#[must_use]
+pub fn documents_lock_holds_until(end: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.holds-until"),
+        vec![("end", Value::Text(end.to_string()))],
+    )
+}
+
 /// The message `documents.move-title`.
 #[must_use]
 pub fn documents_move_title(name: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("documents.move-title"),
         vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The message `documents.versions.number`.
+#[must_use]
+pub fn documents_versions_number(number: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.number"),
+        vec![("number", Value::Text(number.to_string()))],
     )
 }
 

@@ -32,6 +32,9 @@ pub const DASHBOARDS_KIND_TIME_TOTALS: MessageKey = MessageKey::new("dashboards.
 /// The message `data-exports.reason-help`.
 pub const DATA_EXPORTS_REASON_HELP: MessageKey = MessageKey::new("data-exports.reason-help");
 
+/// The message `documents.versions.compare`.
+pub const DOCUMENTS_VERSIONS_COMPARE: MessageKey = MessageKey::new("documents.versions.compare");
+
 /// The message `field-look.plain-text`.
 pub const FIELD_LOOK_PLAIN_TEXT: MessageKey = MessageKey::new("field-look.plain-text");
 
@@ -220,6 +223,15 @@ pub fn board_rows_truncated(count: i64) -> Message {
     Message::with_arguments(
         MessageKey::new("board.rows-truncated"),
         vec![("count", Value::Number(count))],
+    )
+}
+
+/// The message `documents.lock.badge-mine`.
+#[must_use]
+pub fn documents_lock_badge_mine(since: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.badge-mine"),
+        vec![("since", Value::Text(since.to_string()))],
     )
 }
 

@@ -47,6 +47,15 @@ pub const COMMON_WORDS_FAILED: MessageKey = MessageKey::new("common.words-failed
 /// The message `documents.image-tool`.
 pub const DOCUMENTS_IMAGE_TOOL: MessageKey = MessageKey::new("documents.image-tool");
 
+/// The message `documents.lock.name`.
+pub const DOCUMENTS_LOCK_NAME: MessageKey = MessageKey::new("documents.lock.name");
+
+/// The message `documents.trash.none`.
+pub const DOCUMENTS_TRASH_NONE: MessageKey = MessageKey::new("documents.trash.none");
+
+/// The message `documents.upload.choose`.
+pub const DOCUMENTS_UPLOAD_CHOOSE: MessageKey = MessageKey::new("documents.upload.choose");
+
 /// The message `editing.this-workflow`.
 pub const EDITING_THIS_WORKFLOW: MessageKey = MessageKey::new("editing.this-workflow");
 
@@ -328,6 +337,15 @@ pub fn config_proxy_invalid(value: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("config.proxy-invalid"),
         vec![("value", Value::Text(value.to_string()))],
+    )
+}
+
+/// The message `documents.versions.pick`.
+#[must_use]
+pub fn documents_versions_pick(number: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.pick"),
+        vec![("number", Value::Text(number.to_string()))],
     )
 }
 

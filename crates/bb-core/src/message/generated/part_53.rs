@@ -319,6 +319,15 @@ pub fn cli_update_older_refused(values: CliUpdateOlderRefused<'_>) -> Message {
     )
 }
 
+/// The message `documents.versions.delete-named`.
+#[must_use]
+pub fn documents_versions_delete_named(number: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.delete-named"),
+        vec![("number", Value::Text(number.to_string()))],
+    )
+}
+
 /// The message `fields.choice-number-hint`.
 #[must_use]
 pub fn fields_choice_number_hint(max: impl std::fmt::Display) -> Message {

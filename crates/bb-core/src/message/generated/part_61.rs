@@ -42,6 +42,9 @@ pub const DASHBOARDS_EMPTY_MINE: MessageKey = MessageKey::new("dashboards.empty-
 /// The message `data-exports.none`.
 pub const DATA_EXPORTS_NONE: MessageKey = MessageKey::new("data-exports.none");
 
+/// The message `documents.download`.
+pub const DOCUMENTS_DOWNLOAD: MessageKey = MessageKey::new("documents.download");
+
 /// The message `documents.image-title`.
 pub const DOCUMENTS_IMAGE_TITLE: MessageKey = MessageKey::new("documents.image-title");
 

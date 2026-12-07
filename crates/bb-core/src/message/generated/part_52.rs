@@ -219,6 +219,15 @@ pub fn board_reason_no_change(values: BoardReasonNoChange<'_>) -> Message {
     )
 }
 
+/// The message `documents.lock.unlock-text`.
+#[must_use]
+pub fn documents_lock_unlock_text(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.unlock-text"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The values of the message `error.request.limit-out-of-range`, by name.
 #[derive(Clone, Copy)]
 pub struct ErrorRequestLimitOutOfRange<'a> {

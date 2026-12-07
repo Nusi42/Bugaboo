@@ -53,6 +53,9 @@ pub const DATA_FOLDER_PART_FOLDER: MessageKey = MessageKey::new("data-folder.par
 /// The message `documents.bold-tool`.
 pub const DOCUMENTS_BOLD_TOOL: MessageKey = MessageKey::new("documents.bold-tool");
 
+/// The message `documents.lock.lock`.
+pub const DOCUMENTS_LOCK_LOCK: MessageKey = MessageKey::new("documents.lock.lock");
+
 /// The message `error.data-export.waiting`.
 pub const ERROR_DATA_EXPORT_WAITING: MessageKey = MessageKey::new("error.data-export.waiting");
 

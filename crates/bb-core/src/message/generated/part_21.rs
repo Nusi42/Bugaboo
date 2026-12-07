@@ -277,6 +277,15 @@ pub fn data_folder_protect_failed(values: DataFolderProtectFailed<'_>) -> Messag
     )
 }
 
+/// The message `documents.download-named`.
+#[must_use]
+pub fn documents_download_named(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.download-named"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The values of the message `keys.import-missing`, by name.
 #[derive(Clone, Copy)]
 pub struct KeysImportMissing<'a> {

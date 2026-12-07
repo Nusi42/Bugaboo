@@ -14764,13 +14764,6 @@ textarea,
   padding-inline-start: var(--space-3);
 }
 
-[data-part="document-version"] {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
 [data-part="document-page.actions"] {
   display: flex;
   flex-wrap: wrap;

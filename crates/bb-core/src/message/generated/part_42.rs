@@ -42,6 +42,9 @@ pub const CONNECT_REACH_ALL: MessageKey = MessageKey::new("connect.reach-all");
 /// The message `documents.list-tool`.
 pub const DOCUMENTS_LIST_TOOL: MessageKey = MessageKey::new("documents.list-tool");
 
+/// The message `documents.lock.keep-locked`.
+pub const DOCUMENTS_LOCK_KEEP_LOCKED: MessageKey = MessageKey::new("documents.lock.keep-locked");
+
 /// The message `editing.changes-drop`.
 pub const EDITING_CHANGES_DROP: MessageKey = MessageKey::new("editing.changes-drop");
 

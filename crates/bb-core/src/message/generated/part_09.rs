@@ -278,6 +278,15 @@ pub fn assignments_who_group(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.trash.restore-named`.
+#[must_use]
+pub fn documents_trash_restore_named(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.restore-named"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `field-permissions.preview-can-see`.
 #[must_use]
 pub fn field_permissions_preview_can_see(fields: impl std::fmt::Display) -> Message {

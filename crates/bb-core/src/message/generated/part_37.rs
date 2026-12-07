@@ -245,6 +245,39 @@ pub fn common_time_pm(values: CommonTimePm<'_>) -> Message {
     )
 }
 
+/// The values of the message `documents.file-facts`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsFileFacts<'a> {
+    /// The value of `{name}`.
+    pub name: &'a dyn std::fmt::Display,
+    /// The value of `{size}`.
+    pub size: &'a dyn std::fmt::Display,
+    /// The value of `{type}`.
+    pub type_: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.file-facts`.
+#[must_use]
+pub fn documents_file_facts(values: DocumentsFileFacts<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.file-facts"),
+        vec![
+            ("name", Value::Text(values.name.to_string())),
+            ("size", Value::Text(values.size.to_string())),
+            ("type", Value::Text(values.type_.to_string())),
+        ],
+    )
+}
+
+/// The message `documents.trash.page-title`.
+#[must_use]
+pub fn documents_trash_page_title(project: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.page-title"),
+        vec![("project", Value::Text(project.to_string()))],
+    )
+}
+
 /// The values of the message `files.store-not-moved`, by name.
 #[derive(Clone, Copy)]
 pub struct FilesStoreNotMoved<'a> {

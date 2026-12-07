@@ -284,6 +284,15 @@ pub fn ai_saved_issue(values: AiSavedIssue<'_>) -> Message {
     )
 }
 
+/// The message `documents.upload.title`.
+#[must_use]
+pub fn documents_upload_title(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.upload.title"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `fields.choice-down`.
 #[must_use]
 pub fn fields_choice_down(name: impl std::fmt::Display) -> Message {

@@ -287,6 +287,8 @@ export const messages = {
   "error.assignment.conflict":
     "This person or group already has a role here, so it cannot also have No access here, and the other way round. Take the other row away first.",
   "files.drop": "Drop files here, paste a screenshot, or use Upload.",
+  "files.preview-of": "Preview of {name}",
+  "files.sending": "Sending {name}",
   "error.file.too-big": "That file is bigger than this project allows.",
   "error.file.type-blocked": "Your organization does not accept this type of file.",
   "error.file.wrong-part":
@@ -790,6 +792,8 @@ export const messages = {
   "documents.search-label": "Search documents",
   "documents.page-title": "{project} documents",
   "documents.move-to": "Move to …",
+  "documents.trash.nav": "Trash",
+  "documents.trash.page-title": "Trash of the documents of {project}",
   "release-state.planned": "Planned",
   "release-state.released": "Released",
   "release-state.retired": "Retired",

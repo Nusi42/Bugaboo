@@ -307,6 +307,36 @@ pub fn documents_moved(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.restricted.title`.
+#[must_use]
+pub fn documents_restricted_title(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.restricted.title"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The values of the message `documents.upload.chosen`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsUploadChosen<'a> {
+    /// The value of `{name}`.
+    pub name: &'a dyn std::fmt::Display,
+    /// The value of `{size}`.
+    pub size: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.upload.chosen`.
+#[must_use]
+pub fn documents_upload_chosen(values: DocumentsUploadChosen<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.upload.chosen"),
+        vec![
+            ("name", Value::Text(values.name.to_string())),
+            ("size", Value::Text(values.size.to_string())),
+        ],
+    )
+}
+
 /// The message `groups.used`.
 #[must_use]
 pub fn groups_used(places: impl std::fmt::Display) -> Message {

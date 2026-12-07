@@ -232,11 +232,29 @@ pub fn agents_decline_name(agent: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.lock.ask`.
+#[must_use]
+pub fn documents_lock_ask(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.ask"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `documents.page-title`.
 #[must_use]
 pub fn documents_page_title(project: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("documents.page-title"),
+        vec![("project", Value::Text(project.to_string()))],
+    )
+}
+
+/// The message `documents.trash.title`.
+#[must_use]
+pub fn documents_trash_title(project: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.title"),
         vec![("project", Value::Text(project.to_string()))],
     )
 }

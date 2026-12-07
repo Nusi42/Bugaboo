@@ -42,6 +42,7 @@ export function useActionsOf(item: DocumentShown) {
     entry: entryOfItem(item),
     parent: item.folder ?? null,
     mayChange: mayChangeDocuments(section),
+    permissions: section.permissions,
     show: section.show,
   });
 }

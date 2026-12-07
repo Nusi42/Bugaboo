@@ -37,9 +37,6 @@ pub const DASHBOARDS_CHANGE: MessageKey = MessageKey::new("dashboards.change");
 /// The message `data-folder.part.backups`.
 pub const DATA_FOLDER_PART_BACKUPS: MessageKey = MessageKey::new("data-folder.part.backups");
 
-/// The message `documents.file-download`.
-pub const DOCUMENTS_FILE_DOWNLOAD: MessageKey = MessageKey::new("documents.file-download");
-
 /// The message `documents.more-related`.
 pub const DOCUMENTS_MORE_RELATED: MessageKey = MessageKey::new("documents.more-related");
 

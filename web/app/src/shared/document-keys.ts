@@ -17,6 +17,8 @@ export const documentKeys = {
   issues: (project: string, id: string) => ["documents", "issues", project, id],
   /** The versions of one document. */
   versions: (project: string, id: string) => ["documents", "versions", project, id],
+  /** What is in the trash of a project. */
+  trash: (project: string) => ["documents", "trash", project],
   /** The documents linked to one issue. */
   ofIssue: (issue: string) => ["documents", "of-issue", issue],
   /** The hits of *Search documents* for some words, in one project or in all (`null`). */

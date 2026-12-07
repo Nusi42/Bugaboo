@@ -49,6 +49,9 @@ pub const DASHBOARDS_WHAT: MessageKey = MessageKey::new("dashboards.what");
 /// The message `documents.image-add`.
 pub const DOCUMENTS_IMAGE_ADD: MessageKey = MessageKey::new("documents.image-add");
 
+/// The message `documents.versions.restore`.
+pub const DOCUMENTS_VERSIONS_RESTORE: MessageKey = MessageKey::new("documents.versions.restore");
+
 /// The message `error.role.in-use`.
 pub const ERROR_ROLE_IN_USE: MessageKey = MessageKey::new("error.role.in-use");
 

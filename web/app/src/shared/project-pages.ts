@@ -47,6 +47,16 @@ export const projectPages = {
     needs: null,
     title: (project) => (project === "" ? t("issues.title") : t("issues.page-title", { project })),
   },
+  documentsTrash: {
+    path: paths.projectDocumentsTrash,
+    name: "documents.trash.nav",
+    icon: iconName.trash,
+    parent: paths.project,
+    tab: null,
+    needs: "see-documents",
+    title: (project) =>
+      project === "" ? t("documents.trash.nav") : t("documents.trash.page-title", { project }),
+  },
   releases: {
     path: paths.projectReleases,
     name: "releases.nav",

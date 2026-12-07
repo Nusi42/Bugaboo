@@ -303,6 +303,27 @@ pub fn data_folder_unknown(values: DataFolderUnknown<'_>) -> Message {
     )
 }
 
+/// The values of the message `documents.compare.title`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsCompareTitle<'a> {
+    /// The value of `{newer}`.
+    pub newer: &'a dyn std::fmt::Display,
+    /// The value of `{older}`.
+    pub older: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.compare.title`.
+#[must_use]
+pub fn documents_compare_title(values: DocumentsCompareTitle<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.compare.title"),
+        vec![
+            ("newer", Value::Text(values.newer.to_string())),
+            ("older", Value::Text(values.older.to_string())),
+        ],
+    )
+}
+
 /// The message `error.document.too-many`.
 #[must_use]
 pub fn error_document_too_many(most: i64) -> Message {

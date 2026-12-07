@@ -48,6 +48,13 @@ pub const DATA_EXPORTS_FILE_WAITING: MessageKey = MessageKey::new("data-exports.
 /// The message `data-exports.pick-more`.
 pub const DATA_EXPORTS_PICK_MORE: MessageKey = MessageKey::new("data-exports.pick-more");
 
+/// The message `documents.compare.same-text`.
+pub const DOCUMENTS_COMPARE_SAME_TEXT: MessageKey = MessageKey::new("documents.compare.same-text");
+
+/// The message `documents.upload.nothing-chosen`.
+pub const DOCUMENTS_UPLOAD_NOTHING_CHOSEN: MessageKey =
+    MessageKey::new("documents.upload.nothing-chosen");
+
 /// The message `error.access.forbidden`.
 pub const ERROR_ACCESS_FORBIDDEN: MessageKey = MessageKey::new("error.access.forbidden");
 
@@ -331,6 +338,27 @@ pub struct DocumentsChangedLine<'a> {
 pub fn documents_changed_line(values: DocumentsChangedLine<'_>) -> Message {
     Message::with_arguments(
         MessageKey::new("documents.changed-line"),
+        vec![
+            ("when", Value::Text(values.when.to_string())),
+            ("who", Value::Text(values.who.to_string())),
+        ],
+    )
+}
+
+/// The values of the message `documents.trash.deleted-by`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsTrashDeletedBy<'a> {
+    /// The value of `{when}`.
+    pub when: &'a dyn std::fmt::Display,
+    /// The value of `{who}`.
+    pub who: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.trash.deleted-by`.
+#[must_use]
+pub fn documents_trash_deleted_by(values: DocumentsTrashDeletedBy<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.deleted-by"),
         vec![
             ("when", Value::Text(values.when.to_string())),
             ("who", Value::Text(values.who.to_string())),

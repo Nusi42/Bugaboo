@@ -266,6 +266,15 @@ pub fn data_exports_file_ready(size: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.versions.restore-named`.
+#[must_use]
+pub fn documents_versions_restore_named(number: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.restore-named"),
+        vec![("number", Value::Text(number.to_string()))],
+    )
+}
+
 /// The message `editing.draft-continue`.
 #[must_use]
 pub fn editing_draft_continue(when: impl std::fmt::Display) -> Message {

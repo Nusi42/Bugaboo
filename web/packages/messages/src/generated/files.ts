@@ -20,8 +20,6 @@ export const messages = {
   "files.delete-named": "Delete {name}",
   "files.deleted": "{name} is deleted.",
   "files.show-larger": "Show {name} larger",
-  "files.preview-of": "Preview of {name}",
-  "files.sending": "Sending {name}",
   "files.sent-of": "{sent} of {size}",
   "files.waiting": "{name} is waiting for its turn.",
   "files.too-big": "Too big: at most {limit} per file.",

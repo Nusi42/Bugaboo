@@ -340,6 +340,15 @@ pub fn config_tls_mode_invalid(value: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.versions.note`.
+#[must_use]
+pub fn documents_versions_note(note: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.note"),
+        vec![("note", Value::Text(note.to_string()))],
+    )
+}
+
 /// The message `field-permissions.intro-project`.
 #[must_use]
 pub fn field_permissions_intro_project(project: impl std::fmt::Display) -> Message {

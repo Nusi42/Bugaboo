@@ -249,6 +249,15 @@ pub fn connected_apps_take_back_name(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.versions.delete-confirm`.
+#[must_use]
+pub fn documents_versions_delete_confirm(number: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.versions.delete-confirm"),
+        vec![("number", Value::Text(number.to_string()))],
+    )
+}
+
 /// The values of the message `labels.combine-dialog-text`, by name.
 #[derive(Clone, Copy)]
 pub struct LabelsCombineDialogText<'a> {

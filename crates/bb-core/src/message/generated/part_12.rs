@@ -45,6 +45,9 @@ pub const DASHBOARDS_HEADING: MessageKey = MessageKey::new("dashboards.heading")
 /// The message `documents.checklist-tool`.
 pub const DOCUMENTS_CHECKLIST_TOOL: MessageKey = MessageKey::new("documents.checklist-tool");
 
+/// The message `documents.lock.unlock`.
+pub const DOCUMENTS_LOCK_UNLOCK: MessageKey = MessageKey::new("documents.lock.unlock");
+
 /// The message `documents.mentioned-in`.
 pub const DOCUMENTS_MENTIONED_IN: MessageKey = MessageKey::new("documents.mentioned-in");
 
