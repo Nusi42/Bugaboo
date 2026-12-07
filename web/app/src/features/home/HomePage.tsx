@@ -26,7 +26,7 @@ export function HomePage() {
   const permissions = usePermissions();
   const title = t("home.title", { name: me?.name ?? "" });
   usePageTitle(title);
-  // The greeting is never held. The notifications and the boxes stand under it, each held until its own reads are in,
+  // The greeting is never held. The two blocks and the boxes stand under it, each held until its own reads are in,
   // so nothing pushes what stands under it (UX §6.4). The timer of a phone is the box *My timer* (ADR-0050, decision 6).
   return (
     <>
@@ -38,10 +38,8 @@ export function HomePage() {
       <ReadingHold>
         <Suspense fallback={<HoldWhileLoading />}>
           <MentionsBlock />
+          <RecentlyOpenedBlock />
         </Suspense>
-      </ReadingHold>
-      <ReadingHold>
-        <RecentlyOpenedBlock />
       </ReadingHold>
       <ReadingHold>
         <Suspense fallback={<HoldWhileLoading />}>
