@@ -1,6 +1,15 @@
 import { dataOf } from "@bugaboo/api-client";
 
-import { ada, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
+import {
+  ada,
+  bob,
+  createPerson,
+  ownId,
+  signInThroughApi,
+  type ApiSession,
+  type Instance,
+} from "./accounts.ts";
+import { giveRole, roleName } from "./access.ts";
 import { DOCUMENTS_PROJECT, documentIds, prepareDocuments } from "./documents.ts";
 import { type Pictured } from "./files.ts";
 
@@ -69,4 +78,114 @@ export async function prepareTrash(server: Instance): Promise<void> {
   await deleteDocument(admin, documentIds.checklist);
   await deleteDocument(admin, documentIds.specs);
   await admin.dispose();
+}
+
+/**
+ * Saves a new version of a page of WEB as a person does: takes its edit lock, saves under the lock with the note, lets the
+ * lock go. Gives the version of the page after the save.
+ */
+export async function savePage(
+  session: ApiSession,
+  page: string,
+  text: string,
+  note?: string,
+): Promise<number> {
+  const params = { path: { project: DOCUMENTS_PROJECT, document: page } };
+  const read = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents/{document}", { params }),
+  );
+  const target = { record: { kind: "document", id: read.record_id }, part: "page" } as const;
+  const taken = dataOf(
+    await session.client.POST("/api/v1/edit-locks", {
+      body: { target, editor_id: crypto.randomUUID() },
+    }),
+  );
+  if (taken.kind !== "taken") {
+    throw new Error("the page is held by somebody else");
+  }
+  const saved = dataOf(
+    await session.client.PUT("/api/v1/projects/{project}/documents/{document}/page", {
+      params,
+      body: {
+        version: read.version,
+        lock_token: taken.lock_token,
+        text,
+        ...(note === undefined ? {} : { note }),
+      },
+    }),
+  );
+  await session.client.POST("/api/v1/edit-locks/let-go", {
+    body: { target, lock_token: taken.lock_token },
+  });
+  return saved.version;
+}
+
+/** Locks a file of WEB for editing as the person behind `session`. */
+export async function lockFile(session: ApiSession, file: string): Promise<void> {
+  const params = { path: { project: DOCUMENTS_PROJECT, document: file } };
+  const read = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents/{document}", { params }),
+  );
+  dataOf(
+    await session.client.POST("/api/v1/projects/{project}/documents/{document}/lock", {
+      params,
+      body: { version: read.version },
+    }),
+  );
+}
+
+/** The file of the scene of versions: its name and, once the scene is made, its address. */
+export const versionedFile = { name: "wireframes.txt", id: "" };
+
+/**
+ * Gets the server ready for the tests of versions: the scene of the documents, with a second version of the page *Login
+ * flow*, and a file of three versions (the second with a note).
+ */
+export async function prepareVersions(server: Instance): Promise<void> {
+  await prepareDocuments(server);
+  const admin = await signInThroughApi(server, ada);
+  await savePage(
+    admin,
+    documentIds.login,
+    "# Login flow\n\nPeople sign in with a password first.\n",
+    "Password first",
+  );
+  const { name } = versionedFile;
+  versionedFile.id = await uploadFile(admin, textFile(name, "one"));
+  await uploadFile(admin, textFile(name, "two, a little longer"), {
+    document: versionedFile.id,
+    note: "Longer",
+  });
+  await uploadFile(admin, textFile(name, "three"), { document: versionedFile.id });
+  await admin.dispose();
+}
+
+/** The file of the scene of locks and checks, once the scene is made. */
+export const lockedFile = { name: "budget.txt", id: "", bobId: "" };
+
+/**
+ * Gets the server ready for the tests of locks and the virus check: the scene of the documents with a file, and Bob, a
+ * Team member of WEB who locks it.
+ */
+export async function prepareLocks(server: Instance): Promise<void> {
+  await prepareDocuments(server);
+  const admin = await signInThroughApi(server, ada);
+  const bobSession = await createPerson(server, admin, bob);
+  lockedFile.bobId = await ownId(bobSession);
+  await giveRole(admin, lockedFile.bobId, roleName.teamMember, DOCUMENTS_PROJECT);
+  lockedFile.id = await uploadFile(admin, textFile(lockedFile.name, "Money."));
+  await lockFile(bobSession, lockedFile.id);
+  await bobSession.dispose();
+  await admin.dispose();
+}
+
+/** Bob ends his own lock on the file. */
+export async function bobUnlocks(server: Instance): Promise<void> {
+  const bobSession = await signInThroughApi(server, bob);
+  dataOf(
+    await bobSession.client.DELETE("/api/v1/projects/{project}/documents/{document}/lock", {
+      params: { path: { project: DOCUMENTS_PROJECT, document: lockedFile.id } },
+    }),
+  );
+  await bobSession.dispose();
 }

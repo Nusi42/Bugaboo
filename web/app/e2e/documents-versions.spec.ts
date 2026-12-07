@@ -1,0 +1,91 @@
+import { t } from "@bugaboo/messages";
+
+import { documentAddress } from "../src/shared/document-address.ts";
+import { ada } from "./support/accounts.ts";
+import { expectGoodInEveryLook } from "./support/checks.ts";
+import { prepareVersions, versionedFile } from "./support/document-files-scene.ts";
+import { DOCUMENTS_PROJECT, documentIds, documents } from "./support/documents.ts";
+import { expect, test } from "./support/fixtures.ts";
+import { signIn } from "./support/flows.ts";
+import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
+
+// The versions of a page and of a file (DOC-02, M11-Q8, UX §4.8): the list, *Compare* of two, *Restore* and *Delete this
+// version*.
+
+test.use({ preparation: { run: prepareVersions } });
+
+/** The side of the open document with its versions. */
+function versionsOf(page: import("@playwright/test").Page) {
+  return page.getByRole("list", { name: t("documents.versions.title") });
+}
+
+test("doc_02 two versions of a page are compared and an old one restored", async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, documentIds.login, documents.login));
+  const list = versionsOf(page);
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
+  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }).check();
+  const landmarks = [
+    await landmarkOf(page.getByRole("heading", { level: 1 }), "heading"),
+    await landmarkOf(list, "versions"),
+  ];
+  const movement = await movementWhile(page, landmarks, async () => {
+    await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+  });
+  // The window opens over the page: nothing under it moves.
+  expectStill(movement);
+  const window = page.getByRole("dialog");
+  await expect(window.locator("mark")).not.toHaveCount(0);
+  await expectGoodInEveryLook(page);
+  await window
+    .getByRole("button", { name: t("documents.versions.restore-named", { number: 1 }) })
+    .click();
+  await expect(window).toBeHidden();
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await expect(list.getByRole("listitem").first()).toContainText(
+    t("documents.restored-from", { number: 1 }),
+  );
+});
+
+test("doc_02 two versions of a file are compared side by side", async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  const list = versionsOf(page);
+  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
+  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }).check();
+  await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
+  const window = page.getByRole("dialog");
+  await expect(window.getByText(new RegExp(`^${versionedFile.name} · `, "u"))).toHaveCount(2);
+  await expectGoodInEveryLook(page);
+});
+
+test("doc_02 a version is deleted with manage versions after a question", async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  const list = versionsOf(page);
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  // The newest version is neither restored nor deleted.
+  await expect(
+    list
+      .getByRole("listitem")
+      .first()
+      .getByRole("button", { name: t("documents.versions.delete-named", { number: 3 }) }),
+  ).toHaveCount(0);
+  await list
+    .getByRole("button", { name: t("documents.versions.delete-named", { number: 1 }) })
+    .click();
+  const question = page.getByRole("alertdialog");
+  await expect(question).toContainText(t("documents.versions.delete-text", { number: 1 }));
+  await question.getByRole("button", { name: t("common.cancel"), exact: true }).click();
+  await expect(list.getByRole("listitem")).toHaveCount(3);
+  await list
+    .getByRole("button", { name: t("documents.versions.delete-named", { number: 1 }) })
+    .click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: t("documents.versions.delete-confirm", { number: 1 }) })
+    .click();
+  await expect(list.getByRole("listitem")).toHaveCount(2);
+});
