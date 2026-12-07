@@ -4,12 +4,14 @@ import {
   Button,
   Icon,
   iconName,
+  Link,
   iconSize,
   partOf,
   part,
   type ActionMenuTriggerProps,
 } from "@bugaboo/ui";
 
+import { addressInProject, paths } from "../../shared/paths.ts";
 import { showNewFolder, showNewPage } from "./actions.tsx";
 import { mayChangeDocuments, useSection } from "./section.ts";
 
@@ -29,32 +31,34 @@ function NewButton({ label, onOpen }: ActionMenuTriggerProps) {
  */
 export function TreeHead() {
   const section = useSection();
-  if (!mayChangeDocuments(section)) {
-    return null;
-  }
   return (
     <div {...partOf(part.documentsTreeHead)}>
-      <ActionMenu
-        label={t("documents.new")}
-        cancelLabel={t("common.cancel")}
-        trigger={NewButton}
-        actions={[
-          {
-            id: "page",
-            label: t("documents.new-page"),
-            onAction: () => {
-              showNewPage(section, null);
+      <Link href={addressInProject(paths.projectDocumentsTrash, section.project)}>
+        {t("documents.trash.nav")}
+      </Link>
+      {mayChangeDocuments(section) ? (
+        <ActionMenu
+          label={t("documents.new")}
+          cancelLabel={t("common.cancel")}
+          trigger={NewButton}
+          actions={[
+            {
+              id: "page",
+              label: t("documents.new-page"),
+              onAction: () => {
+                showNewPage(section, null);
+              },
             },
-          },
-          {
-            id: "folder",
-            label: t("documents.new-folder"),
-            onAction: () => {
-              showNewFolder(section, null);
+            {
+              id: "folder",
+              label: t("documents.new-folder"),
+              onAction: () => {
+                showNewFolder(section, null);
+              },
             },
-          },
-        ]}
-      />
+          ]}
+        />
+      ) : null}
     </div>
   );
 }
