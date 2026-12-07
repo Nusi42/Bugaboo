@@ -12,16 +12,19 @@ export const projectPlaces: readonly Place[] = [
     listed: false,
   },
   // The issues, the releases and the documents of a project are work pages (UX §3.1).
-  ...[projectPages.issues, projectPages.releases, projectPages.documents].map(
-    ({ path, name, icon, parent }) => ({
-      path,
-      name,
-      icon,
-      parent,
-      page: "work" as const,
-      listed: false,
-    }),
-  ),
+  ...[
+    projectPages.issues,
+    projectPages.releases,
+    projectPages.documents,
+    projectPages.documentsTrash,
+  ].map(({ path, name, icon, parent }) => ({
+    path,
+    name,
+    icon,
+    parent,
+    page: "work" as const,
+    listed: false,
+  })),
   // A folder, page or file opens in the documents of its project, so it is a work page under them.
   ...[paths.document, paths.documentNamed].map((path) => ({
     path,

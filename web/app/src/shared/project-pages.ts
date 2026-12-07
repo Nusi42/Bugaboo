@@ -51,7 +51,7 @@ export const projectPages = {
     path: paths.projectDocumentsTrash,
     name: "documents.trash.nav",
     icon: iconName.trash,
-    parent: paths.project,
+    parent: paths.projectDocuments,
     tab: null,
     needs: "see-documents",
     title: (project) =>
