@@ -47,6 +47,9 @@ pub const DASHBOARDS_CREATE_TEXT: MessageKey = MessageKey::new("dashboards.creat
 /// The message `dashboards.own-box`.
 pub const DASHBOARDS_OWN_BOX: MessageKey = MessageKey::new("dashboards.own-box");
 
+/// The message `documents.of-issue`.
+pub const DOCUMENTS_OF_ISSUE: MessageKey = MessageKey::new("documents.of-issue");
+
 /// The message `error.auth.access-key-not-allowed`.
 pub const ERROR_AUTH_ACCESS_KEY_NOT_ALLOWED: MessageKey =
     MessageKey::new("error.auth.access-key-not-allowed");

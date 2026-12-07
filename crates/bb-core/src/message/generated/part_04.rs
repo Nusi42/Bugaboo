@@ -35,6 +35,9 @@ pub const CONNECTED_APPS_EMPTY: MessageKey = MessageKey::new("connected-apps.emp
 /// The message `dashboards.box-search-hint`.
 pub const DASHBOARDS_BOX_SEARCH_HINT: MessageKey = MessageKey::new("dashboards.box-search-hint");
 
+/// The message `documents.more`.
+pub const DOCUMENTS_MORE: MessageKey = MessageKey::new("documents.more");
+
 /// The message `error.request.method-not-allowed`.
 pub const ERROR_REQUEST_METHOD_NOT_ALLOWED: MessageKey =
     MessageKey::new("error.request.method-not-allowed");

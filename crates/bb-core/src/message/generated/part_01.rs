@@ -226,6 +226,15 @@ pub fn agents_decline_name(agent: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.page-title`.
+#[must_use]
+pub fn documents_page_title(project: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.page-title"),
+        vec![("project", Value::Text(project.to_string()))],
+    )
+}
+
 /// The values of the message `issues.changed-people`, by name.
 #[derive(Clone, Copy)]
 pub struct IssuesChangedPeople<'a> {

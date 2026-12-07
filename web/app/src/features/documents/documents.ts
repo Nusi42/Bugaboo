@@ -1,0 +1,162 @@
+import { dataOf, type Schema } from "@bugaboo/api-client";
+import { useQuery } from "@tanstack/react-query";
+
+import { api } from "../../shared/api.ts";
+import { codeOf } from "../../shared/errors.ts";
+import { documentKeys, refreshDocuments } from "../../shared/document-keys.ts";
+import { linesFrom, usePaged } from "../../shared/paged.ts";
+
+/** A folder or a document as the reader sees it, with what they may do with it. */
+export type DocumentShown = Schema<"DocumentItem">;
+
+/** A folder, a page or a file. */
+export type DocumentKind = Schema<"EntryKind">;
+
+/** The kinds of what a folder holds, by name, so no screen writes the word itself. */
+export const entryKind = {
+  folder: "folder",
+  page: "page",
+  file: "file",
+} as const satisfies Readonly<Record<string, DocumentKind>>;
+
+/** One line of a folder: what the tree needs of a folder, a page or a file. */
+export interface Entry {
+  readonly id: string;
+  readonly kind: DocumentKind;
+  readonly name: string;
+  /** Counts up with every change: a move or a rename is made on it. */
+  readonly version: number;
+}
+
+/** The line of an item of a folder, or nothing for an item that came without what a line needs. */
+function entryOf(item: Schema<"DocumentEntryItem">): Entry | undefined {
+  const { id, kind, name, version } = item;
+  if (
+    id === undefined ||
+    id === null ||
+    kind === undefined ||
+    kind === null ||
+    name === undefined ||
+    name === null ||
+    version === undefined ||
+    version === null
+  ) {
+    return undefined;
+  }
+  return { id, kind, name, version };
+}
+
+/**
+ * What one folder holds, or the top of the project's documents (`null`), a page at a time: the folders first, then the
+ * pages and files, by name, as the server sorts them. A folder is read when it is first opened and kept while the
+ * person works, so opening it again draws it at once.
+ */
+export function useFolder(project: string, folder: string | null) {
+  const list = usePaged({
+    queryKey: documentKeys.folder(project, folder),
+    read: (after) =>
+      api.client.GET("/api/v1/projects/{project}/documents", {
+        params: {
+          path: { project },
+          query: { ...(folder === null ? {} : { folder }), ...after },
+        },
+      }),
+  });
+  return { list, entries: linesFrom(list.data?.pages, entryOf) };
+}
+
+/** One folder or document, with a page's text and a file's links. */
+export function useDocument(project: string, id: string | undefined) {
+  return useQuery({
+    queryKey: documentKeys.one(project, id ?? ""),
+    enabled: id !== undefined,
+    queryFn: async () =>
+      dataOf(
+        await api.client.GET("/api/v1/projects/{project}/documents/{document}", {
+          params: { path: { project, document: id ?? "" } },
+        }),
+      ),
+  });
+}
+
+/** What is changed of a folder or a document: a new name, another folder (`null` is the top), or own fields. */
+export type DocumentChange = Omit<Schema<"ChangeDocumentBody">, "version">;
+
+/** Renames, moves or changes the own fields of a folder or a document, on the version the person looked at. */
+export async function changeDocument(
+  project: string,
+  entry: Pick<Entry, "id" | "version">,
+  change: DocumentChange,
+): Promise<DocumentShown> {
+  const changed = dataOf(
+    await api.client.PATCH("/api/v1/projects/{project}/documents/{document}", {
+      params: { path: { project, document: entry.id } },
+      body: { ...change, version: entry.version },
+    }),
+  );
+  await refreshDocuments();
+  return changed;
+}
+
+/** What a new folder or page is: its kind, name and folder, and for a page what it starts from. */
+export type NewDocument = Schema<"NewDocumentBody">;
+
+/** Makes a folder or a page. */
+export async function createDocument(project: string, body: NewDocument): Promise<DocumentShown> {
+  const made = dataOf(
+    await api.client.POST("/api/v1/projects/{project}/documents", {
+      params: { path: { project } },
+      body,
+    }),
+  );
+  await refreshDocuments();
+  return made;
+}
+
+/** One folder on the way from the top of the documents to a folder or document. */
+export interface Step {
+  readonly id: string;
+  readonly name: string;
+}
+
+/** The folder with the address, or nothing when the reader may not see it (a path ends before such a folder). */
+async function folderOrNothing(project: string, id: string): Promise<DocumentShown | undefined> {
+  try {
+    return dataOf(
+      await api.client.GET("/api/v1/projects/{project}/documents/{document}", {
+        params: { path: { project, document: id } },
+      }),
+    );
+  } catch (error) {
+    if (codeOf(error) === "resource.not-found") {
+      return undefined;
+    }
+    throw error;
+  }
+}
+
+/** The folders from the top down to the folder with the address, each read in turn from the one below it. */
+async function pathTo(
+  project: string,
+  folder: string | null | undefined,
+): Promise<readonly Step[]> {
+  if (folder === null || folder === undefined) {
+    return [];
+  }
+  const found = await folderOrNothing(project, folder);
+  return found === undefined
+    ? []
+    : [...(await pathTo(project, found.folder)), { id: found.id, name: found.name }];
+}
+
+/**
+ * The folders a folder or document is in, from the top: for the line above a page and to open the tree where it is.
+ * The path ends at *Documents* before a folder the reader may not see (ADR-0051, decision 7).
+ */
+export function useFolderPath(project: string, item: DocumentShown | undefined) {
+  return useQuery({
+    queryKey: documentKeys.path(project, item?.id ?? ""),
+    enabled: item !== undefined,
+    queryFn: () => pathTo(project, item?.folder),
+  });
+}

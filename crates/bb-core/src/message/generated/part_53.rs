@@ -57,6 +57,9 @@ pub const DASHBOARDS_NO_TIME: MessageKey = MessageKey::new("dashboards.no-time")
 /// The message `data-exports.someone`.
 pub const DATA_EXPORTS_SOMEONE: MessageKey = MessageKey::new("data-exports.someone");
 
+/// The message `documents.folder-empty`.
+pub const DOCUMENTS_FOLDER_EMPTY: MessageKey = MessageKey::new("documents.folder-empty");
+
 /// The message `export.page.what-you-are`.
 pub const EXPORT_PAGE_WHAT_YOU_ARE: MessageKey = MessageKey::new("export.page.what-you-are");
 

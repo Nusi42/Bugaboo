@@ -782,6 +782,11 @@ export const messages = {
   "error.document.version-newest": "The newest version cannot be deleted.",
   "error.document.version-kept":
     "This version is inside the keep period of the project's documents and cannot be deleted yet.",
+  "documents.restored-from": "Restored from version {number}",
+  "documents.nav": "Documents",
+  "documents.page-title": "{project} documents",
+  "documents.tree": "Folders, pages and files",
+  "documents.of-issue": "Documents",
   "release-state.planned": "Planned",
   "release-state.released": "Released",
   "release-state.retired": "Retired",

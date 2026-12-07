@@ -39,6 +39,9 @@ pub const DASHBOARDS_ADD_THE_BOX: MessageKey = MessageKey::new("dashboards.add-t
 /// The message `dashboards.create-confirm`.
 pub const DASHBOARDS_CREATE_CONFIRM: MessageKey = MessageKey::new("dashboards.create-confirm");
 
+/// The message `documents.related-issues`.
+pub const DOCUMENTS_RELATED_ISSUES: MessageKey = MessageKey::new("documents.related-issues");
+
 /// The message `error.auth.wrong-credentials`.
 pub const ERROR_AUTH_WRONG_CREDENTIALS: MessageKey =
     MessageKey::new("error.auth.wrong-credentials");

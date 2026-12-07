@@ -1,13 +1,13 @@
 import { dataOf, type Schema } from "@bugaboo/api-client";
 
-import { signInThroughApi } from "./accounts.ts";
+import { signInThroughApi, type ApiSession } from "./accounts.ts";
 import { createAgent } from "./agent-work.ts";
 import { readFields } from "./fields.ts";
 import { createProjectWithSession } from "./runs.ts";
-import { sampleAdministrator } from "./sample.ts";
 import { type Instance } from "./server.ts";
 import { changeIssue, dayFromToday } from "./timeline.ts";
-import { ISSUE, ISSUE_PROJECT, showcaseIds } from "./showcase-sample.ts";
+import { ISSUE, ISSUE_PROJECT, personOf, showcaseIds } from "./showcase-sample.ts";
+import { nameInAddress } from "../../src/shared/document-address.ts";
 import { routeParam, type RouteParam } from "../../src/shared/paths.ts";
 
 /** The project the screens of the run of an AI app are made in: a project of its own, so the sample stays as it is. */
@@ -33,16 +33,32 @@ export type ScreenValues = Readonly<Record<RouteParam, string>> & {
   readonly personalTheme: string;
 };
 
+/** A saved search and a page of the documents of the sample's project, made for the screens. */
+async function madeSearchAndPage(admin: ApiSession, name: string) {
+  const search = dataOf(
+    await admin.client.POST("/api/v1/saved-searches", {
+      body: { name, search_text: "" },
+    }),
+  ).id;
+  const page = dataOf(
+    await admin.client.POST("/api/v1/projects/{project}/documents", {
+      params: { path: { project: ISSUE_PROJECT } },
+      body: { kind: "page", name },
+    }),
+  );
+  return { search, page: page.id, pageName: nameInAddress(page.name) };
+}
+
 /**
  * The value of every changing part of an address on the sample, as its administrator sees it: what the sample has
  * (a project, an issue, a person, a group, a role, an own field), and what it has not, made through the API (a saved
- * search, an agent, two own themes, the run of an AI app, the dates of the issue).
+ * search, an agent, two own themes, the run of an AI app, the dates of the issue, a page of the documents).
  */
 export async function screenValues(server: Instance): Promise<ScreenValues> {
   madeTimes += 1;
   const name = `${madeName} ${String(madeTimes)}`;
   const ids = await showcaseIds(server);
-  const admin = await signInThroughApi(server, sampleAdministrator());
+  const admin = await signInThroughApi(server, personOf.administrator());
   try {
     const theme = async (kind: Schema<"ThemeKind">): Promise<string> =>
       dataOf(
@@ -50,17 +66,13 @@ export async function screenValues(server: Instance): Promise<ScreenValues> {
           body: { name: `${name} ${kind}`, extends: BASE_THEME, kind },
         }),
       ).id;
-    const search = dataOf(
-      await admin.client.POST("/api/v1/saved-searches", {
-        body: { name, search_text: "" },
-      }),
-    ).id;
+    const made = await madeSearchAndPage(admin, name);
     // The issue of the screens has dates, so the timeline draws a bar a finger can press, not only the tray.
     await changeIssue(admin, ISSUE, {
       start_date: dayFromToday(0),
       due_date: dayFromToday(DATED_DAYS),
     });
-    const made = await createProjectWithSession(
+    const run = await createProjectWithSession(
       server,
       admin,
       `${RUN_PROJECT.shortName}${String(madeTimes)}`,
@@ -73,13 +85,15 @@ export async function screenValues(server: Instance): Promise<ScreenValues> {
       [routeParam.role]: ids.role,
       [routeParam.field]: (await readFields(admin))[0]?.id ?? "",
       [routeParam.issue]: ISSUE,
-      [routeParam.run]: made.run,
-      [routeParam.search]: search,
+      [routeParam.run]: run.run,
+      [routeParam.search]: made.search,
       [routeParam.dashboard]: dataOf(
         await admin.client.POST("/api/v1/dashboards", { body: { name } }),
       ).id,
       [routeParam.agent]: await createAgent(admin, name),
       [routeParam.theme]: await theme("for-everyone"),
+      [routeParam.document]: made.page,
+      [routeParam.name]: made.pageName,
       personalTheme: await theme("personal"),
     };
   } finally {

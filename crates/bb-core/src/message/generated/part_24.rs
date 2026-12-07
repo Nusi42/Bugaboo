@@ -36,6 +36,9 @@ pub const DASHBOARDS_NONE: MessageKey = MessageKey::new("dashboards.none");
 /// The message `dashboards.span.search`.
 pub const DASHBOARDS_SPAN_SEARCH: MessageKey = MessageKey::new("dashboards.span.search");
 
+/// The message `documents.versions`.
+pub const DOCUMENTS_VERSIONS: MessageKey = MessageKey::new("documents.versions");
+
 /// The message `error.agent.limit-reached`.
 pub const ERROR_AGENT_LIMIT_REACHED: MessageKey = MessageKey::new("error.agent.limit-reached");
 
@@ -332,6 +335,15 @@ pub fn dashboards_add_this(title: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("dashboards.add-this"),
         vec![("title", Value::Text(title.to_string()))],
+    )
+}
+
+/// The message `documents.show`.
+#[must_use]
+pub fn documents_show(part: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.show"),
+        vec![("part", Value::Text(part.to_string()))],
     )
 }
 

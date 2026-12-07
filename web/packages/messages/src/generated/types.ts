@@ -12,6 +12,7 @@ import type { messages as board } from "./board.ts";
 import type { messages as calendar } from "./calendar.ts";
 import type { messages as connect } from "./connect.ts";
 import type { messages as dashboards } from "./dashboards.ts";
+import type { messages as documents } from "./documents.ts";
 import type { messages as fields } from "./fields.ts";
 import type { messages as files } from "./files.ts";
 import type { messages as follow } from "./follow.ts";
@@ -60,6 +61,7 @@ export type MessageKey =
   | keyof typeof calendar
   | keyof typeof connect
   | keyof typeof dashboards
+  | keyof typeof documents
   | keyof typeof fields
   | keyof typeof files
   | keyof typeof follow
@@ -392,6 +394,21 @@ export interface MessageArguments {
   "data-folder.own-certificate": { flag: string | number; path: string | number };
   "data-folder.protect-failed": { path: string | number; reason: string | number };
   "data-folder.unknown": { part: string | number; path: string | number };
+  "documents.changed-line": { when: string | number; who: string | number };
+  "documents.heading": { project: string | number };
+  "documents.hide": { part: string | number };
+  "documents.info-of": { name: string | number };
+  "documents.inside": { name: string | number };
+  "documents.more-of": { name: string | number };
+  "documents.page-title": { project: string | number };
+  "documents.restored-from": { number: string | number };
+  "documents.show": { part: string | number };
+  "documents.version-row": { number: string | number; who: string | number };
+  "documents.version-row-note": {
+    note: string | number;
+    number: string | number;
+    who: string | number;
+  };
   "editing.ask-to-finish": { name: string | number };
   "editing.draft-continue": { when: string | number };
   "editing.draft-found": { thing: string | number; when: string | number };

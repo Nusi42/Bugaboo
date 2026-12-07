@@ -260,6 +260,15 @@ pub fn dashboards_moved(title: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.inside`.
+#[must_use]
+pub fn documents_inside(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.inside"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `editing.elsewhere`.
 #[must_use]
 pub fn editing_elsewhere(thing: impl std::fmt::Display) -> Message {

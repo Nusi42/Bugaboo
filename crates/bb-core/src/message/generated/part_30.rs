@@ -234,6 +234,15 @@ pub const TIME_WORK_DAY_REGION: MessageKey = MessageKey::new("time.work-day.regi
 /// The message `workflows.must-fill`.
 pub const WORKFLOWS_MUST_FILL: MessageKey = MessageKey::new("workflows.must-fill");
 
+/// The message `documents.more-of`.
+#[must_use]
+pub fn documents_more_of(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.more-of"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The message `documents.restored-from`.
 #[must_use]
 pub fn documents_restored_from(number: impl std::fmt::Display) -> Message {

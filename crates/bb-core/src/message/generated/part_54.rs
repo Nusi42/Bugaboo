@@ -37,6 +37,12 @@ pub const DASHBOARDS_CHANGE: MessageKey = MessageKey::new("dashboards.change");
 /// The message `data-folder.part.backups`.
 pub const DATA_FOLDER_PART_BACKUPS: MessageKey = MessageKey::new("data-folder.part.backups");
 
+/// The message `documents.file-download`.
+pub const DOCUMENTS_FILE_DOWNLOAD: MessageKey = MessageKey::new("documents.file-download");
+
+/// The message `documents.nav`.
+pub const DOCUMENTS_NAV: MessageKey = MessageKey::new("documents.nav");
+
 /// The message `error.issue.start-after-due`.
 pub const ERROR_ISSUE_START_AFTER_DUE: MessageKey = MessageKey::new("error.issue.start-after-due");
 

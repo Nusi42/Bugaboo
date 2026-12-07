@@ -921,6 +921,8 @@ bold reason="Bold is kept for the titles, the headings of sections, the words of
     selector "dashboard-box.title" role="section"
     selector "timeline-side.heading" role="title"
     selector "map-chain.heading" role="title"
+    selector "document-head.name" role="title"
+    selector "document-side.title" role="section"
     selector "priority[variant=critical]" role="priority"
     selector "priority[variant=high]" role="priority"
     selector "[data-part=markdown] h1" role="own"
@@ -7626,7 +7628,7 @@ part "project-tree.toggle[focus-visible]" {
 }
 
 // The arrow points down while what is inside is open.
-part "project-tree.toggle[state=open] icon" {
+part "project-tree.toggle[state=open] icon" "document-tree.toggle[state=open] icon" {
     transform "rotate($angle-open)"
 }
 
@@ -19715,6 +19717,12 @@ part "app-layout:not(app-layout[variant=phone]) app-layout.main:has(pane[variant
     }
 }
 
+// The documents fill the rest of the page column on a computer and a tablet, and each of their columns scrolls on its
+// own (UX §6.5): the tree, the open document and its side.
+part "app-layout:not(app-layout[variant=phone]) app-layout.inner:has(documents)" {
+    use "fills-pane-scrolls"
+}
+
 part "app-layout:not(app-layout[variant=phone]) app-layout.inner:has(pane[variant=folds] > settings-topic)" "settings-frame > shell.content:has(pane[variant=folds] > settings-topic)" {
     use "fills-pane-scrolls"
 }
@@ -21208,4 +21216,233 @@ part "calendar-phone.day release-mark" {
 part "list-row.cell[variant=title] muted" {
     font-size inherit
     line-height inherit
+}
+
+// ───────────── Documents (UX §4.8) ─────────────
+
+part "documents" {
+    display flex
+    align-items stretch
+    gap "$size-page-gutter-block"
+    min-width 0
+}
+
+part "documents[variant=computer]" "documents[variant=tablet]" {
+    flex "1 1 0"
+    min-height 0
+    media "print" {
+        use "free-on-paper"
+    }
+}
+
+// On a phone one screen at a time: the folders, or the open document under the bar of the app.
+part "documents[variant=phone]" {
+    flex-direction column
+}
+
+part "documents.tree" "documents.main" "documents.side" {
+    use "floating-box"
+    display flex
+    flex-direction column
+    gap "$space-3"
+    min-width 0
+    padding "$space-4"
+    border-radius "$r-card"
+}
+
+part "documents[variant=computer] documents.tree" "documents[variant=tablet] documents.tree" "documents.main" "documents.side" {
+    use "pane-scroll-box"
+}
+
+part "documents[variant=computer] documents.tree" "documents[variant=tablet] documents.tree" {
+    flex "0 0 $size-list"
+}
+
+part "documents.main" {
+    flex "1 1 0"
+    padding "$space-5"
+}
+
+part "documents.side" {
+    flex "0 0 $size-details"
+}
+
+// On a phone the columns stand on the page with no frame, as a list does.
+part "documents[variant=phone] documents.tree" "documents[variant=phone] documents.main" {
+    use "frameless"
+}
+
+// The tree: what is inside a folder stands a little in from it; a row is as high as a control.
+part "document-tree" {
+    display flex
+    flex-direction column
+    min-width 0
+}
+
+part "document-tree.row" {
+    display flex
+    align-items center
+    gap "$space-1"
+    min-width 0
+    border-radius "$r-ctl"
+}
+
+part "document-tree.row[state=current]" {
+    use "current-item"
+}
+
+part "document-tree.toggle" "document-tree.spacer" {
+    display inline-flex
+    flex none
+    align-items center
+    justify-content center
+    box-sizing border-box
+    width "$size-control"
+    min-height "$size-control"
+}
+
+part "document-tree.toggle" {
+    padding 0
+    border 0
+    border-radius "$r-ctl"
+    background transparent
+    color "$fg"
+    cursor pointer
+}
+
+part "document-tree.toggle[hovered]" "document-tree.link[hovered]" {
+    background "$bg-hover"
+}
+
+part "document-tree.toggle[focus-visible]" "document-tree.link[focus-visible]" {
+    use "ring"
+}
+
+part "document-tree.link" {
+    display flex
+    flex 1
+    align-items center
+    gap "$space-2"
+    box-sizing border-box
+    min-width 0
+    min-height "$size-control"
+    padding "0 $space-2"
+    border-radius "$r-ctl"
+    use "menu-text"
+}
+
+part "document-tree.note" {
+    margin 0
+    padding "$space-2"
+    color "$fg-muted"
+    font-size "$fs-sm"
+}
+
+// The head of an open document: the folders it is in and who changed it, then its name with its buttons.
+part "document-head" {
+    display flex
+    flex-direction column
+    gap "$space-2"
+    min-width 0
+}
+
+// One line, however long the path: what does not fit ends in an ellipsis, so the name under it never moves.
+part "document-head.line" {
+    display flex
+    align-items center
+    gap "$space-1"
+    min-width 0
+    margin 0
+    overflow hidden
+    color "$fg-muted"
+    font-size "$fs-sm"
+    white-space nowrap
+    text-overflow ellipsis
+}
+
+part "document-head.step" {
+    display inline-flex
+    flex none
+    align-items center
+    gap "$space-1"
+}
+
+part "document-head.title" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    justify-content space-between
+    gap "$space-2"
+}
+
+part "document-head.name" {
+    margin 0
+    min-width 0
+    font-family "$font-display"
+    font-size "$fs-xl"
+    font-weight "$weight-bold"
+    overflow-wrap anywhere
+}
+
+part "document-main" {
+    display flex
+    flex-direction column
+    gap "$space-4"
+    min-width 0
+}
+
+// The text of a page at most as wide as a text is read well (UX §3.1); reading and editing take the same width.
+part "document-page.text" {
+    max-width "$size-reading"
+    min-width 0
+}
+
+// The side: its parts under each other, each with its heading and the button that hides it.
+part "document-side" {
+    display flex
+    flex-direction column
+    gap "$space-4"
+    min-width 0
+}
+
+part "document-side.part" {
+    display flex
+    flex-direction column
+    gap "$space-2"
+    min-width 0
+}
+
+part "document-side.head" {
+    display flex
+    align-items center
+    justify-content space-between
+    gap "$space-2"
+}
+
+part "document-side.title" {
+    margin 0
+    font-family "$font-display"
+    font-size "$fs-md"
+    font-weight "$weight-bold"
+}
+
+part "document-side.shown" {
+    display flex
+    flex-wrap wrap
+    gap "$space-2"
+}
+
+part "document-contents.item[variant=sub]" {
+    padding-inline-start "$space-3"
+}
+
+part "document-contents.item[variant=deep]" {
+    padding-inline-start "$space-5"
+}
+
+part "document-version" {
+    display flex
+    flex-direction column
+    min-width 0
+    overflow-wrap anywhere
 }

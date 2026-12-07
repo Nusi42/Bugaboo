@@ -240,6 +240,15 @@ pub fn dashboards_place(title: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.info-of`.
+#[must_use]
+pub fn documents_info_of(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.info-of"),
+        vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
 /// The values of the message `issues.title-of`, by name.
 #[derive(Clone, Copy)]
 pub struct IssuesTitleOf<'a> {

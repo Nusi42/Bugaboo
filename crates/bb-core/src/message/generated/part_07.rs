@@ -46,6 +46,9 @@ pub const CONNECT_AI_APP_COPY_SETTINGS: MessageKey =
 /// The message `dashboards.empty`.
 pub const DASHBOARDS_EMPTY: MessageKey = MessageKey::new("dashboards.empty");
 
+/// The message `documents.none`.
+pub const DOCUMENTS_NONE: MessageKey = MessageKey::new("documents.none");
+
 /// The message `error.name.taken`.
 pub const ERROR_NAME_TAKEN: MessageKey = MessageKey::new("error.name.taken");
 

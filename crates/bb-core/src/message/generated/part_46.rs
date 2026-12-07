@@ -45,6 +45,9 @@ pub const CODE_APP_TURNED_OFF: MessageKey = MessageKey::new("code-app.turned-off
 /// The message `connect-ai-app.address`.
 pub const CONNECT_AI_APP_ADDRESS: MessageKey = MessageKey::new("connect-ai-app.address");
 
+/// The message `documents.empty-text`.
+pub const DOCUMENTS_EMPTY_TEXT: MessageKey = MessageKey::new("documents.empty-text");
+
 /// The message `error.auth.password-too-short`.
 pub const ERROR_AUTH_PASSWORD_TOO_SHORT: MessageKey =
     MessageKey::new("error.auth.password-too-short");
@@ -251,6 +254,27 @@ pub fn common_share_title(name: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("common.share-title"),
         vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The values of the message `documents.version-row`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsVersionRow<'a> {
+    /// The value of `{number}`.
+    pub number: &'a dyn std::fmt::Display,
+    /// The value of `{who}`.
+    pub who: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.version-row`.
+#[must_use]
+pub fn documents_version_row(values: DocumentsVersionRow<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.version-row"),
+        vec![
+            ("number", Value::Text(values.number.to_string())),
+            ("who", Value::Text(values.who.to_string())),
+        ],
     )
 }
 

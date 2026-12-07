@@ -4,6 +4,7 @@
  */
 export const storageKey = {
   appearance: "bugaboo.appearance",
+  documentSide: "bugaboo.document-side",
   drafts: "bugaboo.drafts",
   firstFrame: "bugaboo.first-frame",
   firstLook: "bugaboo.first-look",

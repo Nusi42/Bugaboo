@@ -3,7 +3,11 @@ import { Card, Link, partOf, part } from "@bugaboo/ui";
 
 import { projectIssuesAddress } from "../../shared/paths.ts";
 
-import { projectPageAddress, projectPages } from "../../shared/project-pages.ts";
+import {
+  mayOpenProjectPage,
+  projectPageAddress,
+  projectPages,
+} from "../../shared/project-pages.ts";
 import { OwnFieldsOfProject } from "../fields/index.ts";
 import { PinButton, pinKind } from "../pins/index.ts";
 import { ProjectFacts } from "./ProjectFacts.tsx";
@@ -23,6 +27,11 @@ function Overview({ project }: { readonly project: OneProject }) {
         <Link href={projectPageAddress(projectPages.releases, project.project.short_name)}>
           {t(projectPages.releases.name)}
         </Link>
+        {mayOpenProjectPage(projectPages.documents, project) ? (
+          <Link href={projectPageAddress(projectPages.documents, project.project.short_name)}>
+            {t(projectPages.documents.name)}
+          </Link>
+        ) : null}
         <PinButton kind={pinKind.project} target={project.project.id} />
       </Card>
       <OwnFieldsOfProject project={project} />

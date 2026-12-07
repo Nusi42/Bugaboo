@@ -86,6 +86,9 @@ export const paths = {
   projectCheckAccess: "/p/$project/settings/check-access",
   projectIssues: "/p/$project/issues",
   projectReleases: "/p/$project/releases",
+  projectDocuments: "/p/$project/docs",
+  document: appPaths.document,
+  documentNamed: `${appPaths.document}/$name`,
   issue: appPaths.issue,
   issueMap: `${appPaths.issue}/map`,
   run: "/runs/$run",
@@ -110,6 +113,8 @@ export const routeParam = {
   dashboard: "dashboard",
   agent: "agent",
   theme: "theme",
+  document: "document",
+  name: "name",
 } as const;
 
 /** The name of a part of an address that changes. */

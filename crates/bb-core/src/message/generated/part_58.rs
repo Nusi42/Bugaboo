@@ -36,6 +36,9 @@ pub const CONNECT_OFF: MessageKey = MessageKey::new("connect.off");
 /// The message `data-folder.part.files`.
 pub const DATA_FOLDER_PART_FILES: MessageKey = MessageKey::new("data-folder.part.files");
 
+/// The message `documents.show-more`.
+pub const DOCUMENTS_SHOW_MORE: MessageKey = MessageKey::new("documents.show-more");
+
 /// The message `error.backup.running`.
 pub const ERROR_BACKUP_RUNNING: MessageKey = MessageKey::new("error.backup.running");
 

@@ -317,6 +317,27 @@ pub fn check_access_result_heading(values: CheckAccessResultHeading<'_>) -> Mess
     )
 }
 
+/// The values of the message `documents.changed-line`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsChangedLine<'a> {
+    /// The value of `{when}`.
+    pub when: &'a dyn std::fmt::Display,
+    /// The value of `{who}`.
+    pub who: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.changed-line`.
+#[must_use]
+pub fn documents_changed_line(values: DocumentsChangedLine<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.changed-line"),
+        vec![
+            ("when", Value::Text(values.when.to_string())),
+            ("who", Value::Text(values.who.to_string())),
+        ],
+    )
+}
+
 /// The values of the message `issues.time-factor-days`, by name.
 #[derive(Clone, Copy)]
 pub struct IssuesTimeFactorDays<'a> {

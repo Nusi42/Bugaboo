@@ -48,6 +48,15 @@ pub const DASHBOARDS_KIND_RECENT_CHANGES: MessageKey =
 /// The message `dashboards.name`.
 pub const DASHBOARDS_NAME: MessageKey = MessageKey::new("dashboards.name");
 
+/// The message `documents.details`.
+pub const DOCUMENTS_DETAILS: MessageKey = MessageKey::new("documents.details");
+
+/// The message `documents.on-this-page`.
+pub const DOCUMENTS_ON_THIS_PAGE: MessageKey = MessageKey::new("documents.on-this-page");
+
+/// The message `documents.tree`.
+pub const DOCUMENTS_TREE: MessageKey = MessageKey::new("documents.tree");
+
 /// The message `error.field.too-small`.
 pub const ERROR_FIELD_TOO_SMALL: MessageKey = MessageKey::new("error.field.too-small");
 
@@ -331,6 +340,15 @@ pub fn calendar_more_label(values: CalendarMoreLabel<'_>) -> Message {
             ("count", Value::Number(values.count)),
             ("day", Value::Text(values.day.to_string())),
         ],
+    )
+}
+
+/// The message `documents.hide`.
+#[must_use]
+pub fn documents_hide(part: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.hide"),
+        vec![("part", Value::Text(part.to_string()))],
     )
 }
 

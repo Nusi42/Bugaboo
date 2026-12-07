@@ -293,6 +293,30 @@ pub fn board_sorted_by_now(field: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `documents.version-row-note`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsVersionRowNote<'a> {
+    /// The value of `{note}`.
+    pub note: &'a dyn std::fmt::Display,
+    /// The value of `{number}`.
+    pub number: &'a dyn std::fmt::Display,
+    /// The value of `{who}`.
+    pub who: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.version-row-note`.
+#[must_use]
+pub fn documents_version_row_note(values: DocumentsVersionRowNote<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.version-row-note"),
+        vec![
+            ("note", Value::Text(values.note.to_string())),
+            ("number", Value::Text(values.number.to_string())),
+            ("who", Value::Text(values.who.to_string())),
+        ],
+    )
+}
+
 /// The message `fields.combine-name`.
 #[must_use]
 pub fn fields_combine_name(name: impl std::fmt::Display) -> Message {

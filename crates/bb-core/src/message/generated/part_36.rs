@@ -18,6 +18,9 @@ pub const ASSISTANT_GUIDE_LINK: MessageKey = MessageKey::new("assistant.guide-li
 /// The message `board.only-this-project`.
 pub const BOARD_ONLY_THIS_PROJECT: MessageKey = MessageKey::new("board.only-this-project");
 
+/// The message `documents.choose`.
+pub const DOCUMENTS_CHOOSE: MessageKey = MessageKey::new("documents.choose");
+
 /// The message `error.document.into-itself`.
 pub const ERROR_DOCUMENT_INTO_ITSELF: MessageKey = MessageKey::new("error.document.into-itself");
 

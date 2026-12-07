@@ -56,6 +56,16 @@ export const projectPages = {
     needs: null,
     title: (project) => (project === "" ? t("releases.nav") : t("releases.title", { project })),
   },
+  documents: {
+    path: paths.projectDocuments,
+    name: "documents.nav",
+    icon: iconName.documents,
+    parent: paths.project,
+    tab: null,
+    needs: "see-documents",
+    title: (project) =>
+      project === "" ? t("documents.nav") : t("documents.page-title", { project }),
+  },
   settings: {
     path: paths.projectSettings,
     name: "projects.settings-link",

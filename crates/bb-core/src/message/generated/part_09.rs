@@ -36,6 +36,9 @@ pub const DASHBOARDS_READY_MADE: MessageKey = MessageKey::new("dashboards.ready-
 /// The message `dashboards.save-copy-text`.
 pub const DASHBOARDS_SAVE_COPY_TEXT: MessageKey = MessageKey::new("dashboards.save-copy-text");
 
+/// The message `documents.info`.
+pub const DOCUMENTS_INFO: MessageKey = MessageKey::new("documents.info");
+
 /// The message `error.agent-work.already-open`.
 pub const ERROR_AGENT_WORK_ALREADY_OPEN: MessageKey =
     MessageKey::new("error.agent-work.already-open");

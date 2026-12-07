@@ -83,7 +83,14 @@ import {
 } from "./app-pages.tsx";
 import { profileRoute, shortcutsRoute } from "./shortcuts-pages.tsx";
 import { eMailChangeRoute, invitationRoute, signUpRoute } from "./guest-pages.tsx";
-import { projectReleasesRoute, projectRoute, projectSettingsRoute } from "./project-pages.tsx";
+import {
+  documentNamedRoute,
+  documentRoute,
+  projectDocumentsRoute,
+  projectReleasesRoute,
+  projectRoute,
+  projectSettingsRoute,
+} from "./project-pages.tsx";
 import {
   appRoute,
   guestRoute,
@@ -119,6 +126,9 @@ export const routeTree = rootRoute.addChildren([
     projectRoute,
     projectIssuesRoute,
     projectReleasesRoute,
+    projectDocumentsRoute,
+    documentRoute,
+    documentNamedRoute,
     issueRoute,
     issueMapRoute,
     runRoute,
