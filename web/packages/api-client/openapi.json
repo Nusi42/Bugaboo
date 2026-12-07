@@ -30329,11 +30329,19 @@
       "DocumentFileBody": {
         "type": "object",
         "description": "The file of a file document: its newest version.",
-        "required": ["name", "media_type", "size", "download_url", "preview"],
+        "required": ["name", "media_type", "size", "download_url", "preview", "check", "given"],
         "properties": {
+          "check": {
+            "$ref": "#/components/schemas/FileCheck",
+            "description": "Where the virus check of the file stands: a file that waits for it or is held back cannot\nbe downloaded, and its download link answers so."
+          },
           "download_url": {
             "type": "string",
             "description": "The signed link that downloads the file: good for five minutes and for this reader only,\nand judged again when it is used."
+          },
+          "given": {
+            "type": "boolean",
+            "description": "Whether the file may be downloaded and previewed: the virus check found it clean, or it was\nstored while the check was off."
           },
           "media_type": {
             "type": "string",

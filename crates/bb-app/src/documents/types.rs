@@ -293,6 +293,8 @@ pub struct FileView {
     pub preview: PreviewStatus,
     /// The signed link of the preview, while there is one.
     pub preview_link: Option<String>,
+    /// Where the virus check of its content stands.
+    pub check: bb_core::file_check::CheckState,
 }
 
 /// A folder or a document as a person who may see the project's documents sees it.

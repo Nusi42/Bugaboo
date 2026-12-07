@@ -466,6 +466,9 @@ async fn att_05_a_file_of_the_documents_is_given_to_nobody_before_its_check() ->
         let waiting = document_file(&mut ada, &acme, &id).await?;
         assert_eq!(waiting["preview"], "pending");
         assert!(waiting["preview_url"].is_null());
+        // The file says where its check stands, so a screen can tell the person.
+        assert_eq!(waiting["check"], "waiting");
+        assert_eq!(waiting["given"], false);
         assert_eq!(
             opened(&mut ada, &waiting, "download_url").await?,
             StatusCode::CONFLICT
@@ -481,6 +484,8 @@ async fn att_05_a_file_of_the_documents_is_given_to_nobody_before_its_check() ->
             StatusCode::OK
         );
         assert_eq!(clean["preview"], "ready");
+        assert_eq!(clean["check"], "clean");
+        assert_eq!(clean["given"], true);
         assert_eq!(
             opened(&mut ada, &clean, "preview_url").await?,
             StatusCode::OK
@@ -497,6 +502,8 @@ async fn att_05_a_file_of_the_documents_is_given_to_nobody_before_its_check() ->
         .await?;
         run(&rig).await?;
         let held = document_file(&mut ada, &acme, &id).await?;
+        assert_eq!(held["check"], "held-back");
+        assert_eq!(held["given"], false);
         assert_eq!(
             opened(&mut ada, &held, "download_url").await?,
             StatusCode::CONFLICT

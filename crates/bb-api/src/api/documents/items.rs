@@ -8,6 +8,7 @@ use bb_app::documents::{
     VersionContent, VersionView,
 };
 use bb_core::document::EntryKind;
+use bb_core::file_check::CheckState;
 use bb_core::files::PreviewStatus;
 use bb_core::given::SetTo;
 use bb_core::own_fields_value::OwnValues;
@@ -126,6 +127,12 @@ pub(crate) struct DocumentFileBody {
     /// The signed link of the preview, once it is `ready`.
     #[serde(skip_serializing_if = "Option::is_none")]
     preview_url: Option<String>,
+    /// Where the virus check of the file stands: a file that waits for it or is held back cannot
+    /// be downloaded, and its download link answers so.
+    check: CheckState,
+    /// Whether the file may be downloaded and previewed: the virus check found it clean, or it was
+    /// stored while the check was off.
+    given: bool,
 }
 
 impl From<&FileView> for DocumentFileBody {
@@ -137,6 +144,8 @@ impl From<&FileView> for DocumentFileBody {
             download_url: url_of(&file.download_link),
             preview: file.preview,
             preview_url: file.preview_link.as_deref().map(url_of),
+            check: file.check,
+            given: file.check.is_given(),
         }
     }
 }

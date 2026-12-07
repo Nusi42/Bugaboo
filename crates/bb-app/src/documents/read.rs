@@ -74,9 +74,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             .map_err(|error| internal::<S>(&error))?
             .ok_or_else(|| AppError::Internal("a version without its file".to_owned()))?;
         // A file that may not be given shows no preview (ADR-0052, decision 3).
-        let given =
-            bb_core::file_check::CheckState::of(self.check_of(hash).await?.as_ref()).is_given();
-        let preview_link = if version.preview == PreviewStatus::Ready && given {
+        let check = bb_core::file_check::CheckState::of(self.check_of(hash).await?.as_ref());
+        let preview_link = if version.preview == PreviewStatus::Ready && check.is_given() {
             Some(self.link_for(version.id, LinkTarget::Preview, actor.person.id)?)
         } else {
             None
@@ -88,6 +87,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             download_link: self.link_for(version.id, LinkTarget::File, actor.person.id)?,
             preview: version.preview,
             preview_link,
+            check,
         }))
     }
 

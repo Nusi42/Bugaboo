@@ -9365,10 +9365,20 @@ export interface components {
     /** @description The file of a file document: its newest version. */
     DocumentFileBody: {
       /**
+       * @description Where the virus check of the file stands: a file that waits for it or is held back cannot
+       *     be downloaded, and its download link answers so.
+       */
+      check: components["schemas"]["FileCheck"];
+      /**
        * @description The signed link that downloads the file: good for five minutes and for this reader only,
        *     and judged again when it is used.
        */
       download_url: string;
+      /**
+       * @description Whether the file may be downloaded and previewed: the virus check found it clean, or it was
+       *     stored while the check was off.
+       */
+      given: boolean;
       /** @description The real type, read from its content. */
       media_type: string;
       /** @description The name the file was uploaded with. */
