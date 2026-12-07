@@ -50,16 +50,16 @@ const ISSUE_DOCUMENT_FIELDS: [FieldSpec; 5] = [
 
 /// One issue a document is linked to.
 #[derive(Serialize, ToSchema)]
-pub(crate) struct RelatedIssueItem {
+pub(crate) struct DocumentIssueItem {
     /// The issue, as the reader sees it.
     issue: IssueRef,
     /// How they are linked: `mentioned-in` (the page names it), `by-hand`, or both.
     kinds: Vec<LinkKind>,
 }
 
-impl Masked for RelatedIssueItem {}
+impl Masked for DocumentIssueItem {}
 
-impl From<&RelatedIssue> for RelatedIssueItem {
+impl From<&RelatedIssue> for DocumentIssueItem {
     fn from(item: &RelatedIssue) -> Self {
         Self {
             issue: IssueRef::from(&item.issue),
@@ -110,7 +110,7 @@ impl From<&LinkedDocument> for IssueDocumentItem {
         ("document" = String, Path, description = "The address of the document."),
         ListParams
     ),
-    responses((status = 200, description = "The issues.", body = Page<RelatedIssueItem>), InvalidAnswer, NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
+    responses((status = 200, description = "The issues.", body = Page<DocumentIssueItem>), InvalidAnswer, NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
 )]
 async fn list_document_issues(
     State(auth): State<AuthHandle>,
@@ -135,7 +135,7 @@ async fn list_document_issues(
     let limit = usize::try_from(params.limit()).unwrap_or(usize::MAX);
     let list = found.map(|found| {
         Listed::cut(
-            found.items.iter().map(RelatedIssueItem::from).collect(),
+            found.items.iter().map(DocumentIssueItem::from).collect(),
             cursor.as_deref(),
             limit,
         )

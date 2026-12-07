@@ -9369,6 +9369,13 @@ export interface components {
       piece?: string | null;
       project?: components["schemas"]["ProjectRef"] | null;
     };
+    /** @description One issue a document is linked to. */
+    DocumentIssueItem: {
+      /** @description The issue, as the reader sees it. */
+      issue: components["schemas"]["IssueRef"];
+      /** @description How they are linked: `mentioned-in` (the page names it), `by-hand`, or both. */
+      kinds: components["schemas"]["LinkKind"][];
+    };
     /** @description A folder or a document, as a person who may see the documents of its project sees it. */
     DocumentItem: {
       /**
@@ -12586,6 +12593,13 @@ export interface components {
     Page_DocumentHitItem: {
       /** @description The items of this page. */
       items: components["schemas"]["DocumentHitItem"][];
+      /** @description The cursor of the next page; `null` on the last page. */
+      next_cursor: string | null;
+    };
+    /** @description One page of a list: its items, and where the next page starts. */
+    Page_DocumentIssueItem: {
+      /** @description The items of this page. */
+      items: components["schemas"]["DocumentIssueItem"][];
       /** @description The cursor of the next page; `null` on the last page. */
       next_cursor: string | null;
     };
@@ -27187,7 +27201,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Page_RelatedIssueItem"];
+          "application/json": components["schemas"]["Page_DocumentIssueItem"];
         };
       };
       304: components["responses"]["NotModified"];

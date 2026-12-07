@@ -18198,7 +18198,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_RelatedIssueItem"
+                  "$ref": "#/components/schemas/Page_DocumentIssueItem"
                 }
               }
             }
@@ -30308,6 +30308,24 @@
           }
         }
       },
+      "DocumentIssueItem": {
+        "type": "object",
+        "description": "One issue a document is linked to.",
+        "required": ["issue", "kinds"],
+        "properties": {
+          "issue": {
+            "$ref": "#/components/schemas/IssueRef",
+            "description": "The issue, as the reader sees it."
+          },
+          "kinds": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LinkKind"
+            },
+            "description": "How they are linked: `mentioned-in` (the page names it), `by-hand`, or both."
+          }
+        }
+      },
       "DocumentItem": {
         "type": "object",
         "description": "A folder or a document, as a person who may see the documents of its project sees it.",
@@ -36690,6 +36708,24 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentHitItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
+      "Page_DocumentIssueItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DocumentIssueItem"
             },
             "description": "The items of this page."
           },
