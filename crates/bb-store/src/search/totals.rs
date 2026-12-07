@@ -24,7 +24,8 @@ use sea_query::{
 use super::order::{GroupValue, Grouping, bigint};
 use super::source::{Repeats, Rows};
 use super::statements::{
-    Built, GROUP_COLUMN, Sorted, finish, found, read_key, read_key_at, worked_out_once,
+    Built, GROUP_COLUMN, Sorted, finish, found, found_in_table_order, read_key, read_key_at,
+    worked_out_once,
 };
 use super::{CompileError, Compiler, nothing};
 use crate::db::{Dialect, Row, StoredId as _};
@@ -249,7 +250,17 @@ impl Compiler<'_> {
         if let Some(rows) = split.and_then(|split| split.rows.as_ref()) {
             rows.join_to(&mut select);
         }
-        select.cond_where(found(self)?);
+        // A row joined to each issue or a sum of the time spent or of an own field reads every
+        // issue from the table for its ID; a count of a column may come from an index alone.
+        let by_id = split.is_some_and(|split| split.rows.is_some())
+            || sums
+                .iter()
+                .any(|sum| sum.target != FieldTarget::EstimatedTime);
+        select.cond_where(if by_id {
+            found_in_table_order(self)?
+        } else {
+            found(self)?
+        });
         if split.is_some_and(|split| split.distinct) {
             select.distinct();
         }

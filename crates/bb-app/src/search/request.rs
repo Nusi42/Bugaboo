@@ -173,6 +173,9 @@ pub struct SearchRequest {
     /// The built-in texts a bare `contains` must not look in, because an administrator kept them
     /// from AI (AI-03). Nothing is withheld for a person's own search.
     pub withheld_text: WithheldText,
+    /// Whether the search looks at one project and the projects inside it (a project's list,
+    /// views and totals), not at every project the person sees: it finds a part of the issues.
+    pub within_a_project: bool,
     /// The work the search is cut to: for an agent, the issues of its open work and of its open
     /// rules, whatever its person sees (ADR-0029, decision 3); `None` for a person. The store
     /// reads the issues itself, so a rule that found thousands cuts nothing off.

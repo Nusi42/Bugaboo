@@ -169,6 +169,7 @@ impl Compiler<'_> {
 
     /// The project is the named one or inside it.
     fn within(&self, subject: &Subject, short_name: &str) -> Cond {
+        self.within_a_project.set(true);
         let inside = self.subtree(short_name);
         subject.holds(|each| {
             if inside.is_empty() {

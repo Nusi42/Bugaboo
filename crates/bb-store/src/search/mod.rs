@@ -81,6 +81,9 @@ pub(crate) struct Compiler<'a> {
     /// Whether the issues are known to have the words that decide the order by title hits (they
     /// have them in the title), so a `contains` of those words anywhere is true without asking.
     pub(crate) has_the_words: Cell<bool>,
+    /// Whether the condition made so far keeps the issues of one project and those inside it
+    /// (`project within`).
+    within_a_project: Cell<bool>,
     tables: RefCell<Vec<CommonTableExpression>>,
 }
 
@@ -106,6 +109,7 @@ impl<'a> Compiler<'a> {
             form: Cell::new(Form::Set),
             text_used: Cell::new(false),
             has_the_words: Cell::new(false),
+            within_a_project: Cell::new(false),
             tables: RefCell::new(Vec::new()),
         }
     }
@@ -119,6 +123,12 @@ impl<'a> Compiler<'a> {
     /// Whether the condition made so far asks the text index.
     pub(crate) fn text_used(&self) -> bool {
         self.text_used.get()
+    }
+
+    /// Whether the issues of the statement are a part of the issues the person sees: the search
+    /// looks within one project, or its condition keeps one project and those inside it.
+    pub(crate) fn within_a_project(&self) -> bool {
+        self.request.within_a_project || self.within_a_project.get()
     }
 
     /// What the word reads. The word of a field that is not among the readable ones cannot be

@@ -274,6 +274,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 .iter()
                 .filter_map(|place| place.chain.last().copied())
                 .collect(),
+            within: within.is_some(),
             seen,
             releases: std::sync::OnceLock::new(),
         };
@@ -303,6 +304,8 @@ pub(crate) struct Looked {
     pub(crate) own_reach: Vec<OwnReach>,
     /// The projects the search looks at.
     pub(crate) projects: Vec<ProjectId>,
+    /// Whether they are one project and the projects inside it, not every project seen.
+    pub(crate) within: bool,
     /// The tree as the person sees it, with the levels.
     pub(crate) seen: crate::projects::Leveled,
     /// The releases the person may know where the search looks, by name, read once for the request

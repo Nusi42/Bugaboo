@@ -106,6 +106,33 @@ pub(super) fn worked_out_once(inner: &mut SelectStatement, dialect: Dialect) {
     };
 }
 
+/// The name of the number of a row in the table of the issues on SQLite.
+const TABLE_ORDER: &str = "rowid";
+
+/// The issues the search finds ([`found`]), for a statement that reads every one of them from the
+/// table (for its ID, to join rows to it or to read the time spent on it). On SQLite the issues of
+/// a project are found by their numbers in the table first, from an index alone, and read in the
+/// order of the table: an index gives them in the order of its own columns, which reads the table
+/// and the time entries out of their order, about twice as slowly on a big project (PERF-01). A
+/// search of every project the person sees finds most of the table, which SQLite reads faster from
+/// end to end, so it is left as it is. It finds the same issues either way. PostgreSQL reads the
+/// rows of a big part of a table in their order itself (a bitmap scan).
+pub(super) fn found_in_table_order(compiler: &Compiler<'_>) -> Result<Cond, CompileError> {
+    let found = found(compiler)?;
+    Ok(match compiler.dialect {
+        Dialect::Sqlite if compiler.within_a_project() => {
+            let number = || Expr::col((IssueRow::Table, Alias::new(TABLE_ORDER)));
+            let mut numbers = Query::select();
+            numbers
+                .expr(number())
+                .from(IssueRow::Table)
+                .cond_where(found);
+            Cond::all().add(number().in_subquery(numbers))
+        }
+        Dialect::Sqlite | Dialect::Postgres => found,
+    })
+}
+
 pub(super) fn finish(compiler: &Compiler<'_>, select: SelectStatement) -> Built {
     let tables = compiler.take_tables();
     if tables.is_empty() {

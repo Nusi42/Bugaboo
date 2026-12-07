@@ -16,7 +16,9 @@ use sea_query::{
 };
 
 use super::order::{GroupValue, Key};
-use super::statements::{Built, GROUP_COLUMN, Sorted, finish, found, key_value, read_key};
+use super::statements::{
+    Built, GROUP_COLUMN, Sorted, finish, found_in_table_order, key_value, read_key,
+};
 use super::{CompileError, Compiler};
 use crate::db::{Dialect, Row};
 use crate::error::StoreError;
@@ -85,7 +87,7 @@ pub(super) fn cell_pages_statement(
         )
         .expr_as(column.clone(), COLUMN_PLACE)
         .from(IssueRow::Table);
-    let mut chosen = found(&compiler)?.add(column.clone().is_not_null());
+    let mut chosen = found_in_table_order(&compiler)?.add(column.clone().is_not_null());
     if let Some(split) = &split {
         if let Some(rows) = &split.rows {
             rows.join_to(&mut placed);

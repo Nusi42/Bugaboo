@@ -193,7 +193,20 @@ async fn generate(storage: &AuthStorage) -> Result<Generated, Failure> {
 impl Generated {
     /// The search of everything the reader sees in the project and its sub-project, who may read
     /// the three lengths: every issue but the bugs of the sub-project and the issues in the trash.
-    fn request(&mut self) -> Result<SearchRequest, Failure> {
+    /// It is asked three ways, which find the same issues: of every project the reader sees, of
+    /// the project as its scope, and with `project within` the project.
+    fn requests(&mut self) -> Result<Vec<SearchRequest>, Failure> {
+        let everywhere = self.request("")?;
+        let scoped = SearchRequest {
+            within_a_project: true,
+            ..everywhere.clone()
+        };
+        let named = self.request("project within ACME")?;
+        Ok(vec![everywhere, scoped, named])
+    }
+
+    /// The search of `text`, with the reader of [`Generated::requests`].
+    fn request(&mut self, text: &str) -> Result<SearchRequest, Failure> {
         let mut source = std::mem::take(&mut self.source);
         let data = Data {
             tags: Vec::new(),
@@ -205,7 +218,7 @@ impl Generated {
             issue_type: self.task,
             source,
         };
-        let mut request = request_with(&data, "", None, 100, lengths(), Vec::new());
+        let mut request = request_with(&data, text, None, 100, lengths(), Vec::new());
         self.source = data.source;
         request.sight = IssueSight {
             all: vec![self.project, self.sub],
@@ -329,103 +342,233 @@ fn status_key(made: &Issue) -> GroupKey {
     GroupKey::Text(made.status.as_str().to_owned())
 }
 
+/// The totals by priority, of *Time spent* alone and by person, held to the issues one by one.
+async fn totals_hold(
+    storage: &AuthStorage,
+    generated: &Generated,
+    request: &SearchRequest,
+) -> TestResult {
+    let sums = generated.sums();
+    let found = generated.found();
+    // By priority with the three lengths, and the total of all.
+    let mut by_priority: BTreeMap<String, Vec<[Option<i64>; 3]>> = BTreeMap::new();
+    let mut every = Vec::new();
+    for (made, _, spent) in &found {
+        let values = generated.values(made, *spent);
+        by_priority
+            .entry(made.priority.search_word())
+            .or_default()
+            .push(values);
+        every.push(values);
+    }
+    let totals = storage
+        .search_totals(
+            request,
+            &TotalsAsked {
+                by: Some(GroupBy::of("priority")),
+                sums: sums.clone(),
+                all: true,
+            },
+        )
+        .await
+        .map_err(|failure| format!("{failure:?}"))?;
+    assert_eq!(totals.all, added(&every), "the total of all");
+    let read: BTreeMap<String, Total> = totals
+        .groups
+        .iter()
+        .map(|group| match &group.key {
+            GroupKey::Priority(priority) => Ok((priority.search_word(), group.total.clone())),
+            other => Err(format!("a group of priority is {other:?}")),
+        })
+        .collect::<Result<_, _>>()?;
+    let expected: BTreeMap<String, Total> = by_priority
+        .iter()
+        .map(|(priority, values)| (priority.clone(), added(values)))
+        .collect();
+    assert_eq!(read, expected, "the groups by priority");
+    // *Time spent* alone, as the total of a project asks for it.
+    let spent = storage
+        .search_totals(
+            request,
+            &TotalsAsked {
+                by: None,
+                sums: sums.get(2..).ok_or("no sum")?.to_vec(),
+                all: true,
+            },
+        )
+        .await
+        .map_err(|failure| format!("{failure:?}"))?;
+    let only_spent = added(&every);
+    assert_eq!(spent.all.issues, only_spent.issues);
+    assert_eq!(spent.all.sums, only_spent.sums.get(2..).ok_or("no sum")?);
+    // By the people assigned: an issue of two people stands in the group of each.
+    let mut by_person: BTreeMap<GroupPlace, Vec<[Option<i64>; 3]>> = BTreeMap::new();
+    for (made, assigned, spent) in &found {
+        for row in rows_of(assigned) {
+            by_person
+                .entry(row.place())
+                .or_default()
+                .push(generated.values(made, *spent));
+        }
+    }
+    let people = storage
+        .search_totals(
+            request,
+            &TotalsAsked {
+                by: Some(GroupBy::of("assignedTo")),
+                sums,
+                all: true,
+            },
+        )
+        .await
+        .map_err(|failure| format!("{failure:?}"))?;
+    assert_eq!(
+        people.all,
+        added(&every),
+        "each issue once in the total of all"
+    );
+    let read: BTreeMap<GroupPlace, Total> = people
+        .groups
+        .into_iter()
+        .map(|group| (group.key.place(), group.total))
+        .collect();
+    let expected: BTreeMap<GroupPlace, Total> = by_person
+        .iter()
+        .map(|(key, values)| (key.clone(), added(values)))
+        .collect();
+    assert_eq!(read, expected, "the groups by person");
+    assert_eq!(read.len(), generated.people.len() + 1);
+    Ok(())
+}
+
+/// The counts of the columns and of the cells of a board by status and person, held to the issues
+/// one by one; the issues of each cell, newest first, for the cards.
+async fn counts_hold(
+    storage: &AuthStorage,
+    generated: &Generated,
+    request: &SearchRequest,
+) -> Result<BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>>, Failure> {
+    let found = generated.found();
+    // The counts of the columns: the issues of each status.
+    let mut columns: BTreeMap<GroupPlace, u64> = BTreeMap::new();
+    // The counts of the cells and their first cards, newest first.
+    let mut cells: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>> = BTreeMap::new();
+    for (made, assigned, _) in &found {
+        *columns.entry(status_key(made).place()).or_default() += 1;
+        for row in rows_of(assigned) {
+            cells
+                .entry((row.place(), status_key(made).place()))
+                .or_default()
+                .push(made.id);
+        }
+    }
+    let counted = |asked: GroupBy| async {
+        storage
+            .search_totals(
+                request,
+                &TotalsAsked {
+                    by: Some(asked),
+                    sums: Vec::new(),
+                    all: true,
+                },
+            )
+            .await
+            .map_err(|failure| format!("{failure:?}"))
+    };
+    let read: BTreeMap<GroupPlace, u64> = counted(GroupBy::of("status"))
+        .await?
+        .groups
+        .into_iter()
+        .map(|group| (group.key.place(), group.total.issues))
+        .collect();
+    assert_eq!(read, columns, "the counts of the columns");
+    let read: BTreeMap<(GroupPlace, GroupPlace), u64> =
+        counted(GroupBy::of("assignedTo").split_by("status"))
+            .await?
+            .groups
+            .into_iter()
+            .map(|group| {
+                let then = group.then.ok_or("a cell without its column")?;
+                Ok::<_, Failure>(((group.key.place(), then.place()), group.total.issues))
+            })
+            .collect::<Result<_, _>>()?;
+    let expected: BTreeMap<(GroupPlace, GroupPlace), u64> = cells
+        .iter()
+        .map(|(cell, issues)| (cell.clone(), u64::try_from(issues.len()).unwrap_or(0)))
+        .collect();
+    assert_eq!(read, expected, "the counts of the cells");
+    Ok(cells)
+}
+
+/// The first cards of every cell, held to the first issues of each cell in the order of the search.
+async fn cards_hold(
+    storage: &AuthStorage,
+    generated: &Generated,
+    request: &SearchRequest,
+    cells: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>>,
+) -> TestResult {
+    // The first cards of every cell, in the order of the search.
+    let column_of: Vec<(GroupKey, usize)> = STATUSES
+        .iter()
+        .enumerate()
+        .map(|(at, status)| (GroupKey::Text((*status).to_owned()), at))
+        .collect();
+    let board = Cells {
+        columns: "status".to_owned(),
+        column_of: column_of.clone(),
+        rows: Some(GroupBy::of("assignedTo")),
+    };
+    let mut rows: Vec<GroupKey> = generated
+        .people
+        .iter()
+        .map(|person| person_key(Some(*person)))
+        .collect();
+    rows.push(GroupKey::Empty);
+    let hits = storage
+        .search_cell_pages(
+            request,
+            &board,
+            &CellWindow {
+                skip: 0,
+                take: CARDS,
+                only: None,
+                rows,
+            },
+        )
+        .await
+        .map_err(|failure| format!("{failure:?}"))?;
+    let mut read: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>> = BTreeMap::new();
+    for hit in hits {
+        let column = column_of
+            .iter()
+            .find(|(_, at)| *at == hit.at.column)
+            .map(|(key, _)| key.clone())
+            .ok_or("a card in no column")?;
+        let row = hit.at.row.clone().ok_or("a card in no row")?;
+        read.entry((row.place(), column.place()))
+            .or_default()
+            .push(hit.issue.id);
+    }
+    let expected: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>> = cells
+        .into_iter()
+        .map(|(cell, mut issues)| {
+            issues.truncate(usize::try_from(CARDS).unwrap_or(0));
+            (cell, issues)
+        })
+        .collect();
+    assert_eq!(read, expected, "the first cards of every cell");
+    Ok(())
+}
+
 #[tokio::test]
 async fn qry_08_the_totals_of_the_biggest_project_are_the_same_after_the_cut() -> TestResult {
     each_database("qry_08_whole_project_totals", async |db| {
         let fixture = fixture(db).await?;
         let storage = &fixture.storage;
         let mut generated = generate(storage).await?;
-        let request = generated.request()?;
-        let sums = generated.sums();
-        let found = generated.found();
-        // By priority with the three lengths, and the total of all.
-        let mut by_priority: BTreeMap<String, Vec<[Option<i64>; 3]>> = BTreeMap::new();
-        let mut every = Vec::new();
-        for (made, _, spent) in &found {
-            let values = generated.values(made, *spent);
-            by_priority
-                .entry(made.priority.search_word())
-                .or_default()
-                .push(values);
-            every.push(values);
+        for request in generated.requests()? {
+            totals_hold(storage, &generated, &request).await?;
         }
-        let totals = storage
-            .search_totals(
-                &request,
-                &TotalsAsked {
-                    by: Some(GroupBy::of("priority")),
-                    sums: sums.clone(),
-                    all: true,
-                },
-            )
-            .await
-            .map_err(|failure| format!("{failure:?}"))?;
-        assert_eq!(totals.all, added(&every), "the total of all");
-        let read: BTreeMap<String, Total> = totals
-            .groups
-            .iter()
-            .map(|group| match &group.key {
-                GroupKey::Priority(priority) => Ok((priority.search_word(), group.total.clone())),
-                other => Err(format!("a group of priority is {other:?}")),
-            })
-            .collect::<Result<_, _>>()?;
-        let expected: BTreeMap<String, Total> = by_priority
-            .iter()
-            .map(|(priority, values)| (priority.clone(), added(values)))
-            .collect();
-        assert_eq!(read, expected, "the groups by priority");
-        // *Time spent* alone, as the total of a project asks for it.
-        let spent = storage
-            .search_totals(
-                &request,
-                &TotalsAsked {
-                    by: None,
-                    sums: sums.get(2..).ok_or("no sum")?.to_vec(),
-                    all: true,
-                },
-            )
-            .await
-            .map_err(|failure| format!("{failure:?}"))?;
-        let only_spent = added(&every);
-        assert_eq!(spent.all.issues, only_spent.issues);
-        assert_eq!(spent.all.sums, only_spent.sums.get(2..).ok_or("no sum")?);
-        // By the people assigned: an issue of two people stands in the group of each.
-        let mut by_person: BTreeMap<GroupPlace, Vec<[Option<i64>; 3]>> = BTreeMap::new();
-        for (made, assigned, spent) in &found {
-            for row in rows_of(assigned) {
-                by_person
-                    .entry(row.place())
-                    .or_default()
-                    .push(generated.values(made, *spent));
-            }
-        }
-        let people = storage
-            .search_totals(
-                &request,
-                &TotalsAsked {
-                    by: Some(GroupBy::of("assignedTo")),
-                    sums,
-                    all: true,
-                },
-            )
-            .await
-            .map_err(|failure| format!("{failure:?}"))?;
-        assert_eq!(
-            people.all,
-            added(&every),
-            "each issue once in the total of all"
-        );
-        let read: BTreeMap<GroupPlace, Total> = people
-            .groups
-            .into_iter()
-            .map(|group| (group.key.place(), group.total))
-            .collect();
-        let expected: BTreeMap<GroupPlace, Total> = by_person
-            .iter()
-            .map(|(key, values)| (key.clone(), added(values)))
-            .collect();
-        assert_eq!(read, expected, "the groups by person");
-        assert_eq!(read.len(), generated.people.len() + 1);
         Ok(())
     })
     .await
@@ -437,106 +580,10 @@ async fn plan_06_the_board_of_a_project_is_the_same_after_the_cut() -> TestResul
         let fixture = fixture(db).await?;
         let storage = &fixture.storage;
         let mut generated = generate(storage).await?;
-        let request = generated.request()?;
-        let found = generated.found();
-        // The counts of the columns: the issues of each status.
-        let mut columns: BTreeMap<GroupPlace, u64> = BTreeMap::new();
-        // The counts of the cells and their first cards, newest first.
-        let mut cells: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>> = BTreeMap::new();
-        for (made, assigned, _) in &found {
-            *columns.entry(status_key(made).place()).or_default() += 1;
-            for row in rows_of(assigned) {
-                cells
-                    .entry((row.place(), status_key(made).place()))
-                    .or_default()
-                    .push(made.id);
-            }
+        for request in generated.requests()? {
+            let cells = counts_hold(storage, &generated, &request).await?;
+            cards_hold(storage, &generated, &request, cells).await?;
         }
-        let counted = |asked: GroupBy| async {
-            storage
-                .search_totals(
-                    &request,
-                    &TotalsAsked {
-                        by: Some(asked),
-                        sums: Vec::new(),
-                        all: true,
-                    },
-                )
-                .await
-                .map_err(|failure| format!("{failure:?}"))
-        };
-        let read: BTreeMap<GroupPlace, u64> = counted(GroupBy::of("status"))
-            .await?
-            .groups
-            .into_iter()
-            .map(|group| (group.key.place(), group.total.issues))
-            .collect();
-        assert_eq!(read, columns, "the counts of the columns");
-        let read: BTreeMap<(GroupPlace, GroupPlace), u64> =
-            counted(GroupBy::of("assignedTo").split_by("status"))
-                .await?
-                .groups
-                .into_iter()
-                .map(|group| {
-                    let then = group.then.ok_or("a cell without its column")?;
-                    Ok::<_, Failure>(((group.key.place(), then.place()), group.total.issues))
-                })
-                .collect::<Result<_, _>>()?;
-        let expected: BTreeMap<(GroupPlace, GroupPlace), u64> = cells
-            .iter()
-            .map(|(cell, issues)| (cell.clone(), u64::try_from(issues.len()).unwrap_or(0)))
-            .collect();
-        assert_eq!(read, expected, "the counts of the cells");
-        // The first cards of every cell, in the order of the search.
-        let column_of: Vec<(GroupKey, usize)> = STATUSES
-            .iter()
-            .enumerate()
-            .map(|(at, status)| (GroupKey::Text((*status).to_owned()), at))
-            .collect();
-        let board = Cells {
-            columns: "status".to_owned(),
-            column_of: column_of.clone(),
-            rows: Some(GroupBy::of("assignedTo")),
-        };
-        let mut rows: Vec<GroupKey> = generated
-            .people
-            .iter()
-            .map(|person| person_key(Some(*person)))
-            .collect();
-        rows.push(GroupKey::Empty);
-        let hits = storage
-            .search_cell_pages(
-                &request,
-                &board,
-                &CellWindow {
-                    skip: 0,
-                    take: CARDS,
-                    only: None,
-                    rows,
-                },
-            )
-            .await
-            .map_err(|failure| format!("{failure:?}"))?;
-        let mut read: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>> = BTreeMap::new();
-        for hit in hits {
-            let column = column_of
-                .iter()
-                .find(|(_, at)| *at == hit.at.column)
-                .map(|(key, _)| key.clone())
-                .ok_or("a card in no column")?;
-            let row = hit.at.row.clone().ok_or("a card in no row")?;
-            read.entry((row.place(), column.place()))
-                .or_default()
-                .push(hit.issue.id);
-        }
-        let expected: BTreeMap<(GroupPlace, GroupPlace), Vec<IssueId>> = cells
-            .into_iter()
-            .map(|(cell, mut issues)| {
-                issues.truncate(usize::try_from(CARDS).unwrap_or(0));
-                (cell, issues)
-            })
-            .collect();
-        assert_eq!(read, expected, "the first cards of every cell");
         Ok(())
     })
     .await
