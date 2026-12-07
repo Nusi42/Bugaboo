@@ -1,7 +1,15 @@
 import { readStoredJson, storageKey, writeStored } from "@bugaboo/ui";
 import { useSyncExternalStore } from "react";
 
+import { projectAddress } from "../../shared/paths.ts";
+import { isAtOrUnder } from "../../shared/paths-within.ts";
 import { createStore } from "../../shared/store.ts";
+import type { ProjectLine } from "./use-projects.ts";
+
+/** Whether the project is the one that is open, or one of its pages. */
+export function isOpen(project: ProjectLine, pathname: string): boolean {
+  return isAtOrUnder(projectAddress(project.shortName), pathname);
+}
 
 /** Remembers in this browser which projects of the tree the person opened. */
 function read(): ReadonlySet<string> {

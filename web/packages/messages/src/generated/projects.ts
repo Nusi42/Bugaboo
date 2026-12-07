@@ -37,6 +37,7 @@ export const messages = {
   "projects.edit-title": "Name and short name",
   "projects.open": "Open the project",
   "projects.settings-back": "Back to the project",
+  "projects.overview-link": "Overview",
   "projects.overview-short-name": "Short name",
   "projects.overview-inside": "Inside",
   "projects.overview-top": "At the top level",

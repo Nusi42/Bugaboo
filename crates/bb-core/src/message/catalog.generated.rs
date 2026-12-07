@@ -7566,6 +7566,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("projects.offered-in-title", "Offered in"),
     ("projects.open", "Open the project"),
     ("projects.overview-inside", "Inside"),
+    ("projects.overview-link", "Overview"),
     ("projects.overview-short-name", "Short name"),
     ("projects.overview-top", "At the top level"),
     ("projects.picker-legend", "Where should it go?"),

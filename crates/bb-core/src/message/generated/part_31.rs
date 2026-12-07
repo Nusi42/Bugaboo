@@ -136,6 +136,9 @@ pub const PROJECTS_HEADING: MessageKey = MessageKey::new("projects.heading");
 pub const PROJECTS_OFFERED_IN_EVERYWHERE: MessageKey =
     MessageKey::new("projects.offered-in-everywhere");
 
+/// The message `projects.overview-link`.
+pub const PROJECTS_OVERVIEW_LINK: MessageKey = MessageKey::new("projects.overview-link");
+
 /// The message `projects.picker-top`.
 pub const PROJECTS_PICKER_TOP: MessageKey = MessageKey::new("projects.picker-top");
 

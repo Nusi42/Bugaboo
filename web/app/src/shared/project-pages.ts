@@ -159,6 +159,15 @@ export const projectPages = {
   },
 } as const satisfies Readonly<Record<string, ProjectPage>>;
 
+/** The pages of a project that stand under it in the sidebar (UX §3.1), in the order they are drawn. */
+export const menuPages: readonly ProjectPage[] = [
+  projectPages.overview,
+  projectPages.issues,
+  projectPages.releases,
+  projectPages.documents,
+  projectPages.settings,
+];
+
 /** The tabs of the settings of a project, in the order they are drawn. */
 export const settingsTabs: readonly ProjectPage[] = [
   projectPages.settings,

@@ -16,15 +16,10 @@ import { Button as TreeButton, Link } from "react-aria-components";
 
 import { messageOf } from "../../shared/errors.ts";
 import { projectAddress } from "../../shared/paths.ts";
-import { isAtOrUnder } from "../../shared/paths-within.ts";
-import { NavLink } from "../shell/index.ts";
-import { toggleOpened, useOpened } from "./tree-state.ts";
+import { NarrowProjects } from "./NarrowProjects.tsx";
+import { ProjectPages } from "./ProjectPages.tsx";
+import { isOpen, toggleOpened, useOpened } from "./tree-state.ts";
 import { linesOf, useProjectList, type ProjectLine } from "./use-projects.ts";
-
-/** Whether the project is the one that is open, or one of its pages. */
-function isOpen(project: ProjectLine, pathname: string): boolean {
-  return isAtOrUnder(projectAddress(project.shortName), pathname);
-}
 
 interface NodeProps {
   readonly project: ProjectLine;
@@ -63,6 +58,9 @@ function Node({ project, pathname, onNavigate }: NodeProps) {
           <span {...partOf(part.projectTreeShort)}>{project.shortName}</span>
         </Link>
       </div>
+      {current ? (
+        <ProjectPages project={project} pathname={pathname} onNavigate={onNavigate} />
+      ) : null}
       {opened ? <Branch inside={project.id} pathname={pathname} onNavigate={onNavigate} /> : null}
     </li>
   );
@@ -101,28 +99,6 @@ function Branch({ inside, pathname, onNavigate }: BranchProps) {
   );
 }
 
-/** The sidebar narrowed to icons: the projects at the top, each with its name in a tooltip. */
-function Narrow({ pathname, onNavigate }: Omit<BranchProps, "inside">) {
-  const list = useProjectList({});
-  const projects = linesOf(list.data?.pages);
-  return (
-    <ul {...partOf(part.list, { variants: ["tight"] })}>
-      {projects.map((project) => (
-        <li key={project.id}>
-          <NavLink
-            href={projectAddress(project.shortName)}
-            icon={iconName.projects}
-            label={project.name}
-            narrow
-            current={isOpen(project, pathname)}
-            {...(onNavigate === undefined ? {} : { onNavigate })}
-          />
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 /**
  * The project tree of the sidebar (UX §3.1, PRJ-02): the projects the person sees, each opening to
  * the projects inside it, one level and one page at a time. What is open is remembered in this
@@ -137,7 +113,7 @@ export function ProjectTree({
 }) {
   const { pathname } = useLocation();
   return narrow ? (
-    <Narrow pathname={pathname} onNavigate={onNavigate} />
+    <NarrowProjects pathname={pathname} onNavigate={onNavigate} />
   ) : (
     <Branch pathname={pathname} onNavigate={onNavigate} />
   );
