@@ -21,13 +21,14 @@ export interface ChipFacts {
   readonly title: string;
 }
 
+/** What the server said about IDs of chips: the facts of each issue the reader sees, `null` for one that stays text. */
+export type ChipAnswers = Readonly<Partial<Record<string, ChipFacts | null>>>;
+
 /**
  * Asks the server about the IDs of chips, for the reader: the facts of each issue the reader sees;
  * an ID that is missing from the answer, or `null`, is hidden or unknown and stays plain text.
  */
-export type ChipReader = (
-  ids: readonly string[],
-) => Promise<Readonly<Partial<Record<string, ChipFacts | null>>>>;
+export type ChipReader = (ids: readonly string[]) => Promise<ChipAnswers>;
 
 /** A chip on the page: the element its status is drawn into, and its ID. */
 export interface ChipPlace {

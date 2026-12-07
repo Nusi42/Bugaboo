@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { part, partOf } from "@bugaboo/ui";
 
-import type { ChipReader } from "./chips.ts";
+import type { ChipAnswers, ChipReader } from "./chips.ts";
 import { loadConversion, type Conversion } from "./conversion.ts";
 import type { Node, Unheld } from "./editor-schema.generated.ts";
 import type { PageEditorLabels } from "./labels.ts";
@@ -21,6 +21,11 @@ export interface PageEditorProps {
   readonly onText: (text: string) => void;
   /** Asks the server, for the reader, about the IDs of the chips. */
   readonly chips: ChipReader;
+  /**
+   * What the reader was told already of the chips of the text (the page as it was read came with them): they are
+   * drawn with the editor, so the text after a chip does not move when the editor opens.
+   */
+  readonly chipsKnown?: ChipAnswers | undefined;
   /** The page is being saved: no change until the answer is there. */
   readonly isDisabled?: boolean;
 }

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { part, partOf } from "@bugaboo/ui";
 
 import { ChipStatus } from "./ChipStatus.tsx";
-import { ChipViews, type ChipReader } from "./chips.ts";
+import { ChipViews, type ChipAnswers, type ChipReader } from "./chips.ts";
 import type { Conversion } from "./conversion.ts";
 import type { Node } from "./editor-schema.generated.ts";
 import { ImageWindow } from "./ImageWindow.tsx";
@@ -18,6 +18,7 @@ export interface RichEditorProps {
   readonly labels: PageEditorLabels;
   readonly onText: (text: string) => void;
   readonly chips: ChipReader;
+  readonly chipsKnown?: ChipAnswers | undefined;
   readonly isDisabled: boolean;
 }
 
@@ -45,7 +46,7 @@ export function RichEditor(props: RichEditorProps) {
       )}
       {/* The text of the page has the look of the page as it is read (the rules of `markdown`). */}
       <div ref={host} {...partOf(part.markdown)} />
-      <ChipStatus views={views} reader={props.chips} />
+      <ChipStatus views={views} reader={props.chips} known={props.chipsKnown} />
       {editor === null ? null : (
         <ImageWindow
           editor={editor}

@@ -4,5 +4,5 @@
  */
 export { PageEditor, type PageEditorProps } from "./PageEditor.tsx";
 export type { PageEditorLabels } from "./labels.ts";
-export type { ChipFacts, ChipReader } from "./chips.ts";
+export type { ChipAnswers, ChipFacts, ChipReader } from "./chips.ts";
 export type { Unheld } from "./editor-schema.generated.ts";
