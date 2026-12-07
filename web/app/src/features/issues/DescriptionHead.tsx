@@ -1,22 +1,11 @@
-import { Button, SaveStatus, partOf, part, type SaveState } from "@bugaboo/ui";
+import { Button, SaveStatus, partOf, part } from "@bugaboo/ui";
 
 import { doNothing } from "../../shared/do-nothing.ts";
+import { saveStateOf } from "../../shared/editing/save-state.ts";
 import { saveLabels } from "../../shared/save-labels.ts";
 import { useShortcuts } from "../../shared/use-shortcuts.ts";
 import type { LongTextWords } from "./long-text-words.ts";
 import type { Description } from "./use-description.ts";
-
-/** Where the save stands, in the three words (UX §6). */
-function saveStateOf(description: Description): SaveState {
-  const { phase, savedAt } = description;
-  if (phase.kind === "saving") {
-    return "saving";
-  }
-  if (phase.kind === "lost") {
-    return "not-saved";
-  }
-  return phase.kind === "reading" && savedAt !== null ? "saved" : "idle";
-}
 
 export interface DescriptionHeadProps {
   readonly description: Description;
@@ -35,7 +24,7 @@ export function DescriptionHead({ description, titleId, canChange, words }: Desc
         {words.title}
       </h2>
       <div {...partOf(part.cardActions)}>
-        <SaveStatus state={saveStateOf(description)} labels={saveLabels(savedAt)} />
+        <SaveStatus state={saveStateOf(description, savedAt)} labels={saveLabels(savedAt)} />
         {canChange && description.phase.kind === "reading" ? (
           <Button onPress={description.open}>{words.edit}</Button>
         ) : null}

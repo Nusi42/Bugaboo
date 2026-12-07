@@ -1,8 +1,8 @@
 import { descriptionEditPart, type SafeHtml } from "@bugaboo/api-client";
 import { partOf, part, useTopKept } from "@bugaboo/ui";
-import { useRef, useState, type ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
 
-import { CompareAndSave } from "./CompareAndSave.tsx";
+import { useComparing } from "../../shared/editing/use-comparing.tsx";
 import { DescriptionEditor, DescriptionReading } from "./DescriptionEditor.tsx";
 import { DescriptionHead } from "./DescriptionHead.tsx";
 import { DescriptionEditNotices } from "./DescriptionEditNotices.tsx";
@@ -57,14 +57,7 @@ export function LongTextBlock({
         comparing={compare.shown}
         onCompare={compare.open}
       />
-      {compare.shown ? (
-        <CompareAndSave
-          mine={description.text}
-          theirs={description.saved}
-          onSave={compare.save}
-          onClose={compare.close}
-        />
-      ) : null}
+      {compare.panel}
       {reading ? (
         <DescriptionReading html={html} filled={filled} empty={words.empty} />
       ) : (
@@ -72,25 +65,6 @@ export function LongTextBlock({
       )}
     </LongTextSection>
   );
-}
-
-/** *Compare and save* beside a long text: whether it is shown, and what opens, saves and closes it. */
-function useComparing(description: Description) {
-  const [comparing, setComparing] = useState(false);
-  return {
-    shown: comparing && description.phase.kind !== "reading",
-    open: () => {
-      setComparing(true);
-      description.reread();
-    },
-    save: (text: string) => {
-      setComparing(false);
-      description.resolve(text);
-    },
-    close: () => {
-      setComparing(false);
-    },
-  };
 }
 
 /** The section of a long text: the editor closing onto the saved text, or opening, leaves its top where it stands. */
