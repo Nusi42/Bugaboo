@@ -322,3 +322,15 @@ reason = "Manage versions is the permission of documents that deletes an older v
 term = "bucket"
 at = ["userDocs/install/file-storage.md"]
 reason = "The bucket of S3-compatible storage (ADR-0052, decision 10): the name the storage itself gives the place it keeps the files in, and part of the setting files_s3_bucket; not the groups of a search."
+
+[[allow]]
+term = "made"
+at = ["userDocs/README.md", "userDocs/documents/*.md"]
+phrases = ["ready-made page", "Ready-made page", "ready-made pages", "Ready-made pages"]
+reason = "Ready-made page is the glossary's own term (Ready-made page): a page Bugaboo offers to start a new page from. It does not mean creating something, which the glossary calls Create."
+
+[[allow]]
+term = "link"
+at = ["userDocs/documents/*.md"]
+phrases = ["Link an issue", "linked by hand", "Linked", "links an issue"]
+reason = "Link an issue is the glossary's own term (ADR-0051, decision 8): a document and an issue connected by hand or by a page that names the issue. Not the connection between two issues, which is a Relation."

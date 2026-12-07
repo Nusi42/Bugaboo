@@ -14,6 +14,7 @@ End-user and administrator documentation. It is written alongside the work on Bu
 - [People, groups and roles](people/README.md): the list of people and the invitations, groups, roles and permissions, and who has which role
 - [What roles see](permissions/README.md): field permissions, who sees people, and check access
 - [Files](files/README.md): adding files to issues and comments, previews, downloads, limits
+- [Documents](documents/README.md): the folders, pages and files of a project, editing a page, ready-made pages, chips and related issues
 - [Working hours and time settings](working-hours/README.md): the rules, the keep period, Totals only, Billable and the defaults of a project
 - [Notifications](notifications/README.md): the page, Notification settings, your handle, and the mail server
 - [Time and working hours](time/README.md): the timesheet and working hours of others
