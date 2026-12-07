@@ -28,10 +28,12 @@ export function ReadyMadeEditor({ page, onDone, onDelete }: ReadyMadeEditorProps
   const kind = text.phase.kind;
   const saving = kind === "saving";
   const held = kind === "held";
+  // The editor opens again after a save, untouched until the next change: the save stands as *Saved*.
+  const saveState = kind === "open" && savedAt !== null ? "saved" : saveStateOf(text, savedAt);
   return (
     <div {...partOf(part.documentPageBody)}>
       <div {...partOf(part.documentPageActions)}>
-        <SaveStatus state={saveStateOf(text, savedAt)} labels={saveLabels(savedAt)} />
+        <SaveStatus state={saveState} labels={saveLabels(savedAt)} />
         <Button look={buttonLook.primary} isPending={saving} onPress={text.save}>
           {t("common.save")}
         </Button>

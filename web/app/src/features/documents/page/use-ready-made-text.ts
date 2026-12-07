@@ -41,9 +41,13 @@ export function useReadyMadeText(page: Schema<"ReadyMadePageItem">): ReadyMadeTe
     save,
     refresh,
   });
+  // The editor stays open: after a save the next change takes the lock again.
   const { open } = text;
+  const reading = text.phase.kind === "reading";
   useEffect(() => {
-    open();
-  }, [open]);
+    if (reading) {
+      open();
+    }
+  }, [open, reading]);
   return { text, savedAt };
 }

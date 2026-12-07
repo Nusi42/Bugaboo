@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Button, buttonLook, partOf, part, SaveStatus } from "@bugaboo/ui";
+import { Button, buttonLook, partOf, part, SaveStatus, useLayout } from "@bugaboo/ui";
 
 import { saveStateOf } from "../../../shared/editing/save-state.ts";
 import { saveLabels } from "../../../shared/save-labels.ts";
@@ -20,6 +20,8 @@ export interface PageActionsProps {
  */
 export function PageActions({ item, page }: PageActionsProps) {
   const section = useSection();
+  // On a phone *Edit* stands in the bar of the page (UX §3.3).
+  const phone = useLayout() === "phone";
   const { text } = page;
   const kind = text.phase.kind;
   const editing = kind !== "reading";
@@ -28,7 +30,7 @@ export function PageActions({ item, page }: PageActionsProps) {
   return (
     <div {...partOf(part.documentPageActions)}>
       <SaveStatus state={saveStateOf(text, page.savedAt)} labels={saveLabels(page.savedAt)} />
-      {!editing && item.may_change ? (
+      {!editing && item.may_change && !phone ? (
         <Button onPress={text.open}>{t("documents.edit")}</Button>
       ) : null}
       {editing ? (

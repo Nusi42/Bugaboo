@@ -37,7 +37,12 @@ export function PageBody({ item, page }: PageActionsProps) {
       {reading ? (
         <ReadingBox item={item} opens={item.may_change && kind === "reading"} onOpen={text.open} />
       ) : (
-        <EditorInPlace name={item.name} text={text} fallback={<PageReading item={item} />} />
+        <EditorInPlace
+          name={item.name}
+          text={text}
+          fallback={<PageReading item={item} />}
+          issues={item.page?.issues}
+        />
       )}
     </div>
   );

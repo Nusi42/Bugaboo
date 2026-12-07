@@ -10831,11 +10831,20 @@ base "[data-part=markdown] [contenteditable] input[type=checkbox]" {
 
 // An issue ID in the editor is drawn as every ID at once; its status and title follow it when the
 // server has answered, so nothing before them moves, and an ID the reader may not see stays the ID.
-base "[data-part=markdown] [contenteditable] [data-part=issue-id] + span:not(:empty)" {
+// A page that is read draws its chips the same way, so they stand where the editor puts them.
+mixin "chip-facts" {
     display inline-flex
     align-items baseline
     gap "$space-1"
     margin-inline-start "$space-1"
+}
+
+base "[data-part=markdown] [data-kind=issue-id] + span:not(:empty)" {
+    use "chip-facts"
+}
+
+base "[data-part=markdown] [contenteditable] [data-part=issue-id] + span:not(:empty)" {
+    use "chip-facts"
 }
 
 // ───────────── Sub-issues, related issues, history and followers (M3 WP-07) ─────────────
@@ -21250,7 +21259,7 @@ part "documents.tree" "documents.main" "documents.side" {
     border-radius "$r-card"
 }
 
-part "documents[variant=computer] documents.tree" "documents[variant=tablet] documents.tree" "documents.main" "documents.side" {
+part "documents[variant=computer] documents.tree" "documents[variant=tablet] documents.tree" "documents[variant=computer] documents.main" "documents[variant=tablet] documents.main" "documents.side" {
     use "pane-scroll-box"
 }
 
@@ -21258,7 +21267,7 @@ part "documents[variant=computer] documents.tree" "documents[variant=tablet] doc
     flex "0 0 $size-list"
 }
 
-part "documents.main" {
+part "documents[variant=computer] documents.main" "documents[variant=tablet] documents.main" {
     flex "1 1 0"
     padding "$space-5"
 }
@@ -21413,11 +21422,11 @@ part "document-head.step" {
     gap "$space-1"
 }
 
+// The buttons follow the name, so a button that comes when the editor opens stands after the others and moves none.
 part "document-head.title" {
     display flex
     flex-wrap wrap
     align-items center
-    justify-content space-between
     gap "$space-2"
 }
 
@@ -21532,4 +21541,29 @@ part "issue-document" {
     align-items center
     gap "$space-2"
     min-width 0
+}
+
+// Reading and editing are one page (UX §4.8, §6.4): on a computer and a tablet the room of the toolbar of the editor
+// is kept above the text while it is read, and the toolbar takes that room when the editor opens, so the text stays
+// where it was. On a phone the toolbar stands in the flow, where it may take two lines.
+part "documents[variant=computer] document-page.body" "documents[variant=tablet] document-page.body" {
+    position relative
+    padding-block-start "calc($size-control + $space-2)"
+}
+
+part "documents[variant=computer] document-page.body markdown.toolbar" "documents[variant=tablet] document-page.body markdown.toolbar" {
+    position absolute
+    inset-block-start 0
+    inset-inline 0
+}
+
+part "documents[variant=computer] document-page.body markdown.editor" "documents[variant=tablet] document-page.body markdown.editor" {
+    gap 0
+}
+
+// The text of a page that is read stands where the editor's box puts it: the room of the box's edge and padding is
+// kept around it, without the edge, so the words stay in their places when the editor opens (UX §6.4).
+part "document-page.reading markdown" {
+    padding "$space-3"
+    border "$border-width solid transparent"
 }

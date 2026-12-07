@@ -1,25 +1,30 @@
+import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
-import { Icon, iconName, iconSize, Link, MarkdownView, partOf, part } from "@bugaboo/ui";
+import { Icon, iconName, iconSize, Link, partOf, part } from "@bugaboo/ui";
 import { useRef } from "react";
 
 import { documentAddress } from "../../shared/document-address.ts";
 import type { DocumentBodyProps } from "./bodies.ts";
 import { useFolder } from "./documents.ts";
 import { useReportHeadings } from "./headings.ts";
+import { ReadingText } from "./ReadingText.tsx";
 import { useSection } from "./section.ts";
+
+/** No chip: a page without issues, or one that is not a page. */
+const noIssues: readonly Schema<"IssueRef">[] = [];
 
 /** A page as the server rendered it: the chips show the status of the issues the reader sees. */
 export function PageReading({ item }: DocumentBodyProps) {
   const body = useRef<HTMLDivElement>(null);
   const text = item.page?.text ?? "";
   const html = item.page?.html;
-  useReportHeadings(body, text);
+  useReportHeadings(body, item.id, text);
   return (
     <div ref={body} {...partOf(part.documentPageText)}>
       {html === undefined || text === "" ? (
         <p {...partOf(part.muted)}>{t("documents.empty-text")}</p>
       ) : (
-        <MarkdownView html={html} />
+        <ReadingText html={html} issues={item.page?.issues ?? noIssues} />
       )}
     </div>
   );

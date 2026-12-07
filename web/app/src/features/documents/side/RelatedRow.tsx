@@ -18,26 +18,24 @@ export function RelatedRow({ item, related, onProblem }: RelatedRowProps) {
   const { issue, kinds } = related;
   const byHand = kinds.includes(BY_HAND);
   return (
-    <li>
-      <IssueRefRow
-        issue={issue}
-        meaning={byHand ? t("documents.linked-by-hand") : t("documents.mentioned-in")}
-        action={
-          item.may_change && byHand ? (
-            <Button
-              look={buttonLook.quiet}
-              aria-label={t("documents.unlink", { issue: issue.readable_id })}
-              onPress={() => {
-                unlinkIssue(item, issue.readable_id).catch((error: unknown) => {
-                  onProblem(messageOf(error));
-                });
-              }}
-            >
-              {t("documents.unlink-short")}
-            </Button>
-          ) : null
-        }
-      />
-    </li>
+    <IssueRefRow
+      issue={issue}
+      meaning={byHand ? t("documents.linked-by-hand") : t("documents.mentioned-in")}
+      action={
+        item.may_change && byHand ? (
+          <Button
+            look={buttonLook.quiet}
+            aria-label={t("documents.unlink", { issue: issue.readable_id })}
+            onPress={() => {
+              unlinkIssue(item, issue.readable_id).catch((error: unknown) => {
+                onProblem(messageOf(error));
+              });
+            }}
+          >
+            {t("documents.unlink-short")}
+          </Button>
+        ) : null
+      }
+    />
   );
 }

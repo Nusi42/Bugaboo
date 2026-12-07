@@ -11072,6 +11072,13 @@ textarea,
   accent-color: var(--accent);
 }
 
+[data-part="markdown"] [data-kind="issue-id"] + span:not(:empty) {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+  margin-inline-start: var(--space-1);
+}
+
 [data-part="markdown"] [contenteditable] [data-part="issue-id"] + span:not(:empty) {
   display: inline-flex;
   align-items: baseline;
@@ -15667,7 +15674,8 @@ textarea,
 
 [data-part="documents"][data-variant~="computer"] [data-part="documents.tree"],
 [data-part="documents"][data-variant~="tablet"] [data-part="documents.tree"],
-[data-part="documents.main"],
+[data-part="documents"][data-variant~="computer"] [data-part="documents.main"],
+[data-part="documents"][data-variant~="tablet"] [data-part="documents.main"],
 [data-part="documents.side"] {
   scroll-padding: var(--ring-room);
   margin-block: 0;
@@ -15679,7 +15687,8 @@ textarea,
 @media print {
   [data-part="documents"][data-variant~="computer"] [data-part="documents.tree"],
   [data-part="documents"][data-variant~="tablet"] [data-part="documents.tree"],
-  [data-part="documents.main"],
+  [data-part="documents"][data-variant~="computer"] [data-part="documents.main"],
+  [data-part="documents"][data-variant~="tablet"] [data-part="documents.main"],
   [data-part="documents.side"] {
     flex: none;
     height: auto;
@@ -15694,7 +15703,8 @@ textarea,
   flex: 0 0 var(--size-list);
 }
 
-[data-part="documents.main"] {
+[data-part="documents"][data-variant~="computer"] [data-part="documents.main"],
+[data-part="documents"][data-variant~="tablet"] [data-part="documents.main"] {
   flex: 1 1 0;
   padding: var(--space-5);
 }
@@ -15881,7 +15891,6 @@ textarea,
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: var(--space-2);
 }
 
@@ -15999,4 +16008,35 @@ textarea,
   align-items: center;
   gap: var(--space-2);
   min-width: 0;
+}
+
+[data-part="documents"][data-variant~="computer"] [data-part="document-page.body"],
+[data-part="documents"][data-variant~="tablet"] [data-part="document-page.body"] {
+  position: relative;
+  padding-block-start: calc(var(--size-control) + var(--space-2));
+}
+
+[data-part="documents"][data-variant~="computer"]
+  [data-part="document-page.body"]
+  [data-part="markdown.toolbar"],
+[data-part="documents"][data-variant~="tablet"]
+  [data-part="document-page.body"]
+  [data-part="markdown.toolbar"] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0;
+}
+
+[data-part="documents"][data-variant~="computer"]
+  [data-part="document-page.body"]
+  [data-part="markdown.editor"],
+[data-part="documents"][data-variant~="tablet"]
+  [data-part="document-page.body"]
+  [data-part="markdown.editor"] {
+  gap: 0;
+}
+
+[data-part="document-page.reading"] [data-part="markdown"] {
+  padding: var(--space-3);
+  border: var(--border-width) solid transparent;
 }

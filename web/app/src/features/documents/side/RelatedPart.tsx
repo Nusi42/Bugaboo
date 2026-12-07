@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Button, partOf, part, ShowMoreOf } from "@bugaboo/ui";
+import { Alert, alertTone, Button, ListGrid, partOf, part, ShowMoreOf } from "@bugaboo/ui";
 import { useState } from "react";
 
 import { useSection } from "../section.ts";
@@ -23,11 +23,13 @@ export function RelatedPart({ item }: SidePartProps) {
       {related.length === 0 && !list.isPending ? (
         <p {...partOf(part.muted)}>{t("documents.related-none")}</p>
       ) : null}
-      <ul {...partOf(part.list, { variants: ["tight"] })}>
-        {related.map((each) => (
-          <RelatedRow key={each.issue.id} item={item} related={each} onProblem={setProblem} />
-        ))}
-      </ul>
+      {related.length === 0 ? null : (
+        <ListGrid label={t("documents.related-issues")}>
+          {related.map((each) => (
+            <RelatedRow key={each.issue.id} item={item} related={each} onProblem={setProblem} />
+          ))}
+        </ListGrid>
+      )}
       <ShowMoreOf label={t("documents.show-more")} list={list} />
       {item.may_change ? (
         <Button

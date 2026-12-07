@@ -15,35 +15,44 @@ export interface Heading {
 /** The headings a page may have, as the renderer writes them. */
 const headingTags = "h1, h2, h3, h4";
 
-const headings = createStore<readonly Heading[]>([]);
+/** The headings last read, with the page they were read from. */
+interface Read {
+  readonly page: string;
+  readonly headings: readonly Heading[];
+}
+
+const read = createStore<Read>({ page: "", headings: [] });
+
+/** No heading: a page not read yet. */
+const none: readonly Heading[] = [];
 
 /**
- * Reads the headings of the page drawn in `ref` whenever its text changes, so *On this page* lists them; a page that
- * is not drawn any more leaves none behind.
+ * Reads the headings of the page drawn in `ref` whenever its text changes, so *On this page* lists them. They stay
+ * while the page is edited, so the side does not change under the editor (UX §6.4).
  */
 export function useReportHeadings(
   ref: Readonly<RefObject<HTMLElement | null>>,
+  page: string,
   text: string,
 ): void {
   useLayoutEffect(() => {
     // An empty page has no headings; the text is what changes them.
     const found =
       text === "" ? [] : [...(ref.current?.querySelectorAll<HTMLElement>(headingTags) ?? [])];
-    headings.replace(
-      found.map((element, place) => ({
+    read.replace({
+      page,
+      headings: found.map((element, place) => ({
         text: element.textContent,
         level: Number(element.tagName.slice(1)),
         element,
         place,
       })),
-    );
-    return () => {
-      headings.replace([]);
-    };
-  }, [ref, text]);
+    });
+  }, [ref, page, text]);
 }
 
-/** The headings of the page that is open. */
-export function useHeadings(): readonly Heading[] {
-  return useSyncExternalStore(headings.subscribe, headings.snapshot);
+/** The headings of the page with this address, as last read. */
+export function useHeadings(page: string): readonly Heading[] {
+  const last = useSyncExternalStore(read.subscribe, read.snapshot);
+  return last.page === page ? last.headings : none;
 }
