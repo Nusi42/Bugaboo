@@ -12,6 +12,21 @@ const DocumentsScreen = lazyRouteComponent(
   "DocumentsPage",
 );
 
+const DocumentSearchScreen = lazyRouteComponent(
+  async () => (await import("../features/documents/index.ts")).loadDocumentSearchPage(),
+  "DocumentSearchPage",
+);
+
+/** *Search documents* over every project the person sees, `/search/documents` (DOC-05). */
+export const searchDocumentsRoute = createRoute({
+  getParentRoute: () => appRoute,
+  path: paths.searchDocuments,
+  loader: loadsScreen(DocumentSearchScreen),
+  component: function SearchDocuments() {
+    return <DocumentSearchScreen />;
+  },
+});
+
 /** The documents section with what the address names open in it; nothing before the project is in the address. */
 function useDocumentsAt(): ReactNode {
   const project = useAddressPart(routeParam.project);

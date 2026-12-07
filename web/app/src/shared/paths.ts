@@ -95,6 +95,7 @@ export const paths = {
   issueMap: `${appPaths.issue}/map`,
   run: "/runs/$run",
   search: "/search",
+  searchDocuments: "/search/documents",
   savedSearch: appPaths.savedSearch,
   dashboard: "/d/$dashboard",
 } as const;

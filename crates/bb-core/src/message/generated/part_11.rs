@@ -64,6 +64,9 @@ pub const DATA_EXPORTS_COL_REASON: MessageKey = MessageKey::new("data-exports.co
 /// The message `data-exports.create`.
 pub const DATA_EXPORTS_CREATE: MessageKey = MessageKey::new("data-exports.create");
 
+/// The message `documents.found-in-page`.
+pub const DOCUMENTS_FOUND_IN_PAGE: MessageKey = MessageKey::new("documents.found-in-page");
+
 /// The message `error.correction.own-profile`.
 pub const ERROR_CORRECTION_OWN_PROFILE: MessageKey =
     MessageKey::new("error.correction.own-profile");

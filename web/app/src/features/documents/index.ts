@@ -8,6 +8,12 @@ import { lazyRouteComponent } from "@tanstack/react-router";
  * first opened, through its route, so the first page brings none of it (PERF-BUNDLE). The rest of this entry is what
  * other screens need of documents.
  */
+export function loadDocumentSearchPage(): Promise<
+  typeof import("./search/DocumentSearchPage.tsx")
+> {
+  return import("./search/DocumentSearchPage.tsx");
+}
+
 export function loadDocumentsPage(): Promise<typeof import("./DocumentsPage.tsx")> {
   return import("./DocumentsPage.tsx");
 }

@@ -64,6 +64,9 @@ pub const DOCUMENTS_ITEM_DONE: MessageKey = MessageKey::new("documents.item-done
 /// The message `documents.move-here`.
 pub const DOCUMENTS_MOVE_HERE: MessageKey = MessageKey::new("documents.move-here");
 
+/// The message `documents.search-more`.
+pub const DOCUMENTS_SEARCH_MORE: MessageKey = MessageKey::new("documents.search-more");
+
 /// The message `documents.unheld.other`.
 pub const DOCUMENTS_UNHELD_OTHER: MessageKey = MessageKey::new("documents.unheld.other");
 

@@ -51,4 +51,9 @@ export const projectReleasesRoute = createRoute({
     return project === undefined ? null : <ReleasesScreen address={project} />;
   },
 });
-export { documentNamedRoute, documentRoute, projectDocumentsRoute } from "./document-pages.tsx";
+export {
+  documentNamedRoute,
+  documentRoute,
+  projectDocumentsRoute,
+  searchDocumentsRoute,
+} from "./document-pages.tsx";

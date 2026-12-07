@@ -49,6 +49,9 @@ pub const DASHBOARDS_KIND_SMALL_TIMELINE: MessageKey =
 /// The message `dashboards.time`.
 pub const DASHBOARDS_TIME: MessageKey = MessageKey::new("dashboards.time");
 
+/// The message `documents.found-in-name`.
+pub const DOCUMENTS_FOUND_IN_NAME: MessageKey = MessageKey::new("documents.found-in-name");
+
 /// The message `error.keeping.past-changed`.
 pub const ERROR_KEEPING_PAST_CHANGED: MessageKey = MessageKey::new("error.keeping.past-changed");
 

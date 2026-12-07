@@ -19,6 +19,8 @@ export const documentKeys = {
   versions: (project: string, id: string) => ["documents", "versions", project, id],
   /** The documents linked to one issue. */
   ofIssue: (issue: string) => ["documents", "of-issue", issue],
+  /** The hits of *Search documents* for some words, in one project or in all (`null`). */
+  search: (project: string | null, words: string) => ["documents", "search", project, words],
   /** The ready-made pages of the organization. */
   readyMade: () => ["documents", "ready-made"],
   /** One ready-made page with its text. */

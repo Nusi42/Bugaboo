@@ -48,6 +48,9 @@ pub const DOCUMENTS_IMAGE_TITLE: MessageKey = MessageKey::new("documents.image-t
 /// The message `documents.new`.
 pub const DOCUMENTS_NEW: MessageKey = MessageKey::new("documents.new");
 
+/// The message `documents.search-nothing`.
+pub const DOCUMENTS_SEARCH_NOTHING: MessageKey = MessageKey::new("documents.search-nothing");
+
 /// The message `error.document.folder-in-trash`.
 pub const ERROR_DOCUMENT_FOLDER_IN_TRASH: MessageKey =
     MessageKey::new("error.document.folder-in-trash");

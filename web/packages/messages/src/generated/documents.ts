@@ -3,6 +3,12 @@
 import { register } from "../registry.ts";
 
 export const messages = {
+  "documents.search-placeholder": "Words in names, pages and files",
+  "documents.search-nothing": "No documents with these words.",
+  "documents.search-more": "Show more documents",
+  "documents.found-in-name": "Found in the name",
+  "documents.found-in-page": "Found in the page",
+  "documents.found-in-file": "Found in the file",
   "documents.tree-label": "Folders, pages and files",
   "documents.top": "Documents",
   "documents.none": "No folders, pages or files yet.",

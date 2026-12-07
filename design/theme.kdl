@@ -21458,6 +21458,30 @@ part "document-head.name" {
     overflow-wrap anywhere
 }
 
+// One hit of *Search documents*: its name, where it is and where the words were found, then the words around them.
+part "document-hit" {
+    display flex
+    flex-direction column
+    gap "$space-1"
+    min-width 0
+    padding-block "$space-2"
+}
+
+part "document-hit.name" {
+    display flex
+    align-items center
+    gap "$space-2"
+    min-width 0
+    overflow-wrap anywhere
+}
+
+part "document-hit.piece" {
+    margin 0
+    color "$fg"
+    font-size "$fs-sm"
+    overflow-wrap anywhere
+}
+
 part "document-main" {
     display flex
     flex-direction column

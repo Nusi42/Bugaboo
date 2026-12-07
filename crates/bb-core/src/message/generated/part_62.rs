@@ -61,6 +61,9 @@ pub const CONNECT_WHERE_COMPUTER: MessageKey = MessageKey::new("connect.where-co
 /// The message `dashboards.move-down`.
 pub const DASHBOARDS_MOVE_DOWN: MessageKey = MessageKey::new("dashboards.move-down");
 
+/// The message `documents.search-label`.
+pub const DOCUMENTS_SEARCH_LABEL: MessageKey = MessageKey::new("documents.search-label");
+
 /// The message `error.data-export.reason-needed`.
 pub const ERROR_DATA_EXPORT_REASON_NEEDED: MessageKey =
     MessageKey::new("error.data-export.reason-needed");

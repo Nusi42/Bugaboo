@@ -786,6 +786,7 @@ export const messages = {
     "This version is inside the keep period of the project's documents and cannot be deleted yet.",
   "documents.restored-from": "Restored from version {number}",
   "documents.nav": "Documents",
+  "documents.search-label": "Search documents",
   "documents.page-title": "{project} documents",
   "documents.move-to": "Move to …",
   "release-state.planned": "Planned",

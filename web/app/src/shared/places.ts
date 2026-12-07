@@ -76,6 +76,15 @@ export const places: readonly Place[] = [
     listed: false,
   },
   {
+    // *Search documents* over every project the person sees (DOC-05).
+    path: paths.searchDocuments,
+    name: "documents.search-label",
+    icon: iconName.search,
+    parent: paths.search,
+    page: "work",
+    listed: true,
+  },
+  {
     path: paths.savedSearch,
     name: "search.saved-heading",
     icon: iconName.search,

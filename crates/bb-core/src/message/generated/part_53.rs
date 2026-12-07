@@ -63,6 +63,10 @@ pub const DOCUMENTS_FOLDER_EMPTY: MessageKey = MessageKey::new("documents.folder
 /// The message `documents.image-description`.
 pub const DOCUMENTS_IMAGE_DESCRIPTION: MessageKey = MessageKey::new("documents.image-description");
 
+/// The message `documents.search-placeholder`.
+pub const DOCUMENTS_SEARCH_PLACEHOLDER: MessageKey =
+    MessageKey::new("documents.search-placeholder");
+
 /// The message `export.page.what-you-are`.
 pub const EXPORT_PAGE_WHAT_YOU_ARE: MessageKey = MessageKey::new("export.page.what-you-are");
 
