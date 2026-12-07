@@ -1,15 +1,8 @@
 import { t } from "@bugaboo/messages";
-import {
-  ActionMenu,
-  iconName,
-  partOf,
-  part,
-  type ActionMenuTriggerProps,
-  type MenuAction,
-} from "@bugaboo/ui";
+import { ActionMenu, iconName, partOf, part, type MenuAction } from "@bugaboo/ui";
 import { Button, Toolbar } from "react-aria-components";
 
-import { BarPlace } from "../shell/index.ts";
+import { BarMoreButton, BarPlace } from "../shell/index.ts";
 import { TimerBarButton, TimerNotice, type EntryIssue } from "../time/index.ts";
 
 export interface IssueBarProps {
@@ -20,15 +13,6 @@ export interface IssueBarProps {
   readonly actions: readonly MenuAction[];
   /** The issue, for the timer: none when the person may not book time on it or the page does not know it. */
   readonly issue: EntryIssue | undefined;
-}
-
-/** The button that opens *More*. */
-function MoreButton({ label, onOpen }: ActionMenuTriggerProps) {
-  return (
-    <Button {...partOf(part.bottomBarItem)} {...(onOpen === undefined ? {} : { onPress: onOpen })}>
-      <BarPlace icon={iconName.more}>{label}</BarPlace>
-    </Button>
-  );
 }
 
 /**
@@ -62,7 +46,7 @@ export function IssueBar({ onStatus, onComment, actions, issue }: IssueBarProps)
             label={t("issues.more")}
             actions={actions}
             cancelLabel={t("common.cancel")}
-            trigger={MoreButton}
+            trigger={BarMoreButton}
           />
         </div>
       </Toolbar>

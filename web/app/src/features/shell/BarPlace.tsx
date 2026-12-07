@@ -1,4 +1,12 @@
-import { Icon, type IconName, partOf, part } from "@bugaboo/ui";
+import {
+  Icon,
+  iconName,
+  type ActionMenuTriggerProps,
+  type IconName,
+  partOf,
+  part,
+} from "@bugaboo/ui";
+import { Button } from "react-aria-components";
 import type { ReactNode } from "react";
 
 import { Count } from "./Count.tsx";
@@ -25,5 +33,14 @@ export function BarPlace({ icon, count, children }: BarPlaceProps) {
         <Count count={count} look={partOf(part.bottomBarCount)} />
       </span>
     </>
+  );
+}
+
+/** The place of a bar of a phone that opens *More* of what is open (an issue, a page). */
+export function BarMoreButton({ label, onOpen }: ActionMenuTriggerProps) {
+  return (
+    <Button {...partOf(part.bottomBarItem)} {...(onOpen === undefined ? {} : { onPress: onOpen })}>
+      <BarPlace icon={iconName.more}>{label}</BarPlace>
+    </Button>
   );
 }
