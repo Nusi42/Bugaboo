@@ -4,6 +4,9 @@ import { register } from "../registry.ts";
 
 export const messages = {
   "home.title": "Welcome, {name}",
+  "home.recent": "Recently opened",
+  "home.recent-nothing":
+    "Nothing yet. The issues and documents you open show here, on every device.",
   "home.admin":
     "You can look after this server. Organization settings shows what you may do there.",
 } as const;

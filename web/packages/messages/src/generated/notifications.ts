@@ -40,7 +40,6 @@ export const messages = {
   "notifications.show-result": "Show the result",
   "notifications.hide-result": "Hide the result",
   "notifications.show-all": "Show all notifications",
-  "notifications.start-nothing": "Nothing new.",
   "notifications.customize-intro":
     "Choose for each kind of event whether you hear of it in the app, by e-mail, in both or not at all. You never hear of your own changes. E-mail goes only when your organization has switched it on.",
   "notifications.kind": "What happens",

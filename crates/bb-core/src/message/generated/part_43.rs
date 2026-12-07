@@ -93,6 +93,9 @@ pub const HOLIDAY_ALL_SAINTS: MessageKey = MessageKey::new("holiday.all-saints")
 /// The message `holiday.new-year`.
 pub const HOLIDAY_NEW_YEAR: MessageKey = MessageKey::new("holiday.new-year");
 
+/// The message `home.recent`.
+pub const HOME_RECENT: MessageKey = MessageKey::new("home.recent");
+
 /// The message `host.part.tls-key`.
 pub const HOST_PART_TLS_KEY: MessageKey = MessageKey::new("host.part.tls-key");
 

@@ -7,18 +7,19 @@ import { paths } from "../../shared/paths.ts";
 import { useMe, usePermissions } from "../../shared/use-me.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
 import { mayOpen } from "../shell/index.ts";
+import { RecentlyOpenedBlock } from "./RecentlyOpenedBlock.tsx";
 
 /** The boxes of the person's own dashboard, loaded with the dashboards when the start page is first shown. */
 const HomeBoxes = lazyRouteComponent(() => import("../dashboards/index.ts"), "HomeBoxes");
 
-/** *Notifications* of the start page, loaded when the start page is first shown, so the first page stays small. */
-const NotificationsBlock = lazyRouteComponent(
+/** *Mentions* of the start page, loaded when the start page is first shown, so the first page stays small. */
+const MentionsBlock = lazyRouteComponent(
   () => import("../notifications/index.ts"),
-  "NotificationsBlock",
+  "MentionsBlock",
 );
 
 /** The start page of somebody who is signed in (UX §4.1): a greeting, a hint to look after the server for
- * those who may, the newest unread notifications as a fixed block, and below them the person's own dashboard, whose
+ * those who may, the two fixed blocks *Mentions* and *Recently opened*, and below them the person's own dashboard, whose
  * *Customize* is its *Change* (ADR-0050, decision 6). */
 export function HomePage() {
   const me = useMe();
@@ -36,8 +37,11 @@ export function HomePage() {
       </Card>
       <ReadingHold>
         <Suspense fallback={<HoldWhileLoading />}>
-          <NotificationsBlock />
+          <MentionsBlock />
         </Suspense>
+      </ReadingHold>
+      <ReadingHold>
+        <RecentlyOpenedBlock />
       </ReadingHold>
       <ReadingHold>
         <Suspense fallback={<HoldWhileLoading />}>

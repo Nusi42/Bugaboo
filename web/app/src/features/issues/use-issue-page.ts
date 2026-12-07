@@ -3,6 +3,7 @@ import { useLayout } from "@bugaboo/ui";
 
 import { useFormLayout } from "../layouts/index.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
+import { useRecordOpen } from "../../shared/recently-opened.ts";
 import { valuesOf } from "./block-values.ts";
 import { rowStatus } from "./row-status.ts";
 import { maskOf, type IssueBlockProps, type IssueDetail } from "./slots.ts";
@@ -32,6 +33,7 @@ export function useIssuePage(detail: IssueDetail, address: string): IssuePageSta
   const key = issue.readable_id ?? address;
   const version = useIssueWatch(issue, address);
   usePageTitle(t("issues.title-of", { key, title: issue.title ?? "" }));
+  useRecordOpen({ kind: "issue", target: key });
   return {
     changes,
     blocks: {

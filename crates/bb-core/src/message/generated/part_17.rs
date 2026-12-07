@@ -127,9 +127,6 @@ pub const MY_DATA_MAKING: MessageKey = MessageKey::new("my-data.making");
 pub const NOTIFICATIONS_RULE_RUNS_OUT_SOON: MessageKey =
     MessageKey::new("notifications.rule-runs-out-soon");
 
-/// The message `notifications.start-nothing`.
-pub const NOTIFICATIONS_START_NOTHING: MessageKey = MessageKey::new("notifications.start-nothing");
-
 /// The message `old-records.intro`.
 pub const OLD_RECORDS_INTRO: MessageKey = MessageKey::new("old-records.intro");
 
@@ -196,6 +193,9 @@ pub const RUNS_OUTCOME_KEPT_NOT_UNDOABLE: MessageKey =
 
 /// The message `search.bar.kind-operator`.
 pub const SEARCH_BAR_KIND_OPERATOR: MessageKey = MessageKey::new("search.bar.kind-operator");
+
+/// The message `search.recent-heading`.
+pub const SEARCH_RECENT_HEADING: MessageKey = MessageKey::new("search.recent-heading");
 
 /// The message `setting.keeping.dead-job-days.help`.
 pub const SETTING_KEEPING_DEAD_JOB_DAYS_HELP: MessageKey =

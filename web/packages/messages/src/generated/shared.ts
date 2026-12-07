@@ -911,7 +911,6 @@ export const messages = {
     "Bugaboo could not give every issue of a project its new ID",
   "notifications.issue-ids-failed-hidden":
     "Bugaboo could not give the issues of a project their new IDs. You cannot see that project any more",
-  "notifications.start-nothing": "Nothing new.",
   "notifications.count-capped": "{max}+",
   "permission.see-working-hours-of-others": "See working hours of others",
   "permission.create-agents": "Create agents that work for you, and hand them work in the project",

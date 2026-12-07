@@ -34,6 +34,8 @@ export const messages = {
   "search.actions": "Actions",
   "search.count": "{count, plural, one {# result} other {# results}}",
   "search.partial": "Some results could not be loaded.",
+  "search.recent-heading": "Recent",
+  "search.documents-heading": "Documents",
   "common.saved-mine": "Mine",
   "common.saved-shared": "Shared with me",
   "common.saved-by-separator": ", ",

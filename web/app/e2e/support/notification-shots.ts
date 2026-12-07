@@ -19,7 +19,7 @@ export async function shootNotifications(page: Page, server: Instance): Promise<
   await benActs(ben, anaSession);
   await page.goto(paths.home);
   await expect(
-    page.getByRole("region", { name: t("notifications.title"), exact: true }),
+    page.getByRole("region", { name: t("notifications.filter.mentions"), exact: true }),
   ).toBeVisible();
   await inEveryTheme(page, "01-start-page");
   await openNotifications(page);

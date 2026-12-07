@@ -4007,6 +4007,11 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "home.admin",
         "You can look after this server. Organization settings shows what you may do there.",
     ),
+    ("home.recent", "Recently opened"),
+    (
+        "home.recent-nothing",
+        "Nothing yet. The issues and documents you open show here, on every device.",
+    ),
     ("home.title", "Welcome, {name}"),
     (
         "host.open",
@@ -5738,7 +5743,6 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "notifications.sign-in-capped",
         "Somebody tried to sign in to your account very often today. Until tomorrow, Bugaboo refuses sign-in from networks you never signed in from; from the ones you use, you still get in. If it was not you, choose a new password",
     ),
-    ("notifications.start-nothing", "Nothing new."),
     (
         "notifications.taken-over",
         "{who} took over the editing. What you wrote is kept as your draft",
@@ -8625,6 +8629,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("search.create-issue", "Create an issue"),
     ("search.create-issue-named", "Create issue “{title}”"),
+    ("search.documents-heading", "Documents"),
     ("search.foot.close", "Close"),
     ("search.foot.move", "Move"),
     ("search.foot.open", "Open"),
@@ -8932,6 +8937,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Use this as the {name} project's list",
     ),
     ("search.projects", "Projects"),
+    ("search.recent-heading", "Recent"),
     ("search.results", "Results"),
     ("search.save", "Save search"),
     ("search.save-changes", "Save"),

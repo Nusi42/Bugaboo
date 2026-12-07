@@ -78,6 +78,9 @@ pub const FIELDS_CHOICE_NAME: MessageKey = MessageKey::new("fields.choice-name")
 /// The message `holidays.region.de-by`.
 pub const HOLIDAYS_REGION_DE_BY: MessageKey = MessageKey::new("holidays.region.de-by");
 
+/// The message `home.recent-nothing`.
+pub const HOME_RECENT_NOTHING: MessageKey = MessageKey::new("home.recent-nothing");
+
 /// The message `invitations.title`.
 pub const INVITATIONS_TITLE: MessageKey = MessageKey::new("invitations.title");
 

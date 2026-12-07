@@ -170,6 +170,9 @@ pub const SEARCH_BAR_KIND_VALUE: MessageKey = MessageKey::new("search.bar.kind-v
 /// The message `search.bar.op-is-not`.
 pub const SEARCH_BAR_OP_IS_NOT: MessageKey = MessageKey::new("search.bar.op-is-not");
 
+/// The message `search.documents-heading`.
+pub const SEARCH_DOCUMENTS_HEADING: MessageKey = MessageKey::new("search.documents-heading");
+
 /// The message `security-log.reason.checkpoint`.
 pub const SECURITY_LOG_REASON_CHECKPOINT: MessageKey =
     MessageKey::new("security-log.reason.checkpoint");

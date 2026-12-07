@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useSettled } from "../../shared/use-later.ts";
 import { usePermissions } from "../../shared/use-me.ts";
 import { useSignOut } from "../../shared/use-sign-out.ts";
-import { actionsSource } from "./quick-search-actions.ts";
 import {
   arrange,
   collectResults,
@@ -11,8 +10,7 @@ import {
   shownOf,
   type Collected,
 } from "./quick-search-collect.ts";
-import { pagesSource } from "./quick-search-pages.ts";
-import { savedSearchesSource } from "./quick-search-saved.ts";
+import { sourcesAfter, sourcesBefore } from "./quick-search-own.ts";
 import {
   useQuickSearchSources,
   type QuickSearchAsker,
@@ -83,12 +81,7 @@ export function useQuickResults(query: string): QuickFound {
     [permissions],
   );
   const registered = useQuickSearchSources();
-  const sources = useMemo(
-    // The empty window offers what was used last first (*Recent*, when it comes), then the saved
-    // searches, then the actions (UX §6.2).
-    () => [pagesSource, savedSearchesSource, actionsSource, ...registered],
-    [registered],
-  );
+  const sources = useMemo(() => [...sourcesBefore, ...registered, ...sourcesAfter], [registered]);
   const nearby = useMemo(() => sources.filter((source) => source.paused !== true), [sources]);
   const far = useMemo(() => sources.filter((source) => source.paused === true), [sources]);
   const settled = useSettled(query);

@@ -97,7 +97,7 @@ test("ntf_01 Open of a change lands on the change", async ({ page, browser, serv
   ).toBeVisible();
 });
 
-test("ntf_01 the filters show all, the unread ones and the mentions; the start page shows the newest unread", async ({
+test("ntf_01 the filters show all, the unread ones and the mentions; the start page shows the newest mentions", async ({
   page,
   browser,
   server,
@@ -109,9 +109,9 @@ test("ntf_01 the filters show all, the unread ones and the mentions; the start p
   await comment(benApi, "WEB-1", `Ana, can you check this? @${handle}`);
   await expectUnread(page, 1);
 
-  // The start page: the newest unread notifications, in place of the old Mentions block.
+  // The start page: the newest mentions, the fixed block Mentions above the boxes.
   await page.goto(paths.home);
-  const block = page.getByRole("region", { name: t("notifications.title"), exact: true });
+  const block = page.getByRole("region", { name: t("notifications.filter.mentions"), exact: true });
   const mention = t("notifications.mentioned", { who: bob.name });
   await expect(block.getByText(mention)).toBeVisible();
   await expect(block.getByRole("link", { name: t("notifications.show-all") })).toBeVisible();
@@ -166,7 +166,7 @@ test("ntf_01 the pages are good in every look", async ({ page }) => {
   await expectGoodInEveryLook(page);
   await page.goto(paths.home);
   await expect(
-    page.getByRole("region", { name: t("notifications.title"), exact: true }),
+    page.getByRole("region", { name: t("notifications.filter.mentions"), exact: true }),
   ).toBeVisible();
   await expectGoodInEveryLook(page);
 });
