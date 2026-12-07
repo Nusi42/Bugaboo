@@ -164,6 +164,7 @@ pub(crate) struct State {
     pub(crate) mentions: Vec<Mention>,
     pub(crate) followers: Vec<Follower>,
     pub(crate) pins: Vec<bb_core::pin::Pin>,
+    pub(crate) opened: Vec<bb_core::recently_opened::Opened>,
     pub(crate) history: Vec<HistoryEntry>,
     /// How many events the history has finished (their place in the outbox).
     pub(crate) history_position: i64,

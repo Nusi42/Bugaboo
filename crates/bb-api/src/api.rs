@@ -100,6 +100,7 @@ mod previews;
 mod projects;
 mod projects_move;
 mod ready_made;
+mod recently_opened;
 mod relation_map;
 mod relations;
 mod releases;
@@ -244,6 +245,7 @@ where
         .merge(history::routes())
         .merge(follow::routes())
         .merge(pins::routes())
+        .merge(recently_opened::routes())
         .merge(own_permissions::routes())
         .merge(saved_searches::routes())
         .merge(dashboards::routes(limits))

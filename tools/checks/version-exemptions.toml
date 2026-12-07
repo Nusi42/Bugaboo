@@ -408,6 +408,10 @@ routes = ["POST /api/v1/me/pins", "DELETE /api/v1/me/pins", "PUT /api/v1/me/pins
 reason = "The pins are the person's own list and have no version to read before: pinning and unpinning say what they want and change nothing when it is so already, and the order names the pins it sees, which take the places the same pins held, under the lock of the person's pins, so two changes at the same moment are judged one after the other (ADR-0050, decision 12)."
 
 [[exempt]]
+routes = ["PUT /api/v1/me/recently-opened"]
+reason = "Recently opened is the person's own short list and has no version to read before: the call says what the person opened and repeating it gives the same state (the thing moves to the front once), and what falls beyond the last ten goes in the same change under the lock of the person's lists, so two opens at the same moment are judged one after the other (ADR-0050, decision 6)."
+
+[[exempt]]
 routes = ["POST /api/v1/admin/virus-check/check-now"]
 reason = "*Check now* asks the virus scanner for its version and changes nothing: there is no record whose version it could carry (ADR-0052, decision 1)."
 

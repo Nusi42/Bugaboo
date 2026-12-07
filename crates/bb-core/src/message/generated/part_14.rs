@@ -151,6 +151,10 @@ pub const PERSONAL_FIELD_FOLLOWER_REASON: MessageKey =
 pub const PERSONAL_FIELD_MANY_CHANGE_RUN_SKIPPED: MessageKey =
     MessageKey::new("personal-field.many-change-run.skipped");
 
+/// The message `personal-field.opened.target`.
+pub const PERSONAL_FIELD_OPENED_TARGET: MessageKey =
+    MessageKey::new("personal-field.opened.target");
+
 /// The message `personal-field.project-share.percent`.
 pub const PERSONAL_FIELD_PROJECT_SHARE_PERCENT: MessageKey =
     MessageKey::new("personal-field.project-share.percent");

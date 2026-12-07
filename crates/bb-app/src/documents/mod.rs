@@ -13,6 +13,7 @@ mod create;
 mod file_lock;
 mod files;
 mod follow;
+mod glance;
 mod keeping;
 mod links;
 mod links_store;
@@ -34,6 +35,7 @@ pub use create::create_document;
 pub use file_lock::{ask_to_finish_file, lock_file, unlock_file};
 pub use files::{finish_document_upload, start_document_upload};
 pub use follow::{FollowDocument, follow_document, unfollow_document};
+pub(crate) use glance::Sights;
 pub use keeping::PURGE_PROJECTS;
 pub use links::{
     DocumentIssuesQuery, IssueDocuments, IssueDocumentsQuery, LinkDocument, LinkedDocument,

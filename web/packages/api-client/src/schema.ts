@@ -3801,6 +3801,27 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/me/recently-opened": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    /** What the person opened last and may still see, the newest first, at most ten. */
+    get: operations["listRecentlyOpened"];
+    /**
+     * Records that the person opened an issue or a document they see. Opening it again moves it to the
+     *     front; what is not there or not seen is answered as not found and nothing is recorded.
+     */
+    put: operations["openRecently"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/me/settings": {
     parameters: {
       query?: never;
@@ -12414,6 +12435,37 @@ export interface components {
      * @enum {string}
      */
     OnlyIfTest: "filled" | "empty";
+    /** @description What the person opened. */
+    OpenedBody: {
+      /** @description An issue or a document. */
+      kind: components["schemas"]["OpenedKind"];
+      /** @description The project of a document, by its short name or ID; left out for an issue. */
+      project?: string | null;
+      /** @description The key of the issue, or the address of the document in its project. */
+      target: string;
+    };
+    /** @description One thing the person opened. */
+    OpenedItem: {
+      document?: components["schemas"]["EntryKind"] | null;
+      /** @description The key of the issue (`WEB-12`), or the address of the document in its project. */
+      id: string;
+      /** @description An issue or a document. */
+      kind: components["schemas"]["OpenedKind"];
+      /** @description The title of the issue, or the name of the document. */
+      name: string;
+      /** @description The short name of the project the issue or document is in. */
+      short_name: string;
+    };
+    /**
+     * @description What a person opened: an issue or a document.
+     * @enum {string}
+     */
+    OpenedKind: "issue" | "document";
+    /** @description What the person opened last and may still see, the newest first. */
+    OpenedListBody: {
+      /** @description The things, the newest first. */
+      items: components["schemas"]["OpenedItem"][];
+    };
     /** @description What taking a dashboard out of the trash answers. */
     OptionalDashboardBody: {
       dashboard: components["schemas"]["DashboardBody"] | null;
@@ -13951,6 +14003,7 @@ export interface components {
       | "passkey"
       | "person"
       | "pin"
+      | "recently-opened"
       | "project"
       | "relation"
       | "release"
@@ -24554,6 +24607,61 @@ export interface operations {
       304: components["responses"]["NotModified"];
       400: components["responses"]["BadRequest"];
       401: components["responses"]["NotSignedIn"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  listRecentlyOpened: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The things. */
+      200: {
+        headers: {
+          etag: components["headers"]["ETag"];
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["OpenedListBody"];
+        };
+      };
+      304: components["responses"]["NotModified"];
+      401: components["responses"]["NotSignedIn"];
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  openRecently: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["OpenedBody"];
+      };
+    };
+    responses: {
+      /** @description It is the newest of the list. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      404: components["responses"]["NotFound"];
+      413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

@@ -380,6 +380,10 @@ macro_rules! each_use_case {
             unpin(PinRequest) -> Done;
             /// Puts the pins of the person in a new order.
             order_pins(OrderPins) -> Done;
+            /// Lists what the person opened last and may still see.
+            recently_opened(RecentlyOpenedQuery) -> Authorized<OpenedList>;
+            /// Records that the person opened an issue or a document.
+            open_item(OpenRequest) -> Done;
             /// Lists who follows an issue.
             followers(FollowersQuery) -> Authorized<Followers>;
             /// Whether the person follows an issue.

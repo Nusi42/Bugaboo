@@ -119,6 +119,10 @@ pub const PERSONAL_FIELD_ISSUE_TIME_FACTOR_PERSON: MessageKey =
 pub const PERSONAL_FIELD_OAUTH_GRANT_ENDED_AT: MessageKey =
     MessageKey::new("personal-field.oauth-grant.ended-at");
 
+/// The message `personal-field.opened.person`.
+pub const PERSONAL_FIELD_OPENED_PERSON: MessageKey =
+    MessageKey::new("personal-field.opened.person");
+
 /// The message `personal-field.password-login.person`.
 pub const PERSONAL_FIELD_PASSWORD_LOGIN_PERSON: MessageKey =
     MessageKey::new("personal-field.password-login.person");

@@ -122,6 +122,10 @@ pub const PERSONAL_FIELD_ISSUE_LABEL_ADDED_BY: MessageKey =
 pub const PERSONAL_FIELD_NOTIFICATION_ID: MessageKey =
     MessageKey::new("personal-field.notification.id");
 
+/// The message `personal-field.opened.opened-at`.
+pub const PERSONAL_FIELD_OPENED_OPENED_AT: MessageKey =
+    MessageKey::new("personal-field.opened.opened-at");
+
 /// The message `personal-field.pending-removal.step`.
 pub const PERSONAL_FIELD_PENDING_REMOVAL_STEP: MessageKey =
     MessageKey::new("personal-field.pending-removal.step");

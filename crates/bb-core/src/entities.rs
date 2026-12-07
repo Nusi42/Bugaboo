@@ -90,6 +90,7 @@ crate::entities! {
     crate::dashboard::DashboardBox,
     crate::dashboard::DashboardShare,
     crate::pin::Pin,
+    crate::recently_opened::Opened,
     crate::saved_search::ProjectDefaultList,
     crate::saved_search::SavedSearch,
     crate::saved_search::SearchColumn,

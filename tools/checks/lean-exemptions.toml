@@ -577,6 +577,12 @@ whole_value = true
 reason = "The pins of one person are at most PINS_MAX (30, ADR-0050, decision 12), counted in the change that makes one, so the list is bounded when it is written and never grows with the data; the sidebar needs all of it at once, and a pin the person may not open is left out without a word and without a count (M10-F83)."
 
 [[exempt]]
+route = "GET /api/v1/me/recently-opened"
+property = "items"
+whole_value = true
+reason = "Recently opened is one person's own list of at most RECENTLY_OPENED_MOST things (10, ADR-0050, decision 6), trimmed in the change that adds one, so it is bounded when it is written and never grows with the data; Home and quick search need all of it at once, and a thing the person may not see is left out without a word and without a count (CFG-03)."
+
+[[exempt]]
 route = "GET /api/v1/me/project-permissions"
 property = "projects"
 whole_value = true

@@ -42,6 +42,7 @@ pub mod preview;
 pub mod privacy;
 pub mod projects;
 pub mod rate_window;
+pub mod recently_opened;
 pub mod relations;
 pub mod releases;
 pub mod roles;

@@ -410,4 +410,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "file_locks_and_keeping",
         steps: || Ok(super::m0082_file_locks_and_keeping::steps()),
     },
+    Definition {
+        version: 84,
+        name: "recently_opened",
+        steps: || Ok(super::m0084_recently_opened::steps()),
+    },
 ];

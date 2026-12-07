@@ -151,6 +151,7 @@ mod projects;
 mod projects_agree;
 mod projects_http;
 mod projects_review;
+mod recently_opened_http;
 mod relation_map_http;
 mod relations_http;
 mod relations_priority;

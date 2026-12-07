@@ -76,6 +76,7 @@ const DELETED: &[(EntityMarks, &[Link])] = &[
     deleted::<crate::follow::Follower>(SUBJECT),
     deleted::<crate::document::links::DocumentFollower>(SUBJECT),
     deleted::<crate::pin::Pin>(HOLDER),
+    deleted::<crate::recently_opened::Opened>(HOLDER),
     deleted::<crate::document::FileLock>(HOLDER),
     deleted::<crate::work_times::record::UsualWorkDay>(SUBJECT),
     deleted::<crate::work_times::record::AwayTime>(SUBJECT),

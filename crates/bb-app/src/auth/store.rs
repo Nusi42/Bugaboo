@@ -43,6 +43,7 @@ use crate::offers::OfferStore;
 use crate::pins::PinStore;
 use crate::ports::ChangeStore;
 use crate::projects::ProjectStore;
+use crate::recently_opened::OpenedStore;
 use crate::relations::RelationStore;
 use crate::saved_searches::SavedSearchStore;
 use crate::search::SearchStore;
@@ -409,6 +410,7 @@ pub trait AuthStore:
     + crate::dashboards::DashboardStore
     + crate::search_mail::SearchMailStore
     + PinStore
+    + OpenedStore
     + crate::themes::ThemeStore
     + crate::backups::BackupStore
     + SearchStore

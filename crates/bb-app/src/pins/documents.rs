@@ -1,9 +1,8 @@
 //! The pins of documents: a page, a file or a folder is shown to the person who sees it by the one
-//! rule of sight of documents (`Ctx::sight_of_actor`, ADR-0051, decision 7), never by a rule of its
+//! rule of sight of documents (`documents::Sights`, ADR-0051, decision 7), never by a rule of its
 //! own, so a pin tells nothing of a document the person may not see (ADR-0050, decision 12).
 
 use std::collections::BTreeMap;
-use std::collections::btree_map;
 
 use bb_core::document::EntryKind;
 use bb_core::id::ProjectId;
@@ -13,12 +12,12 @@ use bb_core::project::Project;
 use super::types::PinView;
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
-use crate::documents::Entry;
+use crate::documents::{Entry, Sights};
 
 impl<S: AuthStore> Ctx<'_, S> {
     /// The views of the pins of documents among `targets`, for the ones the actor sees: a document
     /// that is gone, in the trash, of a project they do not see, or hidden from them by a
-    /// restriction has none. The sight of a project is worked out once for all its documents.
+    /// restriction has none.
     pub(super) async fn viewed_documents(
         &self,
         actor: &Actor,
@@ -26,7 +25,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         projects: &BTreeMap<ProjectId, &Project>,
     ) -> Result<BTreeMap<PinTarget, PinView>, AppError> {
         let mut views = BTreeMap::new();
-        let mut sights = BTreeMap::new();
+        let mut sights = Sights::default();
         for target in targets {
             let entry = match *target {
                 PinTarget::Page(id) | PinTarget::File(id) => self
@@ -44,19 +43,12 @@ impl<S: AuthStore> Ctx<'_, S> {
                 _ => None,
             };
             let Some(entry) = entry else { continue };
-            if entry.in_trash() || !is_the_kind(&entry, target.kind()) {
-                continue;
-            }
             let Some(project) = projects.get(&entry.project()) else {
                 continue;
             };
-            let sight = match sights.entry(project.id) {
-                btree_map::Entry::Occupied(known) => known.into_mut(),
-                btree_map::Entry::Vacant(room) => {
-                    room.insert(self.sight_of_actor(actor, project.id).await?)
-                }
-            };
-            if sight.as_ref().is_some_and(|sight| entry.seen_in(sight)) {
+            if is_the_kind(&entry, target.kind())
+                && self.sees_entry(actor, &mut sights, &entry).await?
+            {
                 views.insert(
                     *target,
                     PinView {
@@ -71,19 +63,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
         Ok(views)
     }
-}
 
-/// Whether the entry is of the kind the pin says: a pin to a page is not to a file.
-fn is_the_kind(entry: &Entry, kind: PinKind) -> bool {
-    match (entry, kind) {
-        (Entry::Folder(_), PinKind::Folder) => true,
-        (Entry::Document(document), PinKind::Page) => document.kind == EntryKind::Page,
-        (Entry::Document(document), PinKind::File) => document.kind == EntryKind::File,
-        _ => false,
-    }
-}
-
-impl<S: AuthStore> Ctx<'_, S> {
     /// The target a request names: a project, saved search or dashboard by its ID, a page, file
     /// or folder by its address in a project. None when the text names none of the kind, and for
     /// a document too when the actor does not see it (the one rule of sight), so a request says
@@ -101,23 +81,28 @@ impl<S: AuthStore> Ctx<'_, S> {
         let Some(project) = project else {
             return Ok(None);
         };
-        let Some(found) = self.find_project(project).await? else {
+        let Some(entry) = self.entry_seen_at(actor, project, text).await? else {
             return Ok(None);
         };
-        let Some(sight) = self.sight_of_actor(actor, found.project.id).await? else {
+        if !is_the_kind(&entry, kind) {
             return Ok(None);
-        };
-        let entry = match self.entry_at(&sight, text).await {
-            Ok(entry) if !entry.in_trash() && is_the_kind(&entry, kind) => entry,
-            Ok(_) | Err(AppError::Refused(_)) => return Ok(None),
-            Err(error) => return Err(error),
-        };
+        }
         Ok(match entry {
             Entry::Folder(folder) => Some(PinTarget::Folder(folder.id)),
-            Entry::Document(document) => match kind {
-                PinKind::Page => Some(PinTarget::Page(document.id)),
-                _ => Some(PinTarget::File(document.id)),
-            },
+            Entry::Document(document) if kind == PinKind::Page => {
+                Some(PinTarget::Page(document.id))
+            }
+            Entry::Document(document) => Some(PinTarget::File(document.id)),
         })
+    }
+}
+
+/// Whether the entry is of the kind the pin says: a pin to a page is not to a file.
+fn is_the_kind(entry: &Entry, kind: PinKind) -> bool {
+    match (entry, kind) {
+        (Entry::Folder(_), PinKind::Folder) => true,
+        (Entry::Document(document), PinKind::Page) => document.kind == EntryKind::Page,
+        (Entry::Document(document), PinKind::File) => document.kind == EntryKind::File,
+        _ => false,
     }
 }

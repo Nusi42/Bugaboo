@@ -58,6 +58,7 @@ mod pins;
 mod plan;
 mod policy;
 mod projects;
+mod recently_opened;
 mod relation_map;
 mod relations;
 mod releases;

@@ -195,6 +195,8 @@ words! {
         Person => "person",
         /// The pins of a person; the record is the person (CFG-05).
         Pin => "pin",
+        /// What a person opened last; the record is the person (CFG-03).
+        RecentlyOpened => "recently_opened",
         /// A project.
         Project => "project",
         /// One relation between two issues.

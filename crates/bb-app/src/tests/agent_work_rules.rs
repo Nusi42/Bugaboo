@@ -423,7 +423,7 @@ pub(crate) async fn create_standing_rule_scenario(world: &World) -> Added {
 pub(crate) async fn change_standing_rule_scenario(world: &World) -> Added {
     let given = rule_world(world).await.map_err(text)?;
     let rule = made(world, &given).await.map_err(text)?;
-    measured(
+    Box::pin(measured(
         &world.store,
         change_standing_rule(
             &world.ctx(),
@@ -436,7 +436,7 @@ pub(crate) async fn change_standing_rule_scenario(world: &World) -> Added {
                 version: rule.version,
             },
         ),
-    )
+    ))
     .await
 }
 

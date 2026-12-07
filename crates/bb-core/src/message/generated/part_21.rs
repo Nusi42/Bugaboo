@@ -136,6 +136,9 @@ pub const PERSONAL_FIELD_TOOL_CALL_TOOL: MessageKey =
 /// The message `personal-kind.history-entry`.
 pub const PERSONAL_KIND_HISTORY_ENTRY: MessageKey = MessageKey::new("personal-kind.history-entry");
 
+/// The message `personal-kind.opened`.
+pub const PERSONAL_KIND_OPENED: MessageKey = MessageKey::new("personal-kind.opened");
+
 /// The message `personal-kind.timer`.
 pub const PERSONAL_KIND_TIMER: MessageKey = MessageKey::new("personal-kind.timer");
 

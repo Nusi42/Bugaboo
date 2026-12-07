@@ -6695,6 +6695,13 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.oauth-web-address.added-at", "Allowed on"),
     ("personal-field.oauth-web-address.added-by", "Allowed by"),
     ("personal-field.oauth-web-address.address", "Return address"),
+    ("personal-field.opened.kind", "Issue or document"),
+    ("personal-field.opened.opened-at", "Opened last"),
+    ("personal-field.opened.person", "Person who opened it"),
+    (
+        "personal-field.opened.target",
+        "The issue or document opened",
+    ),
     ("personal-field.own-theme.created-at", "Created on"),
     (
         "personal-field.own-theme.extends",
@@ -7217,6 +7224,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "personal-kind.oauth-web-address",
         "Web addresses allowed for apps",
+    ),
+    (
+        "personal-kind.opened",
+        "Recently opened issues and documents",
     ),
     ("personal-kind.own-theme", "Own themes"),
     ("personal-kind.password-login", "Password"),

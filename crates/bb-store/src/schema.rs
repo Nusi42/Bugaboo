@@ -99,6 +99,7 @@ areas! {
     oauth,
     pins,
     plan,
+    recently_opened,
     releases,
     search_mail,
     searches,

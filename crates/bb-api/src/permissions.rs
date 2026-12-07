@@ -669,6 +669,7 @@ mod mail;
 mod oauth;
 mod people_state;
 mod pins;
+mod recently_opened;
 mod relations;
 mod releases;
 mod saved_searches;

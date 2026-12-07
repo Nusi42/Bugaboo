@@ -129,6 +129,9 @@ pub const PERSONAL_FIELD_COMMENT_VERSION: MessageKey =
 pub const PERSONAL_FIELD_EDIT_LOCK_RECORD: MessageKey =
     MessageKey::new("personal-field.edit-lock.record");
 
+/// The message `personal-field.opened.kind`.
+pub const PERSONAL_FIELD_OPENED_KIND: MessageKey = MessageKey::new("personal-field.opened.kind");
+
 /// The message `personal-field.pending-removal.job`.
 pub const PERSONAL_FIELD_PENDING_REMOVAL_JOB: MessageKey =
     MessageKey::new("personal-field.pending-removal.job");

@@ -14,6 +14,7 @@ use super::routes::Fixture;
 use crate::sign_in_tests::http::Browser;
 
 const PINS: &str = "/api/v1/me/pins";
+const RECENTLY_OPENED: &str = "/api/v1/me/recently-opened";
 
 /// The request of a route of pins, if the operation is one.
 pub(super) async fn pin_request(
@@ -50,6 +51,14 @@ pub(super) async fn pin_request(
                 Some(json!({"pins": [pinned("saved-search", &search)]})),
             )
         }
+        // *Recently opened* is the person's own list like the pins (CFG-03); the example opens an issue
+        // that is not there, which every signed-in person is told the same way.
+        "listRecentlyOpened" => ("GET", RECENTLY_OPENED.into(), None),
+        "openRecently" => (
+            "PUT",
+            RECENTLY_OPENED.into(),
+            Some(json!({"kind": "issue", "target": "NOWHERE-1"})),
+        ),
         _ => return Ok(None),
     }))
 }

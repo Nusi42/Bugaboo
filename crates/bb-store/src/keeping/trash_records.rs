@@ -25,8 +25,8 @@ use crate::locks::LockClass;
 use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
     DocumentRow, DocumentVersionRow, FileLockRow, FolderRow, IssueFoundInRow, IssueRow,
-    NotificationRow, PinRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow, SearchCardLimitRow,
-    SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow, TextMarkRow,
+    NotificationRow, OpenedRow, PinRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow,
+    SearchCardLimitRow, SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow, TextMarkRow,
 };
 
 /// A kind of record that has a trash, besides issues and their files.
@@ -161,6 +161,10 @@ impl TrashedKind {
                     PinRow::Table.into_table_ref(),
                     PinRow::Target.into_column_ref(),
                 ),
+                part(
+                    OpenedRow::Table.into_table_ref(),
+                    OpenedRow::Target.into_column_ref(),
+                ),
             ],
             Self::Folder => vec![
                 part(
@@ -170,6 +174,10 @@ impl TrashedKind {
                 part(
                     PinRow::Table.into_table_ref(),
                     PinRow::Target.into_column_ref(),
+                ),
+                part(
+                    OpenedRow::Table.into_table_ref(),
+                    OpenedRow::Target.into_column_ref(),
                 ),
             ],
             Self::Release => Vec::new(),

@@ -13315,6 +13315,89 @@
         "x-permission": "signed-in"
       }
     },
+    "/api/v1/me/recently-opened": {
+      "get": {
+        "tags": ["recently-opened"],
+        "summary": "What the person opened last and may still see, the newest first, at most ten.",
+        "operationId": "listRecentlyOpened",
+        "responses": {
+          "200": {
+            "description": "The things.",
+            "headers": {
+              "etag": {
+                "$ref": "#/components/headers/ETag"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedListBody"
+                }
+              }
+            }
+          },
+          "304": {
+            "$ref": "#/components/responses/NotModified"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-never-stored": true,
+        "x-permission": "signed-in"
+      },
+      "put": {
+        "tags": ["recently-opened"],
+        "summary": "Records that the person opened an issue or a document they see. Opening it again moves it to the\nfront; what is not there or not seen is answered as not found and nothing is recorded.",
+        "operationId": "openRecently",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OpenedBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "It is the newest of the list."
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "signed-in"
+      }
+    },
     "/api/v1/me/settings": {
       "get": {
         "tags": ["settings"],
@@ -36294,6 +36377,78 @@
         "description": "What a condition of a status change asks of a field.",
         "enum": ["filled", "empty"]
       },
+      "OpenedBody": {
+        "type": "object",
+        "description": "What the person opened.",
+        "required": ["kind", "target"],
+        "properties": {
+          "kind": {
+            "$ref": "#/components/schemas/OpenedKind",
+            "description": "An issue or a document."
+          },
+          "project": {
+            "type": ["string", "null"],
+            "description": "The project of a document, by its short name or ID; left out for an issue."
+          },
+          "target": {
+            "type": "string",
+            "description": "The key of the issue, or the address of the document in its project."
+          }
+        }
+      },
+      "OpenedItem": {
+        "type": "object",
+        "description": "One thing the person opened.",
+        "required": ["kind", "name", "id", "short_name"],
+        "properties": {
+          "document": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/EntryKind",
+                "description": "A page or a file, for a document."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "description": "The key of the issue (`WEB-12`), or the address of the document in its project."
+          },
+          "kind": {
+            "$ref": "#/components/schemas/OpenedKind",
+            "description": "An issue or a document."
+          },
+          "name": {
+            "type": "string",
+            "description": "The title of the issue, or the name of the document."
+          },
+          "short_name": {
+            "type": "string",
+            "description": "The short name of the project the issue or document is in."
+          }
+        }
+      },
+      "OpenedKind": {
+        "type": "string",
+        "description": "What a person opened: an issue or a document.",
+        "enum": ["issue", "document"]
+      },
+      "OpenedListBody": {
+        "type": "object",
+        "description": "What the person opened last and may still see, the newest first.",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OpenedItem"
+            },
+            "description": "The things, the newest first."
+          }
+        }
+      },
       "OptionalDashboardBody": {
         "type": "object",
         "description": "What taking a dashboard out of the trash answers.",
@@ -39442,6 +39597,7 @@
           "passkey",
           "person",
           "pin",
+          "recently-opened",
           "project",
           "relation",
           "release",
