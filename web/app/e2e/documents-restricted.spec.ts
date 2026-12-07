@@ -52,6 +52,14 @@ test("doc_03 a restricted folder is set for a group and gone for a person outsid
   await expectGoodInEveryLook(page);
   await window.getByRole("button", { name: t("common.save"), exact: true }).click();
   await expect(window).toBeHidden();
+  // The tree marks the folder quietly for a person who sees it.
+  await expect(
+    treeOf(page)
+      .getByRole("listitem")
+      .filter({ hasText: documents.specs })
+      .first()
+      .getByText(t("documents.restricted.mark")),
+  ).toBeAttached();
   // Bob, who is not in the group, does not find the folder in the tree, and its address says *Not found*.
   const context = await browser.newContext({ baseURL: server.url, ignoreHTTPSErrors: true });
   const other = await context.newPage();

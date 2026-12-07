@@ -23,6 +23,8 @@ test("doc_08 a deleted folder is restored from the trash", async ({ page }) => {
   await expect(rows.first()).toContainText(documents.specs);
   await expect(rows.first()).toContainText(ada.name);
   await expect(rows.nth(1)).toContainText(documents.checklist);
+  // Both sat at the top of the project's documents.
+  await expect(rows.first()).toContainText(t("documents.trash.from-top"));
   await expectGoodInEveryLook(page);
   await list
     .getByRole("button", { name: t("documents.trash.restore-named", { name: documents.specs }) })
