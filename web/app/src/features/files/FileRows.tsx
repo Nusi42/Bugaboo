@@ -7,6 +7,7 @@ import { undoStore } from "../../shared/optimistic-undo.ts";
 import { refreshIssueFiles } from "../../shared/query-keys.ts";
 import { metaOf, type FileItem } from "./file-item.ts";
 import { DownloadButton, FileTile } from "./FileLinks.tsx";
+import { CheckNote } from "./CheckNote.tsx";
 import { FileName } from "./FileName.tsx";
 
 /**
@@ -22,17 +23,6 @@ async function bringBack(item: FileItem): Promise<void> {
   } catch (error) {
     undoStore.offer({ message: messageOf(error) });
   }
-}
-
-/** Why a file cannot be downloaded: it waits for its virus check, or the check held it back (ATT-05). */
-function CheckNote({ item }: { readonly item: FileItem }) {
-  if (item.check === "waiting") {
-    return <Alert tone={alertTone.info}>{t("files.waiting-for-check")}</Alert>;
-  }
-  if (item.check === "held-back") {
-    return <Alert tone={alertTone.danger}>{t("files.held-back")}</Alert>;
-  }
-  return null;
 }
 
 /** One file: what it is, who added it and when, and what the reader may do with it. */
@@ -72,7 +62,7 @@ function FileRow({ item, issue }: { readonly item: FileItem; readonly issue: str
           </Button>
         ) : null}
       </div>
-      <CheckNote item={item} />
+      <CheckNote check={item.check} />
       {remove.isError ? <Alert tone={alertTone.danger}>{messageOf(remove.error)}</Alert> : null}
     </div>
   );

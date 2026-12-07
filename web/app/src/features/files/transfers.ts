@@ -6,7 +6,7 @@ import { doNothing } from "../../shared/do-nothing.ts";
 import { messageOf } from "../../shared/errors.ts";
 import { refreshIssueFiles } from "../../shared/query-keys.ts";
 import { connection } from "./connection.ts";
-import { isTemporary, sendFile, type Transport } from "./transfer.ts";
+import { isTemporary, pause, sendFile, type Transport } from "./transfer.ts";
 import {
   createTransferStore,
   type Transfer,
@@ -188,10 +188,7 @@ export function createTransfers(deps: Dependencies): Transfers {
 /** The transfers of the app, through the one connection. */
 export const transfers: Transfers = createTransfers({
   transport: connection,
-  wait: (milliseconds) =>
-    new Promise((done) => {
-      setTimeout(done, milliseconds);
-    }),
+  wait: pause,
   refresh: refreshIssueFiles,
 });
 

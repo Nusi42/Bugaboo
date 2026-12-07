@@ -5,25 +5,31 @@ export type UploadState = Schema<"UploadItem">;
 /** A file that was added to an issue or a comment. */
 export type Attachment = Schema<"AttachmentItem">;
 
+/** What every file to send has: its size, which decides how many parts go. */
+export interface Sized {
+  readonly size: number;
+}
+
 /** The file to send, and where it goes. */
-export interface Delivery {
+export interface Delivery extends Sized {
   /** The issue, by its readable ID. */
   readonly issue: string;
   /** The comment the file is for; `null` for a file of the issue itself. */
   readonly comment: string | null;
   readonly name: string;
-  readonly size: number;
 }
 
 /**
  * What the transfer asks of the server (the calls of an upload, ADR-0032 §2). The app's one
- * connection implements it (`connection.ts`), and the tests of this file play the server.
+ * connection implements it (`connection.ts`), and the tests of this file play the server. The
+ * attachments of issues and the files of the documents each have their own start and finish; the
+ * parts and the state are the same calls for both.
  */
-export interface Transport {
-  readonly start: (delivery: Delivery) => Promise<UploadState>;
+export interface Transport<D extends Sized = Delivery, R = Attachment> {
+  readonly start: (delivery: D) => Promise<UploadState>;
   readonly state: (upload: string) => Promise<UploadState>;
   readonly send: (upload: string, offset: number, bytes: Blob) => Promise<UploadState>;
-  readonly finish: (upload: string) => Promise<Attachment>;
+  readonly finish: (upload: string, delivery: D) => Promise<R>;
   /** Throws an unfinished upload away; the server does not mind one that is gone. */
   readonly cancel: (upload: string) => Promise<void>;
 }
@@ -33,6 +39,13 @@ export interface Transport {
  * After the last one the transfer gives up and says the connection was lost.
  */
 export const waitsBetweenTries: readonly number[] = [1_000, 2_000, 4_000, 8_000, 15_000, 15_000];
+
+/** Waits that long, in milliseconds: the pause between two tries of a part. */
+export function pause(milliseconds: number): Promise<void> {
+  return new Promise((done) => {
+    setTimeout(done, milliseconds);
+  });
+}
 
 /** The HTTP status of an answer from a server that was too slow. */
 const TIMED_OUT = 408;
@@ -102,7 +115,11 @@ async function withTries<T>(
 }
 
 /** The state of an upload after a part that may or may not have arrived: ask the server. */
-function whereItStands(transport: Transport, course: Course, upload: string): Promise<UploadState> {
+function whereItStands(
+  transport: Transport<never, unknown>,
+  course: Course,
+  upload: string,
+): Promise<UploadState> {
   return withTries(course, () => transport.state(upload));
 }
 
@@ -112,9 +129,9 @@ function whereItStands(transport: Transport, course: Course, upload: string): Pr
  * where the server stands, and the transfer goes on from there; `failures` counts the parts that
  * failed one after the other, and the transfer gives up after as many as there are waits.
  */
-async function sendParts(
-  transport: Transport,
-  delivery: Delivery,
+async function sendParts<D extends Sized, R>(
+  transport: Transport<D, R>,
+  delivery: D,
   file: Blob,
   course: Course,
   state: UploadState,
@@ -152,9 +169,9 @@ function isGone(error: unknown): boolean {
 }
 
 /** The upload to send: the one to go on with if the server still has it, else a new one. */
-async function beginOrResume(
-  transport: Transport,
-  delivery: Delivery,
+async function beginOrResume<D extends Sized, R>(
+  transport: Transport<D, R>,
+  delivery: D,
   course: Course,
   resume: string | undefined,
 ): Promise<UploadState> {
@@ -177,16 +194,16 @@ async function beginOrResume(
  * upload of an earlier try (`resume`) it goes on with that one, from where the server has it. A
  * refusal of the server (too big, a type that is not accepted, no right) rejects at once.
  */
-export async function sendFile(
-  transport: Transport,
-  delivery: Delivery,
+export async function sendFile<D extends Sized, R>(
+  transport: Transport<D, R>,
+  delivery: D,
   file: Blob,
   course: Course,
   resume?: string,
-): Promise<Attachment> {
+): Promise<R> {
   const started = await beginOrResume(transport, delivery, course, resume);
   course.started(started.id);
   course.progress(started.offset);
   const sent = await sendParts(transport, delivery, file, course, started, 0);
-  return withTries(course, () => transport.finish(sent.id));
+  return withTries(course, () => transport.finish(sent.id, delivery));
 }
