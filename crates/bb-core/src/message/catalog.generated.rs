@@ -2460,6 +2460,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.create-folder", "Create folder"),
     ("documents.create-page", "Create page"),
     ("documents.details", "Details"),
+    ("documents.details-none", "No own fields for documents yet."),
     ("documents.drop-same", "It is in this folder already."),
     ("documents.edit", "Edit"),
     ("documents.empty-page", "Empty page"),

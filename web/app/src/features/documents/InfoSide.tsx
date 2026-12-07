@@ -48,7 +48,7 @@ export interface InfoSideProps {
  */
 export function InfoSide({ item, top }: InfoSideProps) {
   const { hidden, turn } = useHiddenParts();
-  const drawn = sidePartOrder.filter((which) => sidePartView(which) !== undefined);
+  const drawn = sidePartOrder.filter((which) => sidePartView(which, item.kind) !== undefined);
   const away = drawn.filter((which) => hidden.includes(which));
   return (
     <div {...partOf(part.documentSide)}>
@@ -56,7 +56,7 @@ export function InfoSide({ item, top }: InfoSideProps) {
       {drawn
         .filter((which) => !hidden.includes(which))
         .map((which) => {
-          const View = sidePartView(which);
+          const View = sidePartView(which, item.kind);
           return View === undefined ? null : (
             <PartSection
               key={which}

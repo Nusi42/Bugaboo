@@ -1,4 +1,5 @@
 import { NameValueList } from "@bugaboo/ui";
+import type { ReactNode } from "react";
 
 import { FieldLine } from "./FieldLine.tsx";
 import { useFields, type OwnField } from "./fields.ts";
@@ -16,6 +17,8 @@ export interface OwnFieldsOfDocumentProps {
   readonly mayChange: boolean;
   /** Sends a new value of a field, or takes it away with `null`. */
   readonly onCommit: (field: OwnField, value: Sent) => void;
+  /** What is said when there is no field to show. */
+  readonly empty: ReactNode;
 }
 
 /**
@@ -29,12 +32,15 @@ export function OwnFieldsOfDocument({
   version,
   mayChange,
   onCommit,
+  empty,
 }: OwnFieldsOfDocumentProps) {
   const fields = useFields({ project });
   const shown = (fields.data?.fields ?? []).filter(
     (field) => field.applies_to === "documents" && (mayChange || field.id in values),
   );
-  return shown.length === 0 ? null : (
+  return shown.length === 0 ? (
+    empty
+  ) : (
     <NameValueList>
       {shown.map((field) => (
         <FieldLine

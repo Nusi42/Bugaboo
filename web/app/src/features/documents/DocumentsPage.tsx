@@ -3,8 +3,8 @@ import { useMemo, useState } from "react";
 
 import { projectPages } from "../../shared/project-pages.ts";
 import { ProjectGate, type OneProject } from "../projects/index.ts";
-import { useNarrowSidebarWhile } from "../shell/index.ts";
 import { OpenDocument } from "./OpenDocument.tsx";
+import { useAroundTheSection } from "./trails.ts";
 import { NothingOpen, TreeColumn } from "./SectionColumns.tsx";
 import { registerDocumentParts } from "./register-parts.ts";
 import type { WindowOf } from "./row-actions.ts";
@@ -25,8 +25,7 @@ interface SectionProps {
  */
 function DocumentsSection({ project, document, name }: SectionProps) {
   const layout = useLayout();
-  // Three columns need the room of the menu: it narrows to icons on a computer, as for an open issue (UX §3.1).
-  useNarrowSidebarWhile(layout === "computer");
+  useAroundTheSection(project.project, layout, document === undefined);
   const [windowOf, setWindowOf] = useState<WindowOf | null>(null);
   const shortName = project.project.short_name;
   const section = useMemo<Section>(

@@ -7,7 +7,7 @@ import { messageOf } from "../../shared/errors.ts";
 import { undoStore } from "../../shared/optimistic-undo.ts";
 import { paths } from "../../shared/paths.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
-import { NotFoundPage, QueryGate } from "../shell/index.ts";
+import { NotFoundPage, QueryGate, useItemTrail } from "../shell/index.ts";
 import { deleteReadyMadePage, ReadyMadeEditor, useReadyMadePage } from "../documents/index.ts";
 
 /**
@@ -18,6 +18,7 @@ export function ReadyMadePageScreen({ id }: { readonly id: string }) {
   const page = useReadyMadePage(id);
   const navigate = useNavigate();
   usePageTitle(page.data?.name ?? t("nav.ready-made-pages"));
+  useItemTrail(paths.readyMadePages, page.data?.name);
   const back = () => {
     void navigate({ href: paths.readyMadePages });
   };

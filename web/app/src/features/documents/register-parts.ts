@@ -13,9 +13,10 @@ export function registerDocumentParts(): void {
   setDocumentBody(entryKind.folder, { view: FolderView });
   setDocumentBody(entryKind.page, { view: PageReading });
   setDocumentBody(entryKind.file, { view: FileDownload });
-  setSidePart(sideParts.contents, ContentsPart);
-  setSidePart(sideParts.related, RelatedPart);
-  setSidePart(sideParts.details, DetailsPart);
-  setSidePart(sideParts.versions, VersionsPart);
+  const documents = [entryKind.page, entryKind.file];
+  setSidePart(sideParts.contents, { view: ContentsPart, kinds: [entryKind.page] });
+  setSidePart(sideParts.related, { view: RelatedPart, kinds: documents });
+  setSidePart(sideParts.details, { view: DetailsPart, kinds: documents });
+  setSidePart(sideParts.versions, { view: VersionsPart, kinds: documents });
   registerRowActions();
 }

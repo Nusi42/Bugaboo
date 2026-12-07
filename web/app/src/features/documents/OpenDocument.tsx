@@ -5,6 +5,7 @@ import { NotFoundPage, QueryGate } from "../shell/index.ts";
 import { entryKind, useDocument, type DocumentShown } from "./documents.ts";
 import { OpenedFrame } from "./OpenedFrame.tsx";
 import { useNameInAddress, useTreeOpenAt } from "./open-hooks.ts";
+import { useDocumentTrail } from "./trails.ts";
 import { PageOpened } from "./page/PageOpened.tsx";
 import { useSection } from "./section.ts";
 
@@ -18,6 +19,7 @@ function Opened({
 }) {
   useNameInAddress(item, name);
   useTreeOpenAt(item);
+  useDocumentTrail(item);
   return item.kind === entryKind.page ? <PageOpened item={item} /> : <OpenedFrame item={item} />;
 }
 

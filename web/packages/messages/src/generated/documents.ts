@@ -48,6 +48,7 @@ export const messages = {
   "documents.unlink": "Take away the link to {issue}",
   "documents.unlink-short": "Take away",
   "documents.details": "Details",
+  "documents.details-none": "No own fields for documents yet.",
   "documents.versions": "Versions",
   "documents.version-row": "{number} · {who}",
   "documents.version-row-note": '{number} · {who} · "{note}"',
