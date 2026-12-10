@@ -62,6 +62,8 @@ test("plan_09_dragging_an_issue_to_another_day_changes_its_due_date_and_undo_tak
   const kept = await landmarkOf(itemOf(page, scene.crowdFirst), "an issue of another day");
   const tools = partLandmark("tools", "calendar-tools");
   // A drop moves only the issue dropped: the tools, the grid and the other issues stand still.
+  // The scroll to the day is the test's, as a person scrolls first, not the page's.
+  await dayOf(page, other).scrollIntoViewIfNeeded();
   const moving = await movementWhile(page, [grid, kept, tools], async () => {
     await dragToDay(page, scene.dragged, dayOf(page, other));
     await expect(page.getByText(movedTo(scene.dragged, other))).toBeVisible();

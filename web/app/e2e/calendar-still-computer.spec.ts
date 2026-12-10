@@ -54,6 +54,8 @@ test("plan_09_a_drop_on_a_full_day_and_carrying_over_it_move_nothing_but_the_iss
   expectStill(carrying, {});
   await page.keyboard.press("Escape");
   // Dropping on the full day with the pointer.
+  // The scroll to the full day is the test's, as a person scrolls first, not the page's.
+  await dayOf(page, crowded).scrollIntoViewIfNeeded();
   const dropping = await movementWhile(page, [grid, tools], async () => {
     await dragToDay(page, scene.dragged, dayOf(page, crowded));
     await expect(page.getByText(movedTo(scene.dragged, crowded))).toBeVisible();
