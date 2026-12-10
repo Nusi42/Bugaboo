@@ -30,7 +30,7 @@ export function HomePage() {
   // so nothing pushes what stands under it (UX §6.4). The timer of a phone is the box *My timer* (ADR-0050, decision 6).
   return (
     <>
-      <Card heading={title} level={1} showHeading>
+      <Card heading={title} level={1}>
         {mayOpen(paths.organizationSettings, permissions) ? (
           <p {...partOf(part.text)}>{t("home.admin")}</p>
         ) : null}
