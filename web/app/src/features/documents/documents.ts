@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { api } from "../../shared/api.ts";
 import { codeOf } from "../../shared/errors.ts";
 import { documentKeys, refreshDocuments } from "../../shared/document-keys.ts";
-import { linesFrom, usePaged } from "../../shared/paged.ts";
+import { linesFrom, pageSize, usePaged } from "../../shared/paged.ts";
 
 /** A folder or a document as the reader sees it, with what they may do with it. */
 export type DocumentShown = Schema<"DocumentItem">;
@@ -179,4 +179,22 @@ export async function unlinkIssue(item: DocumentShown, issue: string): Promise<v
     }),
   );
   await refreshDocuments();
+}
+
+/** The versions of a page or file, newest first, a page at a time: the side lists them, the head names the newest. */
+export function useVersions(item: DocumentShown, enabled = true) {
+  const project = item.project.short_name;
+  return usePaged(
+    {
+      queryKey: documentKeys.versions(project, item.id),
+      read: (after) =>
+        api.client.GET("/api/v1/projects/{project}/documents/{document}/versions", {
+          params: {
+            path: { project, document: item.id },
+            query: { limit: pageSize.short, ...after },
+          },
+        }),
+    },
+    { enabled },
+  );
 }

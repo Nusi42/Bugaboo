@@ -272,6 +272,30 @@ pub fn documents_rename_title(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `documents.version-line`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsVersionLine<'a> {
+    /// The value of `{number}`.
+    pub number: &'a dyn std::fmt::Display,
+    /// The value of `{when}`.
+    pub when: &'a dyn std::fmt::Display,
+    /// The value of `{who}`.
+    pub who: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.version-line`.
+#[must_use]
+pub fn documents_version_line(values: DocumentsVersionLine<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.version-line"),
+        vec![
+            ("number", Value::Text(values.number.to_string())),
+            ("when", Value::Text(values.when.to_string())),
+            ("who", Value::Text(values.who.to_string())),
+        ],
+    )
+}
+
 /// The message `files.sending`.
 #[must_use]
 pub fn files_sending(name: impl std::fmt::Display) -> Message {

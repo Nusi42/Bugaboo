@@ -12,6 +12,8 @@ export interface DocumentFollow {
   readonly following: boolean | undefined;
   /** *Follow* or *Stop following*. */
   readonly label: string;
+  /** The short word of the bar of a phone: *Follow* or *Following* (UX §4.8). */
+  readonly barLabel: string;
   readonly pending: boolean;
   readonly problem: string | undefined;
   readonly turn: () => void;
@@ -32,6 +34,7 @@ export function useDocumentFollow(item: DocumentShown): DocumentFollow {
   return {
     following,
     label: following === true ? t("followers.stop") : t("followers.follow"),
+    barLabel: following === true ? t("documents.following") : t("followers.follow"),
     pending,
     problem,
     turn: () => {

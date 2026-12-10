@@ -1,11 +1,10 @@
 import { t } from "@bugaboo/messages";
 import { Button, buttonLook, partOf, part, ShowMoreOf } from "@bugaboo/ui";
 
-import { api } from "../../shared/api.ts";
-import { documentKeys } from "../../shared/document-keys.ts";
 import { formatDateTime } from "../../shared/format.ts";
-import { itemsOf, pageSize, usePaged } from "../../shared/paged.ts";
+import { itemsOf } from "../../shared/paged.ts";
 import { personName } from "../../shared/person.ts";
+import { useVersions } from "./documents.ts";
 import { useHeadings } from "./headings.ts";
 import type { SidePartProps } from "./side-registry.ts";
 
@@ -40,17 +39,7 @@ export function ContentsPart({ item }: SidePartProps) {
 
 /** *Versions*: the versions of the document, newest first, each with its number, who saved it, when and its note. */
 export function VersionsPart({ item }: SidePartProps) {
-  const project = item.project.short_name;
-  const list = usePaged({
-    queryKey: documentKeys.versions(project, item.id),
-    read: (after) =>
-      api.client.GET("/api/v1/projects/{project}/documents/{document}/versions", {
-        params: {
-          path: { project, document: item.id },
-          query: { limit: pageSize.short, ...after },
-        },
-      }),
-  });
+  const list = useVersions(item);
   const versions = itemsOf(list.data?.pages);
   return (
     <>

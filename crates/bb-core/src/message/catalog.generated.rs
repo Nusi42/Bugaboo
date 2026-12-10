@@ -2449,7 +2449,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "documents.change-note-hint",
         "Optional: what changed, so the versions say it.",
     ),
-    ("documents.changed-line", "Changed by {who}, {when}"),
+    ("documents.changed-line", "Changed by {who} {when}"),
     ("documents.checklist-tool", "Checklist"),
     ("documents.choose", "Choose a page or a file on the left."),
     ("documents.code-tool", "Code"),
@@ -2470,6 +2470,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("documents.file-download", "Download"),
     ("documents.folder-empty", "This folder is empty."),
+    ("documents.following", "Following"),
     ("documents.heading", "{project} documents"),
     ("documents.heading-tool", "Heading"),
     ("documents.hide", "Hide {part}"),
@@ -2562,6 +2563,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.unlink", "Take away the link to {issue}"),
     ("documents.unlink-short", "Take away"),
     ("documents.up", "Up to {name}"),
+    (
+        "documents.version-line",
+        "Version {number} · changed by {who} {when}",
+    ),
     ("documents.version-row", "{number} · {who}"),
     (
         "documents.version-row-note",

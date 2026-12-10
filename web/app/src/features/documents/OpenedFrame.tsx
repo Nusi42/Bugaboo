@@ -61,7 +61,9 @@ export function OpenedFrame({ item, actions, body, bar = noBar }: OpenedFramePro
           { id: "info", label: t("documents.info"), icon: iconName.info, onPress: showInfo },
           ...(follow.following === undefined
             ? []
-            : [{ id: "follow", label: follow.label, icon: iconName.bell, onPress: follow.turn }]),
+            : [
+                { id: "follow", label: follow.barLabel, icon: iconName.bell, onPress: follow.turn },
+              ]),
         ]}
       />
     </>

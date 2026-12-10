@@ -415,6 +415,11 @@ export interface MessageArguments {
   "documents.show": { part: string | number };
   "documents.unlink": { issue: string | number };
   "documents.up": { name: string | number };
+  "documents.version-line": {
+    number: string | number;
+    when: string | number;
+    who: string | number;
+  };
   "documents.version-row": { number: string | number; who: string | number };
   "documents.version-row-note": {
     note: string | number;

@@ -1466,6 +1466,8 @@ export const part = {
   documentPageReading: "document-page.reading",
   documentSideFollow: "document-side.follow",
   issueDocument: "issue-document",
+  documentRelated: "document-related",
+  documentRelatedLine: "document-related.line",
 } as const;
 export type PartName = (typeof part)[keyof typeof part];
 
@@ -2592,7 +2594,7 @@ export const partWords = {
   "document-head.line": { variant: [], state: [] },
   "document-head.step": { variant: [], state: [] },
   "document-head.title": { variant: [], state: [] },
-  "document-head.name": { variant: [], state: [] },
+  "document-head.name": { variant: ["phone"], state: [] },
   "document-main": { variant: [], state: [] },
   "document-page.text": { variant: [], state: [] },
   "document-side": { variant: [], state: [] },
@@ -2607,6 +2609,8 @@ export const partWords = {
   "document-page.reading": { variant: [], state: [] },
   "document-side.follow": { variant: [], state: [] },
   "issue-document": { variant: [], state: [] },
+  "document-related": { variant: [], state: [] },
+  "document-related.line": { variant: [], state: [] },
 } as const;
 
 /** The places of a window to drag: the variants of the part `window.handle`. */

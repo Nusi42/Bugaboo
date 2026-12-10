@@ -10835,9 +10835,7 @@ base "[data-part=markdown] [contenteditable] input[type=checkbox]" {
 // server has answered, so nothing before them moves, and an ID the reader may not see stays the ID.
 // A page that is read draws its chips the same way, so they stand where the editor puts them.
 mixin "chip-facts" {
-    display inline-flex
-    align-items baseline
-    gap "$space-1"
+    display inline
     margin-inline-start "$space-1"
 }
 
@@ -10847,6 +10845,13 @@ base "[data-part=markdown] [data-kind=issue-id] + span:not(:empty)" {
 
 base "[data-part=markdown] [contenteditable] [data-part=issue-id] + span:not(:empty)" {
     use "chip-facts"
+}
+
+// The status of a chip and its title flow in the line as words do, and wrap as words do; what follows the chip (a full
+// stop) stays with it.
+base "[data-part=markdown] [data-kind=issue-id] + span > [data-part=status-pill]" "[data-part=markdown] [contenteditable] [data-part=issue-id] + span > [data-part=status-pill]" {
+    margin-inline-end "$space-1"
+    vertical-align baseline
 }
 
 // ───────────── Sub-issues, related issues, history and followers (M3 WP-07) ─────────────
@@ -21274,8 +21279,10 @@ part "documents[variant=computer] documents.main" "documents[variant=tablet] doc
     padding "$space-5"
 }
 
+// The side has the inner room of a card (UX §7.4).
 part "documents.side" {
     flex "0 0 $size-details"
+    padding "$space-4"
 }
 
 // On a phone the columns stand on the page with no frame, as a list does.
@@ -21444,7 +21451,7 @@ part "document-head.name" {
 part "document-main" {
     display flex
     flex-direction column
-    gap "$space-4"
+    gap "$space-2"
     min-width 0
 }
 
@@ -21512,11 +21519,16 @@ part "document-page.actions" {
     gap "$space-2"
 }
 
+// Reading and editing are one page (UX §4.8, §6.4): the room of the toolbar of the editor is kept above the text while
+// it is read, and the toolbar takes that room when the editor opens, so the text stays where it was. The toolbar is one
+// row that scrolls sideways where the page is narrow (a phone), so it never takes a second line.
 part "document-page.body" {
     display flex
     flex-direction column
     gap "$space-3"
     min-width 0
+    position relative
+    padding-block-start "calc($size-control + $space-2)"
 }
 
 // The page that is read takes the focus, so the first key typed in it opens the editor in its place.
@@ -21545,21 +21557,15 @@ part "issue-document" {
     min-width 0
 }
 
-// Reading and editing are one page (UX §4.8, §6.4): on a computer and a tablet the room of the toolbar of the editor
-// is kept above the text while it is read, and the toolbar takes that room when the editor opens, so the text stays
-// where it was. On a phone the toolbar stands in the flow, where it may take two lines.
-part "documents[variant=computer] document-page.body" "documents[variant=tablet] document-page.body" {
-    position relative
-    padding-block-start "calc($size-control + $space-2)"
-}
-
-part "documents[variant=computer] document-page.body markdown.toolbar" "documents[variant=tablet] document-page.body markdown.toolbar" {
+part "document-page.body markdown.toolbar" {
     position absolute
     inset-block-start 0
     inset-inline 0
+    flex-wrap nowrap
+    overflow-x auto
 }
 
-part "documents[variant=computer] document-page.body markdown.editor" "documents[variant=tablet] document-page.body markdown.editor" {
+part "document-page.body markdown.editor" {
     gap 0
 }
 
@@ -21568,4 +21574,27 @@ part "documents[variant=computer] document-page.body markdown.editor" "documents
 part "document-page.reading markdown" {
     padding "$space-3"
     border "$border-width solid transparent"
+}
+
+// On a phone the name of the page stands in the bar of the app (UX §3.3): the heading is there for screen readers.
+part "document-head.name[variant=phone]" {
+    use "hidden-text"
+}
+
+// A related issue in the side of a page (UX §4.8): its ID and status, its title, and how it is linked as a quiet hint,
+// on lines of their own, with no fill of its own.
+part "document-related" {
+    display flex
+    flex-direction column
+    gap "$space-1"
+    min-width 0
+    padding-block "$space-2"
+    overflow-wrap anywhere
+}
+
+part "document-related.line" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-2"
 }
