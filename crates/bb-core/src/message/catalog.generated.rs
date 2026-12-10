@@ -1015,7 +1015,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("ai-setup.where-none-off", "None"),
     (
         "ai-setup.where-note",
-        "Only what a person may read goes to the provider, and never what is marked Never sent to AI. When people go as their role, a mention like @name goes as someone; a name typed as plain words cannot be told from other words and goes as it is.",
+        "Only what a person may read goes to the provider, and never what is marked Never sent to AI or a restricted folder kept from AI. Of documents, a search sends the name, the folders and a short piece of each hit, and reading one sends its text, cut at a set length. When people go as their role, a mention like @name goes as someone; a name typed as plain words cannot be told from other words and goes as it is.",
     ),
     ("ai-setup.where-off", "Projects with the assistant off"),
     ("ai-setup.where-off-more", "{names} and more"),
