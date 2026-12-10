@@ -17,9 +17,10 @@ use serde_json::{Value, json};
 use super::examples_editing::NO_LOCK_TOKEN;
 use super::record::{matches_the_repository_for, word};
 use super::routes::{Expect, seen};
+use crate::sign_in_tests::ai_mcp_rig::{Mcp, an_agent_with_a_key};
 use crate::sign_in_tests::documents_http::{created, documents, upload};
 use crate::sign_in_tests::documents_restricted_http::restrict;
-use crate::sign_in_tests::http::{Browser, rig_and_app};
+use crate::sign_in_tests::http::Browser;
 use crate::sign_in_tests::issues_site::{PROJECTS, Site, key_of, ok, text_in};
 
 /// The words of the files the scene uploads.
@@ -28,21 +29,25 @@ const BYTES: &[u8] = b"Inside a restricted folder.";
 /// What one route answered the member and the outsider.
 pub(super) struct Answered {
     route: String,
+    method: String,
     member: Expect,
     outsider: Expect,
+    agent: Expect,
 }
 
 impl Answered {
     /// The line of the record.
     pub(super) fn line(&self) -> String {
         format!(
-            "{}{} : {}={} {}={}",
+            "{}{} : {}={} {}={} {}={}",
             words::RESTRICTED_LINE,
             self.route,
             words::RESTRICTED_MEMBER,
             word(self.member),
             words::RESTRICTED_OUTSIDER,
             word(self.outsider),
+            words::RESTRICTED_AGENT,
+            word(self.agent),
         )
     }
 }
@@ -288,19 +293,29 @@ impl Scene<'_> {
     }
 }
 
-/// What `route`, made fresh, answers the outsider when one is given, else the member.
+/// Who asks a route of the matrix of a restricted folder.
+enum Asker<'a> {
+    /// The member, with their session.
+    Member,
+    /// The outsider, with their session.
+    Outsider(&'a mut Browser),
+    /// The agent of the member, with its key.
+    Agent(&'a str),
+}
+
+/// What `route`, made fresh, answers the one who asks.
 async fn ask(
     scene: &Scene<'_>,
     route: &str,
     (ada, member): (&mut Browser, &mut Browser),
-    outsider: Option<&mut Browser>,
+    asker: Asker<'_>,
 ) -> Result<Expect, Failure> {
     let (method, address, body, hidden) = scene.request(route, (ada, &mut *member)).await?;
-    let browser = match outsider {
-        Some(outsider) => outsider,
-        None => member,
+    let reply = match asker {
+        Asker::Member => member.send(method, &address, body).await?,
+        Asker::Outsider(outsider) => outsider.send(method, &address, body).await?,
+        Asker::Agent(key) => member.script(method, &address, body, key).await?,
     };
-    let reply = browser.send(method, &address, body).await?;
     Ok(match (seen(&reply), hidden) {
         (Expect::Allowed, Some(document)) if !reply.body.to_string().contains(&document) => {
             Expect::NotFound
@@ -314,7 +329,7 @@ async fn ask(
 /// # Errors
 /// The server answers something the scene does not expect.
 pub(super) async fn run(db: &TestDatabase) -> Result<Vec<Answered>, Failure> {
-    let (rig, app): (_, Router) = rig_and_app(db).await?;
+    let (rig, app): (_, Router) = Mcp::start(db).await?;
     let (site, mut ada) = Site::start(&rig, &app).await?;
     let design = site.org.group("Design").await?;
     site.org.add_to_group(design, site.org.admin.id).await?;
@@ -336,23 +351,49 @@ pub(super) async fn run(db: &TestDatabase) -> Result<Vec<Answered>, Failure> {
         issue_type: &site.kind,
         numbers: std::cell::Cell::new(0),
     };
+    // An agent of the member that took an issue of ACME: its attempt runs, and its person may
+    // change documents there.
+    let worked_on = scene.issue(&mut ada).await?;
+    let (_, agent) =
+        an_agent_with_a_key(&mut member, "Agent of the folder", Some(&worked_on)).await?;
+    let taken = Mcp::new(&app)
+        .post(
+            Some(&agent),
+            json!({
+                "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                "params": { "name": "take", "arguments": {"issue": worked_on} },
+            }),
+        )
+        .await?;
+    if taken.json["result"]["isError"] == json!(true) {
+        return Err("the agent could not take its issue".into());
+    }
     let mut answered = Vec::new();
     for route in operations()
         .iter()
         .filter(|route| words::is_document_route(&route.path))
     {
-        let member_said = ask(&scene, &route.id, (&mut ada, &mut member), None).await?;
+        let member_said = ask(&scene, &route.id, (&mut ada, &mut member), Asker::Member).await?;
         let outsider_said = ask(
             &scene,
             &route.id,
             (&mut ada, &mut member),
-            Some(&mut outsider),
+            Asker::Outsider(&mut outsider),
+        )
+        .await?;
+        let agent_said = ask(
+            &scene,
+            &route.id,
+            (&mut ada, &mut member),
+            Asker::Agent(&agent),
         )
         .await?;
         answered.push(Answered {
             route: route.id.clone(),
+            method: route.method.to_string(),
             member: member_said,
             outsider: outsider_said,
+            agent: agent_said,
         });
     }
     Ok(answered)
@@ -367,6 +408,10 @@ async fn sec_01_a_restricted_folder_lets_its_member_in_and_is_not_there_for_an_o
         for each in &answered {
             assert_eq!(each.member, Expect::Allowed, "{}", each.line());
             assert_eq!(each.outsider, Expect::NotFound, "{}", each.line());
+            // An agent changes no document on the routes, whatever its person may.
+            if each.method != "GET" {
+                assert_ne!(each.agent, Expect::Allowed, "{}", each.line());
+            }
         }
         let lines: Vec<String> = answered.iter().map(Answered::line).collect();
         matches_the_repository_for(words::RESTRICTED_LINE, &lines)

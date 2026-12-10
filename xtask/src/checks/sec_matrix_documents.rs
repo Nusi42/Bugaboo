@@ -51,13 +51,19 @@ pub(super) const CHIPS: PropertyTest = PropertyTest {
 /// What switches a test off.
 const SWITCHED_OFF: &str = "#[ignore";
 
-/// The operation IDs of the routes of documents in the API description.
-fn document_routes(spec: &Value) -> Vec<String> {
+/// The operation IDs of the routes of documents in the API description, each with whether it
+/// changes something (any method but `GET`).
+fn document_routes(spec: &Value) -> Vec<(String, bool)> {
     api_spec::operations(spec)
         .into_iter()
         .flatten()
         .filter(|operation| words::is_document_route(operation.path))
-        .filter_map(|operation| operation.text("operationId").map(str::to_owned))
+        .filter_map(|operation| {
+            let changes = operation.method != "GET";
+            operation
+                .text("operationId")
+                .map(|id| (id.to_owned(), changes))
+        })
         .collect()
 }
 
@@ -70,7 +76,7 @@ pub(super) fn restricted_findings(
 ) -> Vec<Finding> {
     let mut found = Vec::new();
     let lines = said_lines(record, words::RESTRICTED_LINE);
-    for route in document_routes(spec) {
+    for (route, changes) in document_routes(spec) {
         let Some((_, said)) = lines.iter().find(|(head, _)| *head == route) else {
             found.push(Finding::at(
                 RECORD_PATH,
@@ -93,6 +99,21 @@ pub(super) fn restricted_findings(
                     ),
                 ));
             }
+        }
+        let agent = said.get(words::RESTRICTED_AGENT).map(String::as_str);
+        let refused = matches!(
+            agent,
+            Some(words::FORBIDDEN | words::NOT_FOUND | words::NOT_FOR_KEYS)
+        );
+        if changes && !refused {
+            found.push(Finding::at(
+                RECORD_PATH,
+                format!(
+                    "The route `{route}` must refuse the agent (`{}=forbidden`): an agent changes \
+                     documents only through its tools (ADR-0029, amendment M11).",
+                    words::RESTRICTED_AGENT
+                ),
+            ));
         }
     }
     found.extend(property_findings(&RESTRICTED, tests));
@@ -218,7 +239,7 @@ mod tests {
             .fold(String::new(), |mut text, route| {
                 let _ = writeln!(
                     text,
-                    "restricted {route} : member=allowed outsider={outsider}"
+                    "restricted {route} : member=allowed outsider={outsider} agent=forbidden"
                 );
                 text
             })
@@ -243,6 +264,30 @@ mod tests {
             Some((&property(), RESTRICTED.module)),
         );
         assert!(found.is_empty(), "{found:?}");
+    }
+
+    #[test]
+    fn bad_example_an_agent_changes_a_document_on_the_routes() {
+        let spec = json!({"paths": {
+            "/api/v1/projects/{project}/documents": {"post": {"operationId": "createDocument"}},
+        }});
+        let record = |agent: &str| {
+            format!("restricted createDocument : member=allowed outsider=not-found agent={agent}\n")
+        };
+        let tests = Some((property(), RESTRICTED.module.to_owned()));
+        let messages = |record: &str| -> Vec<String> {
+            let tests = tests
+                .as_ref()
+                .map(|(file, module)| (file.as_str(), module.as_str()));
+            restricted_findings(&spec, record, tests)
+                .into_iter()
+                .map(|finding| finding.message)
+                .collect()
+        };
+        assert!(messages(&record(words::FORBIDDEN)).is_empty());
+        let found = messages(&record(words::ALLOWED));
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert!(found[0].contains("must refuse the agent"), "{found:?}");
     }
 
     #[test]

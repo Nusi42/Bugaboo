@@ -152,6 +152,9 @@ pub mod sec_matrix {
     pub const RESTRICTED_MEMBER: &str = "member";
     /// A project lead in no group of the restricted folder.
     pub const RESTRICTED_OUTSIDER: &str = "outsider";
+    /// The key of an agent of the member with a running attempt in the project: it reads the
+    /// documents the member sees, as AI, and changes none on the routes (ADR-0029, amendment M11).
+    pub const RESTRICTED_AGENT: &str = "agent";
     /// Whether a route of the API description is one of the documents of a project: below
     /// `/projects/{project}/documents`, or the finish of an upload and the download of a file of
     /// the documents.

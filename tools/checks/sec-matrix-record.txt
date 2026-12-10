@@ -555,29 +555,6 @@ export person role-hr : status=none estimate=none others=none
 export person_handle role-hr : status=none estimate=none others=none
 export security_log role-hr : status=none estimate=none others=hidden
 export sign_in_session role-hr : status=none estimate=none others=none
-restricted downloadDocumentFile : member=allowed outsider=not-found
-restricted finishDocumentUpload : member=allowed outsider=not-found
-restricted listDocuments : member=allowed outsider=not-found
-restricted createDocument : member=allowed outsider=not-found
-restricted startDocumentUpload : member=allowed outsider=not-found
-restricted getDocument : member=allowed outsider=not-found
-restricted deleteDocument : member=allowed outsider=not-found
-restricted changeDocument : member=allowed outsider=not-found
-restricted compareDocumentVersions : member=allowed outsider=not-found
-restricted followDocument : member=allowed outsider=not-found
-restricted unfollowDocument : member=allowed outsider=not-found
-restricted listDocumentIssues : member=allowed outsider=not-found
-restricted linkDocumentIssue : member=allowed outsider=not-found
-restricted unlinkDocumentIssue : member=allowed outsider=not-found
-restricted lockDocumentFile : member=allowed outsider=not-found
-restricted unlockDocumentFile : member=allowed outsider=not-found
-restricted askToFinishDocumentFile : member=allowed outsider=not-found
-restricted savePage : member=allowed outsider=not-found
-restricted restoreDocument : member=allowed outsider=not-found
-restricted restrictDocument : member=allowed outsider=not-found
-restricted listDocumentVersions : member=allowed outsider=not-found
-restricted deleteDocumentVersion : member=allowed outsider=not-found
-restricted restoreDocumentVersion : member=allowed outsider=not-found
 tool search_issues mcp reads everyone : nobody=not-signed-in role-administrator=allowed role-project-lead=allowed role-team-member=allowed role-contributor=allowed role-viewer=allowed role-guest=allowed role-hr=allowed person-via-app=allowed agent-without-work=allowed agent-with-work=allowed agent-with-an-attempt=allowed agent-on-another-issue=allowed agent-under-a-rule=allowed agent-in-an-ai-off-project=allowed
 tool search_totals mcp reads everyone : nobody=not-signed-in role-administrator=allowed role-project-lead=allowed role-team-member=allowed role-contributor=allowed role-viewer=allowed role-guest=allowed role-hr=allowed person-via-app=allowed agent-without-work=allowed agent-with-work=allowed agent-with-an-attempt=allowed agent-on-another-issue=allowed agent-under-a-rule=allowed agent-in-an-ai-off-project=allowed
 tool get_issue mcp reads everyone : nobody=not-signed-in role-administrator=allowed role-project-lead=allowed role-team-member=allowed role-contributor=allowed role-viewer=allowed role-guest=not-found role-hr=not-found person-via-app=allowed agent-without-work=not-found agent-with-work=allowed agent-with-an-attempt=allowed agent-on-another-issue=not-found agent-under-a-rule=allowed agent-in-an-ai-off-project=not-found
@@ -623,3 +600,26 @@ ai-document mcp role-guest : open=forbidden kept=forbidden hidden=forbidden sear
 ai-document assistant role-hr : open=not-found kept=not-found hidden=not-found search=not-found create=not-found
 ai-document mcp role-hr : open=not-found kept=not-found hidden=not-found search=not-found create=not-found
 ai-document mcp agent-with-an-attempt : open=allowed kept=not-found hidden=not-found search=absent create=not-found
+restricted downloadDocumentFile : member=allowed outsider=not-found agent=allowed
+restricted finishDocumentUpload : member=allowed outsider=not-found agent=forbidden
+restricted listDocuments : member=allowed outsider=not-found agent=allowed
+restricted createDocument : member=allowed outsider=not-found agent=forbidden
+restricted startDocumentUpload : member=allowed outsider=not-found agent=forbidden
+restricted getDocument : member=allowed outsider=not-found agent=allowed
+restricted deleteDocument : member=allowed outsider=not-found agent=forbidden
+restricted changeDocument : member=allowed outsider=not-found agent=forbidden
+restricted compareDocumentVersions : member=allowed outsider=not-found agent=allowed
+restricted followDocument : member=allowed outsider=not-found agent=not-for-keys
+restricted unfollowDocument : member=allowed outsider=not-found agent=not-for-keys
+restricted listDocumentIssues : member=allowed outsider=not-found agent=allowed
+restricted linkDocumentIssue : member=allowed outsider=not-found agent=forbidden
+restricted unlinkDocumentIssue : member=allowed outsider=not-found agent=forbidden
+restricted lockDocumentFile : member=allowed outsider=not-found agent=forbidden
+restricted unlockDocumentFile : member=allowed outsider=not-found agent=forbidden
+restricted askToFinishDocumentFile : member=allowed outsider=not-found agent=forbidden
+restricted savePage : member=allowed outsider=not-found agent=forbidden
+restricted restoreDocument : member=allowed outsider=not-found agent=forbidden
+restricted restrictDocument : member=allowed outsider=not-found agent=forbidden
+restricted listDocumentVersions : member=allowed outsider=not-found agent=allowed
+restricted deleteDocumentVersion : member=allowed outsider=not-found agent=forbidden
+restricted restoreDocumentVersion : member=allowed outsider=not-found agent=forbidden
