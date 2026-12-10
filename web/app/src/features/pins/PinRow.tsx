@@ -40,6 +40,8 @@ export function PinRow({
   /** Another pin was dropped on this one: the key of the dragged pin and the place it is dropped on. */
   readonly onDropped: (dragged: string, to: number) => void;
 }) {
+  // Only a pin into the documents is marked current: every other pin stands for a thing the sidebar lists in its own
+  // place (a project, a saved search, a dashboard), and one place is marked, not two.
   const { pathname } = useLocation();
   const { narrow, onNavigate } = view;
   const row = useRef<HTMLLIElement>(null);
@@ -58,7 +60,9 @@ export function PinRow({
         label={pin.name}
         narrow={narrow}
         href={addressOf(pin)}
-        current={howCurrent(addressOf(pin), pathname) === placeCurrent.page}
+        current={
+          inDocuments(pin.kind) && howCurrent(addressOf(pin), pathname) === placeCurrent.page
+        }
         {...(onNavigate === undefined ? {} : { onNavigate })}
       />
       <span {...partOf(part.pinnedMore)} ref={menuBox}>

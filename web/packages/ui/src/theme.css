@@ -8754,7 +8754,7 @@ textarea,
   width: 100%;
 }
 
-[data-part="sidebar.section"][data-variant~="narrow"] {
+[data-part="sidebar.section"][data-variant~="narrow"]:has([data-part="nav-item"]) {
   padding-top: var(--space-2);
   border-top: var(--border-width) solid var(--border);
 }

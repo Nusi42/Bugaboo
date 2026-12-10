@@ -8663,8 +8663,8 @@ part "sidebar.section" {
 }
 
 // In the sidebar narrowed to icons the headings are gone, so a line sets a section off from the one above it (the pins
-// from the menu).
-part "sidebar.section[variant=narrow]" {
+// from the menu). A section with nothing to show draws no line, so two lines never stand close together.
+part "sidebar.section[variant=narrow]:has(nav-item)" {
     padding-top "$space-2"
     border-top "$border-width solid $border"
 }
