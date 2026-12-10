@@ -9,6 +9,8 @@ import { layoutOf } from "./support/layout.ts";
 import { landmarkOf, movementWhile } from "./support/movement.ts";
 import {
   expectStillWhileResized,
+  menuFoot,
+  menuTop,
   pinned,
   pinProjects,
   pinsShownAt,
@@ -44,16 +46,19 @@ test("cfg_05 pinned folds to the room left in a window 600 px high", async ({ pa
   const at = (height: number) => async (): Promise<void> => {
     shown.push(await pinsShownAt(page, height));
   };
-  // While the menu keeps its tall form its top stands still and nothing scrolls as the pins fall; the layout shifts of
-  // the rows under the pins as they go are not what stands still here, and below 720 px the menu takes its low form.
-  const lowered = await movementWhile(page, [home], () =>
-    inOrder(TALL.map((height) => at(height))),
-  );
-  expectStillWhileResized(lowered);
+  // Each step of the window is measured on its own, while the menu keeps its tall form (below 720 px it takes its low
+  // form): the top of the menu stands still and nothing scrolls. The links under the pins move only in a step that
+  // changed how many pins show; the foot of the menu goes with the bottom of the window.
+  const step = async (height: number): Promise<void> => {
+    const before = shown.at(-1);
+    const movement = await movementWhile(page, [home, menuTop, menuFoot], at(height));
+    expectStillWhileResized(movement, shown.at(-1) !== before);
+  };
+  await at(TALL[0])();
+  await inOrder(TALL.slice(1).map((height) => () => step(height)));
   await inOrder([...LOW, BACK[0]].map((height) => at(height)));
-  // And the same on the way back up: from the tall form at 800 px to 1400 px nothing above the pins moves.
-  const grown = await movementWhile(page, [home], () => inOrder(GROWN.map((height) => at(height))));
-  expectStillWhileResized(grown);
+  // And the same on the way back up: from the tall form at 800 px to 1400 px.
+  await inOrder(GROWN.map((height) => () => step(height)));
   const [tallest = 0, , , , , lowest = 0] = shown;
   expect(shown.slice(0, 6)).toEqual(shown.slice(0, 6).toSorted((one, other) => other - one));
   expect(lowest).toBeLessThan(tallest);

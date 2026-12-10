@@ -3,7 +3,7 @@ import { t } from "@bugaboo/messages";
 import { expect, type Page } from "@playwright/test";
 
 import { apiOf } from "./flows.ts";
-import { nothingWrong, wrongIn, type Movement, type Wrong } from "./movement.ts";
+import { nothingWrong, partLandmark, wrongIn, type Movement, type Wrong } from "./movement.ts";
 
 // The scene of the tests of pins (CFG-05): projects made inside the project WEB of the tests of issues and pinned.
 
@@ -102,26 +102,63 @@ export async function pinWebProject(
   await api.client.POST("/api/v1/me/pins", { body: { kind: "project", target: top } });
 }
 
+/** The top of the menu (the links above the sections) and its foot (the bottom group): the landmarks of a resize. */
+export const menuTop = partLandmark("menu top", "sidebar.list");
+export const menuFoot = partLandmark("menu foot", "sidebar.bottom");
+
 /** The parts at the foot of the sidebar: they stand at the bottom of the window, so they go with it when it is resized. */
 const FOOT = new Set(["sidebar.bottom", "sidebar.person"]);
 
-/** Whether a layout shift is the foot of the sidebar going with the window, with the items it holds or that fold under the pins. */
-function isTheFoot(shift: Wrong["shifts"][number]): boolean {
+/** Whether a source of a layout shift is the foot of the menu or a link in it. */
+function isFoot(source: Wrong["shifts"][number]["sources"][number]): boolean {
+  return FOOT.has(source.part) || source.within.includes(menuFoot.name);
+}
+
+/** Whether a source is a link under the pins that the folding of the pins moves: a link outside the top and the foot. */
+function isUnderPins(source: Wrong["shifts"][number]["sources"][number]): boolean {
   return (
-    shift.sources.some((source) => FOOT.has(source.part)) &&
-    shift.sources.every((source) => FOOT.has(source.part) || source.part === "nav-item")
+    source.part === "nav-item" &&
+    !source.within.includes(menuTop.name) &&
+    !source.within.includes(menuFoot.name)
   );
 }
 
 /**
- * Fails unless the screen stood still while the window was resized (UX §6.4), by the rule of `expectStill`, except for
- * the layout shifts of the foot of the sidebar: it stands at the bottom of the window and goes with it, and the rows of the
- * menu under the pins move as the pins fold. What is above the pins, and everything else, stays where it is.
+ * Fails unless the screen stood still while the window was resized by one step (UX §6.4), by the rule of `expectStill`,
+ * except that the foot of the menu goes with the bottom of the window. Where the step changed how many pins show
+ * (`folded`), the links under the pins move as well; the top of the menu never does.
  */
-export function expectStillWhileResized(movement: Movement): void {
+export function expectStillWhileResized(movement: Movement, folded: boolean): void {
   const wrong = wrongIn(movement, {});
-  const shifts = wrong.shifts.filter((shift) => !isTheFoot(shift));
-  expect({ ...wrong, shifts }, "what moved, shifted, went away, flashed or scrolled").toEqual(
-    nothingWrong,
+  const shifts = wrong.shifts.filter(
+    (shift) => !shift.sources.every((source) => isFoot(source) || (folded && isUnderPins(source))),
   );
+  const moved = wrong.moved.filter((part) => part.name !== menuFoot.name);
+  expect(
+    { ...wrong, moved, shifts },
+    "what moved, shifted, went away, flashed or scrolled",
+  ).toEqual(nothingWrong);
+}
+
+/** Pins a page of the project WEB by its address, through the API. */
+export async function pinProjectPage(
+  page: Page,
+  server: Parameters<typeof apiOf>[1],
+  address: string,
+): Promise<void> {
+  await apiOf(page, server).client.POST("/api/v1/me/pins", {
+    body: { kind: "page", target: address, project: project.shortName },
+  });
+}
+
+/** Goes to the address and expects exactly one marked item in the menu, wide and then narrowed. */
+export async function expectOneCurrent(page: Page, address: string) {
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.goto(address);
+  const menu = page.getByRole("navigation", { name: t("shell.menu") });
+  await expect(menu.getByRole("link", { name: t("nav.home"), exact: true })).toBeVisible();
+  await expect(menu.locator("[aria-current]")).toHaveCount(1);
+  await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
+  await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
+  await expect(menu.locator("[aria-current]")).toHaveCount(1);
 }
