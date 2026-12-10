@@ -6,6 +6,9 @@ import { codeOf } from "../../shared/errors.ts";
 import { documentKeys, refreshDocuments } from "../../shared/document-keys.ts";
 import { linesFrom, pageSize, usePaged } from "../../shared/paged.ts";
 
+/** The icon of each kind of entry (the one list is `shared/entry-icon.ts`). */
+export { entryIcon } from "../../shared/entry-icon.ts";
+
 /** A folder or a document as the reader sees it, with what they may do with it. */
 export type DocumentShown = Schema<"DocumentItem">;
 

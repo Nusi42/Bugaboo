@@ -64,7 +64,7 @@ test("doc_05 search documents works at the top of a project's documents", async 
   // The tree stands where it was once the box is empty again.
   await searchBox(page).fill("");
   await expect(
-    page.getByRole("navigation", { name: t("documents.tree") }).getByRole("link", {
+    page.getByRole("navigation", { name: t("documents.tree-label") }).getByRole("link", {
       name: documents.specs,
     }),
   ).toBeVisible();

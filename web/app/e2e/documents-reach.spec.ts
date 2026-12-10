@@ -95,5 +95,5 @@ test("ux_01 the pages of an opened project stand in the sidebar", async ({ page 
     names.map((name) => expect(menu.getByRole("link", { name, exact: true })).toBeVisible()),
   );
   await menu.getByRole("link", { name: t("documents.nav"), exact: true }).click();
-  await expect(page.getByRole("navigation", { name: t("documents.tree") })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: t("documents.tree-label") })).toBeVisible();
 });

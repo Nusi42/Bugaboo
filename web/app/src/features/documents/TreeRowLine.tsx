@@ -13,9 +13,8 @@ import { Button as TreeButton, Link } from "react-aria-components";
 
 import { documentAddress } from "../../shared/document-address.ts";
 import { dragKinds } from "../../shared/drag-kinds.ts";
-import { entryIcon } from "../../shared/entry-icon.ts";
 import { useDragOf } from "../../shared/drop-of.ts";
-import { entryKind, type Entry } from "./documents.ts";
+import { entryIcon, entryKind, type Entry } from "./documents.ts";
 import { rowActionsOf } from "./row-actions.ts";
 import { mayChangeDocuments, useSection } from "./section.ts";
 import { hold, toggleFolder, useOpenFolders } from "./tree-state.ts";
