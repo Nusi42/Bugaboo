@@ -9,6 +9,18 @@ import { joinedGroup } from "./joined-chunk.ts";
 import { readPorts, repoRoot } from "./ports.ts";
 import { serverPathPattern } from "./server-paths.ts";
 
+/**
+ * The two modules the page editor shares with the search bar and other lazy screens: the toolbar of React Aria and the
+ * offsets of the text of the search language. Left alone, the build puts them into one common chunk with about 50 KB of
+ * what only those screens need, which the editor would then load too (PERF-04, its own budget). In a small chunk of
+ * their own, each screen loads them once and nothing else with them.
+ */
+const editorShared = {
+  name: "editor-shared",
+  test: /react-aria-components[\\/]dist[\\/]private[\\/]Toolbar|react-aria[\\/]dist[\\/]private[\\/]toolbar[\\/]|wasm-search[\\/]src[\\/]offsets/u,
+  includeDependenciesRecursively: false,
+};
+
 const ports = readPorts();
 const host = "127.0.0.1";
 
@@ -38,6 +50,6 @@ export default defineConfig({
     emptyOutDir: true,
     manifest: true,
     // The features every signed-in first page waits for are one file (`joined-chunk.ts`).
-    rolldownOptions: { output: { codeSplitting: { groups: [joinedGroup()] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [joinedGroup(), editorShared] } } },
   },
 });
