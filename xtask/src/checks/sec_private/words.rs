@@ -7,7 +7,8 @@ use std::path::{Path, PathBuf};
 
 use regex::{Regex, RegexBuilder, RegexSet, RegexSetBuilder};
 
-use super::{Repo, Span};
+use super::patterns::masked;
+use super::{PrivateWords, Repo, Span};
 use crate::source::decode_text;
 
 /// The files of private patterns in the order they are read: the one that all repositories of a
@@ -48,8 +49,7 @@ pub(super) fn word_pattern(value: &str) -> String {
     format!(r"(?:^|[^\p{{L}}]){}(?:[^\p{{L}}]|$)", regex::escape(value))
 }
 
-/// The patterns of the lines of a file: one regular expression per line; blank lines and lines
-/// that start with `#` are left out, and so is the space at either end of a line.
+/// The patterns of the lines of a file, in the format the comment of the check describes.
 pub(super) fn pattern_lines(shown: &str, text: &str) -> Vec<(Source, String)> {
     text.lines()
         .enumerate()
@@ -73,8 +73,12 @@ pub(super) struct Listed {
     /// Whether the files come from the Git setting (a file it names and that is not there is
     /// worth a note) or are the default files (which a clone need not have).
     pub(super) by_setting: bool,
+    /// Whether an empty value emptied the list (rather than every value being unusable).
+    pub(super) emptied: bool,
     /// What is wrong with a value of the setting, never with the value in it.
     pub(super) problems: Vec<String>,
+    /// What is worth saying about the reading of the setting.
+    pub(super) notes: Vec<String>,
 }
 
 impl Listed {
@@ -83,7 +87,9 @@ impl Listed {
         Self {
             files: DEFAULT_FILES.map(str::to_owned).into(),
             by_setting: false,
+            emptied: false,
             problems: Vec::new(),
+            notes: Vec::new(),
         }
     }
 }
@@ -97,21 +103,42 @@ pub(crate) struct Reading {
 }
 
 /// The files that the Git setting names, or the default files when it is not set. An empty value
-/// empties the list of the values before it, so a repository can turn off the files of a wider
-/// setting. A value that is not text is a problem and is left out.
+/// (or the key without a value) empties the list of the values before it, so a repository can
+/// turn off the files of a wider setting. A value that is not text is a problem and is left out.
+/// When Git cannot read its settings, the default files are read and a note says so.
 pub(super) fn configured_files(repo: &Repo) -> Listed {
-    // Git answers with an error when the setting is not there.
-    let Ok(bytes) = repo.git_bytes(&["config", "--null", "--get-all", CONFIG_KEY]) else {
-        return Listed::defaults();
+    // The whole list, in the order Git reads its files: it answers also when the key is not set,
+    // so a failure is a broken setting. The error of Git can quote a value and is not passed on.
+    let Ok(bytes) = repo.git_bytes(&["config", "--null", "--list"]) else {
+        let mut listed = Listed::defaults();
+        listed.notes.push(format!(
+            "The Git settings could not be read (`git config --list` failed), so `{CONFIG_KEY}` \
+             was not used and the default files of private patterns were read."
+        ));
+        return listed;
     };
+    let key = CONFIG_KEY.to_ascii_lowercase();
+    // Each entry is the key, a line end and the value, ended by a NUL; a key without a value has
+    // no line end.
+    let values: Vec<&[u8]> = bytes
+        .split(|byte| *byte == 0)
+        .filter_map(|entry| {
+            let (name, value) = match entry.iter().position(|byte| *byte == b'\n') {
+                Some(at) => (&entry[..at], &entry[at + 1..]),
+                None => (entry, &[][..]),
+            };
+            name.eq_ignore_ascii_case(key.as_bytes()).then_some(value)
+        })
+        .collect();
+    if values.is_empty() {
+        return Listed::defaults();
+    }
     let mut listed = Listed {
         files: Vec::new(),
         by_setting: true,
-        problems: Vec::new(),
+        ..Listed::defaults()
     };
-    // Each value ends with a NUL; an empty value is a NUL alone.
-    let values = bytes.strip_suffix(&[0]).unwrap_or(&bytes);
-    for value in values.split(|byte| *byte == 0) {
+    for value in values {
         let Ok(value) = std::str::from_utf8(value) else {
             listed.problems.push(format!(
                 "A value of the Git setting `{CONFIG_KEY}` is not text, so it was not used. Fix \
@@ -122,6 +149,7 @@ pub(super) fn configured_files(repo: &Repo) -> Listed {
         let value = value.trim();
         if value.is_empty() {
             listed.files.clear();
+            listed.emptied = true;
         } else {
             listed.files.push(value.to_owned());
         }
@@ -148,8 +176,9 @@ fn shown(path: &str, home: Option<&Path>) -> String {
 
 fn shown_in_case(path: &str, home: Option<&Path>, any_case: bool) -> String {
     let path = path.replace('\\', "/");
+    // A path that is not below the home folder still never shows an account.
     let Some(home) = home else {
-        return path;
+        return masked(&path, &PrivateWords::default());
     };
     let home = home.to_string_lossy().replace('\\', "/");
     let home = home.trim_end_matches('/');
@@ -173,7 +202,7 @@ fn shown_in_case(path: &str, home: Option<&Path>, any_case: bool) -> String {
     match end.map(|end| &path[end..]) {
         Some("") => "~".to_owned(),
         Some(rest) if rest.starts_with('/') => format!("~{rest}"),
-        _ => path,
+        _ => masked(&path, &PrivateWords::default()),
     }
 }
 
@@ -185,7 +214,7 @@ pub(super) fn read_files(listed: &Listed, home: Option<&Path>) -> (Vec<(Source, 
     let mut patterns = Vec::new();
     let mut reading = Reading {
         problems: listed.problems.clone(),
-        notes: Vec::new(),
+        notes: listed.notes.clone(),
     };
     let mut read = 0;
     for path in &listed.files {
@@ -214,7 +243,8 @@ pub(super) fn read_files(listed: &Listed, home: Option<&Path>) -> (Vec<(Source, 
             )),
         }
     }
-    if read == 0 {
+    // When every value of the setting was unusable, its problems say enough.
+    if read == 0 && (listed.emptied || !listed.files.is_empty()) {
         let named: Vec<String> = listed
             .files
             .iter()

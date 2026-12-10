@@ -14,7 +14,8 @@ fn read_named(home: &Path, files: &[&str]) -> Reading {
     let listed = Listed {
         files: files.iter().map(|file| (*file).to_owned()).collect(),
         by_setting: true,
-        problems: Vec::new(),
+        emptied: files.is_empty(),
+        ..Listed::defaults()
     };
     PrivateWords::from_home(Some(home), |_: &str| None, &listed).1
 }
@@ -342,21 +343,109 @@ fn the_wider_form_of_a_pattern_with_a_choice_and_a_negative_lookahead_finds_what
     }
 }
 
-#[test]
-fn a_value_of_the_setting_that_is_not_text_is_a_problem_that_does_not_quote_it() {
-    let temp = TempDir::new("private-patterns-not-text");
+/// The files of private patterns that the Git setting names in a repository whose local
+/// settings end with `lines` (written as they are, so they may be no text).
+fn listed_by_config(name: &str, lines: &[u8]) -> Listed {
+    let temp = TempDir::new(name);
     assert!(temp.git(&["init", "--quiet"]));
     let config = temp.path().join(".git").join("config");
     let mut bytes = fs::read(&config).unwrap();
-    bytes
-        .extend(b"[bugaboo]\n\tprivatePatterns =\n\tprivatePatterns = zorb\xFFlat.txt\n\tprivatePatterns = ~/one.txt\n");
+    bytes.extend(lines);
     fs::write(&config, bytes).unwrap();
-    let listed = words::configured_files(&Repo::at(temp.path().to_path_buf()));
+    words::configured_files(&Repo::at(temp.path().to_path_buf()))
+}
+
+/// The notes that reading the listed files below a home folder that holds nothing gives.
+fn notes_of(listed: &Listed) -> Vec<String> {
+    let home = TempDir::new("private-patterns-empty-home");
+    PrivateWords::from_home(Some(home.path()), |_: &str| None, listed)
+        .1
+        .notes
+}
+
+#[test]
+fn a_value_of_the_setting_that_is_not_text_is_a_problem_that_does_not_quote_it() {
+    let listed = listed_by_config(
+        "private-patterns-not-text",
+        b"[bugaboo]\n\tprivatePatterns =\n\tprivatePatterns = zorb\xFFlat.txt\n\tprivatePatterns = ~/one.txt\n",
+    );
     assert_eq!(listed.files, ["~/one.txt"]);
     assert_eq!(listed.problems.len(), 1, "{:?}", listed.problems);
     assert!(
         !listed.problems[0].contains("zorb"),
         "{:?}",
         listed.problems
+    );
+    // When the only local value is no text, the list is not said to be emptied.
+    let listed = listed_by_config(
+        "private-patterns-only-not-text",
+        b"[bugaboo]\n\tprivatePatterns = zorb\xFFlat.txt\n",
+    );
+    assert_eq!(listed.problems.len(), 1, "{:?}", listed.problems);
+    assert!(!listed.emptied);
+    let bare = Listed {
+        files: Vec::new(),
+        by_setting: true,
+        ..Listed::defaults()
+    };
+    assert!(notes_of(&bare).is_empty());
+}
+
+#[test]
+fn an_empty_value_last_or_alone_and_a_key_without_a_value_empty_the_list() {
+    for (name, lines) in [
+        (
+            "private-patterns-emptied-last",
+            &b"[bugaboo]\n\tprivatePatterns = ~/a\n\tprivatePatterns =\n"[..],
+        ),
+        (
+            "private-patterns-emptied-alone",
+            &b"[bugaboo]\n\tprivatePatterns =\n"[..],
+        ),
+        (
+            "private-patterns-emptied-bare",
+            &b"[bugaboo]\n\tprivatePatterns = ~/a\n\tprivatePatterns\n"[..],
+        ),
+    ] {
+        let listed = listed_by_config(name, lines);
+        assert!(listed.files.is_empty(), "{name}: {:?}", listed.files);
+        assert!(
+            listed.by_setting && listed.emptied && listed.problems.is_empty(),
+            "{name}"
+        );
+        let notes = notes_of(&listed);
+        assert_eq!(notes.len(), 1, "{name}: {notes:?}");
+        assert!(notes[0].contains("empties the list"), "{name}: {notes:?}");
+    }
+}
+
+#[test]
+fn settings_that_git_cannot_read_give_the_default_files_and_a_note_without_values() {
+    let listed = listed_by_config(
+        "private-patterns-broken-config",
+        b"[bugaboo\n\tprivatePatterns = zorblat.txt\n",
+    );
+    assert!(!listed.by_setting && listed.problems.is_empty());
+    assert_eq!(listed.files, words::DEFAULT_FILES);
+    assert_eq!(listed.notes.len(), 1, "{:?}", listed.notes);
+    assert!(!listed.notes[0].contains("zorblat"), "{:?}", listed.notes);
+    assert!(notes_of(&listed).contains(&listed.notes[0]));
+}
+
+#[test]
+fn a_path_outside_home_shows_no_account_of_a_profile() {
+    let home = TempDir::new("private-patterns-other-home");
+    let drive = format!("{}:{}Users{}Zanzibar{}none.txt", "C", "/", "/", "/");
+    let linux = format!("{}{}zanzibar{}none.txt", "/", "home/", "/");
+    let notes: Vec<String> = [drive, linux]
+        .iter()
+        .flat_map(|path| read_named(home.path(), &[path]).notes)
+        .collect();
+    assert!(notes[0].contains("`C:/Users/***/none.txt`"), "{notes:?}");
+    assert!(notes[2].contains("`/home/***/none.txt`"), "{notes:?}");
+    assert!(
+        notes
+            .iter()
+            .all(|note| !note.to_lowercase().contains("zanzibar"))
     );
 }

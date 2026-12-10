@@ -22,24 +22,29 @@
 //!    repository: `~/.config/common/private-patterns.txt`, shared by all repositories of a
 //!    person, then `~/.config/bugaboo/private-patterns.txt`, this repository's own. The Git
 //!    setting `bugaboo.privatePatterns` names other files instead, one path per value
-//!    (`git config --add`; a path may start with `~/`; an empty value empties the list before it).
-//!    A file holds one regular expression per line, matched in any case; blank lines, `#` lines
+//!    (`git config --add`; a path may start with `~/`). An empty value, or the key without a
+//!    value, empties the list of the values before it.
+//!
+//!    A file holds one regular expression per line, matched in any case. Blank lines, `#` lines
 //!    and the space at either end of a line are ignored, so a pattern that starts with `#` is
 //!    written `\#`. A pattern sees one line at a time: each line of a file or a message, and each
 //!    name of a file, a branch or a tag as a whole, so `^` and `$` stand at its start and end. A
-//!    file that is not there is skipped, with a note when the setting names it or when no file
-//!    was read at all (the note does not fail the check); one that cannot be read as text, and a
-//!    line that is no regular expression, are findings that name the file (and the line), never
-//!    its text. A pattern is compiled with the `regex` crate and all of them are looked for in
-//!    one pass; only a pattern it refuses (lookaround, back references) is compiled with
-//!    `fancy-regex`, and a line that takes that engine too long counts as a match. A word that ends where a letter ends is
-//!    `(?:^|[^\p{L}])word(?:[^\p{L}]|$)`, several words are joined with `[ _.\-]`, and an e-mail
-//!    address has its dots escaped. A value of a variable matches the same way as a word. A match
-//!    inside a GitHub form is allowed: the login in `github.com/<login>` and the login in a
-//!    noreply address (`<id>+<login>@users.noreply.github.com`), because those are public by
-//!    nature. For the words of the variables a value of fewer than [`MIN_NAME_LEN`] characters or
-//!    a generic word is not used, because it would match ordinary text; the rule on paths still
-//!    knows them;
+//!    word that ends where a letter ends is `(?:^|[^\p{L}])word(?:[^\p{L}]|$)`, several words are
+//!    joined with `[ _.\-]`, and an e-mail address has its dots escaped.
+//!
+//!    A file that is not there is skipped, with a note when the setting names it, when no file is
+//!    read at all, or when the Git settings cannot be read (a note does not fail the check). A
+//!    file that cannot be read as text, a value of the setting that is not text, and a line that
+//!    is no regular expression are findings that name the file (and the line), never the text. A
+//!    pattern is compiled with the `regex` crate and all of them are looked for in one pass; only
+//!    a pattern it refuses (lookaround, back references) is compiled with `fancy-regex`, and a
+//!    line that takes that engine too long counts as a match.
+//!
+//!    A value of a variable matches the same way as a word. A match inside a GitHub form is
+//!    allowed: the login in `github.com/<login>` and the login in a noreply address
+//!    (`<id>+<login>@users.noreply.github.com`), because those are public by nature. For the words
+//!    of the variables a value of fewer than [`MIN_NAME_LEN`] characters or a generic word is not
+//!    used, because it would match ordinary text; the rule on paths still knows them;
 //! 5. an author or committer that is not a public identity (see [`identity`]): the commit about to
 //!    be recorded (commit-msg hook) and every commit that is on no remote yet (push and the full
 //!    check);
@@ -50,9 +55,10 @@
 //! home folder, or the variable), and a name that holds a private word, an account or an ID is
 //! shown with that part replaced by `***`. Files in `tools/checks/private-exemptions.toml` are
 //! exempt from the rule on private words in their text (not from the others), each with a reason:
-//! they are data the project does not write. The failing examples of this check are the one place it does not
-//! look at, and the old versions listed in the same file (path, blob and reason) are the ones the
-//! history scan does not read: made-up examples that a later, stricter rule reads as private.
+//! they are data the project does not write. The failing examples of this check are the one place
+//! it does not look at, and the old versions listed in the same file (path, blob and reason) are
+//! the ones the history scan does not read: made-up examples that a later, stricter rule reads as
+//! private.
 //!
 //! The words and patterns of a machine come from [`PrivateWords`], which tests build by hand, so
 //! no example depends on the real machine.
