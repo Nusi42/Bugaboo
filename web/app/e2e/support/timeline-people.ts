@@ -51,13 +51,34 @@ function awayWeekday(): string {
   return day;
 }
 
-/** The first Monday at least a week after today, as the calendar writes it. */
+/** How many days from its Monday the issue planned by effort may take: four work days at half of Bob's hours. */
+const EFFORT_SPAN_DAYS = 11;
+
+/** New Year's Day (`MM-DD`), a holiday of the preset Germany at the turn of the year. */
+const NEW_YEAR = "01-01";
+
+/**
+ * The first Monday at least a week after today, as the calendar writes it, whose days of the issue planned by effort
+ * hold no day of the Christmas scene (Bob's away days and the holidays around them), so its bars count the same on
+ * every day the tests run.
+ */
 export function aMondayAhead(): string {
   const monday = 1;
   const weekday = new Date().getDay();
   let ahead = 7;
   while ((weekday + ahead) % 7 !== monday) {
     ahead += 1;
+  }
+  const { first, last } = christmasAhead();
+  const [from, to] = [first.slice(5), last.slice(5)];
+  const taken = (monthDay: string): boolean =>
+    (monthDay >= from && monthDay <= to) || monthDay === NEW_YEAR;
+  const clear = (start: number): boolean =>
+    Array.from({ length: EFFORT_SPAN_DAYS + 1 }, (_, day) =>
+      dayFromToday(start + day).slice(5),
+    ).every((monthDay) => !taken(monthDay));
+  while (!clear(ahead)) {
+    ahead += 7;
   }
   return dayFromToday(ahead);
 }
