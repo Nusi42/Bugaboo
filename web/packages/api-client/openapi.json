@@ -37065,7 +37065,6 @@
         }
       },
       "Page_DocumentIssueItem": {
-      "Page_DocumentTrashedItem": {
         "type": "object",
         "description": "One page of a list: its items, and where the next page starts.",
         "required": ["items", "next_cursor"],
@@ -37074,6 +37073,23 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/DocumentIssueItem"
+            },
+            "description": "The items of this page."
+          },
+          "next_cursor": {
+            "type": ["string", "null"],
+            "description": "The cursor of the next page; `null` on the last page."
+          }
+        }
+      },
+      "Page_DocumentTrashedItem": {
+        "type": "object",
+        "description": "One page of a list: its items, and where the next page starts.",
+        "required": ["items", "next_cursor"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
               "$ref": "#/components/schemas/DocumentTrashedItem"
             },
             "description": "The items of this page."

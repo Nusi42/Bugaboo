@@ -1,6 +1,7 @@
 import { Button, buttonLook, partOf, part } from "@bugaboo/ui";
 
 import { useHeadings } from "./headings.ts";
+import type { SidePartProps } from "./side-registry.ts";
 
 /** *On this page*: the headings of the page, each of which brings its place into view. */
 export function ContentsPart({ item }: SidePartProps) {

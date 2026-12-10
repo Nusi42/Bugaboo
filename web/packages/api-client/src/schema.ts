@@ -12715,6 +12715,10 @@ export interface components {
     Page_DocumentIssueItem: {
       /** @description The items of this page. */
       items: components["schemas"]["DocumentIssueItem"][];
+      /** @description The cursor of the next page; `null` on the last page. */
+      next_cursor: string | null;
+    };
+    /** @description One page of a list: its items, and where the next page starts. */
     Page_DocumentTrashedItem: {
       /** @description The items of this page. */
       items: components["schemas"]["DocumentTrashedItem"][];

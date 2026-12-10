@@ -4,7 +4,7 @@ import { partOf, part } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
 import { MarkedWords } from "../../shared/MarkedWords.tsx";
-import { compareRows } from "../../shared/text-compare.ts";
+import { compareRows } from "../../shared/editing/compare.ts";
 import { FileFacts } from "./FileFacts.tsx";
 import { savedText } from "./versions.ts";
 
