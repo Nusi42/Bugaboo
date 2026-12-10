@@ -1,8 +1,8 @@
 import { t } from "@bugaboo/messages";
-import { useNavigate } from "@tanstack/react-router";
+import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 
-import { routeParam } from "../../shared/paths.ts";
+import { withProjectShortName } from "../../shared/paths.ts";
 import { projectPageAddress, projectPages, type ProjectPage } from "../../shared/project-pages.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
 import type { TrailStep } from "../shell/index.ts";
@@ -41,6 +41,8 @@ function stepsOf(
 export function useProjectPage(address: string, page: ProjectPage) {
   const project = useProject(address);
   const navigate = useNavigate();
+  const location = useLocation();
+  const where = `${location.pathname}${location.searchStr}${location.hash === "" ? "" : `#${location.hash}`}`;
   const found = project.data;
   // What stands in for a project that is still loading names no address to go to.
   const current = project.isPlaceholderData ? undefined : found?.project.short_name;
@@ -54,12 +56,9 @@ export function useProjectPage(address: string, page: ProjectPage) {
   useProjectTrail(found, last);
   useEffect(() => {
     if (current !== undefined && current !== address) {
-      void navigate({
-        to: page.path,
-        params: { [routeParam.project]: current },
-        replace: true,
-      });
+      // The rest of the address stays: a document, a tab and the search part are still the ones asked for.
+      void navigate({ href: withProjectShortName(where, current), replace: true });
     }
-  }, [current, address, page, navigate]);
+  }, [current, address, where, navigate]);
   return project;
 }
