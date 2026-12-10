@@ -1,5 +1,5 @@
 import { Editor, Extension, type JSONContent } from "@tiptap/core";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { part, partOf } from "@bugaboo/ui";
 
 import { chipsWhileTyping } from "./chips-typing.ts";
@@ -88,7 +88,9 @@ export function useTiptap(
   useEffect(() => {
     latestOnText.current = onText;
   }, [onText]);
-  useEffect(() => {
+  // Made before the first paint, so the toolbar and the text are drawn with the editor at once: nothing moves while it
+  // starts (UX §6.4).
+  useLayoutEffect(() => {
     const created = made(first, host.current, (text) => {
       latestOnText.current(text);
     });
