@@ -1,4 +1,4 @@
-import { iconName, part, partOf, type IconName } from "@bugaboo/ui";
+import { part, partOf } from "@bugaboo/ui";
 import { useLocation } from "@tanstack/react-router";
 import { useRef } from "react";
 
@@ -7,7 +7,7 @@ import { projectAddress, savedSearchAddress } from "../../shared/paths.ts";
 import { dashboardAddress, howCurrent, placeCurrent } from "../../shared/places.ts";
 import { NavLink, type SidebarSectionView } from "../shell/index.ts";
 import { PinMenu } from "./PinMenu.tsx";
-import { inDocuments, pinKey, pinKind, type Pin } from "./pins.ts";
+import { inDocuments, pinIcon, pinKey, pinKind, type Pin } from "./pins.ts";
 import { usePinDrag } from "./use-pin-drag.ts";
 
 /** Where a pin leads. */
@@ -20,16 +20,6 @@ function addressOf(pin: Pin): string {
   }
   return pin.kind === pinKind.dashboard ? dashboardAddress(pin.id) : savedSearchAddress(pin.id);
 }
-
-/** The icon of a pin: the icon of what it points to, as the sidebar shows it. */
-const pinIcon = {
-  project: iconName.projects,
-  "saved-search": iconName.search,
-  dashboard: iconName.dashboards,
-  page: iconName.page,
-  file: iconName.file,
-  folder: iconName.folder,
-} as const satisfies Record<Pin["kind"], IconName>;
 
 /** One pin: its link with its icon and, beside it, its menu (not in the sidebar narrowed to icons). */
 export function PinRow({

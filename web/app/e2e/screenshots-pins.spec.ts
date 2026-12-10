@@ -6,7 +6,12 @@ import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { inFourThemes, inFourThemesAsWindow } from "./support/four-themes.ts";
 import { layoutOf } from "./support/layout.ts";
-import { pinnedProject, pinnedSearch, preparePinned } from "./support/pinned-scene.ts";
+import {
+  openMoreWithPinned,
+  pinnedProject,
+  pinnedSearch,
+  preparePinned,
+} from "./support/pinned-scene.ts";
 import { screenshotFolder } from "./support/screenshots.ts";
 
 // *Pinned* in the four themes (CFG-05, UX §2.1): a pinned project and a pinned saved search in the wide sidebar and
@@ -37,13 +42,6 @@ test("Pinned in the wide and the narrow sidebar", async ({ page }) => {
 test("Pinned first in More on a phone", async ({ page }) => {
   test.skip(layoutOf(page) !== "phone", "only a phone has the sheet More");
   await signIn(page, ada);
-  await page.goto(projectAddress(pinnedProject.shortName));
-  await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: t("shell.more") });
-  await expect(
-    sheet
-      .getByRole("region", { name: t("pins.heading") })
-      .getByRole("link", { name: pinnedSearch, exact: true }),
-  ).toBeVisible();
+  await openMoreWithPinned(page);
   await inFourThemesAsWindow(page, "pinned-more", MILESTONE);
 });

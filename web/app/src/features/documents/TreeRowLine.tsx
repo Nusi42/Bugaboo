@@ -8,24 +8,17 @@ import {
   partOf,
   part,
   useLayout,
-  type IconName,
 } from "@bugaboo/ui";
 import { Button as TreeButton, Link } from "react-aria-components";
 
 import { documentAddress } from "../../shared/document-address.ts";
 import { dragKinds } from "../../shared/drag-kinds.ts";
+import { entryIcon } from "../../shared/entry-icon.ts";
 import { useDragOf } from "../../shared/drop-of.ts";
-import { entryKind, type DocumentKind, type Entry } from "./documents.ts";
+import { entryKind, type Entry } from "./documents.ts";
 import { rowActionsOf } from "./row-actions.ts";
 import { mayChangeDocuments, useSection } from "./section.ts";
 import { hold, toggleFolder, useOpenFolders } from "./tree-state.ts";
-
-/** The icon of each kind of row. */
-const iconOf: Readonly<Record<DocumentKind, IconName>> = {
-  folder: iconName.folder,
-  page: iconName.page,
-  file: iconName.file,
-};
 
 export interface TreeRowProps {
   readonly entry: Entry;
@@ -91,7 +84,7 @@ export function TreeRowLine({ entry, above }: TreeRowProps) {
         href={documentAddress(section.project, entry.id, entry.name)}
         {...(section.current === entry.id ? { "aria-current": ariaCurrent.page } : {})}
       >
-        <Icon name={iconOf[entry.kind]} size={iconSize.small} />
+        <Icon name={entryIcon[entry.kind]} size={iconSize.small} />
         <span {...partOf(part.wrap)}>{entry.name}</span>
       </Link>
       {actions.length === 0 ? null : (

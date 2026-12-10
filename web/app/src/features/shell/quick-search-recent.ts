@@ -1,9 +1,7 @@
 import { t } from "@bugaboo/messages";
-import { iconName } from "@bugaboo/ui";
 
 import { api } from "../../shared/api.ts";
-import { documentAddress } from "../../shared/document-address.ts";
-import { issueAddress } from "../../shared/paths.ts";
+import { openedLook } from "../../shared/recently-opened.ts";
 import type { QuickResult, QuickSearchSource } from "./quick-search-sources.ts";
 
 /** How many of the last things opened the empty window offers. */
@@ -24,22 +22,15 @@ export const recentSource: QuickSearchSource = {
       return [];
     }
     const { data } = await api.client.GET("/api/v1/me/recently-opened");
-    return (data?.items ?? []).slice(0, OFFERED).map((item): QuickResult =>
-      item.kind === "issue"
-        ? {
-            id: `issue/${item.id}`,
-            title: item.name,
-            path: issueAddress(item.id),
-            icon: iconName.issues,
-            place: item.id,
-          }
-        : {
-            id: `document/${item.short_name}/${item.id}`,
-            title: item.name,
-            path: documentAddress(item.short_name, item.id, item.name),
-            icon: item.document === "file" ? iconName.file : iconName.page,
-            place: item.short_name,
-          },
-    );
+    return (data?.items ?? []).slice(0, OFFERED).map((item): QuickResult => {
+      const look = openedLook(item);
+      return {
+        id: look.key,
+        title: item.name,
+        path: look.path,
+        icon: look.icon,
+        place: look.place,
+      };
+    });
   },
 };

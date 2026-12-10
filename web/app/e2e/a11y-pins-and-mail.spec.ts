@@ -7,6 +7,7 @@ import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { layoutOf } from "./support/layout.ts";
 import {
+  openMoreWithPinned,
   pinnedProject,
   pinnedSearch,
   pinnedSearchId,
@@ -34,14 +35,7 @@ test("a11y Pinned with a project and a saved search in the sidebar", async ({ pa
 test("a11y Pinned with a project and a saved search first in More on a phone", async ({ page }) => {
   test.skip(layoutOf(page) !== "phone", "only a phone has the sheet More");
   await signIn(page, ada);
-  await page.goto(projectAddress(pinnedProject.shortName));
-  await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
-  const sheet = page.getByRole("dialog", { name: t("shell.more") });
-  await expect(
-    sheet
-      .getByRole("region", { name: t("pins.heading") })
-      .getByRole("link", { name: pinnedSearch, exact: true }),
-  ).toBeVisible();
+  await openMoreWithPinned(page);
   await expectGoodInEveryLook(page);
 });
 

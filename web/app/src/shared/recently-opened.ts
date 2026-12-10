@@ -1,7 +1,10 @@
 import type { Schema } from "@bugaboo/api-client";
+import { iconName, type IconName } from "@bugaboo/ui";
 import { useEffect } from "react";
 
 import { api } from "./api.ts";
+import { documentAddress } from "./document-address.ts";
+import { issueAddress } from "./paths.ts";
 import { queryClient } from "./query-client.ts";
 
 /** The issues and documents the person opened last that they may still see, the newest first, at most ten. */
@@ -39,6 +42,35 @@ export function useRecordOpen(opened: Opened | undefined): void {
     if (kind === undefined || target === undefined) {
       return;
     }
-    mutate({ body: project === undefined ? { kind, target } : { kind, target, project } });
+    mutate({
+      body: project === undefined ? { kind, target } : { kind, target, project },
+    });
   }, [kind, target, project, mutate]);
+}
+
+/** How one item of the list shows: what names it, its icon, where it opens and the quiet words after its name. */
+export interface OpenedLook {
+  readonly key: string;
+  readonly icon: IconName;
+  readonly path: string;
+  readonly place: string;
+}
+
+/** The look of an item of the list: an issue shows its key, a document its project; a file has the icon of a file. */
+export function openedLook(item: Schema<"OpenedItem">): OpenedLook {
+  const key = [item.kind, item.short_name, item.id].join("/");
+  if (item.kind === "issue") {
+    return {
+      key,
+      icon: iconName.issues,
+      path: issueAddress(item.id),
+      place: item.id,
+    };
+  }
+  return {
+    key,
+    icon: item.document === "file" ? iconName.file : iconName.page,
+    path: documentAddress(item.short_name, item.id, item.name),
+    place: item.short_name,
+  };
 }

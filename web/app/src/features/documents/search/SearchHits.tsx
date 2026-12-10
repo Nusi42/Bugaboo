@@ -1,30 +1,12 @@
 import { t } from "@bugaboo/messages";
-import {
-  Alert,
-  alertTone,
-  Icon,
-  iconName,
-  iconSize,
-  Link,
-  partOf,
-  part,
-  ShowMoreOf,
-  type IconName,
-} from "@bugaboo/ui";
+import { Alert, alertTone, Icon, iconSize, Link, partOf, part, ShowMoreOf } from "@bugaboo/ui";
 
 import { documentAddress } from "../../../shared/document-address.ts";
+import { entryIcon } from "../../../shared/entry-icon.ts";
 import { messageOf } from "../../../shared/errors.ts";
 import { FoundText } from "../../../shared/FoundText.tsx";
 import { entryKind } from "../documents.ts";
 import { useDocumentSearch, type Hit } from "./use-document-search.ts";
-
-/** The icon of a hit: a folder, a page or a file. */
-function iconOf(hit: Hit): IconName {
-  if (hit.kind === entryKind.folder) {
-    return iconName.folder;
-  }
-  return hit.kind === entryKind.file ? iconName.file : iconName.page;
-}
 
 /** Where the words were found, in words. */
 function foundIn(hit: Hit): string {
@@ -50,7 +32,7 @@ function HitRow({ hit, words }: { readonly hit: Hit; readonly words: string }) {
   return (
     <li {...partOf(part.documentHit)}>
       <span {...partOf(part.documentHitName)}>
-        <Icon name={iconOf(hit)} size={iconSize.small} />
+        <Icon name={entryIcon[hit.kind ?? entryKind.page]} size={iconSize.small} />
         <Link href={documentAddress(short, id, name)}>
           <FoundText text={name} query={words} />
         </Link>

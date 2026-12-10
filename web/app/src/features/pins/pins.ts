@@ -1,7 +1,9 @@
 import type { Schema } from "@bugaboo/api-client";
 import type { MessageKey } from "@bugaboo/messages";
+import { iconName, type IconName } from "@bugaboo/ui";
 
 import { api } from "../../shared/api.ts";
+import { entryIcon } from "../../shared/entry-icon.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 
 /** The heading of the section *Pinned*, which the sidebar and the sheet *More* are told it by. */
@@ -81,8 +83,12 @@ export interface TurnThen {
 /** The pin of a project or a saved search and the way to turn it round: *Pin to sidebar* and *Unpin*. */
 export function usePinning({ kind, target, project }: PinTarget) {
   const pins = usePins();
-  const pin = api.query.useMutation("post", "/api/v1/me/pins", { onSuccess: refreshPins });
-  const unpin = api.query.useMutation("delete", "/api/v1/me/pins", { onSuccess: refreshPins });
+  const pin = api.query.useMutation("post", "/api/v1/me/pins", {
+    onSuccess: refreshPins,
+  });
+  const unpin = api.query.useMutation("delete", "/api/v1/me/pins", {
+    onSuccess: refreshPins,
+  });
   const pinned =
     pins.data?.items.some(
       (item) =>
@@ -111,5 +117,15 @@ export function usePinning({ kind, target, project }: PinTarget) {
 
 /** Puts the pins in a new order: the pins the person sees, in the order they want them. */
 export function useOrderPins() {
-  return api.query.useMutation("put", "/api/v1/me/pins/order", { onSettled: refreshPins });
+  return api.query.useMutation("put", "/api/v1/me/pins/order", {
+    onSettled: refreshPins,
+  });
 }
+
+/** The icon of a pin: the icon of what it points to, as the sidebar shows it. */
+export const pinIcon = {
+  project: iconName.projects,
+  "saved-search": iconName.search,
+  dashboard: iconName.dashboards,
+  ...entryIcon,
+} as const satisfies Record<Pin["kind"], IconName>;
