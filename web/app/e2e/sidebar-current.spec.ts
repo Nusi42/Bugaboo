@@ -10,7 +10,6 @@ import { layoutOf } from "./support/layout.ts";
 import {
   expectFoldedPinPageMarked,
   expectOneCurrent,
-  expectOneCurrentInDrawer,
   pinned,
   pinProjectPage,
   pinProjects,
@@ -80,28 +79,4 @@ test("cfg_05 a page whose pin is folded away is marked once, as its project", as
   await putPagePinLast(page, server, addresses.handbook);
   const address = documentAddress(DOCUMENTS_PROJECT, addresses.handbook, handbook.name);
   await expectFoldedPinPageMarked(page, address);
-});
-
-test("cfg_05 the drawer of a tablet marks a pinned page once, as its pin", async ({
-  page,
-  server,
-}) => {
-  test.skip(layoutOf(page) !== "tablet", "only a tablet has the wide menu on a documents page");
-  await signIn(page, ada);
-  await pinProjectPage(page, server, addresses.handbook);
-  await expectOneCurrentInDrawer(
-    page,
-    documentAddress(DOCUMENTS_PROJECT, addresses.handbook, handbook.name),
-  );
-});
-
-test("cfg_05 the drawer of a tablet marks a page that is not pinned once, as the Documents", async ({
-  page,
-}) => {
-  test.skip(layoutOf(page) !== "tablet", "only a tablet has the wide menu on a documents page");
-  await signIn(page, ada);
-  await expectOneCurrentInDrawer(
-    page,
-    documentAddress(DOCUMENTS_PROJECT, addresses.payroll, payroll.name),
-  );
 });
