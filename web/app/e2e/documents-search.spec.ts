@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { expect, type Page } from "@playwright/test";
+import { expect } from "@playwright/test";
 
 import { paths, projectAddress } from "../src/shared/paths.ts";
 import { ada, bob } from "./support/accounts.ts";
@@ -8,8 +8,10 @@ import {
   payroll,
   payrollWord,
   handbookWord,
+  pdf,
   prepareReach,
   restrictedFolder,
+  searchBox,
 } from "./support/documents-reach-scene.ts";
 import { DOCUMENTS_PROJECT, documents } from "./support/documents.ts";
 import { test } from "./support/fixtures.ts";
@@ -20,11 +22,6 @@ import { ask, dialog } from "./support/quick-search.ts";
 // a restricted folder keeps from a person outside its group.
 
 test.use({ preparation: { run: prepareReach } });
-
-/** The box of *Search documents*. */
-function searchBox(page: Page) {
-  return page.getByRole("searchbox", { name: t("documents.search-label"), exact: true });
-}
 
 test("doc_05 quick search finds a document by its name", async ({ page }) => {
   await signIn(page, ada);
@@ -46,6 +43,17 @@ test("doc_05 a word inside a page is found in search documents", async ({ page }
   await expect(page.getByText(t("documents.found-in-page"), { exact: true })).toBeVisible();
   await hit.click();
   await expect(page.getByRole("heading", { level: 1, name: handbook.name })).toBeVisible();
+});
+
+test("doc_05 a word inside a pdf is found in search documents", async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto(paths.searchDocuments);
+  await searchBox(page).fill(pdf.word);
+  // The text of a file is read by a job, a moment after the upload.
+  await expect(page.getByRole("link", { name: pdf.name, exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await expect(page.getByText(t("documents.found-in-file"), { exact: true })).toBeVisible();
 });
 
 test("doc_05 search documents works at the top of a project's documents", async ({ page }) => {

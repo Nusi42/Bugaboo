@@ -2,7 +2,14 @@ import { t } from "@bugaboo/messages";
 
 import { paths } from "../src/shared/paths.ts";
 import { ada } from "./support/accounts.ts";
-import { handbook, handbookWord, prepareReach } from "./support/documents-reach-scene.ts";
+import {
+  handbook,
+  handbookWord,
+  manyWord,
+  pdf,
+  prepareHits,
+  searchBox,
+} from "./support/documents-reach-scene.ts";
 import { documents } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
@@ -17,7 +24,7 @@ test.skip(screenshotFolder === undefined, "Set BB_SCREENSHOT_DIR to take the scr
 /** Where the pictures go, below the folder the run was given. */
 const MILESTONE = "M11/reach";
 
-test.use({ preparation: { run: prepareReach } });
+test.use({ preparation: { run: prepareHits } });
 
 test("Search documents and quick search", async ({ page }) => {
   await signIn(page, ada);
@@ -44,5 +51,23 @@ test("Search documents on a phone", async ({ page }, testInfo) => {
     .getByRole("searchbox", { name: t("documents.search-label"), exact: true })
     .fill(handbookWord);
   await expect(page.getByRole("link", { name: handbook.name, exact: true })).toBeVisible();
-  await inFourThemesAsWindow(page, "search-documents-phone", MILESTONE);
+  await inFourThemesAsWindow(page, "search-documents-window", MILESTONE);
+});
+
+test("Search documents with a folder path, a file, Show more and no hit", async ({ page }) => {
+  await signIn(page, ada);
+  await page.goto(paths.searchDocuments);
+  await searchBox(page).fill(manyWord);
+  const more = page.getByRole("button", { name: t("documents.search-more"), exact: true });
+  await expect(more).toBeVisible();
+  await expect(page.getByText(/Meetings \/ 2026/u)).toBeVisible();
+  await inFourThemes(page, "search-documents-many", MILESTONE);
+  await searchBox(page).fill(pdf.word);
+  await expect(page.getByRole("link", { name: pdf.name, exact: true })).toBeVisible({
+    timeout: 60_000,
+  });
+  await inFourThemes(page, "search-documents-file", MILESTONE);
+  await searchBox(page).fill("nothing-like-this");
+  await expect(page.getByText(t("documents.search-nothing"))).toBeVisible();
+  await inFourThemes(page, "search-documents-nothing", MILESTONE);
 });

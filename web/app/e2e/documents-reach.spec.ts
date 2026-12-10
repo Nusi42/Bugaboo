@@ -20,14 +20,27 @@ function top(place: Locator): Promise<number> {
   return place.evaluate((element) => element.getBoundingClientRect().top);
 }
 
+test("cfg_05 a phone pins a page from its head and finds it first in More", async ({ page }) => {
+  test.skip(layoutOf(page) !== "phone", "only a phone has the sheet More");
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, addresses.handbook, handbook.name));
+  // The button stands in the head of the page, under the top bar but not covered by it, at the top and when scrolled.
+  await page.getByRole("button", { name: t("pins.pin"), exact: true }).click();
+  await expect(page.getByRole("button", { name: t("pins.unpin"), exact: true })).toBeVisible();
+  await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: t("shell.more") });
+  await expect(
+    sheet
+      .getByRole("region", { name: t("pins.heading") })
+      .getByRole("link", { name: handbook.name, exact: true }),
+  ).toBeVisible();
+});
+
 test("cfg_05 a pinned page stands in the sidebar and leaves it when it is hidden", async ({
   page,
   server,
 }) => {
-  test.skip(
-    layoutOf(page) === "phone",
-    "a phone pins from the page of the project, as the other tests do",
-  );
+  test.skip(layoutOf(page) === "phone", "a phone has the sheet More, the test before");
   await signIn(page, ada);
   await page.goto(documentAddress(DOCUMENTS_PROJECT, addresses.handbook, handbook.name));
   await page.getByRole("button", { name: t("pins.pin"), exact: true }).click();
