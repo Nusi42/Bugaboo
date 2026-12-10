@@ -7,7 +7,13 @@ import { signIn } from "./support/flows.ts";
 import { prepareWeb } from "./support/issues.ts";
 import { layoutOf } from "./support/layout.ts";
 import { landmarkOf, movementWhile } from "./support/movement.ts";
-import { pinned, pinProjects, pinsShownAt, project } from "./support/pins-many.ts";
+import {
+  expectStillWhileResized,
+  pinned,
+  pinProjects,
+  pinsShownAt,
+  project,
+} from "./support/pins-many.ts";
 import { inOrder } from "./support/sequence.ts";
 
 // *Pinned* folds to the room the sidebar has left, from the heights of what is drawn (CFG-05, M10-F84): the window is made
@@ -19,6 +25,8 @@ test.use({ preparation: { run: prepareWeb } });
 const TALL = [1400, 1100, 900, 800] as const;
 const LOW = [700, 600] as const;
 const BACK = [800, 900, 1400] as const;
+/** The heights the window grows through once its menu has the tall form again. */
+const GROWN = BACK.slice(1);
 
 test("cfg_05 pinned folds to the room left in a window 600 px high", async ({ page, server }) => {
   test.skip(layoutOf(page) === "phone", "the sidebar is a computer's");
@@ -41,9 +49,11 @@ test("cfg_05 pinned folds to the room left in a window 600 px high", async ({ pa
   const lowered = await movementWhile(page, [home], () =>
     inOrder(TALL.map((height) => at(height))),
   );
-  expect(lowered.moved).toEqual([]);
-  expect(lowered.scrolled).toEqual([]);
-  await inOrder([...LOW, ...BACK].map((height) => at(height)));
+  expectStillWhileResized(lowered);
+  await inOrder([...LOW, BACK[0]].map((height) => at(height)));
+  // And the same on the way back up: from the tall form at 800 px to 1400 px nothing above the pins moves.
+  const grown = await movementWhile(page, [home], () => inOrder(GROWN.map((height) => at(height))));
+  expectStillWhileResized(grown);
   const [tallest = 0, , , , , lowest = 0] = shown;
   expect(shown.slice(0, 6)).toEqual(shown.slice(0, 6).toSorted((one, other) => other - one));
   expect(lowest).toBeLessThan(tallest);
