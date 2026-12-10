@@ -151,6 +151,7 @@ export function organizationTopics(): string[] {
     t("layouts.nav"),
     t("workflows.nav"),
     t("nav.working-hours"),
+    t("nav.ready-made-pages"),
     t("nav.mail-server"),
     t("nav.ai-apps"),
     t("nav.ai"),
