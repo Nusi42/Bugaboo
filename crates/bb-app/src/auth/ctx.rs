@@ -297,6 +297,7 @@ impl<S> AuthServices<S> {
             acting: None,
             reason: Mutex::default(),
             for_ai: Mutex::default(),
+            withheld_of_actor: Mutex::default(),
         }
     }
 
@@ -463,6 +464,9 @@ pub struct Ctx<'a, S> {
     /// What is kept from AI while the request runs a tool for the assistant, an AI app or an agent:
     /// what it reads of documents is read by AI ([`Self::reads_for_ai`]).
     pub(crate) for_ai: Mutex<Option<crate::ai::Withheld>>,
+    /// What is kept from an agent or an AI app that reads documents on the routes, read once for
+    /// the request, by the kind of caller it was read for.
+    pub(crate) withheld_of_actor: Mutex<Option<(bb_core::ai::ToolCaller, crate::ai::Withheld)>>,
 }
 
 /// While it lives, the request reads documents as AI ([`Ctx::read_for_ai`]).

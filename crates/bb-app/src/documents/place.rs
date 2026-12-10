@@ -184,7 +184,22 @@ impl<S: AuthStore> Ctx<'_, S> {
         } else {
             return Ok(DocumentReading(None));
         };
-        Ok(DocumentReading(Some(self.withheld(caller).await?)))
+        let cached = self
+            .withheld_of_actor
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone()
+            .filter(|(kind, _)| *kind == caller);
+        if let Some((_, withheld)) = cached {
+            return Ok(DocumentReading(Some(withheld)));
+        }
+        // Read once for the request: a list of documents asks for every project.
+        let withheld = self.withheld(caller).await?;
+        *self
+            .withheld_of_actor
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some((caller, withheld.clone()));
+        Ok(DocumentReading(Some(withheld)))
     }
 }
 
