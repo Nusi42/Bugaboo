@@ -40,9 +40,7 @@ test("cfg_05 a pinned page that is open is marked once, as its pin", async ({ pa
   await expectOneCurrent(page, address);
 });
 
-test("cfg_05 a page that is not pinned is marked once, as the Documents of its project", async ({
-  page,
-}) => {
+test("cfg_05 a page that is not pinned is marked once, as its project", async ({ page }) => {
   test.skip(layoutOf(page) === "phone", "the sidebar is a computer's");
   await signIn(page, ada);
   await expectOneCurrent(page, documentAddress(DOCUMENTS_PROJECT, addresses.payroll, payroll.name));
@@ -60,7 +58,7 @@ test("cfg_05 the settings of a project are marked once", async ({ page }) => {
   await expectOneCurrent(page, projectPageAddress(projectPages.settings, DOCUMENTS_PROJECT));
 });
 
-test("cfg_05 a page whose pin is folded away is marked once, as the Documents of its project", async ({
+test("cfg_05 a page whose pin is folded away is marked once, as its project", async ({
   page,
   server,
 }) => {

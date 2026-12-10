@@ -151,21 +151,27 @@ export async function pinProjectPage(
   });
 }
 
-/** Goes to the address and expects exactly one marked item in the menu, wide and then narrowed. */
+/**
+ * Goes to the address and expects exactly one marked item in the menu, wide and then narrowed. The screens that take the
+ * whole width of the window (the documents) narrow the menu themselves: then it is checked once, narrowed.
+ */
 export async function expectOneCurrent(page: Page, address: string, height = 1000) {
   await page.setViewportSize({ width: 1280, height });
   await page.goto(address);
   const menu = page.getByRole("navigation", { name: t("shell.menu") });
   await expect(menu.getByRole("link", { name: t("nav.home"), exact: true })).toBeVisible();
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
-  await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
-  await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
+  const narrow = page.getByRole("button", { name: t("shell.narrow"), exact: true });
+  if ((await narrow.count()) > 0) {
+    await narrow.click();
+    await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
+  }
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
 }
 
 /**
- * In a window 600 px high the pin of the open page stands last and is folded away: the page is marked once, as the
- * Documents of its project.
+ * In a window 600 px high the pin of the open page stands last and is folded away: the page is marked once, as its
+ * project (the Documents of the project when the menu is wide, the icon of the project when it is narrowed).
  */
 export async function expectFoldedPinPageMarked(page: Page, address: string): Promise<void> {
   await page.setViewportSize({ width: 1280, height: 600 });
@@ -176,19 +182,8 @@ export async function expectFoldedPinPageMarked(page: Page, address: string): Pr
   ).toBeVisible();
   await expect(pinned(page).getByRole("link", { name: "Handbook" })).toHaveCount(0);
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
-  await expect(menu.getByRole("link", { name: t("documents.nav"), exact: true })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
-  // Narrowed to icons in a tall window, then made low: the project's icon is the marked item.
-  await page.setViewportSize({ width: 1280, height: 1000 });
-  await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
-  await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
-  await page.setViewportSize({ width: 1280, height: 600 });
-  await expect(
-    pinned(page).getByRole("button", { name: t("pins.show-all"), exact: true }),
-  ).toBeVisible();
-  await expect(menu.locator("[aria-current]")).toHaveCount(1);
+  // The documents narrow the menu: the icon of the project is the marked item, not a pin that is folded away.
+  await expect(menu.locator("[aria-current]")).toHaveAccessibleName(/Website/u);
 }
 
 /** Puts the pin of the page of the project WEB last among the pins, through the API. */

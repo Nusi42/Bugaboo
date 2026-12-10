@@ -2,9 +2,7 @@ import { t } from "@bugaboo/messages";
 import { partOf, part } from "@bugaboo/ui";
 
 import type { OneProject } from "../projects/index.ts";
-import { DocumentTree } from "./DocumentTree.tsx";
 import { SearchInProject } from "./search/SearchInProject.tsx";
-import { TreeHead } from "./TreeHead.tsx";
 
 /** The middle while nothing is open: the name of the documents and where to begin. */
 export function NothingOpen({ project }: { readonly project: OneProject }) {
@@ -23,8 +21,6 @@ export function TreeColumn() {
   return (
     <div {...partOf(part.documentsTree)}>
       <SearchInProject />
-      <TreeHead />
-      <DocumentTree />
     </div>
   );
 }

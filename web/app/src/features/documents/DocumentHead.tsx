@@ -49,8 +49,9 @@ export function DocumentHead({ item, actions }: DocumentHeadProps) {
       </p>
       <div {...partOf(part.documentHeadTitle)}>
         <h1 {...partOf(part.documentHeadName, { variants: [phone && "phone"] })}>{item.name}</h1>
-        {actions}
+        {/* *Pin to sidebar* stands before the actions: when they change (*Edit* turns into *Save*), it stays put. */}
         <ReachDocument item={item} />
+        {actions}
       </div>
     </header>
   );
