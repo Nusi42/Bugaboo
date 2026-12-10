@@ -54,7 +54,9 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// The version of a folder or a document now, told only to a person who sees it; one in the
-    /// trash is not there.
+    /// trash is not there. Judged on the person, not on the actor: it answers a stale change, and
+    /// that change reached the record through `documents_at(actor)` first, so an actor that reads
+    /// as AI or through a key learns no version of a document it does not see.
     pub(crate) async fn document_version_now(
         &self,
         viewer: UserId,

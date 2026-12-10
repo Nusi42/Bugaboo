@@ -422,7 +422,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// Whether `person` sees the folder or document `entry`, judged on the person (not on the
-    /// actor of the request): what an edit lock, the check of versions and a signed link ask.
+    /// actor of the request): what the version in the answer to a stale change asks.
     ///
     /// # Errors
     /// An internal error when the engine or the store fails.
