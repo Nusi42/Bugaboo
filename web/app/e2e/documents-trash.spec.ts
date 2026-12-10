@@ -16,9 +16,9 @@ test.use({ preparation: { run: prepareTrash } });
 test("doc_08 a deleted folder is restored from the trash", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectDocumentsTrash, DOCUMENTS_PROJECT));
-  const list = page.getByRole("list", { name: t("documents.trash.list") });
+  const list = page.getByRole("table", { name: t("documents.trash.list") });
   // The folder first (the newest), then the page; what is inside the folder came with it and is not listed on its own.
-  const rows = list.getByRole("listitem");
+  const rows = list.getByRole("row").filter({ has: page.getByRole("rowheader") });
   await expect(rows).toHaveCount(2);
   await expect(rows.first()).toContainText(documents.specs);
   await expect(rows.first()).toContainText(ada.name);

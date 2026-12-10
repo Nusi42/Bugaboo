@@ -7,11 +7,16 @@ import { prepareVersions, versionedFile } from "./support/document-files-scene.t
 import { DOCUMENTS_PROJECT, showInfo } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { layoutOf } from "./support/layout.ts";
+import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
 
 // The accessibility suite for the versions panel and the compare window (TEST-A11Y, UX §4.8, DOC-02): reached with the
 // keyboard only, in the four themes, on a computer and on a phone (the file is run for both).
 
 test.use({ preparation: { run: prepareVersions } });
+
+/** How long the read of the versions takes in a test: slow, but under the time after which grey shapes show. */
+const READ_DELAY_MS = 150;
 
 /** The address of the file of the scene. */
 function fileAddress(): string {
@@ -39,4 +44,24 @@ test("a11y the versions panel and the compare window, with the keyboard only", a
   await expectGoodInEveryLook(page);
   await page.keyboard.press("Escape");
   await expect(window).toBeHidden();
+});
+
+test("doc_02 the page keeps still while its versions are read the first time", async ({ page }) => {
+  // The side of a tablet or a phone is read when *Info* opens it; on a computer it stands beside the page from the start.
+  test.skip(layoutOf(page) === "computer", "The versions are read with the page on a computer.");
+  await signIn(page, ada);
+  // The read is slow, but not slower than the 0.3 s after which grey shapes show.
+  await page.route(/\/documents\/[^/]+\/versions/u, async (route) => {
+    await page.waitForTimeout(READ_DELAY_MS);
+    await route.continue();
+  });
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  const landmarks = [await landmarkOf(page.locator('[data-part="document-head.name"]'), "heading")];
+  const movement = await movementWhile(page, landmarks, async () => {
+    await showInfo(page);
+    await expect(
+      page.getByRole("list", { name: t("documents.versions.title") }).getByRole("listitem"),
+    ).toHaveCount(3);
+  });
+  expectStill(movement);
 });

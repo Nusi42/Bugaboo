@@ -24,7 +24,7 @@ test.describe("the trash", () => {
     const layout = layoutOf(page);
     await signIn(page, ada);
     await page.goto(addressInProject(paths.projectDocumentsTrash, DOCUMENTS_PROJECT));
-    await expect(page.getByRole("list", { name: t("documents.trash.list") })).toBeVisible();
+    await expect(page.getByRole("table", { name: t("documents.trash.list") })).toBeVisible();
     await inFourThemes(page, `document-trash-${layout}`, MILESTONE);
   });
 });

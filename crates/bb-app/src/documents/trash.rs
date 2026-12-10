@@ -84,6 +84,8 @@ pub async fn documents_trash<S: AuthStore>(
             &other.id,
         ))
     });
+    // The trash of a project is read whole and paged here: it holds at most what the project holds (`DOCUMENTS_PER_PROJECT_MAX`
+    // documents and the folders of its tree), the same bound as the list of a folder, so the cursor is a place in the list.
     let page = window(gone.len(), input.cursor.as_deref(), input.limit)
         .ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;
     let held = seen.held;
@@ -92,7 +94,9 @@ pub async fn documents_trash<S: AuthStore>(
     people.sort();
     people.dedup();
     ctx.preload_people(&people).await?;
-    // The folders each entry was in, as far as the reader sees them: the one rule of the paths of a search.
+    // The folders each entry was in, as far as the reader sees them: the one rule of the paths of a search. Its read leaves
+    // out a folder that is itself in the trash (the path of an entry then ends below it), and it keeps the time budget of a
+    // search, which a page of a few entries never nears.
     let parents: Vec<_> = shown.iter().filter_map(|each| each.parent).collect();
     let above = ctx
         .store()

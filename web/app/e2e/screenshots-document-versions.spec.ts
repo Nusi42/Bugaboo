@@ -3,7 +3,7 @@ import { t } from "@bugaboo/messages";
 import { documentAddress } from "../src/shared/document-address.ts";
 import { ada } from "./support/accounts.ts";
 import { prepareVersions, versionedFile } from "./support/document-files-scene.ts";
-import { DOCUMENTS_PROJECT, showInfo } from "./support/documents.ts";
+import { DOCUMENTS_PROJECT, documentIds, documents, showInfo } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { inFourThemes, inFourThemesAsWindow } from "./support/four-themes.ts";
@@ -41,5 +41,38 @@ test.describe("versions", () => {
       page.getByRole("dialog", { name: t("documents.compare.title", { older: 1, newer: 2 }) }),
     ).toBeVisible();
     await inFourThemesAsWindow(page, `document-compare-${layout}`, MILESTONE);
+  });
+});
+
+test.describe("a page", () => {
+  test.use({ preparation: { run: prepareVersions } });
+
+  test("the compare of a page and the question of Delete this version", async ({ page }) => {
+    const layout = layoutOf(page);
+    await signIn(page, ada);
+    await page.goto(documentAddress(DOCUMENTS_PROJECT, documentIds.login, documents.login));
+    await showInfo(page);
+    const list = page.getByRole("list", { name: t("documents.versions.title") });
+    await expect(list.getByRole("listitem")).toHaveCount(2);
+    await list
+      .getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) })
+      .locator("xpath=ancestor::label")
+      .click();
+    await list
+      .getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) })
+      .locator("xpath=ancestor::label")
+      .click();
+    await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
+    const window = page.getByRole("dialog", {
+      name: t("documents.compare.title", { older: 1, newer: 2 }),
+    });
+    await expect(window.locator("mark")).not.toHaveCount(0);
+    await inFourThemesAsWindow(page, `document-compare-page-${layout}`, MILESTONE);
+    await window.getByRole("button", { name: t("common.close"), exact: true }).click();
+    await list
+      .getByRole("button", { name: t("documents.versions.delete-named", { number: 1 }) })
+      .click();
+    await expect(page.getByRole("alertdialog")).toBeVisible();
+    await inFourThemesAsWindow(page, `document-delete-version-question-${layout}`, MILESTONE);
   });
 });

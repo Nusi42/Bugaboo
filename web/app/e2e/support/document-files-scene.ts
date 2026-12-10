@@ -2,7 +2,7 @@ import { dataOf } from "@bugaboo/api-client";
 
 import { documentAddress } from "../../src/shared/document-address.ts";
 import { ada, bob, ownId, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
-import { createGroup } from "./access.ts";
+import { addToGroup, createGroup } from "./access.ts";
 import { DOCUMENTS_PROJECT, documentIds, prepareDocuments } from "./documents.ts";
 import { type Pictured } from "./files.ts";
 
@@ -156,9 +156,13 @@ export async function prepareVersions(server: Instance): Promise<void> {
 /** The file of the scene of locks and checks, once the scene is made. */
 export const lockedFile = { name: "budget.txt", id: "", bobId: "" };
 
+/** A file of the scene of locks that Ada herself holds the lock of, and its address once the scene is made. */
+export const heldFile = { name: "mine.txt", id: "" };
+
 /**
- * Gets the server ready for the tests of locks and the virus check: the scene of the documents with a file, and Bob, a
- * Team member of WEB who locks it.
+ * Gets the server ready for the tests of locks, restrictions and the virus check: the scene of the documents with a file
+ * that Bob, a Team member of WEB, locks, a file that Ada locks, the group *Design* with Ada in it, and the folder *Specs*
+ * restricted to that group.
  */
 export async function prepareLocks(server: Instance): Promise<void> {
   await prepareDocuments(server);
@@ -168,23 +172,39 @@ export async function prepareLocks(server: Instance): Promise<void> {
   lockedFile.bobId = await ownId(bobSession);
   lockedFile.id = await uploadFile(admin, textFile(lockedFile.name, "Money."));
   await lockFile(bobSession, lockedFile.id);
-  await createGroup(admin, "Design");
+  heldFile.id = await uploadFile(admin, textFile(heldFile.name, "Mine."));
+  await lockFile(admin, heldFile.id);
+  const design = await createGroup(admin, "Design");
+  await addToGroup(admin, design, await ownId(admin));
+  await restrictFolder(admin, documentIds.specs, [design]);
   await bobSession.dispose();
   await admin.dispose();
 }
 
-/** Bob ends his own lock on the file. */
-export async function bobUnlocks(server: Instance): Promise<void> {
-  const bobSession = await signInThroughApi(server, bob);
+/** Restricts a folder of WEB to groups (by ID), as *Restricted* does. */
+async function restrictFolder(
+  session: ApiSession,
+  folder: string,
+  groups: readonly string[],
+): Promise<void> {
+  const params = { path: { project: DOCUMENTS_PROJECT, document: folder } };
+  const read = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents/{document}", { params }),
+  );
   dataOf(
-    await bobSession.client.DELETE("/api/v1/projects/{project}/documents/{document}/lock", {
-      params: { path: { project: DOCUMENTS_PROJECT, document: lockedFile.id } },
+    await session.client.PUT("/api/v1/projects/{project}/documents/{document}/restriction", {
+      params,
+      body: { version: read.version, groups: [...groups] },
     }),
   );
-  await bobSession.dispose();
 }
 
 /** The address of the file of the scene of locks. */
 export function lockedFileAddress(): string {
   return documentAddress(DOCUMENTS_PROJECT, lockedFile.id, lockedFile.name);
+}
+
+/** The address of the file that Ada holds the lock of. */
+export function heldFileAddress(): string {
+  return documentAddress(DOCUMENTS_PROJECT, heldFile.id, heldFile.name);
 }

@@ -149,3 +149,33 @@ async fn doc_03_the_list_of_a_folder_marks_what_is_restricted_by_itself_or_by_a_
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_03_a_restricted_folder_that_was_deleted_is_not_in_the_trash_of_an_outsider()
+-> TestResult {
+    each_database("doc_03_trash_outsider", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut bob, _) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let secret = text_in(
+            &created(&mut ada, acme, "folder", "Secret", None).await?,
+            "id",
+        )?;
+        let open = text_in(
+            &created(&mut ada, acme, "folder", "Open", None).await?,
+            "id",
+        )?;
+        restricted(&mut ada, acme, &secret, &[design]).await?;
+        let delete = |id: &str| format!("{}/{id}", documents(acme));
+        ok(&ada.send("DELETE", &delete(&secret), None).await?)?;
+        ok(&ada.send("DELETE", &delete(&open), None).await?)?;
+        // Ada, who is in the group, sees both; Bob sees only the folder that was open to him, and no count tells him more.
+        assert_eq!(names(&trash(&mut ada, acme, "").await?).len(), 2);
+        assert_eq!(names(&trash(&mut bob, acme, "").await?), ["Open"]);
+        Ok(())
+    })
+    .await
+}
