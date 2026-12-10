@@ -16,9 +16,13 @@ export interface Picking {
   readonly pick: (number: number, on: boolean) => void;
 }
 
-/** The numbers of the versions picked for *Compare*, at most two. */
-export function usePickedVersions(): Picking {
-  const [picked, setPicked] = useState<readonly number[]>([]);
+/**
+ * The numbers of the versions picked for *Compare*, at most two. A pick of a version that the list no longer holds (it
+ * was deleted, or the list was read again) is dropped: `available` are the numbers the list holds now.
+ */
+export function usePickedVersions(available: readonly number[]): Picking {
+  const [chosen, setPicked] = useState<readonly number[]>([]);
+  const picked = chosen.filter((number) => available.includes(number));
   const [older, newer] = picked.toSorted((one, other) => one - other);
   return {
     picked,

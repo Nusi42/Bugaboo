@@ -308,6 +308,15 @@ pub fn dashboards_show_all_of(title: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.trash.kept`.
+#[must_use]
+pub fn documents_trash_kept(period: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.kept"),
+        vec![("period", Value::Text(period.to_string()))],
+    )
+}
+
 /// The message `error.dashboard.too-many-boxes`.
 #[must_use]
 pub fn error_dashboard_too_many_boxes(most: i64) -> Message {

@@ -47,7 +47,7 @@ function FileActions({
   return (
     <div {...partOf(part.row)}>
       {body.given ? <DownloadButton project={project} file={file} /> : null}
-      {file.may_change ? (
+      {file.may_change && (file.lock === undefined || file.lock === null || file.lock.mine) ? (
         <Button
           look={buttonLook.quiet}
           onPress={() => {

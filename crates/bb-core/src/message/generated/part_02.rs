@@ -29,6 +29,9 @@ pub const DATA_EXPORTS_COL_ACTIONS: MessageKey = MessageKey::new("data-exports.c
 /// The message `data-exports.col.person`.
 pub const DATA_EXPORTS_COL_PERSON: MessageKey = MessageKey::new("data-exports.col.person");
 
+/// The message `documents.trash.column-from`.
+pub const DOCUMENTS_TRASH_COLUMN_FROM: MessageKey = MessageKey::new("documents.trash.column-from");
+
 /// The message `error.edit.in-progress`.
 pub const ERROR_EDIT_IN_PROGRESS: MessageKey = MessageKey::new("error.edit.in-progress");
 
@@ -263,6 +266,15 @@ pub fn cli_update_unknown_key(file: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("cli.update.unknown-key"),
         vec![("file", Value::Text(file.to_string()))],
+    )
+}
+
+/// The message `documents.lock.rule-mine`.
+#[must_use]
+pub fn documents_lock_rule_mine(end: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.rule-mine"),
+        vec![("end", Value::Text(end.to_string()))],
     )
 }
 

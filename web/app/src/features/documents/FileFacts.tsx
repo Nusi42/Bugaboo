@@ -5,6 +5,19 @@ import { formatSize } from "../../shared/file-size.ts";
 import { unbroken } from "../../shared/format.ts";
 import type { FileBody } from "./reads.ts";
 
+/** A plain kind of a file for people, from its real type: *PDF*, *Text file*, *Picture* or just *File*. */
+function kindOf(mediaType: string): string {
+  if (mediaType === "application/pdf") {
+    return t("documents.file-kind.pdf");
+  }
+  if (mediaType.startsWith("text/")) {
+    return t("documents.file-kind.text");
+  }
+  return mediaType.startsWith("image/")
+    ? t("documents.file-kind.picture")
+    : t("documents.file-kind.other");
+}
+
 /** What a file is: its name, its size and its type, in one line, and its preview when it has one. */
 export function FileFacts({
   file,
@@ -26,7 +39,7 @@ export function FileFacts({
         {t("documents.file-facts", {
           name: unbroken(file.name),
           size: formatSize(file.size),
-          type: file.media_type,
+          kind: kindOf(file.media_type),
         })}
       </span>
     </div>

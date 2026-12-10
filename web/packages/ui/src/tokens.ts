@@ -1146,11 +1146,11 @@ export const part = {
   editHeldActions: "edit-held.actions",
   issueNote: "issue-note",
   conflictNote: "conflict-note",
-  issueCompare: "issue-compare",
-  issueCompareRow: "issue-compare.row",
-  issueCompareChoice: "issue-compare.choice",
-  issueCompareParagraph: "issue-compare.paragraph",
-  issueCompareChanged: "issue-compare.changed",
+  textCompare: "text-compare",
+  textCompareRow: "text-compare.row",
+  textCompareChoice: "text-compare.choice",
+  textCompareParagraph: "text-compare.paragraph",
+  textCompareChanged: "text-compare.changed",
   layoutFieldLimited: "layout-field.limited",
   pageBar: "page-bar",
   pageBarItem: "page-bar.item",
@@ -1199,8 +1199,6 @@ export const part = {
   filesRefusal: "files.refusal",
   filesProgress: "files.progress",
   filesLarge: "files.large",
-  documentsBadge: "documents.badge",
-  documentsVersion: "documents.version",
   fieldBadge: "field-badge",
   fieldPill: "field-pill",
   labelChip: "label-chip",
@@ -1475,6 +1473,9 @@ export const part = {
   issueDocument: "issue-document",
   documentRelated: "document-related",
   documentRelatedLine: "document-related.line",
+  documentsBadge: "documents.badge",
+  documentsVersion: "documents.version",
+  documentsOption: "documents.option",
 } as const;
 export type PartName = (typeof part)[keyof typeof part];
 
@@ -2214,11 +2215,11 @@ export const partWords = {
   "edit-held.actions": { variant: [], state: [] },
   "issue-note": { variant: [], state: [] },
   "conflict-note": { variant: [], state: [] },
-  "issue-compare": { variant: [], state: [] },
-  "issue-compare.row": { variant: ["stacked"], state: [] },
-  "issue-compare.choice": { variant: ["full"], state: [] },
-  "issue-compare.paragraph": { variant: [], state: [] },
-  "issue-compare.changed": { variant: [], state: [] },
+  "text-compare": { variant: [], state: [] },
+  "text-compare.row": { variant: ["stacked"], state: [] },
+  "text-compare.choice": { variant: ["full"], state: [] },
+  "text-compare.paragraph": { variant: [], state: [] },
+  "text-compare.changed": { variant: [], state: [] },
   "layout-field.limited": { variant: [], state: [] },
   "page-bar": { variant: [], state: [] },
   "page-bar.item": { variant: [], state: [] },
@@ -2267,8 +2268,6 @@ export const partWords = {
   "files.refusal": { variant: [], state: [] },
   "files.progress": { variant: [], state: [] },
   "files.large": { variant: [], state: [] },
-  "documents.badge": { variant: [], state: [] },
-  "documents.version": { variant: [], state: [] },
   "field-badge": {
     variant: [
       "cat1",
@@ -2626,6 +2625,9 @@ export const partWords = {
   "issue-document": { variant: [], state: [] },
   "document-related": { variant: [], state: [] },
   "document-related.line": { variant: [], state: [] },
+  "documents.badge": { variant: [], state: [] },
+  "documents.version": { variant: [], state: [] },
+  "documents.option": { variant: [], state: [] },
 } as const;
 
 /** The places of a window to drag: the variants of the part `window.handle`. */

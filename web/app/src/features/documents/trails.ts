@@ -34,3 +34,25 @@ export function useDocumentTrail(item: DocumentShown): void {
 export function useAroundTheSection(layout: LayoutMode): void {
   useNarrowSidebarWhile(layout === "computer");
 }
+
+/** Where the trash stands in the top bar (UX §3.1, §4.8): the project, its *Documents*, and *Trash*, which a phone names. */
+export function useTrashTrail(project: {
+  readonly name: string;
+  readonly short_name: string;
+}): void {
+  const steps = useMemo(
+    (): readonly TrailStep[] => [
+      { label: project.name, href: projectAddress(project.short_name) },
+      {
+        label: t("documents.nav"),
+        href: addressInProject(paths.projectDocuments, project.short_name),
+      },
+      {
+        label: t("documents.trash.nav"),
+        href: addressInProject(paths.projectDocumentsTrash, project.short_name),
+      },
+    ],
+    [project.name, project.short_name],
+  );
+  usePageTrail(steps);
+}

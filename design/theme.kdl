@@ -10258,25 +10258,25 @@ part "issue-note" "conflict-note" {
     gap "$space-2" "$space-3"
 }
 
-// The two texts of *Compare and save* side by side, paragraph by paragraph.
-part "issue-compare" {
+// The two texts of *Compare and save* and of the compare of two versions, side by side, paragraph by paragraph.
+part "text-compare" {
     display flex
     flex-direction column
     gap "$space-3"
 }
 
-part "issue-compare.row" {
+part "text-compare.row" {
     use "fieldset-reset"
     display grid
     grid-template-columns "repeat(2, minmax(0, 1fr))"
     gap "$space-3"
 }
 
-part "issue-compare.row[variant=stacked]" {
+part "text-compare.row[variant=stacked]" {
     grid-template-columns "minmax(0, 1fr)"
 }
 
-part "issue-compare.choice" {
+part "text-compare.choice" {
     use "surface-box"
     display flex
     flex-direction column
@@ -10284,11 +10284,11 @@ part "issue-compare.choice" {
     padding "$space-3"
 }
 
-part "issue-compare.choice[variant=full]" {
+part "text-compare.choice[variant=full]" {
     grid-column "1 / -1"
 }
 
-part "issue-compare.paragraph" {
+part "text-compare.paragraph" {
     margin 0
     overflow-wrap anywhere
     white-space pre-wrap
@@ -10296,7 +10296,7 @@ part "issue-compare.paragraph" {
 
 // The words that the other text does not have (M3-F54): a fill and an underline, so they are not
 // told by color alone.
-part "issue-compare.changed" {
+part "text-compare.changed" {
     background "$warning-soft"
     color "$fg"
     text-decoration underline
@@ -11085,32 +11085,6 @@ part "files.large" {
     block-size auto
     margin-inline auto
     border-radius "$r-ctl"
-}
-
-// ───────────── Documents (features/documents, M11 WP-16) ─────────────
-//
-// The badge of the lock for editing of a file (who holds it and since when, in words, so it is told by more than a
-// color) and a row of a list in a project's documents: a version, an entry of the trash. The rest uses the shared parts
-// (the two texts of *Compare* are the parts of *Compare and save*).
-
-part "documents.badge" {
-    display flex
-    flex-direction column
-    gap "$space-2"
-    min-width 0
-    padding "$space-3"
-    overflow-wrap anywhere
-    use "sunken-box"
-}
-
-part "documents.version" {
-    display flex
-    flex-wrap wrap
-    align-items center
-    gap "$space-2" "$space-3"
-    min-width 0
-    padding "$space-3"
-    use "surface-box"
 }
 
 // ───────────── Own fields (features/fields, packages/ui: FieldValue) ─────────────
@@ -21698,4 +21672,31 @@ part "document-related.line" {
     flex-wrap wrap
     align-items center
     gap "$space-2"
+}
+
+// The badge of the lock for editing of a file (who holds it and since when, in words, so it is told by more than a
+// color), a row of the list of versions, and the line that sets a choice of a window off from the list above it.
+part "documents.badge" {
+    display flex
+    flex-direction column
+    gap "$space-2"
+    min-width 0
+    padding "$space-3"
+    overflow-wrap anywhere
+    use "sunken-box"
+}
+
+part "documents.version" {
+    display flex
+    flex-wrap wrap
+    align-items center
+    gap "$space-2" "$space-3"
+    min-width 0
+    padding "$space-3"
+    use "surface-box"
+}
+
+part "documents.option" {
+    padding-block-start "$space-3"
+    border-top "$border-width solid $border-subtle"
 }

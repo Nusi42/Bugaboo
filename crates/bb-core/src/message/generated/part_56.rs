@@ -54,6 +54,9 @@ pub const CONNECTED_APPS_COL_MAY: MessageKey = MessageKey::new("connected-apps.c
 /// The message `dashboards.box-kind`.
 pub const DASHBOARDS_BOX_KIND: MessageKey = MessageKey::new("dashboards.box-kind");
 
+/// The message `documents.file-kind.other`.
+pub const DOCUMENTS_FILE_KIND_OTHER: MessageKey = MessageKey::new("documents.file-kind.other");
+
 /// The message `error.ai.off`.
 pub const ERROR_AI_OFF: MessageKey = MessageKey::new("error.ai.off");
 

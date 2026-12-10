@@ -38,6 +38,9 @@ pub const CONNECT_AI_APP_CERTIFICATE_DOWNLOAD: MessageKey =
 /// The message `dashboards.changing`.
 pub const DASHBOARDS_CHANGING: MessageKey = MessageKey::new("dashboards.changing");
 
+/// The message `documents.file-kind.text`.
+pub const DOCUMENTS_FILE_KIND_TEXT: MessageKey = MessageKey::new("documents.file-kind.text");
+
 /// The message `documents.unlink-short`.
 pub const DOCUMENTS_UNLINK_SHORT: MessageKey = MessageKey::new("documents.unlink-short");
 

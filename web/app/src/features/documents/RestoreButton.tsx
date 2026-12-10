@@ -36,7 +36,7 @@ export function RestoreButton({
   return (
     <>
       <Button
-        look={named === true ? buttonLook.primary : buttonLook.quiet}
+        look={buttonLook.quiet}
         isPending={restore.isPending}
         aria-label={label}
         onPress={() => {

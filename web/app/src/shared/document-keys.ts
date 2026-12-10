@@ -17,6 +17,8 @@ export const documentKeys = {
   issues: (project: string, id: string) => ["documents", "issues", project, id],
   /** The versions of one document. */
   versions: (project: string, id: string) => ["documents", "versions", project, id],
+  /** The words of a text file, read for *Compare*; the key is the signed link of that version of the file. */
+  fileText: (link: string) => ["documents", "file-text", link],
   /** What is in the trash of a project. */
   trash: (project: string) => ["documents", "trash", project],
   /** The documents linked to one issue. */

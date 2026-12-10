@@ -1,9 +1,10 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Checkbox, partOf, part } from "@bugaboo/ui";
+import { Alert, alertTone, Button, buttonLook, Checkbox, partOf, part, Window } from "@bugaboo/ui";
 import { useState } from "react";
 
 import { messageOf } from "../../shared/errors.ts";
 import { FormWindow } from "../../shared/FormWindow.tsx";
+import { useWindowProps } from "../../shared/use-window-props.ts";
 import { windowForms } from "../../shared/window-forms.ts";
 import { useDocument, type DocumentShown } from "./documents.ts";
 import { GroupPicker } from "./GroupPicker.tsx";
@@ -42,14 +43,45 @@ function RestrictedForm({
       )}
       <GroupPicker entry={entry} chosen={groups} onChange={setGroups} />
       {folder ? (
-        <Checkbox
-          label={t("documents.restricted.kept-from-ai")}
-          isSelected={keptFromAi}
-          onChange={setKeptFromAi}
-        />
+        <div {...partOf(part.documentsOption)}>
+          <Checkbox
+            label={t("documents.restricted.kept-from-ai")}
+            isSelected={keptFromAi}
+            onChange={setKeptFromAi}
+          />
+        </div>
       ) : null}
       <p {...partOf(part.muted)}>{t("documents.restricted.note")}</p>
     </FormWindow>
+  );
+}
+
+/** The window when the folder or document could not be read: it says why, in the server's words, and closes. */
+function RestrictedFailed({
+  error,
+  onClose,
+}: {
+  readonly error: unknown;
+  readonly onClose: () => void;
+}) {
+  return (
+    <Window
+      {...useWindowProps(windowForms.restricted)}
+      title={t("documents.restricted.title-failed")}
+      isOpen
+      onOpenChange={(isOpen) => {
+        if (!isOpen) {
+          onClose();
+        }
+      }}
+      footer={
+        <Button look={buttonLook.quiet} onPress={onClose}>
+          {t("common.close")}
+        </Button>
+      }
+    >
+      <Alert tone={alertTone.danger}>{messageOf(error)}</Alert>
+    </Window>
   );
 }
 
@@ -69,6 +101,9 @@ export function RestrictedWindow({
   readonly onClose: () => void;
 }) {
   const read = useDocument(project, id);
+  if (read.isError) {
+    return <RestrictedFailed error={read.error} onClose={onClose} />;
+  }
   return read.data === undefined ? null : (
     <RestrictedForm project={project} entry={read.data} onClose={onClose} />
   );

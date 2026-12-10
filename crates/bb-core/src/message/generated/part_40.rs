@@ -46,6 +46,9 @@ pub const CONNECT_HELP_SEE_ONLY: MessageKey = MessageKey::new("connect.help.see-
 /// The message `dashboards.what`.
 pub const DASHBOARDS_WHAT: MessageKey = MessageKey::new("dashboards.what");
 
+/// The message `documents.file-kind.pdf`.
+pub const DOCUMENTS_FILE_KIND_PDF: MessageKey = MessageKey::new("documents.file-kind.pdf");
+
 /// The message `documents.image-add`.
 pub const DOCUMENTS_IMAGE_ADD: MessageKey = MessageKey::new("documents.image-add");
 

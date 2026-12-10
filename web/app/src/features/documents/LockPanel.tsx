@@ -2,20 +2,47 @@ import { t } from "@bugaboo/messages";
 import { Alert, alertTone, Button, buttonLook, ConfirmDialog, partOf, part } from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
-import { formatDateTime } from "../../shared/format.ts";
+import {
+  calendarDayOf,
+  daysUntil,
+  formatDateTime,
+  formatTime,
+  weekdayName,
+} from "../../shared/format.ts";
 import { personName, personNameInside } from "../../shared/person.ts";
 import type { FileLock } from "./reads.ts";
 import { useFileLock } from "./file-lock.ts";
 import type { DocumentShown } from "./documents.ts";
 
-/** Who holds the lock and since when, and how long it holds at most: the words of the badge, for screen readers too. */
+/** How many days back a moment is still said by its weekday (*Mon 10:12*); earlier ones are said with their date. */
+const WEEKDAY_DAYS = 6;
+
+/** A moment short, as the badge says it: *Mon 10:12* within the week, with its date before. */
+function shortMoment(moment: string): string {
+  const days = daysUntil(moment, Date.now());
+  if (days > 0 || days < -WEEKDAY_DAYS) {
+    return formatDateTime(moment);
+  }
+  return t("documents.lock.moment", {
+    weekday: weekdayName(calendarDayOf(new Date(moment).getTime()), "short"),
+    time: formatTime(moment),
+  });
+}
+
+/** Who holds the lock and since when: the first words of the badge, for screen readers too. */
 function badgeText(lock: FileLock): string {
+  const since = shortMoment(lock.since);
   return lock.mine
-    ? t("documents.lock.badge-mine", { since: formatDateTime(lock.since) })
-    : t("documents.lock.badge", {
-        name: personNameInside(lock.holder),
-        since: formatDateTime(lock.since),
-      });
+    ? t("documents.lock.badge-mine", { since })
+    : t("documents.lock.badge", { name: personNameInside(lock.holder), since });
+}
+
+/** What the lock means for everybody: who may do what with the file, and until when at most. */
+function ruleText(lock: FileLock): string {
+  const end = formatDateTime(lock.ends_at);
+  return lock.mine
+    ? t("documents.lock.rule-mine", { end })
+    : t("documents.lock.rule", { name: personNameInside(lock.holder), end });
 }
 
 /** *Unlock*: the holder's own lock ends at once; another person's asks first, and says the holder will be told. */
@@ -80,9 +107,7 @@ export function LockPanel({
       ) : (
         <section {...partOf(part.documentsBadge)} aria-label={t("documents.lock.name")}>
           <span {...partOf(part.strong)}>{badgeText(lock)}</span>
-          <span {...partOf(part.muted)}>
-            {t("documents.lock.holds-until", { end: formatDateTime(lock.ends_at) })}
-          </span>
+          <span {...partOf(part.muted)}>{ruleText(lock)}</span>
           <div {...partOf(part.row)}>
             {lock.may_unlock ? (
               <UnlockButton lock={lock} busy={action.busy} onUnlock={action.end} />

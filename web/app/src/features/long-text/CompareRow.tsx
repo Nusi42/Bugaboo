@@ -15,23 +15,23 @@ export interface CompareRowProps {
 /** One paragraph of *Compare and save*: the same on both sides, or the two side by side with a choice. */
 export function CompareRow({ row, number, side, onPick }: CompareRowProps) {
   return (
-    <fieldset {...partOf(part.issueCompareRow)}>
+    <fieldset {...partOf(part.textCompareRow)}>
       <legend {...partOf(part.muted)}>{t("issues.compare-paragraph", { number })}</legend>
       {row.same ? (
-        <div {...partOf(part.issueCompareChoice, { variants: ["full"] })}>
-          <p {...partOf(part.issueCompareParagraph)}>{row.mine}</p>
+        <div {...partOf(part.textCompareChoice, { variants: ["full"] })}>
+          <p {...partOf(part.textCompareParagraph)}>{row.mine}</p>
         </div>
       ) : (
         <>
-          <div {...partOf(part.issueCompareChoice)}>
+          <div {...partOf(part.textCompareChoice)}>
             <span {...partOf(part.hint)}>{t("issues.compare-theirs")}</span>
             <MarkedWords text={row.theirs} other={row.mine} />
           </div>
-          <div {...partOf(part.issueCompareChoice)}>
+          <div {...partOf(part.textCompareChoice)}>
             <span {...partOf(part.hint)}>{t("issues.compare-mine")}</span>
             <MarkedWords text={row.mine} other={row.theirs} />
           </div>
-          <div {...partOf(part.issueCompareChoice, { variants: ["full"] })}>
+          <div {...partOf(part.textCompareChoice, { variants: ["full"] })}>
             <ChoiceGroup
               legend={t("issues.compare-keep", { number })}
               choices={[

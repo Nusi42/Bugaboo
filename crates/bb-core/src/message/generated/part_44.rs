@@ -345,6 +345,27 @@ pub fn documents_changed_line(values: DocumentsChangedLine<'_>) -> Message {
     )
 }
 
+/// The values of the message `documents.lock.moment`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsLockMoment<'a> {
+    /// The value of `{time}`.
+    pub time: &'a dyn std::fmt::Display,
+    /// The value of `{weekday}`.
+    pub weekday: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.lock.moment`.
+#[must_use]
+pub fn documents_lock_moment(values: DocumentsLockMoment<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.moment"),
+        vec![
+            ("time", Value::Text(values.time.to_string())),
+            ("weekday", Value::Text(values.weekday.to_string())),
+        ],
+    )
+}
+
 /// The values of the message `documents.trash.deleted-by`, by name.
 #[derive(Clone, Copy)]
 pub struct DocumentsTrashDeletedBy<'a> {

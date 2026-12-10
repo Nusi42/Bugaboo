@@ -50,6 +50,9 @@ pub const DATA_EXPORTS_PICK_SEARCH: MessageKey = MessageKey::new("data-exports.p
 /// The message `documents.edit`.
 pub const DOCUMENTS_EDIT: MessageKey = MessageKey::new("documents.edit");
 
+/// The message `documents.trash.column-name`.
+pub const DOCUMENTS_TRASH_COLUMN_NAME: MessageKey = MessageKey::new("documents.trash.column-name");
+
 /// The message `documents.unheld.raw-html`.
 pub const DOCUMENTS_UNHELD_RAW_HTML: MessageKey = MessageKey::new("documents.unheld.raw-html");
 
@@ -248,12 +251,12 @@ pub fn common_time_pm(values: CommonTimePm<'_>) -> Message {
 /// The values of the message `documents.file-facts`, by name.
 #[derive(Clone, Copy)]
 pub struct DocumentsFileFacts<'a> {
+    /// The value of `{kind}`.
+    pub kind: &'a dyn std::fmt::Display,
     /// The value of `{name}`.
     pub name: &'a dyn std::fmt::Display,
     /// The value of `{size}`.
     pub size: &'a dyn std::fmt::Display,
-    /// The value of `{type}`.
-    pub type_: &'a dyn std::fmt::Display,
 }
 
 /// The message `documents.file-facts`.
@@ -262,9 +265,9 @@ pub fn documents_file_facts(values: DocumentsFileFacts<'_>) -> Message {
     Message::with_arguments(
         MessageKey::new("documents.file-facts"),
         vec![
+            ("kind", Value::Text(values.kind.to_string())),
             ("name", Value::Text(values.name.to_string())),
             ("size", Value::Text(values.size.to_string())),
-            ("type", Value::Text(values.type_.to_string())),
         ],
     )
 }

@@ -10,10 +10,10 @@ function keyOfStretch(stretch: WordPart, at: number): string {
 /** A paragraph with the words that the other text does not have marked (*Show changes*, M3-F54). */
 export function MarkedWords({ text, other }: { readonly text: string; readonly other: string }) {
   return (
-    <p {...partOf(part.issueCompareParagraph)}>
+    <p {...partOf(part.textCompareParagraph)}>
       {wordParts(text, other).map((stretch, at) =>
         stretch.changed ? (
-          <mark key={keyOfStretch(stretch, at)} {...partOf(part.issueCompareChanged)}>
+          <mark key={keyOfStretch(stretch, at)} {...partOf(part.textCompareChanged)}>
             {stretch.text}
           </mark>
         ) : (

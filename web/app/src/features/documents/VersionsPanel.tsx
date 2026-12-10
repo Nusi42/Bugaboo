@@ -41,11 +41,11 @@ export function VersionsPanel({
   readonly document: DocumentShown;
 }) {
   const versions = useVersions(document);
-  const picking = usePickedVersions();
+  const items = itemsOf(versions.data?.pages);
+  const picking = usePickedVersions(items.flatMap((version) => version.number ?? []));
   // Read as soon as two are picked, so the window opens with what it shows and nothing flashes.
   usePrefetchedComparison(project, document.id, picking.pair);
   const [comparing, setComparing] = useState(false);
-  const items = itemsOf(versions.data?.pages);
   return (
     <div {...partOf(part.stack)}>
       {versions.isError ? <Alert tone={alertTone.danger}>{messageOf(versions.error)}</Alert> : null}

@@ -1,5 +1,14 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Button, buttonLook, partOf, part } from "@bugaboo/ui";
+import {
+  Alert,
+  alertTone,
+  Button,
+  buttonLook,
+  DataCell,
+  DataRow,
+  DataRowHead,
+  dataCellVariant,
+} from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
 import { formatDateTime } from "../../shared/format.ts";
@@ -13,14 +22,13 @@ function fromText(item: ShownTrashed): string {
   if (first === undefined) {
     return t("documents.trash.from-top");
   }
-  const path = rest.reduce(
+  return rest.reduce(
     (before, step) => t("documents.trash.path-step", { path: before, name: step.name }),
     first.name,
   );
-  return t("documents.trash.from", { path });
 }
 
-/** One folder or document in the trash: what it is, who deleted it and when, and *Restore* where the reader may. */
+/** One folder or document in the trash: its name, where it was, who deleted it and when, and *Restore* where the reader may. */
 export function TrashRow({
   project,
   item,
@@ -31,27 +39,24 @@ export function TrashRow({
   readonly mayRestore: boolean;
 }) {
   const restore = useRestoreFromTrash();
+  const who =
+    item.deleted_by === undefined || item.deleted_by === null
+      ? t("person.someone-inside")
+      : personNameInside(item.deleted_by);
+  const when =
+    item.deleted_at === undefined || item.deleted_at === null
+      ? ""
+      : formatDateTime(item.deleted_at);
   return (
-    <li {...partOf(part.documentsVersion)}>
-      <div {...partOf(part.filesInfo)}>
-        <span {...partOf(part.strong)}>{item.name}</span>
-        <span {...partOf(part.filesMeta)}>
-          {t("documents.trash.deleted-by", {
-            who:
-              item.deleted_by === undefined || item.deleted_by === null
-                ? t("person.someone-inside")
-                : personNameInside(item.deleted_by),
-            when:
-              item.deleted_at === undefined || item.deleted_at === null
-                ? ""
-                : formatDateTime(item.deleted_at),
-          })}
-        </span>
-        <span {...partOf(part.filesMeta)}>{fromText(item)}</span>
+    <DataRow>
+      <DataRowHead>{item.name}</DataRowHead>
+      <DataCell label={t("documents.trash.column-from")}>{fromText(item)}</DataCell>
+      <DataCell label={t("documents.trash.column-by")}>
+        {t("documents.trash.deleted-by", { who, when })}
+      </DataCell>
+      <DataCell variant={dataCellVariant.action}>
         {restore.isError ? <Alert tone={alertTone.danger}>{messageOf(restore.error)}</Alert> : null}
-      </div>
-      {mayRestore ? (
-        <div {...partOf(part.filesActions)}>
+        {mayRestore ? (
           <Button
             look={buttonLook.quiet}
             isPending={restore.isPending}
@@ -62,8 +67,8 @@ export function TrashRow({
           >
             {t("documents.trash.restore")}
           </Button>
-        </div>
-      ) : null}
-    </li>
+        ) : null}
+      </DataCell>
+    </DataRow>
   );
 }

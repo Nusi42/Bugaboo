@@ -1,27 +1,28 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Card, partOf, part, ShowMoreOf, DelayedSkeleton } from "@bugaboo/ui";
-import { useQuery } from "@tanstack/react-query";
+import {
+  Alert,
+  alertTone,
+  Card,
+  DataTable,
+  DelayedSkeleton,
+  partOf,
+  part,
+  ShowMoreOf,
+} from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
 import { linesFrom } from "../../shared/paged.ts";
 import { projectPages } from "../../shared/project-pages.ts";
 import { ProjectGate, type OneProject } from "../projects/index.ts";
-import { keepRulesOptions, periodText } from "../settings/index.ts";
+import { StaysText } from "./StaysText.tsx";
 import { TrashRow } from "./TrashRow.tsx";
+import { useTrashTrail } from "./trails.ts";
 import { trashed, useTrash } from "./trash.ts";
-
-/** What was deleted from the trash's rules: how long it stays, in words. */
-function StaysText() {
-  const rules = useQuery(keepRulesOptions());
-  const rule = rules.data?.rules.find((each) => each.kind === "document-trash");
-  return rule === undefined ? null : (
-    <p {...partOf(part.muted)}>{t("documents.trash.stays", { period: periodText(rule.period) })}</p>
-  );
-}
 
 /** The trash of a project once it is known. */
 function Trash({ project }: { readonly project: OneProject }) {
   const { short_name: shortName, name } = project.project;
+  useTrashTrail(project.project);
   const trash = useTrash(shortName);
   const items = linesFrom(trash.data?.pages, trashed);
   return (
@@ -32,7 +33,15 @@ function Trash({ project }: { readonly project: OneProject }) {
       {!trash.isPending && items.length === 0 ? (
         <p {...partOf(part.muted)}>{t("documents.trash.none")}</p>
       ) : (
-        <ul {...partOf(part.list)} aria-label={t("documents.trash.list")}>
+        <DataTable
+          label={t("documents.trash.list")}
+          columns={[
+            t("documents.trash.column-name"),
+            t("documents.trash.column-from"),
+            t("documents.trash.column-by"),
+            { hidden: t("documents.trash.restore") },
+          ]}
+        >
           {items.map((item) => (
             <TrashRow
               key={item.id}
@@ -41,7 +50,7 @@ function Trash({ project }: { readonly project: OneProject }) {
               mayRestore={project.permissions.includes("delete-documents")}
             />
           ))}
-        </ul>
+        </DataTable>
       )}
       <ShowMoreOf label={t("documents.trash.show-more")} list={trash} />
     </Card>

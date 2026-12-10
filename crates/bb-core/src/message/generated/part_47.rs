@@ -48,6 +48,9 @@ pub const DOCUMENTS_READY_MADE_DELETE: MessageKey = MessageKey::new("documents.r
 /// The message `documents.stop-following`.
 pub const DOCUMENTS_STOP_FOLLOWING: MessageKey = MessageKey::new("documents.stop-following");
 
+/// The message `documents.trash.column-by`.
+pub const DOCUMENTS_TRASH_COLUMN_BY: MessageKey = MessageKey::new("documents.trash.column-by");
+
 /// The message `error.ai.unavailable`.
 pub const ERROR_AI_UNAVAILABLE: MessageKey = MessageKey::new("error.ai.unavailable");
 
@@ -257,15 +260,6 @@ pub fn data_folder_open_windows_unknown_account(
             ("part", Value::Text(values.part.to_string())),
             ("path", Value::Text(values.path.to_string())),
         ],
-    )
-}
-
-/// The message `documents.lock.holds-until`.
-#[must_use]
-pub fn documents_lock_holds_until(end: impl std::fmt::Display) -> Message {
-    Message::with_arguments(
-        MessageKey::new("documents.lock.holds-until"),
-        vec![("end", Value::Text(end.to_string()))],
     )
 }
 

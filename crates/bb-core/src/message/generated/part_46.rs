@@ -270,6 +270,27 @@ pub fn common_share_title(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `documents.lock.rule`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsLockRule<'a> {
+    /// The value of `{end}`.
+    pub end: &'a dyn std::fmt::Display,
+    /// The value of `{name}`.
+    pub name: &'a dyn std::fmt::Display,
+}
+
+/// The message `documents.lock.rule`.
+#[must_use]
+pub fn documents_lock_rule(values: DocumentsLockRule<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.lock.rule"),
+        vec![
+            ("end", Value::Text(values.end.to_string())),
+            ("name", Value::Text(values.name.to_string())),
+        ],
+    )
+}
+
 /// The message `export.page.role`.
 #[must_use]
 pub fn export_page_role(role: impl std::fmt::Display) -> Message {
