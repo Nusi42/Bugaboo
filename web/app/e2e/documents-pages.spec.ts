@@ -55,7 +55,9 @@ test("doc_01 a page is made in a folder from a ready-made page and saved with a 
   await expect(page.getByText("The release goes out on Friday.")).toBeVisible();
   await expect(pageTextBox(page, name)).toBeHidden();
   await showInfo(page);
-  await expect(page.getByText(/"First plan"/u).first()).toBeVisible();
+  await expect(
+    page.getByText(t("documents.versions.note", { note: "First plan" })).first(),
+  ).toBeVisible();
   // The server keeps the text and the note in the newest version.
   const admin = await signInThroughApi(server, ada);
   const newest = await newestVersionOf(admin, documentIds.specs, name);
