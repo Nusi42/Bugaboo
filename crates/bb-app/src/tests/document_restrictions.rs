@@ -205,3 +205,51 @@ async fn doc_09_an_agent_key_changes_no_document_on_the_routes() -> Outcome {
     assert!(refused(&linked.map(drop)), "link");
     Ok(())
 }
+
+#[tokio::test]
+async fn doc_09_an_agent_key_learns_no_version_of_a_page_kept_from_ai() -> Outcome {
+    use super::ai_tools::mark;
+    use crate::ai::NeverSentTarget;
+    use crate::auth::entity;
+    use crate::documents::{CreateDocument, create_document};
+    use crate::editing::{CheckVersionsQuery, check_versions};
+    use bb_core::event::RecordKind;
+
+    let world = World::with_ai_apps_and_agents().await?;
+    let given = super::agent_undo::handed_title(&world).await?;
+    create_document(
+        &world.ctx(),
+        CreateDocument {
+            session_token: given.team.session_token.clone(),
+            project: given.project.to_string(),
+            kind: EntryKind::Page,
+            name: "Runbook".to_owned(),
+            folder: None,
+            text: Some("Restart it".to_owned()),
+            note: None,
+            ready_made: None,
+        },
+    )
+    .await?;
+    let page = world
+        .store
+        .read(|state| state.documents.last().map(|document| document.id))
+        .ok_or("the page is stored")?;
+    let version = async || -> Result<Option<i64>, AppError> {
+        let answer = check_versions(
+            &world.ctx(),
+            CheckVersionsQuery {
+                session_token: given.key.clone(),
+                records: vec![entity(RecordKind::Document, page)],
+            },
+        )
+        .await?
+        .into_value();
+        Ok(answer.items.first().and_then(|item| item.version))
+    };
+    assert!(version().await?.is_some());
+    mark(&world, NeverSentTarget::Project("WEB".to_owned())).await?;
+    // The page is there for the person, not for their agent, which reads as AI.
+    assert_eq!(version().await?, None);
+    Ok(())
+}

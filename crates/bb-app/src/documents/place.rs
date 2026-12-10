@@ -520,18 +520,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         actor: &Actor,
         record: &EntityRef,
     ) -> Result<Option<Document>, AppError> {
-        if record.kind != bb_core::event::EntityKind::from(RecordKind::Document) {
-            return Ok(None);
-        }
-        let Ok(id) = bb_core::id::DocumentId::from_bytes(record.id.to_bytes()) else {
-            return Ok(None);
-        };
-        let Some(document) = self
-            .store()
-            .document_by_id(id)
-            .await
-            .map_err(|error| internal::<S>(&error))?
-        else {
+        let Some(document) = self.document_of_record(record).await? else {
             return Ok(None);
         };
         let seen = self
@@ -539,6 +528,28 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await?
             .is_some_and(|sight| sight.sees_document(&document));
         Ok(seen.then_some(document))
+    }
+
+    /// The document a record of events names, also one in the trash, whoever sees it; none for a
+    /// record of another kind. The one read of a document by its record: every caller judges sight
+    /// itself.
+    ///
+    /// # Errors
+    /// An internal error when the store fails.
+    pub(crate) async fn document_of_record(
+        &self,
+        record: &EntityRef,
+    ) -> Result<Option<Document>, AppError> {
+        if record.kind != bb_core::event::EntityKind::from(RecordKind::Document) {
+            return Ok(None);
+        }
+        let Ok(id) = bb_core::id::DocumentId::from_bytes(record.id.to_bytes()) else {
+            return Ok(None);
+        };
+        self.store()
+            .document_by_id(id)
+            .await
+            .map_err(|error| internal::<S>(&error))
     }
 
     /// The folder or document of the project at `address`, whoever sees it.

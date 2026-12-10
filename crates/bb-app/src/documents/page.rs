@@ -33,52 +33,21 @@ pub(crate) fn page_text(text: &str) -> Result<String, AppError> {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
-    /// The document a record of the editing code names, when it is a page outside the trash that
-    /// `person` sees; with its place. None otherwise: a page the person may not see is no page for
-    /// them.
-    async fn page_of(
-        &self,
-        person: UserId,
-        record: &EntityRef,
-    ) -> Result<Option<(Document, Place)>, AppError> {
-        if record.kind != RecordKind::Document.into() {
-            return Ok(None);
-        }
-        let Ok(id) = DocumentId::from_bytes(record.id.to_bytes()) else {
-            return Ok(None);
-        };
-        let Some(document) = self
-            .store()
-            .document_by_id(id)
-            .await
-            .map_err(|error| internal::<S>(&error))?
-            .filter(|document| document.kind == EntryKind::Page && document.deleted_at.is_none())
-        else {
-            return Ok(None);
-        };
-        let place = Place::Project(document.project);
-        let document = Entry::Document(document);
-        if !self.person_sees(person, &document).await? {
-            return Ok(None);
-        }
-        let Entry::Document(document) = document else {
-            return Ok(None);
-        };
-        Ok(Some((document, place)))
-    }
-
-    /// The facts of a page for the editing code: where it sits, its version, and that *Change
-    /// documents* changes it.
+    /// The facts of a page for the editing code, when it is a page outside the trash that `actor`
+    /// sees as a request reads it (an agent or an AI app as AI): where it sits, its version, and
+    /// that *Change documents* changes it. None otherwise: a page the actor may not see is no page
+    /// for them.
     pub(crate) async fn page_facts(
         &self,
         actor: &Actor,
         record: &EntityRef,
     ) -> Result<Option<RecordFacts>, AppError> {
         Ok(self
-            .page_of(actor.person.id, record)
+            .seen_document_of(actor, record)
             .await?
-            .map(|(document, place)| RecordFacts {
-                place,
+            .filter(|document| document.kind == EntryKind::Page && document.deleted_at.is_none())
+            .map(|document| RecordFacts {
+                place: Place::Project(document.project),
                 version: document.version,
                 edit: Some(Permission::ChangeDocuments),
             }))
@@ -94,16 +63,10 @@ impl<S: AuthStore> Ctx<'_, S> {
         let failed = |error| internal::<S>(&error);
         let bytes = record.id.to_bytes();
         let found = if record.kind == RecordKind::Document.into() {
-            match DocumentId::from_bytes(bytes) {
-                Ok(id) => self
-                    .store()
-                    .document_by_id(id)
-                    .await
-                    .map_err(failed)?
-                    .filter(|document| document.deleted_at.is_none())
-                    .map(Entry::Document),
-                Err(_) => None,
-            }
+            self.document_of_record(record)
+                .await?
+                .filter(|document| document.deleted_at.is_none())
+                .map(Entry::Document)
         } else {
             match FolderId::from_bytes(bytes) {
                 Ok(id) => self
