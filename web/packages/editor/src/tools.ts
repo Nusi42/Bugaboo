@@ -67,6 +67,14 @@ export const tools: readonly Tool[] = [
   },
 ];
 
+/**
+ * The buttons in the order they stand: the order of `toolName`, which the room a page that is read keeps for the
+ * toolbar follows too, so the two are written once.
+ */
+export const toolsInOrder: readonly Tool[] = Object.values(toolName).flatMap((name) =>
+  tools.filter((tool) => tool.name === name),
+);
+
 /** The words of a key for screen readers (`aria-keyshortcuts`): `Mod-b` is `Control+B Meta+B`. */
 export function keyShortcuts(key: string): string {
   const parts = key.split("-").map((part) => {

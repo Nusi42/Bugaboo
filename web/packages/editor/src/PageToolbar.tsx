@@ -4,7 +4,7 @@ import { Button, Toolbar, ToggleButton } from "react-aria-components";
 import { buttonLook, part, partOf } from "@bugaboo/ui";
 
 import type { PageEditorLabels } from "./labels.ts";
-import { keyShortcuts, toolName, tools, type Tool } from "./tools.ts";
+import { keyShortcuts, toolName, toolsInOrder, type Tool } from "./tools.ts";
 
 /** The editor's state, a new one with every transaction: the buttons follow it. */
 function useEditorState(editor: Editor): Editor["state"] {
@@ -60,7 +60,7 @@ export function PageToolbar({ editor, labels, onImage, isDisabled }: PageToolbar
   };
   return (
     <Toolbar aria-label={labels.toolbar} {...partOf(part.markdownToolbar)}>
-      {tools.map((tool) =>
+      {toolsInOrder.map((tool) =>
         tool.isOn === undefined ? (
           <Button
             key={tool.name}
