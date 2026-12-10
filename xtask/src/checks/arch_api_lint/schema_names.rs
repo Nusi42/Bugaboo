@@ -38,12 +38,11 @@ fn renamed(attributes: &[Attribute]) -> Option<String> {
     })
 }
 
-/// The schema names the items of one file give, with the name of each item.
-fn schema_names(text: &str) -> Vec<String> {
-    let Ok(file) = syn::parse_file(text) else {
-        return Vec::new();
-    };
-    file.items
+/// The schema names the items of one file give, or `None` when the file is not Rust that parses.
+fn schema_names(text: &str) -> Option<Vec<String>> {
+    let file = syn::parse_file(text).ok()?;
+    let names = file
+        .items
         .iter()
         .filter_map(|item| {
             let (attributes, ident) = match item {
@@ -54,32 +53,44 @@ fn schema_names(text: &str) -> Vec<String> {
             derives_schema(attributes)
                 .then(|| renamed(attributes).unwrap_or_else(|| ident.to_string()))
         })
-        .collect()
+        .collect();
+    Some(names)
 }
 
-/// A finding for every schema name that two types of the API give.
+/// A finding for every schema name that two types of the API give, and for every file of the API
+/// that does not parse: its types cannot be read, so it fails rather than count as having none.
 pub(super) fn schema_name_findings(sources: &[(String, String)]) -> Vec<Finding> {
     let mut seen: BTreeMap<String, Vec<&str>> = BTreeMap::new();
+    let mut findings = Vec::new();
     for (path, text) in sources
         .iter()
         .filter(|(path, _)| path.starts_with(API_SOURCES))
     {
-        for name in schema_names(text) {
+        let Some(names) = schema_names(text) else {
+            findings.push(Finding::at(
+                path,
+                "This file of the API is not Rust that parses, so the schema names of its types cannot be read.",
+            ));
+            continue;
+        };
+        for name in names {
             seen.entry(name).or_default().push(path);
         }
     }
-    seen.into_iter()
-        .filter(|(_, paths)| paths.len() > 1)
-        .map(|(name, paths)| {
-            Finding::at(
-                paths[1],
-                format!(
-                    "Two types of the API are the schema `{name}` ({}): the API description keeps only one of them. Give one a name of its own, or `#[schema(as = …)]`.",
-                    paths.join(", ")
-                ),
-            )
-        })
-        .collect()
+    findings.extend(
+        seen.into_iter()
+            .filter(|(_, paths)| paths.len() > 1)
+            .map(|(name, paths)| {
+                Finding::at(
+                    paths[1],
+                    format!(
+                        "Two types of the API are the schema `{name}` ({}): the API description keeps only one of them. Give one a name of its own, or `#[schema(as = …)]`.",
+                        paths.join(", ")
+                    ),
+                )
+            }),
+    );
+    findings
 }
 
 #[cfg(test)]
@@ -105,6 +116,14 @@ mod tests {
         let findings = schema_name_findings(&sources);
         assert_eq!(findings.len(), 1);
         assert!(findings[0].message.contains("`RelatedIssueItem`"));
+    }
+
+    #[test]
+    fn bad_example_a_file_that_does_not_parse_fails() {
+        let sources = [source("api/broken.rs", "pub(crate) struct Broken {")];
+        let findings = schema_name_findings(&sources);
+        assert_eq!(findings.len(), 1);
+        assert!(findings[0].message.contains("not Rust that parses"));
     }
 
     #[test]
