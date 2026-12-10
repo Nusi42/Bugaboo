@@ -18,7 +18,6 @@ use crate::checks::arch_settings::{CATALOG_PATH, REGISTRY_FOLDER};
 use crate::rust_registry::{ChoiceLists, SettingDecl, read_registry};
 use crate::source::Source;
 
-const APP_PATHS_SOURCE: &str = "crates/bb-core/src/app_paths.rs";
 const WORDS_SOURCE: &str = "crates/bb-api-words/src/lib.rs";
 const POLICY_MACRO: &str = "macro_rules! trusted_types_policy";
 const OWN_THEME_SHEETS: &str = "pub const OWN_THEME_SHEETS: &str = ";
@@ -719,40 +718,39 @@ export const nameableMembers = [{list}] as const;
     )
 }
 
-/// The addresses of `app_paths.rs` the browser app takes: the name in `appPaths` and the constant.
-const APP_PATHS: [(&str, &str); 11] = [
-    ("issue", "ISSUE"),
-    ("document", "DOCUMENT"),
-    ("projectSettings", "PROJECT_SETTINGS"),
-    ("invitation", "INVITATION"),
-    ("signIn", "SIGN_IN"),
-    ("notifications", "NOTIFICATIONS"),
-    ("connect", "CONNECT"),
-    ("eMailChange", "E_MAIL_CHANGE"),
-    ("sessions", "SESSIONS"),
-    ("notificationSettings", "NOTIFICATION_SETTINGS"),
-    ("savedSearch", "SAVED_SEARCH"),
-];
+/// The addresses of `app_paths` (from the linked crate) the browser app takes: the name in
+/// `appPaths` and the address. Taken from the crate, not read from its text, because an address
+/// is built from another one there (`DOCUMENT` from `PROJECT_DOCUMENTS`).
+const APP_PATHS: [(&str, &str); 12] = {
+    use bb_core::app_paths as at;
+    [
+        ("issue", at::ISSUE),
+        ("projectDocuments", at::PROJECT_DOCUMENTS),
+        ("document", at::DOCUMENT),
+        ("projectSettings", at::PROJECT_SETTINGS),
+        ("invitation", at::INVITATION),
+        ("signIn", at::SIGN_IN),
+        ("notifications", at::NOTIFICATIONS),
+        ("connect", at::CONNECT),
+        ("eMailChange", at::E_MAIL_CHANGE),
+        ("sessions", at::SESSIONS),
+        ("notificationSettings", at::NOTIFICATION_SETTINGS),
+        ("savedSearch", at::SAVED_SEARCH),
+    ]
+};
 
 /// The app pages the server links to, as constants of the browser app that `paths.ts` reads.
-pub(super) fn app_paths(sources: &[Source]) -> anyhow::Result<String> {
-    let Some((_, text)) = sources.iter().find(|(path, _)| path == APP_PATHS_SOURCE) else {
-        bail!("{APP_PATHS_SOURCE} is missing");
-    };
-    let path = |name: &str| {
-        text_const(text, name)
-            .with_context(|| format!("{APP_PATHS_SOURCE} has no `const {name}` that is text"))
-    };
+pub(super) fn app_paths() -> String {
     let mut entries = String::new();
-    for (name, constant) in APP_PATHS {
-        let _ = writeln!(entries, "  {name}: {:?},", path(constant)?);
+    for (name, address) in APP_PATHS {
+        let _ = writeln!(entries, "  {name}: {address:?},");
     }
-    Ok(format!(
+    format!(
         "{TS_HEADER}/** The addresses of the app pages that the server links to (invitations, e-mails). */
 export const appPaths = {{
 {entries}}} as const;
 "
-    ))
+    )
 }
 
 /// The name of the Trusted Types policy as a constant for the browser client: the one definition

@@ -23,41 +23,22 @@ pub const OWN_THEME_SHEETS: &str = \"/sheets/\";
 
 #[test]
 fn the_app_paths_come_from_the_constants_of_the_core() {
-    let source = (
-        APP_PATHS_SOURCE.to_owned(),
-        "pub const ISSUE: &str = \"/issues/$issue\";
-pub const PROJECT_SETTINGS: &str = \"/p/$project/settings\";
-pub const INVITATION: &str = \"/invitation\";
-pub const NOTIFICATIONS: &str = \"/n\";
-pub const SIGN_IN: &str = \"/in\";
-pub const CONNECT: &str = \"/c\";
-pub const E_MAIL_CHANGE: &str = \"/e\";
-pub const SESSIONS: &str = \"/s\";
-pub const NOTIFICATION_SETTINGS: &str = \"/me/n\";
-pub const SAVED_SEARCH: &str = \"/s/$search\";
-pub const DOCUMENT: &str = \"/p/$project/docs/$document\";
-"
-        .to_owned(),
-    );
-    let written = app_paths(&[source]).unwrap();
+    let written = app_paths();
     assert!(written.contains("issue: \"/issues/$issue\","), "{written}");
-    assert!(written.contains("signIn: \"/in\","), "{written}");
-    assert!(written.contains("connect: \"/c\","), "{written}");
-    assert!(written.contains("eMailChange: \"/e\","), "{written}");
-    assert!(written.contains("sessions: \"/s\","), "{written}");
-    assert!(
-        written.contains("notificationSettings: \"/me/n\","),
-        "{written}"
-    );
+    assert!(written.contains("signIn: \"/sign-in\","), "{written}");
     assert!(
         written.contains("savedSearch: \"/s/$search\","),
+        "{written}"
+    );
+    // The address of a document is built from the address of the section in the core.
+    assert!(
+        written.contains("projectDocuments: \"/p/$project/docs\","),
         "{written}"
     );
     assert!(
         written.contains("document: \"/p/$project/docs/$document\","),
         "{written}"
     );
-    assert!(app_paths(&[]).is_err());
 }
 
 const CATALOG: &str = "const MODE_CHOICES: &[Choice] = &[

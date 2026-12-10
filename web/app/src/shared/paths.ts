@@ -88,7 +88,7 @@ export const paths = {
   projectCheckAccess: "/p/$project/settings/check-access",
   projectIssues: "/p/$project/issues",
   projectReleases: "/p/$project/releases",
-  projectDocuments: "/p/$project/docs",
+  projectDocuments: appPaths.projectDocuments,
   document: appPaths.document,
   documentNamed: `${appPaths.document}/$name`,
   issue: appPaths.issue,

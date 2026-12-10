@@ -18,10 +18,21 @@ pub const PROJECT_PARAM: &str = "project";
 /// The settings page of a project; the short name of the project takes the place of `$project`.
 pub const PROJECT_SETTINGS: &str = "/p/$project/settings";
 
+/// The words of [`PROJECT_DOCUMENTS`], once, for the addresses that start with them.
+macro_rules! project_documents {
+    () => {
+        "/p/$project/docs"
+    };
+}
+
+/// The documents section of a project, with nothing open (UX §4.8): the short name of the project
+/// takes the place of `$project`.
+pub const PROJECT_DOCUMENTS: &str = project_documents!();
+
 /// The page of a folder or a document of a project (ADR-0051, decision 2): the short name of the
 /// project takes the place of `$project` and the address of the folder or document, the only part
 /// that counts, the place of `$document`.
-pub const DOCUMENT: &str = "/p/$project/docs/$document";
+pub const DOCUMENT: &str = concat!(project_documents!(), "/$document");
 
 /// The page of an issue; the readable ID of the issue takes the place of `$issue`.
 pub const ISSUE: &str = "/issues/$issue";

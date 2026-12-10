@@ -315,7 +315,7 @@ pub(crate) fn generate(repo: &Repo) -> anyhow::Result<Vec<Generated>> {
         ),
         Generated::new(
             APP_PATHS_PATH,
-            format_with_oxfmt(repo, APP_PATHS_PATH, &web_constants::app_paths(&sources)?)?,
+            format_with_oxfmt(repo, APP_PATHS_PATH, &web_constants::app_paths())?,
         ),
         Generated::new(
             NOTIFICATIONS_PATH,
