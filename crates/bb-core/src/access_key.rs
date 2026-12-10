@@ -91,7 +91,9 @@ pub struct AccessKey {
     #[personal(category = "activity", basis = "contract")]
     pub last_used_at: Option<Timestamp>,
     /// The agent the key belongs to, if it is an agent key: the request then comes from the
-    /// agent, not from its owner (AI-30). `owner` is the person responsible for the agent.
+    /// agent, not from its owner (AI-30). `owner` is the person responsible for the agent. Unlike
+    /// the agent of the mark of a text (`TextMark`), it is no personal data of its own: the key
+    /// names its owner already, while a mark ties a text in anybody's record to that person.
     #[not_personal]
     pub agent: Option<AgentId>,
 }
