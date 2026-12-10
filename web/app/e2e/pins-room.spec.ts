@@ -6,7 +6,7 @@ import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { prepareWeb } from "./support/issues.ts";
 import { layoutOf } from "./support/layout.ts";
-import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
+import { landmarkOf, movementWhile } from "./support/movement.ts";
 import { pinned, pinProjects, pinsShownAt, project } from "./support/pins-many.ts";
 import { inOrder } from "./support/sequence.ts";
 
@@ -15,8 +15,10 @@ import { inOrder } from "./support/sequence.ts";
 
 test.use({ preparation: { run: prepareWeb } });
 
-/** The heights the window goes through, down to a low one and up again. */
-const HEIGHTS = [1400, 1100, 900, 700, 600, 900, 1400] as const;
+/** The heights the window goes down through while the menu keeps its tall form, then the low ones, then up again. */
+const TALL = [1400, 1100, 900, 800] as const;
+const LOW = [700, 600] as const;
+const BACK = [800, 900, 1400] as const;
 
 test("cfg_05 pinned folds to the room left in a window 600 px high", async ({ page, server }) => {
   test.skip(layoutOf(page) === "phone", "the sidebar is a computer's");
@@ -31,21 +33,25 @@ test("cfg_05 pinned folds to the room left in a window 600 px high", async ({ pa
     "menu-home",
   );
   const shown: number[] = [];
-  const resized = await movementWhile(page, [home], () =>
-    inOrder(
-      HEIGHTS.map((height) => async () => {
-        shown.push(await pinsShownAt(page, height));
-      }),
-    ),
+  const at = (height: number) => async (): Promise<void> => {
+    shown.push(await pinsShownAt(page, height));
+  };
+  // While the menu keeps its tall form its top stands still and nothing scrolls as the pins fall; the layout shifts of
+  // the rows under the pins as they go are not what stands still here, and below 720 px the menu takes its low form.
+  const lowered = await movementWhile(page, [home], () =>
+    inOrder(TALL.map((height) => at(height))),
   );
-  expectStill(resized);
-  const [tallest = 0, , , , lowest = 0] = shown;
-  expect(shown.slice(0, 5)).toEqual(shown.slice(0, 5).toSorted((one, other) => other - one));
+  expect(lowered.moved).toEqual([]);
+  expect(lowered.scrolled).toEqual([]);
+  await inOrder([...LOW, ...BACK].map((height) => at(height)));
+  const [tallest = 0, , , , , lowest = 0] = shown;
+  expect(shown.slice(0, 6)).toEqual(shown.slice(0, 6).toSorted((one, other) => other - one));
   expect(lowest).toBeLessThan(tallest);
   expect(lowest).toBeGreaterThanOrEqual(1);
   // The window grows again and so do the pins: as many as the first time at the same height.
-  expect(shown[5]).toBe(shown[2]);
-  expect(shown[6]).toBe(shown[0]);
+  expect(shown.slice(6)).toEqual([shown[3], shown[2], shown[0]]);
+  // What is folded stays reachable: *Show all pinned* in the low window shows every pin.
+  await pinsShownAt(page, 600);
   const section = pinned(page);
   await section.getByRole("button", { name: t("pins.show-all"), exact: true }).click();
   await expect(section.getByRole("link")).toHaveCount(names.length);

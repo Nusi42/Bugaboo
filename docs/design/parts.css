@@ -14474,6 +14474,11 @@ textarea,
   box-shadow: none;
 }
 
+[data-part="documents"][data-variant~="phone"] [data-part="documents.main"] {
+  flex: 0 0 auto;
+  overflow: visible;
+}
+
 [data-part="document-tree"] {
   display: flex;
   flex-direction: column;

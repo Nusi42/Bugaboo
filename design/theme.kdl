@@ -21336,6 +21336,13 @@ part "documents[variant=phone] documents.tree" "documents[variant=phone] documen
     use "frameless"
 }
 
+// On a phone the open document is as high as what it holds and the page scrolls: a column that took the height of the
+// frame (`flex: 1 1 0` in a column with no height of its own) would be no higher than nothing and show none of it.
+part "documents[variant=phone] documents.main" {
+    flex "0 0 auto"
+    overflow visible
+}
+
 // The tree: what is inside a folder stands a little in from it; a row is as high as a control.
 part "document-tree" {
     display flex

@@ -19,10 +19,10 @@ const MILESTONE = "M11/pins-room";
 
 test.use({ preparation: { run: prepareWeb } });
 
-test("Pinned with seven pins in a low window", async ({ page, server }, testInfo) => {
+test("Pinned with twelve pins in a low window", async ({ page, server }, testInfo) => {
   test.skip(testInfo.project.name === "phone", "a phone has the sheet More");
   await signIn(page, ada);
-  await pinProjects(page, 7, "ROOM", server);
+  await pinProjects(page, 12, "ROOM", server);
   await page.setViewportSize({ width: 1280, height: 600 });
   await page.goto(projectAddress(project.shortName));
   const section = pinned(page);
@@ -32,6 +32,15 @@ test("Pinned with seven pins in a low window", async ({ page, server }, testInfo
   await inFourThemesAsWindow(page, "pinned-low-folded", MILESTONE);
   await section.getByRole("button", { name: t("pins.show-all"), exact: true }).click();
   await inFourThemesAsWindow(page, "pinned-low-all", MILESTONE);
+  // The menu is narrowed in a taller window, where its button stands in the open; then the window is low again.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.reload();
   await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(
+    section.getByRole("button", { name: t("pins.show-all"), exact: true }),
+  ).toBeVisible();
   await inFourThemesAsWindow(page, "pinned-low-narrow", MILESTONE);
+  await section.getByRole("button", { name: t("pins.show-all"), exact: true }).click();
+  await inFourThemesAsWindow(page, "pinned-low-narrow-all", MILESTONE);
 });

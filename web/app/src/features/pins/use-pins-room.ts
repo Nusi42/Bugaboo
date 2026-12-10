@@ -9,6 +9,11 @@ function scrollerOf(list: HTMLElement): HTMLElement | null {
   return list.closest<HTMLElement>("nav");
 }
 
+/** The gap between the rows of the list, in pixels. */
+function gapOf(list: HTMLElement): number {
+  return Number(getComputedStyle(list).rowGap.replace("px", "")) || 0;
+}
+
 /** The height of everything in the box, from the top of its first child to the bottom of its last. */
 function contentHeight(scroller: HTMLElement): number {
   const first = scroller.firstElementChild;
@@ -30,16 +35,14 @@ function fitting(list: HTMLElement, scroller: HTMLElement, total: number): numbe
   if (first === undefined) {
     return total;
   }
-  const next = rows[1];
-  const row = next === undefined ? first.offsetHeight : next.offsetTop - first.offsetTop;
+  // One row and the gap before the next, the same whether one row is drawn or many.
+  const row = first.offsetHeight + gapOf(list);
   const fold = list.querySelector<HTMLElement>(':scope > li:not([data-part="pinned.row"])');
   const others = contentHeight(scroller) - list.getBoundingClientRect().height;
   const room = scroller.clientHeight - others;
-  // The list's own height with no pin: what is in it besides the rows (the fold, and the gap before it).
-  const foldRow = fold === null ? row : fold.offsetHeight;
-  const heading =
-    list.getBoundingClientRect().height - rows.length * row - (fold === null ? 0 : foldRow);
-  const space = room - Math.max(0, heading);
+  // The list holds only its rows and the fold: all the room that is left is theirs.
+  const foldRow = fold === null ? row : fold.offsetHeight + gapOf(list);
+  const space = room;
   if (row <= 0 || total * row <= space) {
     return total;
   }
@@ -60,17 +63,26 @@ export function usePinsRoom(
   const [fit, setFit] = useState(total);
   useLayoutEffect(() => {
     const element = list.current;
-    const scroller = element === null ? null : scrollerOf(element);
-    const watching = folds && element !== null && scroller !== null;
+    const nav = element?.closest<HTMLElement>("nav") ?? null;
+    const middle = element?.closest<HTMLElement>('[data-part="sidebar.middle"]') ?? null;
+    const watching = folds && element !== null && nav !== null;
+    // The box that scrolls is asked in every measure: the menu changes from one that scrolls its sections to one that
+    // scrolls as a whole when the window gets low.
     const watch = watching
       ? new ResizeObserver(() => {
-          setFit(fitting(element, scroller, total));
+          const scroller = scrollerOf(element);
+          if (scroller !== null) {
+            setFit(fitting(element, scroller, total));
+          }
         })
       : null;
     // The first observation comes before the first paint, so the fold is drawn as it is measured.
     if (watching) {
-      watch?.observe(scroller);
+      watch?.observe(nav);
       watch?.observe(element);
+      if (middle !== null) {
+        watch?.observe(middle);
+      }
     }
     return () => {
       watch?.disconnect();

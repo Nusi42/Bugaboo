@@ -40,6 +40,10 @@ test("Pinned first in More on a phone", async ({ page }) => {
   await page.goto(projectAddress(pinnedProject.shortName));
   await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
   const sheet = page.getByRole("dialog", { name: t("shell.more") });
-  await expect(sheet.getByRole("link", { name: pinnedSearch, exact: true })).toBeVisible();
+  await expect(
+    sheet
+      .getByRole("region", { name: t("pins.heading") })
+      .getByRole("link", { name: pinnedSearch, exact: true }),
+  ).toBeVisible();
   await inFourThemesAsWindow(page, "pinned-more", MILESTONE);
 });

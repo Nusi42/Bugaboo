@@ -60,8 +60,10 @@ test("Search documents with a folder path, a file, Show more and no hit", async 
   await searchBox(page).fill(manyWord);
   const more = page.getByRole("button", { name: t("documents.search-more"), exact: true });
   await expect(more).toBeVisible();
-  await expect(page.getByText(/Meetings \/ 2026/u)).toBeVisible();
   await inFourThemes(page, "search-documents-many", MILESTONE);
+  await searchBox(page).fill("kick-off");
+  await expect(page.getByText("WEB / Meetings / 2026")).toBeVisible();
+  await inFourThemes(page, "search-documents-path", MILESTONE);
   await searchBox(page).fill(pdf.word);
   await expect(page.getByRole("link", { name: pdf.name, exact: true })).toBeVisible({
     timeout: 60_000,

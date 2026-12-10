@@ -27,6 +27,8 @@ test("cfg_05 a phone pins a page from its head and finds it first in More", asyn
   // The button stands in the head of the page, under the top bar but not covered by it, at the top and when scrolled.
   await page.getByRole("button", { name: t("pins.pin"), exact: true }).click();
   await expect(page.getByRole("button", { name: t("pins.unpin"), exact: true })).toBeVisible();
+  // The open page has its own bar; the sheet More is reached from a page of the project.
+  await page.goto(projectAddress(DOCUMENTS_PROJECT));
   await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
   const sheet = page.getByRole("dialog", { name: t("shell.more") });
   await expect(
