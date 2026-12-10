@@ -3,7 +3,7 @@ import { useLocation } from "@tanstack/react-router";
 
 import { NavLink } from "./NavItem.tsx";
 import { useScreenStart } from "./screen-start.ts";
-import { howCurrent, placeAt, placeCurrent, type Place } from "../../shared/places.ts";
+import { isOpenPage, placeAt, type Place } from "../../shared/places.ts";
 import { paths } from "../../shared/paths.ts";
 import { useMyAgentsEntry } from "../../shared/use-my-agents-entry.ts";
 
@@ -31,7 +31,7 @@ export function PlaceLink({ path, narrow, onNavigate, count }: PlaceLinkProps) {
         label={t(place.name)}
         narrow={narrow}
         count={count}
-        current={howCurrent(place.path, pathname) === placeCurrent.page}
+        current={isOpenPage(place.path, pathname)}
         {...(onNavigate === undefined ? {} : { onNavigate })}
       />
     </li>

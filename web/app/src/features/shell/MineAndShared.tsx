@@ -5,7 +5,7 @@ import { useLocation } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { personName } from "../../shared/person.ts";
-import { howCurrent, placeCurrent } from "../../shared/places.ts";
+import { isOpenPage } from "../../shared/places.ts";
 import { NavLink } from "./NavItem.tsx";
 import { SectionFrame } from "./SectionFrame.tsx";
 import type { SidebarSectionView } from "./sidebar-sections.ts";
@@ -61,7 +61,7 @@ function MadeLinks({
                 ? { by: personName(thing.maker), bySeparator: t("common.saved-by-separator") }
                 : {})}
               href={addressOf(thing.id)}
-              current={howCurrent(addressOf(thing.id), pathname) === placeCurrent.page}
+              current={isOpenPage(addressOf(thing.id), pathname)}
               {...(onNavigate === undefined ? {} : { onNavigate })}
             />
           </li>

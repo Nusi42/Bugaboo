@@ -1,7 +1,7 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useLayoutEffect, useSyncExternalStore } from "react";
 
-import { howCurrent, placeCurrent } from "../../shared/places.ts";
 import { createStore } from "../../shared/store.ts";
+import { isOpenPage } from "../../shared/places.ts";
 import { inDocuments, pinAddress, type Pin } from "./pins.ts";
 
 /** The addresses of the pins into the documents that the sidebar draws now: a pin folded away is not among them. */
@@ -23,7 +23,8 @@ export function useDrawnPins(
         .map((pin) => pinAddress(pin))
         .join("\n")
     : "";
-  useEffect(() => {
+  // Before paint, so the pin that is drawn and the page of the project that is marked change in one frame.
+  useLayoutEffect(() => {
     drawn.replace(where === "" ? [] : where.split("\n"));
     return () => {
       drawn.replace([]);
@@ -37,7 +38,7 @@ export function useDrawnPins(
  * the project's page. A pin folded away by the room left leaves the project's page marked, so one item always is.
  */
 export function usePinIsOpen(pathname: string): boolean {
-  return useSyncExternalStore(drawn.subscribe, drawn.snapshot).some(
-    (address) => howCurrent(address, pathname) === placeCurrent.page,
+  return useSyncExternalStore(drawn.subscribe, drawn.snapshot).some((address) =>
+    isOpenPage(address, pathname),
   );
 }

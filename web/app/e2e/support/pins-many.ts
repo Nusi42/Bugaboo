@@ -151,21 +151,43 @@ export async function pinProjectPage(
   });
 }
 
+/** How a case sets the menu: the window height, and whether the page narrows the menu itself (the documents do). */
+export interface CurrentCase {
+  readonly height?: number;
+  readonly narrowsItself: boolean;
+}
+
 /**
- * Goes to the address and expects exactly one marked item in the menu, wide and then narrowed. The screens that take the
- * whole width of the window (the documents) narrow the menu themselves: then it is checked once, narrowed.
+ * Goes to the address and expects exactly one marked item in the menu. A page that narrows the menu itself has no
+ * *Narrow the menu* to press: the menu is checked as it stands. Any other page is checked wide and then narrowed.
  */
-export async function expectOneCurrent(page: Page, address: string, height = 1000) {
+export async function expectOneCurrent(
+  page: Page,
+  address: string,
+  { height = 1000, narrowsItself }: CurrentCase,
+): Promise<void> {
   await page.setViewportSize({ width: 1280, height });
   await page.goto(address);
   const menu = page.getByRole("navigation", { name: t("shell.menu") });
+  const narrow = page.getByRole("button", { name: t("shell.narrow"), exact: true });
   await expect(menu.getByRole("link", { name: t("nav.home"), exact: true })).toBeVisible();
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
-  const narrow = page.getByRole("button", { name: t("shell.narrow"), exact: true });
-  if ((await narrow.count()) > 0) {
-    await narrow.click();
-    await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
+  if (narrowsItself) {
+    await expect(menu).toHaveAttribute("data-variant", /narrow/u);
+    await expect(narrow).toHaveCount(0);
+    return;
   }
+  await narrow.click();
+  await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
+  await expect(menu.locator("[aria-current]")).toHaveCount(1);
+}
+
+/** The menu of a tablet is a drawer, wide: opens it on the page that is open and expects exactly one marked item. */
+export async function expectOneCurrentInDrawer(page: Page, address: string): Promise<void> {
+  await page.goto(address);
+  await page.getByRole("button", { name: t("shell.menu-button"), exact: true }).click();
+  const menu = page.getByRole("navigation", { name: t("shell.menu") });
+  await expect(menu.getByRole("link", { name: t("documents.nav"), exact: true })).toBeVisible();
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
 }
 

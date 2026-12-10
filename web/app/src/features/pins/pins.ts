@@ -6,7 +6,7 @@ import { api } from "../../shared/api.ts";
 import { documentAddress } from "../../shared/document-address.ts";
 import { entryIcon } from "../../shared/entry-icon.ts";
 import { projectAddress, savedSearchAddress } from "../../shared/paths.ts";
-import { dashboardAddress } from "../../shared/places.ts";
+import { dashboardAddress, isOpenPage } from "../../shared/places.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 
 /** The heading of the section *Pinned*, which the sidebar and the sheet *More* are told it by. */
@@ -86,6 +86,14 @@ export function pinAddress(pin: Pin): string {
     return documentAddress(pin.short_name ?? "", pin.id, pin.name);
   }
   return pin.kind === pinKind.dashboard ? dashboardAddress(pin.id) : savedSearchAddress(pin.id);
+}
+
+/**
+ * Whether the pin is the page that is open. Only a pin into the documents is: every other pin stands for a thing the
+ * sidebar lists in its own place (a project, a saved search, a dashboard), and one place is marked, not two.
+ */
+export function pinIsOpen(pin: Pin, pathname: string): boolean {
+  return inDocuments(pin.kind) && isOpenPage(pinAddress(pin), pathname);
 }
 
 /** What to do once the server has answered a turn of a pin. */

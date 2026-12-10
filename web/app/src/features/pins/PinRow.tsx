@@ -2,10 +2,9 @@ import { part, partOf } from "@bugaboo/ui";
 import { useLocation } from "@tanstack/react-router";
 import { useRef } from "react";
 
-import { howCurrent, placeCurrent } from "../../shared/places.ts";
 import { NavLink, type SidebarSectionView } from "../shell/index.ts";
 import { PinMenu } from "./PinMenu.tsx";
-import { inDocuments, pinAddress, pinIcon, pinKey, type Pin } from "./pins.ts";
+import { pinAddress, pinIcon, pinIsOpen, pinKey, type Pin } from "./pins.ts";
 import { usePinDrag } from "./use-pin-drag.ts";
 
 /** One pin: its link with its icon and, beside it, its menu (not in the sidebar narrowed to icons). */
@@ -27,9 +26,7 @@ export function PinRow({
   /** Another pin was dropped on this one: the key of the dragged pin and the place it is dropped on. */
   readonly onDropped: (dragged: string, to: number) => void;
 }) {
-  // Only a pin into the documents is marked current: every other pin stands for a thing the sidebar lists in its own
-  // place (a project, a saved search, a dashboard), and one place is marked, not two. A pinned page that is open is
-  // marked here and not as the project's *Documents*: the most specific address wins.
+  // A pinned page that is open is marked here and not as the project's *Documents*: the most specific address wins.
   const { pathname } = useLocation();
   const { narrow, onNavigate } = view;
   const row = useRef<HTMLLIElement>(null);
@@ -48,9 +45,7 @@ export function PinRow({
         label={pin.name}
         narrow={narrow}
         href={pinAddress(pin)}
-        current={
-          inDocuments(pin.kind) && howCurrent(pinAddress(pin), pathname) === placeCurrent.page
-        }
+        current={pinIsOpen(pin, pathname)}
         {...(onNavigate === undefined ? {} : { onNavigate })}
       />
       <span {...partOf(part.pinnedMore)} ref={menuBox}>

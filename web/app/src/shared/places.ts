@@ -184,6 +184,11 @@ export function howCurrent(path: string, pathname: string): PlaceCurrent | undef
     : undefined;
 }
 
+/** Whether the screen at `path` is the page that is open: the one rule of what a menu marks as the place of a link. */
+export function isOpenPage(path: string, pathname: string): boolean {
+  return howCurrent(path, pathname) === placeCurrent.page;
+}
+
 /** The screens a person may open: those that ask for a permission only for people who hold one. */
 export function placesFor(held: Permissions): readonly Place[] {
   return places.filter(

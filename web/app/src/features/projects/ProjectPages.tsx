@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 import { part, partOf, useHoldWhileReading } from "@bugaboo/ui";
 
-import { howCurrent, placeCurrent } from "../../shared/places.ts";
+import { isOpenPage } from "../../shared/places.ts";
 import {
   mayOpenByPermissions,
   menuPages,
@@ -27,10 +27,7 @@ function isCurrent(
   if (page === projectPages.overview) {
     return pathname === address;
   }
-  return (
-    howCurrent(address, pathname) === placeCurrent.page &&
-    !(page === projectPages.documents && pinOpen)
-  );
+  return isOpenPage(address, pathname) && !(page === projectPages.documents && pinOpen);
 }
 
 /**
