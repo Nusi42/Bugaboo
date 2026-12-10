@@ -39,7 +39,17 @@ test("doc_01 a document is moved by drag and by move to", async ({ page, server 
   const window = page.getByRole("dialog", {
     name: t("documents.move-title", { name: documents.checklist }),
   });
-  await window.getByRole("button", { name: t("documents.move-here"), exact: true }).click();
+  const moveHere = window.getByRole("button", { name: t("documents.move-here"), exact: true });
+  // Where it is already, *Move here* is off and the window says so.
+  await window
+    .getByRole("button", { name: t("documents.open-folder", { name: documents.howTos }) })
+    .click();
+  await expect(window.getByText(t("documents.drop-same"))).toBeVisible();
+  await expect(moveHere).toBeDisabled();
+  await window
+    .getByRole("button", { name: t("documents.up", { name: t("documents.top") }) })
+    .click();
+  await moveHere.click();
   await expect(window).toBeHidden();
   await expect.poll(() => folderOf(admin, documentIds.checklist)).toBeUndefined();
   await admin.dispose();

@@ -16,6 +16,9 @@ export interface FormWindowProps {
   readonly onClose: () => void;
   /** A box holds no value yet: the button that saves is off and the window says why. */
   readonly mistakes?: Mistakes;
+  /** There is nothing to save (a thing is already where the window would put it): the button that saves is off, and the
+   * window says why in its body. */
+  readonly nothingToDo?: boolean;
   /** More buttons of the footer, before *Cancel*: a way out that is not a save (*Delete*). */
   readonly extra?: ReactNode;
   readonly children: ReactNode;
@@ -36,6 +39,7 @@ export function FormWindow({
   onSubmit,
   onClose,
   mistakes = noMistakes,
+  nothingToDo = false,
   extra,
   children,
 }: FormWindowProps) {
@@ -56,7 +60,7 @@ export function FormWindow({
           <Button look={buttonLook.quiet} onPress={onClose}>
             {t("common.cancel")}
           </Button>
-          <SubmitButton form={formId} isDisabled={mistakes.length > 0}>
+          <SubmitButton form={formId} isDisabled={nothingToDo || mistakes.length > 0}>
             {submit}
           </SubmitButton>
         </div>
@@ -65,7 +69,7 @@ export function FormWindow({
       <Form
         id={formId}
         onSubmit={() => {
-          if (mistakes.length === 0) {
+          if (!nothingToDo && mistakes.length === 0) {
             onSubmit();
           }
         }}

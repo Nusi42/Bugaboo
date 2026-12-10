@@ -69,17 +69,16 @@ export function MoveToWindow({ project, entry, parent, onClose }: MoveToWindowPr
   const at = path.at(-1)?.id ?? null;
   const above = path.at(-2);
   const same = at === parent;
+  // Moving it where it is would change nothing: *Move here* is off there, and the window says why.
   const sending = useSending(async () => {
-    // Moving it where it is changes nothing: the window closes.
-    if (!same) {
-      await changeDocument(project, entry, { folder: at });
-    }
+    await changeDocument(project, entry, { folder: at });
   }, onClose);
   return (
     <FormWindow
       form={windowForms.moveDocument}
       title={t("documents.move-title", { name: entry.name })}
       submit={t("documents.move-here")}
+      nothingToDo={same}
       onSubmit={sending.send}
       onClose={onClose}
     >
