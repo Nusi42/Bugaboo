@@ -23,5 +23,5 @@ Open a folder, page or file and press **Pin to sidebar** beside its name; **Unpi
 
 *Home* starts with two blocks that you cannot take away, above the boxes of your own dashboard:
 
-- **Mentions**: where somebody mentioned you in a comment or a page, the newest first.
+- **Mentions**: where somebody mentioned you in a comment or a page, the ones you have not read first and then the newest.
 - **Recently opened**: the last ten issues and documents you opened, the newest first. The list is kept on the server for you, so it is the same on every device. An issue or document you may no longer see is not in it. Bugaboo keeps nothing but these ten; when you are removed from Bugaboo, the list goes with you.
