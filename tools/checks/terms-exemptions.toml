@@ -289,6 +289,7 @@ at = [
   "messages/en.json#documents.copy-note",
   "messages/en.json#documents.ready-made.*",
   "messages/en.json#nav.ready-made-pages",
+  "messages/en.json#ai-tool.create-page",
 ]
 reason = "Ready-made page is the glossary's own term (Ready-made page): a page Bugaboo offers to start a new page from. It does not mean creating something, which the glossary calls Create."
 

@@ -96,7 +96,7 @@ impl Asked {
 }
 
 /// What the tools answered in the last call to the provider, one text for each.
-fn tool_results(rig: &Rig) -> Vec<String> {
+pub(super) fn tool_results(rig: &Rig) -> Vec<String> {
     rig.ai
         .calls()
         .last()

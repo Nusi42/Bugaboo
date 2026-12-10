@@ -16,8 +16,8 @@ pub use assistant::{
     TURN_CHARS_MAX, TURNS_MAX, UsedReference,
 };
 pub use tools::{
-    AuthorKind, NeverSentMark, NeverSentSubject, TOOL_CALL_KEEP_DAYS, Tool, ToolCall, ToolCaller,
-    ToolEffect, ToolOutcome, ToolScope,
+    AuthorKind, DOCUMENT_HITS_MAX, DOCUMENT_TEXT_CHARS_MAX, NeverSentMark, NeverSentSubject,
+    TOOL_CALL_KEEP_DAYS, Tool, ToolCall, ToolCaller, ToolEffect, ToolOutcome, ToolScope,
 };
 
 use jiff::Timestamp;

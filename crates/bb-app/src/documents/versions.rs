@@ -37,7 +37,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     ///
     /// # Errors
     /// `resource.not-found` when the document has no version with that number.
-    async fn numbered(
+    pub(super) async fn numbered(
         &self,
         document: &Document,
         number: i64,

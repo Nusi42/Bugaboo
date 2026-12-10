@@ -398,3 +398,46 @@ pub struct CollectAgentKeysInput {
     /// The ID of the request, from the answer of `ask_for_agents`.
     pub request: String,
 }
+
+/// Search the documents the person may read: names, the newest text of pages and the text of PDF
+/// and plain-text files (DOC-09).
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct SearchDocumentsInput {
+    /// The words every hit holds; a word may end in `*` to find the words that start with it.
+    pub words: String,
+    /// The project to search in, by its short name; left out, every project whose documents you
+    /// may see.
+    pub project: Option<String>,
+}
+
+/// Read one document: a page's Markdown, or a file's facts and the text read from it.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct GetDocumentInput {
+    /// The project of the document, by its short name.
+    pub project: String,
+    /// The address of the document, as `search_documents` gave it (`id`).
+    pub document: String,
+    /// The number of an older version; left out, the newest.
+    pub version: Option<i64>,
+}
+
+/// Make a new page in a folder of a project. Nothing is made before the person sees it.
+#[derive(Debug, Deserialize, ToSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CreatePageInput {
+    /// The project, by its short name.
+    pub project: String,
+    /// The address of the folder the page goes into; left out, the top of the documents.
+    pub folder: Option<String>,
+    /// The title of the page.
+    pub title: String,
+    /// The text of the page, in Markdown; left out with `ready_made`, the page starts from it.
+    pub text: Option<String>,
+    /// The name of a ready-made page the page starts from, instead of a text of its own.
+    pub ready_made: Option<String>,
+    /// For an agent: the issue it works on, by its readable ID. The page is made in the project of
+    /// that issue, as a change of the running attempt, which *Undo my run* takes back.
+    pub issue: Option<String>,
+}

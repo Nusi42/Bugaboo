@@ -76,6 +76,9 @@ pub struct ToolAnswer {
     /// somebody else in between is never overwritten.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub version: Option<i64>,
+    /// The documents the call read (`get_document`), which the answer of the assistant names.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub documents: Vec<super::documents::AnswerDocument>,
 }
 
 /// What an *Apply* made, and so what *Undo* takes away.
@@ -145,6 +148,11 @@ pub(super) enum Saved {
         /// The readable ID of the issue.
         key: String,
     },
+    /// A new page, by the address of its page.
+    NewPage {
+        /// The full address of the page.
+        address: String,
+    },
     /// Something saved that names no issue the actor may name.
     Done,
     /// A change that changed nothing, so nothing was written.
@@ -184,6 +192,7 @@ impl Saved {
             Self::Version { version } => message::ai_saved_version(version),
             Self::TimerStoppedEmpty => Message::from(message::AI_SAVED_TIMER_STOPPED_EMPTY),
             Self::On { key } => message::ai_saved_on(key),
+            Self::NewPage { address } => message::ai_saved_new_page(address),
             Self::Done => Message::from(message::AI_SAVED_DONE),
             Self::Nothing => Message::from(message::AI_SAVED_NOTHING),
         }
@@ -538,6 +547,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             }
             Err(error) => return Err(error),
         };
+        let documents = super::documents::documents_read(&parts);
         let undo = take_undo(&mut parts);
         let saved = take_saved(&mut parts);
         if mode == ToolMode::Apply {
@@ -566,6 +576,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             changes,
             undo,
             version: saved.as_ref().and_then(Saved::version_of_change),
+            documents,
         })
     }
 }

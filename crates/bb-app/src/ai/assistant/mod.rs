@@ -37,7 +37,7 @@ pub use apply::{Applied, ApplyProposal, apply_proposal};
 pub use ask::{AskAssistantQuery, ask_assistant};
 pub use status::{AssistantStatus, AssistantStatusQuery, assistant_status};
 
-use super::tools::ProposedChange;
+use super::tools::{AnswerDocument, ProposedChange};
 use crate::auth::AppError;
 use crate::history::FieldChangeView;
 
@@ -96,6 +96,8 @@ pub struct AssistantAnswer {
     pub html: String,
     /// The changes it proposes; nothing is saved until the person applies one.
     pub proposals: Vec<Proposal>,
+    /// The documents it read to answer, each a link the reader may open (DOC-09).
+    pub read: Vec<AnswerDocument>,
 }
 
 impl Masked for AssistantAnswer {}

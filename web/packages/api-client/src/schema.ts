@@ -7438,6 +7438,11 @@ export interface components {
       html: SafeHtml;
       /** @description The changes it proposes. */
       proposals: components["schemas"]["AssistantProposalBody"][];
+      /**
+       * @description The documents it read to answer, each a link the reader may open; left out when it read
+       *     none.
+       */
+      read?: components["schemas"]["AssistantReadBody"][];
       /** @description The answer in Markdown. */
       text: string;
     };
@@ -7481,6 +7486,13 @@ export interface components {
        *     see them. Empty for a change that is on no issue yet.
        */
       words: components["schemas"]["FieldChangeBody"][];
+    };
+    /** @description A document the assistant read to answer. */
+    AssistantReadBody: {
+      /** @description The full address of its page. */
+      address: string;
+      /** @description What it is called. */
+      name: string;
     };
     /** @description Whether the assistant is there at a place, and where its answers come from. */
     AssistantStatusBody: {

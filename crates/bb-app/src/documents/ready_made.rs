@@ -167,6 +167,21 @@ impl<S: AuthStore> Ctx<'_, S> {
             .ok_or(AppError::Refused(ErrorCode::NotFound))
     }
 
+    /// The ready-made page with this name, as a person picks it in *New page*, without regard to
+    /// case: what a tool names it by.
+    ///
+    /// # Errors
+    /// `resource.not-found` when there is none.
+    pub(crate) async fn ready_made_named(&self, name: &str) -> Result<ReadyMadePageId, AppError> {
+        let wanted = name.trim().to_lowercase();
+        self.ready_made_list()
+            .await?
+            .into_iter()
+            .find(|page| page.name.to_lowercase() == wanted)
+            .map(|page| page.id)
+            .ok_or(AppError::Refused(ErrorCode::NotFound))
+    }
+
     /// What a change of ready-made pages starts from: the person, who holds *Change organization
     /// settings*.
     async fn ready_made_changer(

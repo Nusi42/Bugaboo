@@ -263,6 +263,79 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 }
 
+/// One version of a document as it is read for its text (DOC-09): the document, the version, the
+/// file of a file and the text, the Markdown of a page or the text read from a file that may be
+/// given. Read through the one rule of sight, like every read of documents.
+pub(crate) struct DocumentText {
+    /// The project of the document.
+    pub(crate) project: Project,
+    /// The document.
+    pub(crate) document: Document,
+    /// The version read.
+    pub(crate) version: DocumentVersion,
+    /// The stored file of a file.
+    pub(crate) file: Option<bb_core::files::StoredFile>,
+    /// The text: a page's Markdown, or the text read from a file; none for a file whose text was
+    /// not read, has none or may not be given.
+    pub(crate) text: Option<String>,
+}
+
+impl<S: AuthStore> Ctx<'_, S> {
+    /// The newest version of the document at `address` of the project `project` that `actor`
+    /// sees, or the one with `number`, with its text.
+    ///
+    /// # Errors
+    /// `resource.not-found` for a project the person does not see, a document they do not see or
+    /// that is in the trash, or a number the document has no version with; `access.forbidden`
+    /// without *See documents*.
+    pub(crate) async fn document_read(
+        &self,
+        actor: &Actor,
+        (project, address): (&str, &str),
+        number: Option<i64>,
+    ) -> Result<DocumentText, AppError> {
+        let reached = self.documents_of(actor, project, None).await?;
+        let document = self.document_named(&reached.seen.sight, address).await?;
+        let failed = |error| internal::<S>(&error);
+        let version = match number {
+            Some(number) => self.numbered(&document, number).await?,
+            None => self
+                .store()
+                .newest_version(document.id)
+                .await
+                .map_err(failed)?
+                .ok_or_else(not_found)?,
+        };
+        let (file, text) = match version.file {
+            None => (None, version.text.clone()),
+            Some(hash) => {
+                let file = self.store().stored_file(hash).await.map_err(failed)?;
+                // Only the text of a file that may be given (ADR-0052, decision 3).
+                let given =
+                    bb_core::file_check::CheckState::of(self.check_of(hash).await?.as_ref())
+                        .is_given();
+                let text = if given {
+                    self.store()
+                        .file_text(hash)
+                        .await
+                        .map_err(failed)?
+                        .and_then(|read| read.text)
+                } else {
+                    None
+                };
+                (file, text)
+            }
+        };
+        Ok(DocumentText {
+            project: reached.project,
+            document,
+            version,
+            file,
+            text,
+        })
+    }
+}
+
 /// What a folder of a project holds, or the top of its documents: the folders first, then the
 /// pages and files, each by name, a page at a time. Only what the reader sees (the one condition of
 /// sight, in the statements), nothing in the trash, and no count of anything.

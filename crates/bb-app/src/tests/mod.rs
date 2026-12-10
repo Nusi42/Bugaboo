@@ -32,6 +32,7 @@ mod agents_more;
 mod agents_offers;
 mod agents_order;
 mod agents_switches;
+mod ai_documents;
 mod ai_guide;
 mod ai_mentions;
 mod ai_relation_map;

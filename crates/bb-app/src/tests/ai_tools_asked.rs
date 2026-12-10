@@ -67,6 +67,9 @@ async fn ai_21_a_limit_outside_one_to_a_hundred_is_refused_with_the_range() -> O
     Ok(())
 }
 
+/// The tools that read documents, which every role that sees documents is offered.
+const DOCUMENT_READS: [&str; 2] = ["search_documents", "get_document"];
+
 /// The tools that read, which every role that sees a project is offered.
 const READS: [&str; 7] = [
     "search_issues",
@@ -97,6 +100,9 @@ async fn ai_04_a_tool_is_offered_only_to_a_person_who_may_use_it_somewhere() -> 
         "update_issue" => json!({"issue": key, "version": 1, "title": "New"}),
         "change_status" => json!({"issue": key, "version": 1, "status": "done"}),
         "add_comment" => json!({"issue": key, "text": "A note"}),
+        "create_page" => json!({"project": "WEB", "title": "New", "text": "A note"}),
+        "search_documents" => json!({"words": "note", "project": "WEB"}),
+        "get_document" => json!({"project": "WEB", "document": "K7Q2X"}),
         "log_time" => json!({"issue": key, "date": "2027-01-14", "minutes": 30}),
         "start_timer" => json!({"issue": key}),
         _ => json!({"version": 0}),
@@ -108,6 +114,12 @@ async fn ai_04_a_tool_is_offered_only_to_a_person_who_may_use_it_somewhere() -> 
         .filter(|spec| !spec.tool.is_for_agents() && !spec.tool.is_for_programs())
         .map(ToolSpec::name)
         .collect();
+    // A Contributor sees documents and changes none (ADR-0025, amendment 2026-12-04).
+    let without_pages: Vec<&str> = people_tools
+        .iter()
+        .copied()
+        .filter(|tool| *tool != "create_page")
+        .collect();
     let changes_own = [
         "create_issue",
         "update_issue",
@@ -118,8 +130,11 @@ async fn ai_04_a_tool_is_offered_only_to_a_person_who_may_use_it_somewhere() -> 
         (StartingRole::Administrator, people_tools.clone()),
         (StartingRole::ProjectLead, people_tools.clone()),
         (StartingRole::TeamMember, people_tools.clone()),
-        (StartingRole::Contributor, people_tools.clone()),
-        (StartingRole::Viewer, READS.to_vec()),
+        (StartingRole::Contributor, without_pages),
+        (
+            StartingRole::Viewer,
+            [&READS[..], &DOCUMENT_READS[..]].concat(),
+        ),
         (StartingRole::Guest, [&READS[..], &changes_own[..]].concat()),
         (StartingRole::Hr, Vec::new()),
     ] {

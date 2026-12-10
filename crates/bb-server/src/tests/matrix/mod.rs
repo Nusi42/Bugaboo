@@ -14,6 +14,7 @@
 mod actors;
 mod agent_actor;
 mod agent_switches;
+mod ai_documents;
 mod assistant;
 mod declared;
 mod delivery;

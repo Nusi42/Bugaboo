@@ -1,6 +1,7 @@
 //! Making a folder or a page (DOC-01, ADR-0051, decision 1): planned first, judged as the person
 //! (the folder, the name, the ready-made page, the issues the first text names), then written in
-//! one change with its event, after the place was judged again inside the change (`spot.rs`).
+//! one change with its event, after the place was judged again inside the change (`spot.rs`). The
+//! plan alone is what the preview of `create_page` shows (DOC-09).
 
 use std::sync::Arc;
 
@@ -191,6 +192,19 @@ impl Made {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
+    /// What [`create_document`] would make of `input` for `actor`, without writing anything: the
+    /// preview of a new page (DOC-09, the preview of `create_page`).
+    ///
+    /// # Errors
+    /// As for [`Self::plan_new_entry`].
+    pub(crate) async fn preview_create_document(
+        &self,
+        actor: &Actor,
+        input: &CreateDocument,
+    ) -> Result<NewEntry, AppError> {
+        self.plan_new_entry(actor, input).await
+    }
+
     /// The new folder or page `input` asks `actor` for, judged and planned as [`create_document`]
     /// writes it, without writing anything.
     ///
@@ -266,6 +280,21 @@ pub(crate) struct NewEntry {
     /// The folder it goes into; none at the top.
     pub(crate) folder: Option<Folder>,
     made: Made,
+}
+
+impl NewEntry {
+    /// The name it will be kept by, cleaned.
+    pub(crate) fn name(&self) -> &str {
+        self.made.entry.name()
+    }
+
+    /// The text of the first version of a page.
+    pub(crate) fn text(&self) -> Option<&str> {
+        self.made
+            .version
+            .as_ref()
+            .and_then(|first| first.text.as_deref())
+    }
 }
 
 /// Makes a folder or a page in a folder of a project or at its top. A page may start with a text,

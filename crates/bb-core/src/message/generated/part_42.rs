@@ -14,6 +14,9 @@ pub const AGENTS_CREATE_NEED: MessageKey = MessageKey::new("agents.create-need")
 /// The message `agents.limits-change`.
 pub const AGENTS_LIMITS_CHANGE: MessageKey = MessageKey::new("agents.limits-change");
 
+/// The message `ai-tool.create-page`.
+pub const AI_TOOL_CREATE_PAGE: MessageKey = MessageKey::new("ai-tool.create-page");
+
 /// The message `appearance.mode.light`.
 pub const APPEARANCE_MODE_LIGHT: MessageKey = MessageKey::new("appearance.mode.light");
 

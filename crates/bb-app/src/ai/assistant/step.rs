@@ -17,7 +17,7 @@ use super::{Proposal, reference};
 use crate::access::Actor;
 use crate::ai::AiToolCall;
 use crate::ai::context::PeopleMode;
-use crate::ai::tools::{ToolAnswer, ToolCallQuery, ToolMode, call_tool};
+use crate::ai::tools::{AnswerDocument, ToolAnswer, ToolCallQuery, ToolMode, call_tool};
 use crate::auth::{AppError, AuthStore, Ctx};
 
 /// The tools of one question: who asks, how people are named, what the tools do, and what came of
@@ -32,6 +32,8 @@ pub(super) struct Tools<'a, S: AuthStore> {
     look_ups: LookUps,
     used: usize,
     pub(super) proposals: Vec<Proposal>,
+    /// The documents the tools read, each once, in the order they were read.
+    pub(super) read: Vec<AnswerDocument>,
 }
 
 impl<'a, S: AuthStore> Tools<'a, S> {
@@ -54,6 +56,7 @@ impl<'a, S: AuthStore> Tools<'a, S> {
             look_ups,
             used: 0,
             proposals: Vec::new(),
+            read: Vec::new(),
         }
     }
 
@@ -84,10 +87,18 @@ impl<'a, S: AuthStore> Tools<'a, S> {
         )
         .await;
         match answered {
-            Ok(answer) => match self.effects.get(&call.name) {
-                Some(ToolEffect::Changes) => self.proposed(call, &answer).await,
-                _ => Ok(split(&answer)?.text),
-            },
+            Ok(answer) if self.effects.get(&call.name) == Some(&ToolEffect::Changes) => {
+                self.proposed(call, &answer).await
+            }
+            Ok(answer) => {
+                let answer = split(&answer)?;
+                for document in answer.documents {
+                    if !self.read.contains(&document) {
+                        self.read.push(document);
+                    }
+                }
+                Ok(answer.text)
+            }
             Err(error) => Ok(sentence_of(&error)),
         }
     }

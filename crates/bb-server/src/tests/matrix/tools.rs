@@ -40,6 +40,10 @@ struct Ground<'a> {
     timer: i64,
     /// The standing rule the actor works under.
     rule: &'a str,
+    /// The address of a page of ACME.
+    page: &'a str,
+    /// A title no page of ACME has yet.
+    title: &'a str,
 }
 
 /// The input of a tool for the issue, good enough to reach the use case.
@@ -59,6 +63,11 @@ fn example(tool: Tool, ground: &Ground<'_>) -> Value {
         Tool::ListProjects | Tool::GetMyWork | Tool::ChangesSince => json!({}),
         Tool::WaitForWork => json!({"seconds": 1}),
         Tool::ListReleases => json!({"project": "ACME"}),
+        Tool::SearchDocuments => json!({"words": "matrix", "project": "ACME"}),
+        Tool::GetDocument => json!({"project": "ACME", "document": ground.page}),
+        Tool::CreatePage => {
+            json!({"project": "ACME", "title": ground.title, "text": "A page", "issue": issue})
+        }
         Tool::HandOver => json!({"agent": HELPER, "issues": [issue]}),
         Tool::CreateIssue => {
             json!({"project": "ACME", "issue_type": ground.kind, "title": "From the matrix"})
@@ -148,6 +157,7 @@ struct Scene<'a> {
     issue: String,
     off_issue: String,
     rule: String,
+    page: String,
     off_agent: String,
     rule_agent: String,
     made: usize,
@@ -296,12 +306,15 @@ async fn lines(db: &bb_testing::TestDatabase) -> Result<Vec<String>, Failure> {
                 None => 1,
             };
             let kind = site.kind.clone();
+            let title = format!("Matrix page {}", answers.len());
             let ground = Ground {
                 issue: &on,
                 kind: &kind,
                 version,
                 timer,
                 rule: &scene.rule,
+                page: &scene.page,
+                title: &title,
             };
             let reply = call(&mcp, key.as_deref(), tool, example(tool, &ground)).await?;
             let word = word_of(tool, &reply)
@@ -370,6 +383,14 @@ async fn scene<'a>(
     mut team: Browser,
 ) -> Result<Scene<'a>, Failure> {
     let issue = key_of(&site.create(&mut ada, "The issue of the matrix").await?)?;
+    let page = ada
+        .send(
+            "POST",
+            "/api/v1/projects/ACME/documents",
+            Some(json!({"kind": "page", "name": "The page of the matrix", "text": "matrix"})),
+        )
+        .await?;
+    let page = ok(&page)?["id"].as_str().ok_or("no page")?.to_owned();
     helper_of(&mut team).await?;
     // A project where agents will be off (WP-15: each kind of AI has its own switch), with an issue
     // handed over before it is switched off.
@@ -440,6 +461,7 @@ async fn scene<'a>(
         issue,
         off_issue,
         rule,
+        page,
         off_agent,
         rule_agent,
         made: 0,

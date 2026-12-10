@@ -32,6 +32,9 @@ pub const AGENTS_NOT_FOUND: MessageKey = MessageKey::new("agents.not-found");
 pub const AI_SETUP_AGREEMENT_NOT_NEEDED: MessageKey =
     MessageKey::new("ai-setup.agreement-not-needed");
 
+/// The message `ai-tool.search-documents`.
+pub const AI_TOOL_SEARCH_DOCUMENTS: MessageKey = MessageKey::new("ai-tool.search-documents");
+
 /// The message `calendar.too-many`.
 pub const CALENDAR_TOO_MANY: MessageKey = MessageKey::new("calendar.too-many");
 

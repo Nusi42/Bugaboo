@@ -17,6 +17,13 @@ use crate::personal::Entity;
 /// security log prunes this log with it.
 pub const TOOL_CALL_KEEP_DAYS: i64 = 90;
 
+/// The most hits `search_documents` answers with (M11-Q10).
+pub const DOCUMENT_HITS_MAX: u32 = 10;
+
+/// The most characters of the text of a document `get_document` gives a model: a page's Markdown or
+/// the text read from a file is cut there, and the answer says so (M11-Q10).
+pub const DOCUMENT_TEXT_CHARS_MAX: usize = 20_000;
+
 words! {
     /// Who calls a tool.
     pub enum ToolCaller {
@@ -67,8 +74,14 @@ words! {
         GetMyWork => "get_my_work",
         /// The relation map of an issue or of a search, as the person would see it (ISS-16).
         RelationMap => "relation_map",
+        /// Search the documents the person may read (DOC-09).
+        SearchDocuments => "search_documents",
+        /// Read one document: a page's Markdown or a file's facts and text (DOC-09).
+        GetDocument => "get_document",
         /// Make an issue.
         CreateIssue => "create_issue",
+        /// Make a new page in a folder of a project (DOC-09).
+        CreatePage => "create_page",
         /// Change fields of an issue.
         UpdateIssue => "update_issue",
         /// Change the status of an issue.

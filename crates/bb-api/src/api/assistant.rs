@@ -119,6 +119,19 @@ pub(crate) struct AssistantAnswerBody {
     html: String,
     /// The changes it proposes.
     proposals: Vec<AssistantProposalBody>,
+    /// The documents it read to answer, each a link the reader may open; left out when it read
+    /// none.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    read: Vec<AssistantReadBody>,
+}
+
+/// A document the assistant read to answer.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct AssistantReadBody {
+    /// What it is called.
+    name: String,
+    /// The full address of its page.
+    address: String,
 }
 
 impl bb_policy::Masked for AssistantAnswerBody {}
@@ -132,6 +145,14 @@ impl From<&AssistantAnswer> for AssistantAnswerBody {
                 .proposals
                 .iter()
                 .map(AssistantProposalBody::from)
+                .collect(),
+            read: said
+                .read
+                .iter()
+                .map(|document| AssistantReadBody {
+                    name: document.name.clone(),
+                    address: document.address.clone(),
+                })
                 .collect(),
         }
     }

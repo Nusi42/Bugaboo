@@ -44,6 +44,8 @@ const PLAIN_MEMBERS: &[&str] = &[
     "mark",
     "work_state",
     "rule",
+    "page_address",
+    "found_in_document",
 ];
 
 /// The longest a person's name is written in, in characters.

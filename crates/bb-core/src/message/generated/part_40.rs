@@ -14,6 +14,9 @@ pub const AI_SETUP_PROJECT_HELP: MessageKey = MessageKey::new("ai-setup.project-
 /// The message `ai-tool.changes-since`.
 pub const AI_TOOL_CHANGES_SINCE: MessageKey = MessageKey::new("ai-tool.changes-since");
 
+/// The message `ai-tool.get-document`.
+pub const AI_TOOL_GET_DOCUMENT: MessageKey = MessageKey::new("ai-tool.get-document");
+
 /// The message `assignments.where`.
 pub const ASSIGNMENTS_WHERE: MessageKey = MessageKey::new("assignments.where");
 

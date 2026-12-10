@@ -317,6 +317,15 @@ pub fn agents_offered_line(person: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `ai-saved.new-page`.
+#[must_use]
+pub fn ai_saved_new_page(address: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("ai-saved.new-page"),
+        vec![("address", Value::Text(address.to_string()))],
+    )
+}
+
 /// The message `dashboards.more`.
 #[must_use]
 pub fn dashboards_more(name: impl std::fmt::Display) -> Message {

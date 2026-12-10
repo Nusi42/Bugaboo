@@ -26547,6 +26547,13 @@
             },
             "description": "The changes it proposes."
           },
+          "read": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AssistantReadBody"
+            },
+            "description": "The documents it read to answer, each a link the reader may open; left out when it read\nnone."
+          },
           "text": {
             "type": "string",
             "description": "The answer in Markdown."
@@ -26642,6 +26649,21 @@
               "$ref": "#/components/schemas/FieldChangeBody"
             },
             "description": "The same fields in the words of the history: status by its name, people as the reader may\nsee them. Empty for a change that is on no issue yet."
+          }
+        }
+      },
+      "AssistantReadBody": {
+        "type": "object",
+        "description": "A document the assistant read to answer.",
+        "required": ["name", "address"],
+        "properties": {
+          "address": {
+            "type": "string",
+            "description": "The full address of its page."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called."
           }
         }
       },

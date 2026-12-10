@@ -21,12 +21,13 @@ use utoipa::PartialSchema;
 
 use super::inputs::{
     AddCommentInput, AskForAgentsInput, AskInput, AttachInput, ChangeStatusInput,
-    ChangesSinceInput, CollectAgentKeysInput, CreateIssueInput, GetIssueInput, GetMyWorkInput,
-    GiveUpInput, HandOverInput, ListProjectsInput, ListReleasesInput, LogTimeInput, ProposeInput,
-    RelationMapInput, ReportInput, SearchIssuesInput, SearchTotalsInput, StartTimerInput,
-    StopTimerInput, SubmitInput, TakeInput, UndoMyRunInput, UpdateIssueInput, WaitForWorkInput,
+    ChangesSinceInput, CollectAgentKeysInput, CreateIssueInput, CreatePageInput, GetDocumentInput,
+    GetIssueInput, GetMyWorkInput, GiveUpInput, HandOverInput, ListProjectsInput,
+    ListReleasesInput, LogTimeInput, ProposeInput, RelationMapInput, ReportInput,
+    SearchDocumentsInput, SearchIssuesInput, SearchTotalsInput, StartTimerInput, StopTimerInput,
+    SubmitInput, TakeInput, UndoMyRunInput, UpdateIssueInput, WaitForWorkInput,
 };
-use super::{agents, apply, handing, map, preview, programs, read};
+use super::{agents, apply, documents, handing, map, preview, programs, read};
 use crate::access::Actor;
 use crate::ai::Withheld;
 use crate::ai::context::Part;
@@ -238,7 +239,7 @@ fn tools_of_programs<S: AuthStore>() -> [ToolSpec<S>; 2] {
 }
 
 /// The tools every caller may be offered that read.
-fn reads_of_people<S: AuthStore>() -> [ToolSpec<S>; 7] {
+fn reads_of_people<S: AuthStore>() -> [ToolSpec<S>; 9] {
     [
         reads(
             Tool::SearchIssues,
@@ -289,11 +290,25 @@ fn reads_of_people<S: AuthStore>() -> [ToolSpec<S>; 7] {
             map::relation_map::<S>,
             Need::SeesAProject,
         ),
+        reads(
+            Tool::SearchDocuments,
+            "search_documents",
+            schema_of::<SearchDocumentsInput>,
+            documents::search::<S>,
+            Need::Holds(Permission::SeeDocuments),
+        ),
+        reads(
+            Tool::GetDocument,
+            "document",
+            schema_of::<GetDocumentInput>,
+            documents::get::<S>,
+            Need::Holds(Permission::SeeDocuments),
+        ),
     ]
 }
 
 /// The tools every caller may be offered that change something.
-fn changes_of_people<S: AuthStore>() -> [ToolSpec<S>; 7] {
+fn changes_of_people<S: AuthStore>() -> [ToolSpec<S>; 8] {
     [
         changes(
             Tool::CreateIssue,
@@ -302,6 +317,14 @@ fn changes_of_people<S: AuthStore>() -> [ToolSpec<S>; 7] {
             preview::create_issue::<S>,
             apply::create_issue::<S>,
             Need::Holds(NEEDED_TO_CREATE),
+        ),
+        changes(
+            Tool::CreatePage,
+            "create_document",
+            schema_of::<CreatePageInput>,
+            documents::preview_create_page::<S>,
+            documents::apply_create_page::<S>,
+            Need::Holds(Permission::ChangeDocuments),
         ),
         changes(
             Tool::UpdateIssue,

@@ -159,6 +159,29 @@ pub mod sec_matrix {
     pub fn is_document_route(path: &str) -> bool {
         path.contains("/projects/{project}/documents") || path.contains("/document-")
     }
+    /// What AI is given of documents (DOC-09, AI-03) is an entry point of its own: a line of the
+    /// record that starts like this is an `ai-document` row, one for every starting role through
+    /// the assistant ([`ENTRY_ASSISTANT`]) and through an app ([`ENTRY_MCP`]), saying what
+    /// `get_document` answered for a page the person sees ([`AI_DOCUMENT_OPEN`]), a page in a
+    /// restricted folder kept from AI that the person sees in the app ([`AI_DOCUMENT_KEPT`]), and a
+    /// page in a restricted folder the person is not let into ([`AI_DOCUMENT_HIDDEN`]).
+    pub const AI_DOCUMENT_LINE: &str = "ai-document ";
+    /// A page of the project with no restriction.
+    pub const AI_DOCUMENT_OPEN: &str = "open";
+    /// A page in a restricted folder kept from AI, whose group the person is in.
+    pub const AI_DOCUMENT_KEPT: &str = "kept";
+    /// A page in a restricted folder whose group the person is not in.
+    pub const AI_DOCUMENT_HIDDEN: &str = "hidden";
+    /// What `search_documents` named of the kept and the hidden page: [`PRESENT`] when it named one,
+    /// [`ABSENT`] when it found the open page and named neither, else its refusal, or [`NOTHING`]
+    /// when it found nothing at all.
+    pub const AI_DOCUMENT_SEARCH: &str = "search";
+    /// A search of an `ai-document` line that found nothing at all.
+    pub const NOTHING: &str = "nothing";
+    /// What `create_page` answered for a page in the restricted folder kept from AI.
+    pub const AI_DOCUMENT_CREATE: &str = "create";
+    /// The entry points of the `ai-document` rows.
+    pub const AI_DOCUMENT_ENTRIES: [&str; 2] = [ENTRY_ASSISTANT, ENTRY_MCP];
     /// A `map` line says that nothing of an issue was on the map.
     pub const ABSENT: &str = "absent";
     /// See [`ABSENT`].

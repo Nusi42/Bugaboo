@@ -304,6 +304,7 @@ pub async fn ask_assistant<S: AuthStore>(
                 text: answer.text,
                 html,
                 proposals: tools.proposals,
+                read: tools.read,
             }));
         }
         if last {

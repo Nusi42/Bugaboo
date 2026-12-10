@@ -172,10 +172,29 @@ pub(crate) async fn restrict_document_scenario(world: &World) -> Added {
     .await
 }
 
-pub(crate) async fn save_page_scenario(_world: &World) -> Added {
-    let world = World::new().await?;
-    let project = a_project(&world, "ACME").await?;
-    let page = an_entry(&world, project, EntryKind::Page, "Runbook").await?;
+/// The page saved as a new version with `text`, under an edit lock the administrator takes.
+pub(crate) async fn a_saved_page(
+    world: &World,
+    project: ProjectId,
+    page: &DocumentView,
+    text_of_page: &str,
+) -> Result<DocumentView, String> {
+    Ok(save_page(
+        &world.ctx(),
+        save_of(world, project, page, text_of_page).await?,
+    )
+    .await
+    .map_err(text)?
+    .into_value())
+}
+
+/// The save of `page` with `text`, with the token of an edit lock the administrator took.
+async fn save_of(
+    world: &World,
+    project: ProjectId,
+    page: &DocumentView,
+    text_of_page: &str,
+) -> Result<SavePage, String> {
     let document = world
         .store
         .read(|state| {
@@ -189,7 +208,7 @@ pub(crate) async fn save_page_scenario(_world: &World) -> Added {
     let LockOutcome::Taken(lock) = take_lock(
         &world.ctx(),
         TakeLockQuery {
-            session_token: token(&world),
+            session_token: token(world),
             what: EditWhat {
                 record: entity(RecordKind::Document, document),
                 part: TechnicalName::new(PAGE_PART).map_err(text)?,
@@ -202,22 +221,23 @@ pub(crate) async fn save_page_scenario(_world: &World) -> Added {
     .into_value() else {
         return Err("nobody else is editing the page".to_owned());
     };
-    measured(
-        &world.store,
-        save_page(
-            &world.ctx(),
-            SavePage {
-                session_token: token(&world),
-                project: project.to_string(),
-                document: page.id.to_string(),
-                text: "Restart the printer twice.".to_owned(),
-                version: page.version,
-                lock_token: lock.token,
-                note: Some("Twice now".to_owned()),
-            },
-        ),
-    )
-    .await
+    Ok(SavePage {
+        session_token: token(world),
+        project: project.to_string(),
+        document: page.id.to_string(),
+        text: text_of_page.to_owned(),
+        version: page.version,
+        lock_token: lock.token,
+        note: Some("Twice now".to_owned()),
+    })
+}
+
+pub(crate) async fn save_page_scenario(_world: &World) -> Added {
+    let world = World::new().await?;
+    let project = a_project(&world, "ACME").await?;
+    let page = an_entry(&world, project, EntryKind::Page, "Runbook").await?;
+    let save = save_of(&world, project, &page, "Restart the printer twice.").await?;
+    measured(&world.store, save_page(&world.ctx(), save)).await
 }
 
 pub(crate) async fn finish_document_upload_scenario(world: &World) -> Added {

@@ -18,6 +18,7 @@ mod access_keys_never;
 mod access_screens;
 mod access_screens_review;
 mod agent_work_http;
+mod ai_documents_http;
 mod ai_http;
 mod ai_mcp_agents;
 mod ai_mcp_answers;

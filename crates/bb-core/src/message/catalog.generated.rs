@@ -853,6 +853,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Saved: {issue} is now at version {version}.",
     ),
     ("ai-saved.new-issue", "Saved as {issue}, version {version}."),
+    ("ai-saved.new-page", "Saved as a new page: {address}"),
     ("ai-saved.nothing", "Nothing changed."),
     ("ai-saved.on", "Saved on {issue}."),
     (
@@ -1046,6 +1047,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("ai-tool.create-issue", "Create a new issue in a project."),
     (
+        "ai-tool.create-page",
+        "Create a new page in a folder of a project where you may change documents, from a title and a text in Markdown or a ready-made page. The page is marked as written with AI. No tool changes, moves or deletes a page or a file that exists.",
+    ),
+    (
+        "ai-tool.get-document",
+        "Read a document you may see by its project and address: the Markdown of a page, or the facts of a file and the text read from it, the newest version or an older one by its number. A long text is cut, and the answer says so. Name the documents you read in your answer, with their address.",
+    ),
+    (
         "ai-tool.get-issue",
         "Read one issue you may see, with its fields, its comments and the keys of the statuses you may move it to (next_statuses). An agent may still be refused a status there if its work does not let it change the status.",
     ),
@@ -1078,6 +1087,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "ai-tool.report",
         "Report a step of your attempt: the plan, the minutes and the cost so far.",
+    ),
+    (
+        "ai-tool.search-documents",
+        "Search the documents you may read for words: the names of pages and files, the newest text of pages and the text of PDF and plain-text files, in one project or in all. Each hit gives its address (id), where it sits and the words around the first word found. Read a hit with get_document.",
     ),
     (
         "ai-tool.search-issues",
