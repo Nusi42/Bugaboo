@@ -31,6 +31,8 @@ function LongTextField({
   const text = (issue.own_fields ?? {})[fieldId];
   return (
     <IssueLongText
+      // An editor of its own for each issue and field: the editor of one never saves into another.
+      key={[issue.id ?? address, fieldId].join(" ")}
       issue={issue}
       address={address}
       part={editPartOf(fieldId)}

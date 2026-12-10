@@ -49,6 +49,8 @@ export function IssueMain({ detail, address, blocks }: IssueMainProps) {
       {blocks.form.shows("description") ? (
         <div {...partOf(part.issueMainSection)}>
           <DescriptionBlock
+            // An editor of its own for each issue: the editor of one issue never saves into another.
+            key={detail.issue.id ?? address}
             issue={detail.issue}
             address={address}
             html={detail.description_html}
