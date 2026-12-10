@@ -1,6 +1,7 @@
 import { iconName, partOf, part } from "@bugaboo/ui";
 
 import { projectAddress } from "../../shared/paths.ts";
+import { usePinIsOpen } from "../pins/index.ts";
 import { NavLink } from "../shell/index.ts";
 import { isOpen } from "./tree-state.ts";
 import { linesOf, useProjectList } from "./use-projects.ts";
@@ -14,6 +15,8 @@ export function NarrowProjects({
   readonly onNavigate?: (() => void) | undefined;
 }) {
   const list = useProjectList({});
+  // A pinned page that is open is marked as its pin, so the project is not marked beside it.
+  const pinOpen = usePinIsOpen(pathname);
   const projects = linesOf(list.data?.pages);
   return (
     <ul {...partOf(part.list, { variants: ["tight"] })}>
@@ -24,7 +27,7 @@ export function NarrowProjects({
             icon={iconName.projects}
             label={project.name}
             narrow
-            current={isOpen(project, pathname)}
+            current={isOpen(project, pathname) && !pinOpen}
             {...(onNavigate === undefined ? {} : { onNavigate })}
           />
         </li>
