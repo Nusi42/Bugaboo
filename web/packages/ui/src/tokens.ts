@@ -2616,7 +2616,6 @@ export const partWords = {
   "document-side.title": { variant: [], state: [] },
   "document-side.shown": { variant: [], state: [] },
   "document-contents.item": { variant: ["deep"], state: [] },
-  "document-version": { variant: [], state: [] },
   "document-page.actions": { variant: [], state: [] },
   "document-page.body": { variant: [], state: [] },
   "document-page.stack": { variant: [], state: [] },
