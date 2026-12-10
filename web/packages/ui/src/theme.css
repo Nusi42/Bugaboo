@@ -15840,6 +15840,7 @@ textarea,
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  padding-inline-start: calc((var(--size-control) - var(--size-icon-small)) / 2);
 }
 
 [data-part="document-move.place"] {

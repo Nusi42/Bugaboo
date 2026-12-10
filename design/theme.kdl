@@ -21396,11 +21396,13 @@ part "document-tree.reason" {
     box-shadow "inset 0 0 0 $border-width $border-control"
 }
 
+// *Trash* starts where the icon of a row starts: the toggle of a row is a control wide, with its icon in the middle.
 part "documents.tree-head" {
     display flex
     align-items center
     justify-content space-between
     gap "$space-3"
+    padding-inline-start "calc(($size-control - $size-icon-small) / 2)"
 }
 
 part "document-move.place" {
