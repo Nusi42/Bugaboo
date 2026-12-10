@@ -152,7 +152,8 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// Refuses a change of documents by an agent outside a tool call (ADR-0029, amendment M11):
     /// an agent makes a page only through `create_page`, in its running attempt, and changes,
     /// moves, locks, restricts, uploads or deletes no document on the routes of the API. Every
-    /// change of documents asks it, through [`Self::documents_at`] or the link of an issue.
+    /// change of documents asks it, through [`Self::documents_at`], the link of an issue or the lock
+    /// of a file.
     ///
     /// # Errors
     /// `access.forbidden` for an agent outside a tool call.

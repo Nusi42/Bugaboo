@@ -253,3 +253,43 @@ async fn doc_09_an_agent_key_learns_no_version_of_a_page_kept_from_ai() -> Outco
     assert_eq!(version().await?, None);
     Ok(())
 }
+
+#[tokio::test]
+async fn doc_09_an_agent_key_ends_no_lock_of_its_person_on_the_routes() -> Outcome {
+    use super::scenarios_documents::a_document_upload;
+    use super::scenarios_files::A_FILE;
+    use crate::documents::{
+        FileLockChange, FinishDocumentUpload, finish_document_upload, lock_file, unlock_file,
+    };
+
+    let world = World::with_ai_apps_and_agents().await?;
+    let given = super::agent_undo::handed_title(&world).await?;
+    let upload = a_document_upload(&world, given.project, "jam.txt", A_FILE).await?;
+    let file = finish_document_upload(
+        &world.ctx(),
+        FinishDocumentUpload {
+            session_token: token(&world),
+            upload,
+            note: None,
+            keep_locked: false,
+        },
+    )
+    .await?
+    .into_value();
+    let change = |token: &str| FileLockChange {
+        session_token: token.to_owned(),
+        project: given.project.to_string(),
+        document: file.id.to_string(),
+        version: Some(file.version),
+    };
+    lock_file(&world.ctx(), change(&given.team.session_token)).await?;
+    // The lock is the agent's own person's, which needs no right of somebody else's lock: the key
+    // still ends it only inside a tool call, and there is no tool for it.
+    let ended = unlock_file(&world.ctx(), change(&given.key)).await;
+    assert!(
+        matches!(ended, Err(AppError::Refused(ErrorCode::Forbidden))),
+        "unlock"
+    );
+    unlock_file(&world.ctx(), change(&given.team.session_token)).await?;
+    Ok(())
+}

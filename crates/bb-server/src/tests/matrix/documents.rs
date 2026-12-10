@@ -119,11 +119,17 @@ impl Scene<'_> {
         text_in(ok(&made)?, "id")
     }
 
-    /// A new file in the folder that Ada locked for editing.
-    async fn locked_file(&self, ada: &mut Browser) -> Result<String, Failure> {
+    /// A new file in the folder by Ada that `holder` locked for editing.
+    async fn locked_file(&self, ada: &mut Browser, holder: Holder<'_>) -> Result<String, Failure> {
         let file = self.file(ada).await?;
         let lock = format!("{}/{file}/lock", documents(self.project));
-        ok(&ada.send("POST", &lock, Some(json!({"version": 1}))).await?)?;
+        let locking = match holder {
+            Holder::Ada => &mut *ada,
+            Holder::Member(member) => member,
+        };
+        ok(&locking
+            .send("POST", &lock, Some(json!({"version": 1})))
+            .await?)?;
         Ok(file)
     }
 
@@ -156,6 +162,9 @@ impl Scene<'_> {
     ) -> Result<Request, Failure> {
         let base = documents(self.project);
         if let Some(request) = self.link_request(route, ada, &base).await? {
+            return Ok(request);
+        }
+        if let Some(request) = self.lock_request(route, (ada, &mut *member), &base).await? {
             return Ok(request);
         }
         let folder = self.folder;
@@ -232,6 +241,19 @@ impl Scene<'_> {
                 format!("{base}/{}/versions/1", self.page(ada).await?),
                 None,
             ),
+            other => return Err(format!("{other}: no request of a restricted folder").into()),
+        };
+        Ok((method, address, body, None))
+    }
+
+    /// The request of a route of the lock of a file, if `route` is one.
+    async fn lock_request(
+        &self,
+        route: &str,
+        (ada, member): (&mut Browser, &mut Browser),
+        base: &str,
+    ) -> Result<Option<Request>, Failure> {
+        let (method, address, body) = match route {
             "lockDocumentFile" => (
                 "POST",
                 format!("{base}/{}/lock", self.file(ada).await?),
@@ -239,17 +261,24 @@ impl Scene<'_> {
             ),
             "unlockDocumentFile" => (
                 "DELETE",
-                format!("{base}/{}/lock", self.locked_file(ada).await?),
+                // The member's own lock: what refuses their agent is that it is an agent.
+                format!(
+                    "{base}/{}/lock",
+                    self.locked_file(ada, Holder::Member(member)).await?
+                ),
                 None,
             ),
             "askToFinishDocumentFile" => (
                 "POST",
-                format!("{base}/{}/lock/ask-to-finish", self.locked_file(ada).await?),
+                format!(
+                    "{base}/{}/lock/ask-to-finish",
+                    self.locked_file(ada, Holder::Ada).await?
+                ),
                 None,
             ),
-            other => return Err(format!("{other}: no request of a restricted folder").into()),
+            _ => return Ok(None),
         };
-        Ok((method, address, body, None))
+        Ok(Some((method, address, body, None)))
     }
 
     /// The request of a route of the links and follows of documents, if `route` is one.
@@ -301,6 +330,12 @@ enum Asker<'a> {
     Outsider(&'a mut Browser),
     /// The agent of the member, with its key.
     Agent(&'a str),
+}
+
+/// Who holds the lock of a file made for a request.
+enum Holder<'a> {
+    Ada,
+    Member(&'a mut Browser),
 }
 
 /// What `route`, made fresh, answers the one who asks.

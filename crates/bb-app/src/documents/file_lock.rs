@@ -212,6 +212,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         permission: Option<Permission>,
     ) -> Result<(Reached, Document), AppError> {
         let reached = self.documents_of(actor, &input.project, permission).await?;
+        // Every change of a lock, also ending one's own, which asks no permission here.
+        self.refuse_agent_change(actor)?;
         let document = self
             .document_named(&reached.seen.sight, &input.document)
             .await?;
