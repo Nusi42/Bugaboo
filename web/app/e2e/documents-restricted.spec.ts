@@ -1,10 +1,12 @@
 import { t } from "@bugaboo/messages";
 
 import { documentAddress } from "../src/shared/document-address.ts";
+import { addressInProject, paths } from "../src/shared/paths.ts";
 import { addToGroup, createGroup, giveRole, roleName } from "./support/access.ts";
 import { ada, bob, createPerson, ownId, signInThroughApi } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import {
+  chooseInRow,
   DOCUMENTS_PROJECT,
   documentIds,
   documents,
@@ -39,12 +41,8 @@ test("doc_03 a restricted folder is set for a group and gone for a person outsid
   server,
 }) => {
   await signIn(page, ada);
-  await page.goto(documentAddress(DOCUMENTS_PROJECT, documentIds.specs, documents.specs));
-  await page
-    .getByRole("button", { name: t("documents.more-of", { name: documents.specs }), exact: true })
-    .first()
-    .click();
-  await page.getByRole("menuitem", { name: t("documents.restricted.menu") }).click();
+  await page.goto(addressInProject(paths.projectDocuments, DOCUMENTS_PROJECT));
+  await chooseInRow(page, documents.specs, t("documents.restricted.menu"));
   const window = page.getByRole("dialog", {
     name: t("documents.restricted.title", { name: documents.specs }),
   });

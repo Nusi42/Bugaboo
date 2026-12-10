@@ -4,7 +4,7 @@ import { documentAddress } from "../src/shared/document-address.ts";
 import { ada } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import { prepareVersions, versionedFile } from "./support/document-files-scene.ts";
-import { DOCUMENTS_PROJECT, documentIds, documents } from "./support/documents.ts";
+import { DOCUMENTS_PROJECT, documentIds, documents, showInfo } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
@@ -22,6 +22,7 @@ function versionsOf(page: import("@playwright/test").Page) {
 test("doc_02 two versions of a page are compared and an old one restored", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(documentAddress(DOCUMENTS_PROJECT, documentIds.login, documents.login));
+  await showInfo(page);
   const list = versionsOf(page);
   await expect(list.getByRole("listitem")).toHaveCount(2);
   await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
@@ -52,6 +53,7 @@ test("doc_02 two versions of a page are compared and an old one restored", async
 test("doc_02 two versions of a file are compared side by side", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  await showInfo(page);
   const list = versionsOf(page);
   await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
   await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }).check();
@@ -64,6 +66,7 @@ test("doc_02 two versions of a file are compared side by side", async ({ page })
 test("doc_02 a version is deleted with manage versions after a question", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  await showInfo(page);
   const list = versionsOf(page);
   await expect(list.getByRole("listitem")).toHaveCount(3);
   // The newest version is neither restored nor deleted.

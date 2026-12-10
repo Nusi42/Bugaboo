@@ -1,5 +1,6 @@
 import { dataOf } from "@bugaboo/api-client";
 
+import { documentAddress } from "../../src/shared/document-address.ts";
 import {
   ada,
   bob,
@@ -9,7 +10,7 @@ import {
   type ApiSession,
   type Instance,
 } from "./accounts.ts";
-import { giveRole, roleName } from "./access.ts";
+import { createGroup, giveRole, roleName } from "./access.ts";
 import { DOCUMENTS_PROJECT, documentIds, prepareDocuments } from "./documents.ts";
 import { type Pictured } from "./files.ts";
 
@@ -175,6 +176,7 @@ export async function prepareLocks(server: Instance): Promise<void> {
   await giveRole(admin, lockedFile.bobId, roleName.teamMember, DOCUMENTS_PROJECT);
   lockedFile.id = await uploadFile(admin, textFile(lockedFile.name, "Money."));
   await lockFile(bobSession, lockedFile.id);
+  await createGroup(admin, "Design");
   await bobSession.dispose();
   await admin.dispose();
 }
@@ -188,4 +190,9 @@ export async function bobUnlocks(server: Instance): Promise<void> {
     }),
   );
   await bobSession.dispose();
+}
+
+/** The address of the file of the scene of locks. */
+export function lockedFileAddress(): string {
+  return documentAddress(DOCUMENTS_PROJECT, lockedFile.id, lockedFile.name);
 }
