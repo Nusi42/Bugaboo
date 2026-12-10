@@ -152,8 +152,8 @@ export async function pinProjectPage(
 }
 
 /** Goes to the address and expects exactly one marked item in the menu, wide and then narrowed. */
-export async function expectOneCurrent(page: Page, address: string) {
-  await page.setViewportSize({ width: 1280, height: 1000 });
+export async function expectOneCurrent(page: Page, address: string, height = 1000) {
+  await page.setViewportSize({ width: 1280, height });
   await page.goto(address);
   const menu = page.getByRole("navigation", { name: t("shell.menu") });
   await expect(menu.getByRole("link", { name: t("nav.home"), exact: true })).toBeVisible();
@@ -161,4 +161,52 @@ export async function expectOneCurrent(page: Page, address: string) {
   await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
   await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
   await expect(menu.locator("[aria-current]")).toHaveCount(1);
+}
+
+/**
+ * In a window 600 px high the pin of the open page stands last and is folded away: the page is marked once, as the
+ * Documents of its project.
+ */
+export async function expectFoldedPinPageMarked(page: Page, address: string): Promise<void> {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto(address);
+  const menu = page.getByRole("navigation", { name: t("shell.menu") });
+  await expect(
+    pinned(page).getByRole("button", { name: t("pins.show-all"), exact: true }),
+  ).toBeVisible();
+  await expect(pinned(page).getByRole("link", { name: "Handbook" })).toHaveCount(0);
+  await expect(menu.locator("[aria-current]")).toHaveCount(1);
+  await expect(menu.getByRole("link", { name: t("documents.nav"), exact: true })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  // Narrowed to icons in a tall window, then made low: the project's icon is the marked item.
+  await page.setViewportSize({ width: 1280, height: 1000 });
+  await page.getByRole("button", { name: t("shell.narrow"), exact: true }).click();
+  await expect(page.getByRole("button", { name: t("shell.widen"), exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await expect(
+    pinned(page).getByRole("button", { name: t("pins.show-all"), exact: true }),
+  ).toBeVisible();
+  await expect(menu.locator("[aria-current]")).toHaveCount(1);
+}
+
+/** Puts the pin of the page of the project WEB last among the pins, through the API. */
+export async function putPagePinLast(
+  page: Page,
+  server: Parameters<typeof apiOf>[1],
+  address: string,
+): Promise<void> {
+  const api = apiOf(page, server);
+  const pins = dataOf(await api.client.GET("/api/v1/me/pins"));
+  const named = pins.items.map((pin) =>
+    pin.kind === "page"
+      ? { kind: pin.kind, target: pin.id, project: project.shortName }
+      : { kind: pin.kind, target: pin.id },
+  );
+  const ordered = named.toSorted(
+    (one: Readonly<{ target: string }>, other: Readonly<{ target: string }>) =>
+      Number(one.target === address) - Number(other.target === address),
+  );
+  await api.client.PUT("/api/v1/me/pins/order", { body: { pins: ordered } });
 }

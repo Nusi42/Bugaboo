@@ -8,11 +8,14 @@ import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { layoutOf } from "./support/layout.ts";
 import {
+  expectFoldedPinPageMarked,
   expectOneCurrent,
   pinned,
   pinProjectPage,
+  pinProjects,
   pinWebProject,
   project,
+  putPagePinLast,
 } from "./support/pins-many.ts";
 
 // The sidebar marks one item as the place the person is at (UX §4.3), also when that place is pinned (CFG-05) and on every
@@ -55,4 +58,17 @@ test("cfg_05 the settings of a project are marked once", async ({ page }) => {
   test.skip(layoutOf(page) === "phone", "the sidebar is a computer's");
   await signIn(page, ada);
   await expectOneCurrent(page, projectPageAddress(projectPages.settings, DOCUMENTS_PROJECT));
+});
+
+test("cfg_05 a page whose pin is folded away is marked once, as the Documents of its project", async ({
+  page,
+  server,
+}) => {
+  test.skip(layoutOf(page) === "phone", "the sidebar is a computer's");
+  await signIn(page, ada);
+  await pinProjects(page, 24, "FOLD", server);
+  await pinProjectPage(page, server, addresses.handbook);
+  await putPagePinLast(page, server, addresses.handbook);
+  const address = documentAddress(DOCUMENTS_PROJECT, addresses.handbook, handbook.name);
+  await expectFoldedPinPageMarked(page, address);
 });

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { NavButton, SectionFrame, type SidebarSectionView } from "../shell/index.ts";
 import { PinRow } from "./PinRow.tsx";
 import { pinKey, pinsHeading, usePins } from "./pins.ts";
+import { useDrawnPins } from "./shown-pins.ts";
 import { useDropPin } from "./use-drop-pin.ts";
 import { useFocusAfterUnpin } from "./use-focus-after-unpin.ts";
 import { usePinsRoom } from "./use-pins-room.ts";
@@ -27,11 +28,11 @@ export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
   const { list, unpinning, keepMenu } = useFocusAfterUnpin(items);
   const { drop, said } = useDropPin(pins);
   const room = usePinsRoom(list, pins.length, place === "sidebar" && !all);
+  const shown = useDrawnPins(pins, { all, room, reporting: place === "sidebar" });
   if (pins.length === 0) {
     return null;
   }
   const folds = place === "sidebar" && (all || room < pins.length);
-  const shown = all ? pins : pins.slice(0, room);
   return (
     <SectionFrame heading={pinsHeading} view={view}>
       <ul {...partOf(part.sidebarList)} ref={list}>

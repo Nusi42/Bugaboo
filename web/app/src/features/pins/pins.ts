@@ -6,7 +6,7 @@ import { api } from "../../shared/api.ts";
 import { documentAddress } from "../../shared/document-address.ts";
 import { entryIcon } from "../../shared/entry-icon.ts";
 import { projectAddress, savedSearchAddress } from "../../shared/paths.ts";
-import { dashboardAddress, howCurrent, placeCurrent } from "../../shared/places.ts";
+import { dashboardAddress } from "../../shared/places.ts";
 import { refreshPins } from "../../shared/refresh-pins.ts";
 
 /** The heading of the section *Pinned*, which the sidebar and the sheet *More* are told it by. */
@@ -86,14 +86,6 @@ export function pinAddress(pin: Pin): string {
     return documentAddress(pin.short_name ?? "", pin.id, pin.name);
   }
   return pin.kind === pinKind.dashboard ? dashboardAddress(pin.id) : savedSearchAddress(pin.id);
-}
-
-/** Whether a pin into the documents is the page that is open: then the pin is the current item, not the project's page. */
-export function usePinIsOpen(pathname: string): boolean {
-  const items = usePins().data?.items ?? [];
-  return items.some(
-    (pin) => inDocuments(pin.kind) && howCurrent(pinAddress(pin), pathname) === placeCurrent.page,
-  );
 }
 
 /** What to do once the server has answered a turn of a pin. */
