@@ -59,6 +59,10 @@ pub const DOCUMENTS_CREATE_PAGE: MessageKey = MessageKey::new("documents.create-
 /// The message `documents.ready-made.page`.
 pub const DOCUMENTS_READY_MADE_PAGE: MessageKey = MessageKey::new("documents.ready-made.page");
 
+/// The message `documents.restricted.intro-folder`.
+pub const DOCUMENTS_RESTRICTED_INTRO_FOLDER: MessageKey =
+    MessageKey::new("documents.restricted.intro-folder");
+
 /// The message `error.field.unknown-reference`.
 pub const ERROR_FIELD_UNKNOWN_REFERENCE: MessageKey =
     MessageKey::new("error.field.unknown-reference");

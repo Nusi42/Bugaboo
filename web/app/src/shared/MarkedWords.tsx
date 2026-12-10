@@ -1,6 +1,6 @@
 import { part, partOf } from "@bugaboo/ui";
 
-import { wordParts, type WordPart } from "./editing/compare.ts";
+import { wordParts, type WordPart } from "./text-compare.ts";
 
 /** A key for a stretch: its place and its words. */
 function keyOfStretch(stretch: WordPart, at: number): string {

@@ -33,6 +33,13 @@ pub const CLI_ABOUT_FILES_SECRET: MessageKey = MessageKey::new("cli.about.files-
 /// The message `documents.issue-linked`.
 pub const DOCUMENTS_ISSUE_LINKED: MessageKey = MessageKey::new("documents.issue-linked");
 
+/// The message `documents.restricted.intro-document`.
+pub const DOCUMENTS_RESTRICTED_INTRO_DOCUMENT: MessageKey =
+    MessageKey::new("documents.restricted.intro-document");
+
+/// The message `documents.trash.show-more`.
+pub const DOCUMENTS_TRASH_SHOW_MORE: MessageKey = MessageKey::new("documents.trash.show-more");
+
 /// The message `editing.text-kept-on-close`.
 pub const EDITING_TEXT_KEPT_ON_CLOSE: MessageKey = MessageKey::new("editing.text-kept-on-close");
 

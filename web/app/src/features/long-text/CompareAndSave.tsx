@@ -2,7 +2,12 @@ import { t } from "@bugaboo/messages";
 import { Button, buttonLook, partOf, part } from "@bugaboo/ui";
 import { useState } from "react";
 
-import { combine, compareRows, type CompareRow as CompareRowData, type Side } from "./compare.ts";
+import {
+  combine,
+  compareRows,
+  type CompareRow as CompareRowData,
+  type Side,
+} from "../../shared/text-compare.ts";
 import { CompareRow } from "./CompareRow.tsx";
 
 export interface CompareAndSaveProps {

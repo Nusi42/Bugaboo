@@ -54,6 +54,9 @@ pub const DOCUMENTS_DETAILS: MessageKey = MessageKey::new("documents.details");
 /// The message `documents.on-this-page`.
 pub const DOCUMENTS_ON_THIS_PAGE: MessageKey = MessageKey::new("documents.on-this-page");
 
+/// The message `documents.trash.list`.
+pub const DOCUMENTS_TRASH_LIST: MessageKey = MessageKey::new("documents.trash.list");
+
 /// The message `error.field.too-small`.
 pub const ERROR_FIELD_TOO_SMALL: MessageKey = MessageKey::new("error.field.too-small");
 

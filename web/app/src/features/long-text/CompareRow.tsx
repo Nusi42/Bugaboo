@@ -1,8 +1,8 @@
 import { t } from "@bugaboo/messages";
 import { ChoiceGroup, partOf, part } from "@bugaboo/ui";
 
-import { MarkedWords } from "../MarkedWords.tsx";
-import type { CompareRow as Row, Side } from "./compare.ts";
+import { MarkedWords } from "../../shared/MarkedWords.tsx";
+import type { CompareRow as Row, Side } from "../../shared/text-compare.ts";
 
 export interface CompareRowProps {
   readonly row: Row;

@@ -36,8 +36,15 @@ pub const CONNECT_OFF: MessageKey = MessageKey::new("connect.off");
 /// The message `data-folder.part.files`.
 pub const DATA_FOLDER_PART_FILES: MessageKey = MessageKey::new("data-folder.part.files");
 
+/// The message `documents.restricted.kept-from-ai`.
+pub const DOCUMENTS_RESTRICTED_KEPT_FROM_AI: MessageKey =
+    MessageKey::new("documents.restricted.kept-from-ai");
+
 /// The message `documents.show-more`.
 pub const DOCUMENTS_SHOW_MORE: MessageKey = MessageKey::new("documents.show-more");
+
+/// The message `documents.trash.nav`.
+pub const DOCUMENTS_TRASH_NAV: MessageKey = MessageKey::new("documents.trash.nav");
 
 /// The message `documents.tree-label`.
 pub const DOCUMENTS_TREE_LABEL: MessageKey = MessageKey::new("documents.tree-label");

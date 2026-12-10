@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { combine, compareRows, paragraphsOf, wordParts } from "./compare.ts";
+import { combine, compareRows, paragraphsOf, wordParts } from "./text-compare.ts";
 
 describe("iss_17 the two texts of Compare and save, paragraph by paragraph", () => {
   it("splits at empty lines and drops the empty ones", () => {
