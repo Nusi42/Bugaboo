@@ -14003,7 +14003,6 @@ export interface components {
       | "passkey"
       | "person"
       | "pin"
-      | "recently-opened"
       | "project"
       | "relation"
       | "release"
