@@ -16,6 +16,7 @@ use super::documents_http::{
     ADA_EDITOR, BOB_EDITOR, LOCKS, change, created, documents, get, lock, save, token_of, upload,
     versions,
 };
+use super::files_http::run_jobs;
 use super::http::{Browser, Reply, rig_and_app};
 use super::issues_site::{Site, ok, text_in};
 
@@ -161,6 +162,30 @@ async fn doc_02_two_page_versions_compare_word_by_word() -> TestResult {
 }
 
 #[tokio::test]
+async fn doc_02_a_file_of_no_words_is_not_said_to_be_plain_text() -> TestResult {
+    each_database("doc_02_not_plain_text", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let first = upload(
+            &mut ada,
+            acme,
+            ("folder", None),
+            "blob.bin",
+            &[0xff, 0xfe, 0x00, 0x01],
+            None,
+        )
+        .await?;
+        let id = text_in(ok(&first)?, "id")?;
+        run_jobs(&rig).await?;
+        let shown = ok(&get(&mut ada, acme, &id).await?)?.clone();
+        assert_eq!(shown["file"]["plain_text"], false, "{shown}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn doc_02_two_file_versions_compare_side_by_side() -> TestResult {
     each_database("doc_02_compare_files", async |db| {
         let (rig, app) = rig_and_app(db).await?;
@@ -185,6 +210,7 @@ async fn doc_02_two_file_versions_compare_side_by_side() -> TestResult {
             Some("More"),
         )
         .await?)?;
+        run_jobs(&rig).await?;
         let compared = compare(&mut ada, acme, &id, (1, 2)).await?;
         let compared = ok(&compared)?;
         for (side, name, size) in [("from", "notes.txt", 7), ("to", "notes-2.txt", 13)] {
@@ -192,6 +218,8 @@ async fn doc_02_two_file_versions_compare_side_by_side() -> TestResult {
             assert_eq!(file["name"], name, "{compared}");
             assert_eq!(file["size"], size);
             assert!(file["media_type"].is_string());
+            // Plain words have no type their content tells, so the server says they are text.
+            assert_eq!(file["plain_text"], true, "{compared}");
             assert!(file["download_url"].is_string());
             assert!(compared[side].get("text").is_none());
         }

@@ -5,15 +5,15 @@ import { formatSize } from "../../shared/file-size.ts";
 import { unbroken } from "../../shared/format.ts";
 import type { FileBody } from "./reads.ts";
 
-/** A plain kind of a file for people, from its real type: *PDF*, *Text file*, *Picture* or just *File*. */
-function kindOf(mediaType: string): string {
-  if (mediaType === "application/pdf") {
+/** A plain kind of a file for people, from its real type: *PDF*, *Text file* (as the server read it), *Picture* or just *File*. */
+function kindOf(file: FileBody): string {
+  if (file.media_type === "application/pdf") {
     return t("documents.file-kind.pdf");
   }
-  if (mediaType.startsWith("text/")) {
+  if (file.plain_text) {
     return t("documents.file-kind.text");
   }
-  return mediaType.startsWith("image/")
+  return file.media_type.startsWith("image/")
     ? t("documents.file-kind.picture")
     : t("documents.file-kind.other");
 }
@@ -39,7 +39,7 @@ export function FileFacts({
         {t("documents.file-facts", {
           name: unbroken(file.name),
           size: formatSize(file.size),
-          kind: kindOf(file.media_type),
+          kind: kindOf(file),
         })}
       </span>
     </div>

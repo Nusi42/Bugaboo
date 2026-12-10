@@ -68,11 +68,7 @@ test.describe("a page", () => {
     });
     await expect(window.locator("mark")).not.toHaveCount(0);
     await inFourThemesAsWindow(page, `document-compare-page-${layout}`, MILESTONE);
-    // On a computer the window has a close control in its head too; the one of the footer comes last.
-    await window
-      .getByRole("button", { name: t("common.close"), exact: true })
-      .last()
-      .click();
+    await window.getByRole("button", { name: t("common.close"), exact: true }).click();
     await list
       .getByRole("button", { name: t("documents.versions.delete-named", { number: 1 }) })
       .click();

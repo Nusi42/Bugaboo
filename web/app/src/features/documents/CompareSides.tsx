@@ -6,7 +6,6 @@ import type { ReactNode } from "react";
 import { MarkedWords } from "../../shared/MarkedWords.tsx";
 import { compareRows } from "../../shared/text-compare.ts";
 import { FileFacts } from "./FileFacts.tsx";
-import { isTextFile, useFileText } from "./file-text.ts";
 import { savedText } from "./versions.ts";
 
 type Content = Schema<"VersionContentItem">;
@@ -71,22 +70,35 @@ function FileSides({ from, to }: { readonly from: Content; readonly to: Content 
   );
 }
 
-/** Two text files: their facts, and their words compared like a page once they are read. */
-function TextFileSides({ from, to }: { readonly from: Content; readonly to: Content }) {
-  const before = useFileText(from.file);
-  const after = useFileText(to.file);
+/** Two text files: their facts, and their words compared like a page. */
+function TextFileSides({
+  from,
+  to,
+  words,
+}: {
+  readonly from: Content;
+  readonly to: Content;
+  readonly words: readonly [string, string];
+}) {
   return (
     <div {...partOf(part.stack)}>
       <FileSides from={from} to={to} />
-      {before.data === undefined || after.data === undefined ? null : (
-        <PageSides from={before.data} to={after.data} />
-      )}
+      <PageSides from={words[0]} to={words[1]} />
     </div>
   );
 }
 
 /** What the two versions are, side by side: the words of a page or of a text file, or the files with their previews. */
-export function Sides({ from, to }: { readonly from: Content; readonly to: Content }) {
+export function Sides({
+  from,
+  to,
+  words,
+}: {
+  readonly from: Content;
+  readonly to: Content;
+  /** The words of two text files, read already; none for pages and for other files. */
+  readonly words: readonly [string, string] | undefined;
+}) {
   return (
     <div {...partOf(part.stack)}>
       <div {...partOf(part.textCompareRow)}>
@@ -98,10 +110,10 @@ export function Sides({ from, to }: { readonly from: Content; readonly to: Conte
       to.text !== undefined &&
       to.text !== null ? (
         <PageSides from={from.text} to={to.text} />
-      ) : isTextFile(from.file) && isTextFile(to.file) ? (
-        <TextFileSides from={from} to={to} />
-      ) : (
+      ) : words === undefined ? (
         <FileSides from={from} to={to} />
+      ) : (
+        <TextFileSides from={from} to={to} words={words} />
       )}
     </div>
   );

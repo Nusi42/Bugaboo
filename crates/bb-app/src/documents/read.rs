@@ -9,7 +9,7 @@ use bb_core::ErrorCode;
 use bb_core::document::{Document, DocumentVersion, EntryKind, Folder};
 use bb_core::document_restriction::Restricted;
 use bb_core::event::RecordKind;
-use bb_core::files::{LinkTarget, PreviewStatus};
+use bb_core::files::{LinkTarget, PreviewStatus, UNKNOWN_MEDIA_TYPE};
 use bb_core::own_fields_value::OwnValues;
 use bb_core::paging::{page_size, window};
 use bb_core::people_kinds::PeopleKind;
@@ -88,10 +88,18 @@ impl<S: AuthStore> Ctx<'_, S> {
         } else {
             None
         };
+        let plain_text = file.media_type.as_str() == UNKNOWN_MEDIA_TYPE
+            && self
+                .store()
+                .file_text(hash)
+                .await
+                .map_err(|error| internal::<S>(&error))?
+                .is_some_and(|read| read.text.is_some());
         Ok(Some(FileView {
             name: name.clone(),
             media_type: file.media_type.as_str().to_owned(),
             size: u64::try_from(file.size).unwrap_or(0),
+            plain_text,
             download_link: self.link_for(version.id, LinkTarget::File, actor.person.id)?,
             preview: version.preview,
             preview_link,

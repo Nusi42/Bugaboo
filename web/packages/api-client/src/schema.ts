@@ -9406,6 +9406,11 @@ export interface components {
       media_type: string;
       /** @description The name the file was uploaded with. */
       name: string;
+      /**
+       * @description Whether it is plain text: a file of no type its content tells, whose words the server has
+       *     read. A text file has its words compared like a page.
+       */
+      plain_text: boolean;
       /** @description Where the preview is: on its way (`pending`), `ready` or `without`. */
       preview: components["schemas"]["PreviewStatus"];
       /** @description The signed link of the preview, once it is `ready`. */

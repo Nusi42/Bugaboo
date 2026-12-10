@@ -1,4 +1,5 @@
 import { dataOf } from "@bugaboo/api-client";
+import { expect } from "@playwright/test";
 
 import { documentAddress } from "../../src/shared/document-address.ts";
 import { ada, bob, ownId, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
@@ -127,6 +128,29 @@ export async function lockFile(session: ApiSession, file: string): Promise<void>
   );
 }
 
+/**
+ * Waits until the server has read the words of the first two versions of a file: only then it says they are plain text,
+ * which the kind of the file and the compare of its words rely on.
+ */
+async function waitForWords(session: ApiSession, file: string): Promise<void> {
+  const params = {
+    path: { project: DOCUMENTS_PROJECT, document: file },
+    query: { from: 1, to: 2 },
+  };
+  await expect
+    .poll(
+      async () => {
+        const { data } = await session.client.GET(
+          "/api/v1/projects/{project}/documents/{document}/compare",
+          { params },
+        );
+        return data?.from.file?.plain_text === true && data.to.file?.plain_text === true;
+      },
+      { message: "the words of the file were read", timeout: 20_000 },
+    )
+    .toBe(true);
+}
+
 /** The file of the scene of versions: its name and, once the scene is made, its address. */
 export const versionedFile = { name: "wireframes.txt", id: "" };
 
@@ -150,6 +174,7 @@ export async function prepareVersions(server: Instance): Promise<void> {
     note: "Longer",
   });
   await uploadFile(admin, textFile(name, "three"), { document: versionedFile.id });
+  await waitForWords(admin, versionedFile.id);
   await admin.dispose();
 }
 

@@ -30412,7 +30412,16 @@
       "DocumentFileBody": {
         "type": "object",
         "description": "The file of a file document: its newest version.",
-        "required": ["name", "media_type", "size", "download_url", "preview", "check", "given"],
+        "required": [
+          "name",
+          "media_type",
+          "size",
+          "plain_text",
+          "download_url",
+          "preview",
+          "check",
+          "given"
+        ],
         "properties": {
           "check": {
             "$ref": "#/components/schemas/FileCheck",
@@ -30433,6 +30442,10 @@
           "name": {
             "type": "string",
             "description": "The name the file was uploaded with."
+          },
+          "plain_text": {
+            "type": "boolean",
+            "description": "Whether it is plain text: a file of no type its content tells, whose words the server has\nread. A text file has its words compared like a page."
           },
           "preview": {
             "$ref": "#/components/schemas/PreviewStatus",

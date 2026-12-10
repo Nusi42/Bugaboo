@@ -330,6 +330,9 @@ pub struct FileView {
     pub media_type: String,
     /// The size in bytes.
     pub size: u64,
+    /// Whether it is plain text: a file of no type its content tells, whose words the server has
+    /// read as UTF-8 (the text kept for search). A text file has its words compared like a page.
+    pub plain_text: bool,
     /// The signed link that downloads it, good for five minutes and for this person.
     pub download_link: String,
     /// Where its preview is.

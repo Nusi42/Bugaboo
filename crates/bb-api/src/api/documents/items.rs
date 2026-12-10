@@ -175,6 +175,9 @@ pub(crate) struct DocumentFileBody {
     media_type: String,
     /// The size in bytes.
     size: u64,
+    /// Whether it is plain text: a file of no type its content tells, whose words the server has
+    /// read. A text file has its words compared like a page.
+    plain_text: bool,
     /// The signed link that downloads the file: good for five minutes and for this reader only,
     /// and judged again when it is used.
     download_url: String,
@@ -197,6 +200,7 @@ impl From<&FileView> for DocumentFileBody {
             name: file.name.clone(),
             media_type: file.media_type.clone(),
             size: file.size,
+            plain_text: file.plain_text,
             download_url: url_of(&file.download_link),
             preview: file.preview,
             preview_url: file.preview_link.as_deref().map(url_of),
