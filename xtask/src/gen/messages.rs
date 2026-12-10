@@ -79,7 +79,7 @@ macro_rules! part {
 
 /// Every part, in the order of the files: `shared` and one per feature folder. A test compares the
 /// list with the folders, so a new feature cannot be left out.
-const PARTS: [Part; 50] = [
+const PARTS: [Part; 51] = [
     part!("about"),
     part!("access"),
     part!("account"),
@@ -109,6 +109,7 @@ const PARTS: [Part; 50] = [
     part!("many-changes"),
     part!("my-settings"),
     part!("notifications"),
+    part!("page-bar"),
     part!("people"),
     part!("pins"),
     part!("projects"),

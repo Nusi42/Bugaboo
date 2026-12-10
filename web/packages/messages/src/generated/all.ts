@@ -29,6 +29,7 @@ export { messages as longText } from "./long-text.ts";
 export { messages as manyChanges } from "./many-changes.ts";
 export { messages as mySettings } from "./my-settings.ts";
 export { messages as notifications } from "./notifications.ts";
+export { messages as pageBar } from "./page-bar.ts";
 export { messages as people } from "./people.ts";
 export { messages as pins } from "./pins.ts";
 export { messages as projects } from "./projects.ts";

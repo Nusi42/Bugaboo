@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { ActionMenu, iconName, partOf, part, type MenuAction } from "@bugaboo/ui";
 import { Toolbar } from "react-aria-components";
 
-import { BarMoreButton, PageBarButton, PageBarItem } from "../shell/index.ts";
+import { BarMoreButton, PageBarButton, PageBarItem } from "../page-bar/index.ts";
 import { TimerBarButton, TimerNotice, type EntryIssue } from "../time/index.ts";
 
 export interface IssueBarProps {

@@ -2,7 +2,7 @@ import { t } from "@bugaboo/messages";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 
-import { withProjectShortName } from "../../shared/paths.ts";
+import { withProjectShortName } from "../../shared/project-address.ts";
 import { projectPageAddress, projectPages, type ProjectPage } from "../../shared/project-pages.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
 import type { TrailStep } from "../shell/index.ts";

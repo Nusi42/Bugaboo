@@ -4,13 +4,8 @@ import { use } from "react";
 import { createPortal } from "react-dom";
 import { Toolbar } from "react-aria-components";
 
-import {
-  BarMoreButton,
-  BarSlot,
-  PageBarButton,
-  PageBarItem,
-  useHideAppBar,
-} from "../shell/index.ts";
+import { BarMoreButton, PageBarButton, PageBarItem } from "../page-bar/index.ts";
+import { BarSlot, useHideAppBar } from "../shell/index.ts";
 
 /** One button of the bar: what it is called, its icon and what it does. */
 export interface BarButton {

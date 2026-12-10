@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withProjectShortName } from "./paths.ts";
+import { withProjectShortName } from "./project-address.ts";
 
 describe("prj_02 an old short name of a project in an address", () => {
   it("is replaced and the rest of the address is kept", () => {

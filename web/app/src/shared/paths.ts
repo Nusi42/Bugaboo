@@ -279,14 +279,3 @@ export function projectSettingsMenuAddress(shortName: string): string {
 export function asksForSettingsMenu(searchStr: string): boolean {
   return new URLSearchParams(searchStr).has(SETTINGS_MENU_PARAM);
 }
-
-/**
- * The same address with another short name of its project: `/p/OLD/docs/K7Q2X/login-flow` with `NEW` is
- * `/p/NEW/docs/K7Q2X/login-flow`, the rest kept. An address outside a project is given back as it is.
- */
-export function withProjectShortName(address: string, shortName: string): string {
-  const [, first, , ...rest] = address.split("/");
-  return first === paths.project.split("/")[1]
-    ? ["", first, encodeURIComponent(shortName), ...rest].join("/")
-    : address;
-}
