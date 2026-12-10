@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 
 use super::documents_http::created;
 use super::documents_restricted_http::restricted;
-use super::http::{Browser, rig_and_app};
+use super::http::{Browser, Reply, rig_and_app};
 use super::issues_site::{Site, key_in, ok, text_in};
 use super::perf_queries::{Counter, assert_as_many_statements};
 
@@ -21,6 +21,12 @@ const PINS_AT_MOST: usize = 40;
 
 /// The most statements the list of recently opened runs.
 const OPENED_AT_MOST: usize = 40;
+
+/// The answer of a change, which has to be a success without a body.
+fn done(reply: Reply) -> Result<(), Failure> {
+    assert!(reply.status.is_success(), "{}", reply.body);
+    Ok(())
+}
 
 /// The statements one read of `path` runs after a read that warms the caches, and how many items it answered.
 async fn statements_of(
@@ -60,11 +66,11 @@ async fn perf_n1_thirty_pins_of_documents_run_as_many_statements_as_five() -> Te
         let pin = |kind: &str, id: &str| json!({"kind": kind, "target": id, "project": acme});
         let mut counter = Counter::on(&rig.database);
         for (kind, id) in &made[..5] {
-            ok(&ada.send("POST", PINS, Some(pin(kind, id))).await?)?;
+            done(ada.send("POST", PINS, Some(pin(kind, id))).await?)?;
         }
         let (on_five, five) = statements_of(&mut ada, &mut counter, PINS).await?;
         for (kind, id) in &made[5..] {
-            ok(&ada.send("POST", PINS, Some(pin(kind, id))).await?)?;
+            done(ada.send("POST", PINS, Some(pin(kind, id))).await?)?;
         }
         let (on_thirty, thirty) = statements_of(&mut ada, &mut counter, PINS).await?;
         assert_eq!((five, thirty), (5, PINS_MAX));
@@ -98,12 +104,12 @@ async fn perf_n1_ten_things_recently_opened_run_as_many_statements_as_five() -> 
         let mut counter = Counter::on(&rig.database);
         for body in &opens[..5] {
             rig.clock.advance(1);
-            ok(&ada.send("PUT", OPENED, Some(body.clone())).await?)?;
+            done(ada.send("PUT", OPENED, Some(body.clone())).await?)?;
         }
         let (on_five, five) = statements_of(&mut ada, &mut counter, OPENED).await?;
         for body in &opens[5..] {
             rig.clock.advance(1);
-            ok(&ada.send("PUT", OPENED, Some(body.clone())).await?)?;
+            done(ada.send("PUT", OPENED, Some(body.clone())).await?)?;
         }
         let (on_ten, ten) = statements_of(&mut ada, &mut counter, OPENED).await?;
         assert_eq!((five, ten), (5, RECENTLY_OPENED_MOST));
