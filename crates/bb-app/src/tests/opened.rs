@@ -70,8 +70,13 @@ async fn cfg_03_an_issue_that_is_not_there_is_refused_and_nothing_is_recorded() 
     assert!(refused.is_err());
     assert_eq!(listed(&world).await?, before);
     // Opening writes no event: the list is the person's own, not a change of a record.
+    let project = a_project(&world, "BETA").await?;
+    let issue = an_issue(&world, project).await?.to_string();
     let events = world.store.event_count();
-    opened_issue(&world, "BETA").await.map_err(text)?;
+    open_item(&world.ctx(), issue_request(&world, &issue))
+        .await
+        .map_err(text)?;
     assert_eq!(world.store.event_count(), events);
+    assert_eq!(listed(&world).await?.len(), before.len() + 1);
     Ok(())
 }
