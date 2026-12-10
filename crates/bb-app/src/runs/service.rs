@@ -20,6 +20,7 @@ use jiff::Timestamp;
 use serde_json::json;
 
 use super::RunStore;
+use super::pages::{MadePage, PAGE_FIELD, of_a_document, pages_made};
 use super::restore::{issue_change, restorable};
 use super::weigh::{Evaluation, Net, NetOfRun, weigh};
 use crate::access::Actor;
@@ -35,9 +36,9 @@ pub(super) const SKIPS_NAMED_MAX: usize = 50;
 
 /// The runs of one person, kept and undone through the context of a request.
 pub struct RunsOf<'a, 'c, S: AuthStore> {
-    ctx: &'a Ctx<'c, S>,
-    actor: &'a Actor,
-    token: &'a str,
+    pub(super) ctx: &'a Ctx<'c, S>,
+    pub(super) actor: &'a Actor,
+    pub(super) token: &'a str,
     /// The error that stopped the last undo half way, for the use case to record what went back
     /// first and then give the error up.
     interrupted: std::sync::Mutex<Option<AppError>>,
@@ -131,6 +132,21 @@ impl<'a, 'c, S: AuthStore> RunsOf<'a, 'c, S> {
             .is_some_and(|found| found.agent.is_some());
         let mut plan = Self::plan(self.evaluation(run, &net).await?, &net, of_an_agent);
         plan.versions = versions;
+        // A page, and a skip that names one, only where the reader sees the page now.
+        let mut seen_pages = std::collections::BTreeSet::new();
+        for page in &plan.pages_named {
+            if self.sees_page(page).await? {
+                seen_pages.insert(page.document);
+            }
+        }
+        plan.pages
+            .retain(|page| seen_pages.contains(&page.document));
+        let page_skips: Vec<UndoSkip> = plan
+            .skips
+            .iter()
+            .filter(|skip| skip.field == PAGE_FIELD && seen_pages.contains(&skip.entity.id))
+            .cloned()
+            .collect();
         let readable = |issue: &IssueId, field: &str, kind: UndoSkipKind| {
             masks
                 .get(issue)
@@ -147,6 +163,36 @@ impl<'a, 'c, S: AuthStore> RunsOf<'a, 'c, S> {
             super::issue_of(&skip.entity)
                 .is_some_and(|issue| readable(&issue, &skip.field, skip.kind))
         });
+        plan.skips.extend(page_skips);
+        Ok(plan)
+    }
+
+    /// The plan as the undo would judge each change now (M10-F12): the change of each issue by the
+    /// preview of the change of a single issue, and each page by the preview of its delete, as the
+    /// person who undoes. What the undo would refuse is a skip with the undo's reason, so the
+    /// preview never counts a change the undo skips.
+    pub(crate) async fn judged(&self, mut plan: Plan) -> Result<Plan, AppError> {
+        let mut kept = Vec::new();
+        for (issue, nets) in &plan.by_issue {
+            let version = plan.versions.get(issue).copied().unwrap_or_default();
+            if let Some(kind) = self
+                .put_back(*issue, version, nets, UndoMode::Preview)
+                .await?
+            {
+                kept.push(*issue);
+                plan.skips
+                    .extend(nets.iter().map(|net| skip_of_net(net, kind)));
+            }
+        }
+        plan.by_issue.retain(|issue, _| !kept.contains(issue));
+        let mut pages = Vec::new();
+        for page in std::mem::take(&mut plan.pages) {
+            match self.take_back_page(&page, UndoMode::Preview).await? {
+                None => pages.push(page),
+                Some(kind) => plan.skips.push(page_skip(&page, kind)),
+            }
+        }
+        plan.pages = pages;
         Ok(plan)
     }
 
@@ -154,6 +200,27 @@ impl<'a, 'c, S: AuthStore> RunsOf<'a, 'c, S> {
     fn plan(evaluation: Evaluation, net: &NetOfRun, of_an_agent: bool) -> Plan {
         let mut by_issue: BTreeMap<IssueId, Vec<Net>> = BTreeMap::new();
         let mut skips = evaluation.skips;
+        // The pages the run made go back into the trash; one that somebody changed since is named
+        // once, as the page, and stays (DOC-09).
+        let made = pages_made(net.changed());
+        let made_ids: Vec<bb_core::id::EntityId> = made.iter().map(|page| page.document).collect();
+        let mut pages = Vec::new();
+        for page in &made {
+            let since = skips
+                .iter()
+                .find(|skip| {
+                    skip.entity.id == page.document && skip.kind == UndoSkipKind::ChangedSince
+                })
+                .cloned();
+            match since {
+                Some(skip) => skips.push(UndoSkip {
+                    field: PAGE_FIELD.to_owned(),
+                    ..skip
+                }),
+                None => pages.push(page.clone()),
+            }
+        }
+        skips.retain(|skip| !made_ids.contains(&skip.entity.id) || skip.field == PAGE_FIELD);
         // A comment is named under its issue, which each event of a comment says.
         let comment_issues = comment_issues_of(net.changed());
         // The comments an agent made in its run go with the undo. A comment it only edited or put
@@ -175,6 +242,9 @@ impl<'a, 'c, S: AuthStore> RunsOf<'a, 'c, S> {
         skips.retain(|skip| !goes(&skip.entity));
         let mut named_issues = std::collections::BTreeSet::new();
         for net in evaluation.back {
+            if of_a_document(&net) && made_ids.contains(&net.entity.id) {
+                continue;
+            }
             if net.entity.kind.as_str() == RecordKind::Comment.code() {
                 if goes(&net.entity) {
                     continue;
@@ -215,6 +285,8 @@ impl<'a, 'c, S: AuthStore> RunsOf<'a, 'c, S> {
             versions: BTreeMap::new(),
             skips,
             thrown,
+            pages,
+            pages_named: made,
             version: evaluation.version,
         }
     }
@@ -266,6 +338,10 @@ pub(crate) struct Plan {
     skips: Vec<UndoSkip>,
     /// The comments an agent wrote in its run, each with its issue: they are thrown away.
     thrown: Vec<(bb_core::id::EntityId, IssueId)>,
+    /// The pages the run made that go back into the trash.
+    pages: Vec<MadePage>,
+    /// Every page the run made, also those that stay: whether the reader sees each is asked once.
+    pages_named: Vec<MadePage>,
     version: UndoVersion,
 }
 
@@ -276,6 +352,7 @@ impl Plan {
             .map(|nets| nets.len() as u64)
             .sum::<u64>()
             + self.thrown.len() as u64
+            + self.pages.len() as u64
     }
 
     fn preview(self) -> UndoPreview {
@@ -411,7 +488,8 @@ impl<S: AuthStore> RunStore for RunsOf<'_, '_, S> {
 
     async fn preview_undo(&self, run: RunId) -> Result<UndoPreview, AppError> {
         self.ctx.own_run(self.actor, run).await?;
-        Ok(self.plan_for_reader(run).await?.preview())
+        let plan = self.plan_for_reader(run).await?;
+        Ok(self.judged(plan).await?.preview())
     }
 
     async fn undo_run(
@@ -427,7 +505,8 @@ impl<S: AuthStore> RunStore for RunsOf<'_, '_, S> {
         self.ctx.own_run(self.actor, run).await?;
         let plan = self.plan_for_reader(run).await?;
         if plan.version != *version {
-            return Ok(UndoOutcome::Changed(plan.preview()));
+            // The newer preview is judged as the undo would do it, like every preview (M10-F12).
+            return Ok(UndoOutcome::Changed(self.judged(plan).await?.preview()));
         }
         Ok(UndoOutcome::Undone(self.apply_plan(run, plan).await?))
     }
@@ -443,21 +522,30 @@ impl<S: AuthStore> RunsOf<'_, '_, S> {
         self.ctx.set_reason(Some(bb_core::run::undo_reason(run)));
         for (issue, nets) in &plan.by_issue {
             let version = plan.versions.get(issue).copied().unwrap_or_default();
-            match self.restore(*issue, version, nets).await {
-                Ok(()) => undone += nets.len() as u64,
-                Err(Failed::Kept(kind)) => skips.extend(nets.iter().map(|net| UndoSkip {
-                    entity: net.entity.clone(),
-                    field: net.field.clone(),
-                    kind,
-                    by: None,
-                    at: None,
-                })),
-                Err(Failed::Error(error)) => {
+            match self.put_back(*issue, version, nets, UndoMode::Write).await {
+                Ok(None) => undone += nets.len() as u64,
+                Ok(Some(kind)) => skips.extend(nets.iter().map(|net| skip_of_net(net, kind))),
+                Err(error) => {
                     *self
                         .interrupted
                         .lock()
                         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error);
                     break;
+                }
+            }
+        }
+        for page in &plan.pages {
+            if !self.not_interrupted() {
+                break;
+            }
+            match self.take_back_page(page, UndoMode::Write).await {
+                Ok(None) => undone += 1,
+                Ok(Some(kind)) => skips.push(page_skip(page, kind)),
+                Err(error) => {
+                    *self
+                        .interrupted
+                        .lock()
+                        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(error);
                 }
             }
         }
@@ -502,11 +590,46 @@ impl<S: AuthStore> RunsOf<'_, '_, S> {
     }
 }
 
-/// Why the fields of an issue were not put back: a reason to keep them as they are, or an error
-/// that is no reason (the database was busy, something broke), which goes up and is no skip.
-enum Failed {
-    Kept(UndoSkipKind),
-    Error(AppError),
+/// Whether a change of an undo is only judged, for its preview, or written.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum UndoMode {
+    /// Judge it as the write would, and write nothing.
+    Preview,
+    /// Write it.
+    Write,
+}
+
+/// What became of one change of an undo: none when it goes (or went) back, the reason it stays
+/// when the change was refused for a reason to keep it, or the error that is no reason (the
+/// database was busy, something broke), which goes up and is no skip. The one mapping of a preview
+/// and a write, for every kind of change.
+pub(super) fn outcome_of<T>(result: Result<T, AppError>) -> Result<Option<UndoSkipKind>, AppError> {
+    match result {
+        Ok(_) => Ok(None),
+        Err(error) => skip_of(error).map(|reason| Some(kept(reason))),
+    }
+}
+
+/// A field of an issue that stays, with why.
+fn skip_of_net(net: &Net, kind: UndoSkipKind) -> UndoSkip {
+    UndoSkip {
+        entity: net.entity.clone(),
+        field: net.field.clone(),
+        kind,
+        by: None,
+        at: None,
+    }
+}
+
+/// A page that stays, with why.
+fn page_skip(page: &MadePage, kind: UndoSkipKind) -> UndoSkip {
+    UndoSkip {
+        entity: page.record(),
+        field: PAGE_FIELD.to_owned(),
+        kind,
+        by: None,
+        at: None,
+    }
 }
 
 /// The skip a reason of the judgment of a change is, in the words of an undo.
@@ -521,16 +644,22 @@ fn kept(reason: SkipReason) -> UndoSkipKind {
 
 impl<S: AuthStore> RunsOf<'_, '_, S> {
     /// Puts the fields of one issue back by the use case of a single change, as the person who
-    /// undoes, on the version the plan saw; the reason it did not is the kind of skip.
-    async fn restore(&self, issue: IssueId, version: i64, nets: &[Net]) -> Result<(), Failed> {
-        let input = issue_change(self.token, issue, version, nets)
-            .ok_or(Failed::Kept(UndoSkipKind::NotUndoable))?;
-        match change_issue::<_, IssueView>(self.ctx, input).await {
-            Ok(_) => Ok(()),
-            Err(error) => match skip_of(error) {
-                Ok(reason) => Err(Failed::Kept(kept(reason))),
-                Err(error) => Err(Failed::Error(error)),
-            },
+    /// undoes, on the version the plan saw, or only judges it (`mode`); the reason it stays.
+    async fn put_back(
+        &self,
+        issue: IssueId,
+        version: i64,
+        nets: &[Net],
+        mode: UndoMode,
+    ) -> Result<Option<UndoSkipKind>, AppError> {
+        let Some(input) = issue_change(self.token, issue, version, nets) else {
+            return Ok(Some(UndoSkipKind::NotUndoable));
+        };
+        match mode {
+            UndoMode::Preview => {
+                outcome_of(self.ctx.preview_change_issue(self.actor, &input).await)
+            }
+            UndoMode::Write => outcome_of(change_issue::<_, IssueView>(self.ctx, input).await),
         }
     }
 }

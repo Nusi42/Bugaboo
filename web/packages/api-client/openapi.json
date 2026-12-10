@@ -43738,6 +43738,17 @@
             "type": "boolean",
             "description": "Somebody changed it afterwards, and it was the reader."
           },
+          "document": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NotifiedDocumentRef",
+                "description": "The page the run made that stays, when the reader may see it; the field is then `page`."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "field": {
             "type": "string",
             "description": "The field."

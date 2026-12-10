@@ -16292,6 +16292,7 @@ export interface components {
       by?: components["schemas"]["PersonRef"] | null;
       /** @description Somebody changed it afterwards, and it was the reader. */
       by_you: boolean;
+      document?: components["schemas"]["NotifiedDocumentRef"] | null;
       /** @description The field. */
       field: string;
       issue?: components["schemas"]["IssueRef"] | null;

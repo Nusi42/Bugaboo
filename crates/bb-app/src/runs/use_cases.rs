@@ -121,6 +121,8 @@ impl Masked for RunChangesPage {}
 pub struct UndoSkipView {
     /// The issue, when the reader may see it.
     pub issue: Option<IssueLine>,
+    /// The page the run made that stays, when the reader may see it (DOC-09).
+    pub document: Option<crate::documents::DocumentLine>,
     /// The field, in the words of the history.
     pub field: String,
     /// The name of an own field; none for a field of the catalogue.
@@ -190,6 +192,24 @@ impl<S: AuthStore> Ctx<'_, S> {
         })
     }
 
+    /// The page a skip names, as the actor sees it now; none for a skip of an issue and for a page
+    /// they do not see.
+    async fn page_of_skip(
+        &self,
+        actor: &crate::access::Actor,
+        entity: &bb_core::event::EntityRef,
+    ) -> Result<Option<crate::documents::DocumentLine>, AppError> {
+        let Some(document) = self.seen_document_of(actor, entity).await? else {
+            return Ok(None);
+        };
+        Ok(self
+            .document_lines(std::slice::from_ref(&document))
+            .await?
+            .into_iter()
+            .flatten()
+            .next())
+    }
+
     /// The names of the skips as the actor reads them.
     async fn skip_views(
         &self,
@@ -215,9 +235,11 @@ impl<S: AuthStore> Ctx<'_, S> {
                 ),
                 None => None,
             };
+            let document = self.page_of_skip(actor, &skip.entity).await?;
             views.push(UndoSkipView {
                 by,
                 issue,
+                document,
                 field: skip.field.clone(),
                 name: reader.own_field_name(&skip.field),
                 kind: skip.kind,

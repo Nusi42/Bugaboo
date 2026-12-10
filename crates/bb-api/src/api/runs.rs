@@ -170,6 +170,9 @@ pub(crate) struct UndoSkipBody {
     /// The issue, when the reader may see it.
     #[serde(skip_serializing_if = "Option::is_none")]
     issue: Option<IssueRef>,
+    /// The page the run made that stays, when the reader may see it; the field is then `page`.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    document: Option<super::notifications::NotifiedDocumentRef>,
     /// The field.
     field: String,
     /// The name of an own field.
@@ -191,6 +194,10 @@ impl From<&UndoSkipView> for UndoSkipBody {
     fn from(skip: &UndoSkipView) -> Self {
         Self {
             issue: skip.issue.as_ref().map(IssueRef::from),
+            document: skip
+                .document
+                .as_ref()
+                .map(super::notifications::NotifiedDocumentRef::from),
             field: skip.field.clone(),
             name: skip.name.clone(),
             kind: skip.kind,

@@ -352,6 +352,29 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await?;
         Ok((actor, reached, entry))
     }
+
+    /// What a delete of `input` starts from, judged as [`delete_document`] judges it before it
+    /// writes: the folder or document is outside the trash and nobody else holds a lock on it.
+    async fn deletable(&self, input: &DeleteDocument) -> Result<(Actor, Reached, Entry), AppError> {
+        let (actor, reached, current) = self.entry_to_delete(input).await?;
+        if current.in_trash() {
+            return Err(not_found());
+        }
+        self.refuse_others_lock(&current, actor.person.id).await?;
+        Ok((actor, reached, current))
+    }
+
+    /// Whether [`delete_document`] would put what `input` names into the trash now, without
+    /// writing anything: what the preview of *Undo my run* judges a page by (M10-F12).
+    ///
+    /// # Errors
+    /// As for [`delete_document`], besides a change made meanwhile.
+    pub(crate) async fn preview_delete_document(
+        &self,
+        input: &DeleteDocument,
+    ) -> Result<(), AppError> {
+        self.deletable(input).await.map(drop)
+    }
 }
 
 /// Puts a folder with everything in it, or a document, into the trash in one change; *Undo*
@@ -365,14 +388,10 @@ pub async fn delete_document<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: DeleteDocument,
 ) -> Result<Authorized<DocumentView>, AppError> {
-    let (actor, Reached { project, seen }, current) = ctx.entry_to_delete(&input).await?;
+    let (actor, Reached { project, seen }, current) = ctx.deletable(&input).await?;
     let Seen {
         held, restrictions, ..
     } = seen;
-    if current.in_trash() {
-        return Err(not_found());
-    }
-    ctx.refuse_others_lock(&current, actor.person.id).await?;
     let now = ctx.now();
     let after = changed_entry(
         &current,

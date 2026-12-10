@@ -5,6 +5,7 @@
 mod agent_handoff;
 mod agent_history;
 mod agent_limits;
+mod agent_pages;
 mod agent_requests;
 mod agent_requests_bound;
 mod agent_tools;

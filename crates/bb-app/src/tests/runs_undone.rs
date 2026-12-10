@@ -137,12 +137,23 @@ async fn ai_38_the_preview_leaves_out_unreadable_fields_and_names_a_comment() ->
         .await?;
     }
     let preview = preview_of(&world, &reader, run).await?;
-    // The priority is the reader's blind spot: only the title goes back, the comment stays.
-    assert_eq!(preview.goes_back, 1);
-    assert_eq!(preview.skipped, 1);
-    assert_eq!(preview.skips[0].field, "comment");
-    assert_eq!(preview.skips[0].kind, UndoSkipKind::Comment);
-    assert!(preview.skips[0].issue.is_some());
+    // The priority is the reader's blind spot and is in no number. The title the reader may only
+    // see stays for the missing right, as the undo judges it (M10-F12), and the comment stays.
+    assert_eq!(preview.goes_back, 0);
+    assert_eq!(preview.skipped, 2);
+    let comment = preview
+        .skips
+        .iter()
+        .find(|skip| skip.field == "comment")
+        .ok_or("the comment is named")?;
+    assert_eq!(comment.kind, UndoSkipKind::Comment);
+    assert!(comment.issue.is_some());
+    assert!(
+        preview
+            .skips
+            .iter()
+            .any(|skip| skip.field == "title" && skip.kind == UndoSkipKind::NotAllowed)
+    );
     Ok(())
 }
 
@@ -305,7 +316,9 @@ async fn ai_38_a_field_kept_for_a_missing_right_says_so_after_a_mixed_undo() -> 
         change_in_run(&world, &admin, run, each, 1, Priority::Critical).await?;
     }
     let preview = preview_of(&world, &bob.session_token, run).await?;
-    assert_eq!(preview.goes_back, 2);
+    // The preview judges each change as the undo does (M10-F12): the issue Bob may only see stays.
+    assert_eq!(preview.goes_back, 1);
+    assert_eq!(preview.skips[0].kind, UndoSkipKind::NotAllowed);
     let done = undo(&world, &bob.session_token, run, preview).await?;
     assert_eq!(done.goes_back, 1);
     let outcomes = outcomes_of(&world, &bob.session_token, run).await?;

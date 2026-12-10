@@ -493,6 +493,37 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
     }
 
+    /// The document a record of events names, when it is one and `actor` sees it now, as a
+    /// request reads it (an agent or an AI app as AI); none for any other record.
+    ///
+    /// # Errors
+    /// An internal error when the engine or the store fails.
+    pub(crate) async fn seen_document_of(
+        &self,
+        actor: &Actor,
+        record: &EntityRef,
+    ) -> Result<Option<Document>, AppError> {
+        if record.kind != bb_core::event::EntityKind::from(RecordKind::Document) {
+            return Ok(None);
+        }
+        let Ok(id) = bb_core::id::DocumentId::from_bytes(record.id.to_bytes()) else {
+            return Ok(None);
+        };
+        let Some(document) = self
+            .store()
+            .document_by_id(id)
+            .await
+            .map_err(|error| internal::<S>(&error))?
+        else {
+            return Ok(None);
+        };
+        let seen = self
+            .sight_of_actor(actor, document.project)
+            .await?
+            .is_some_and(|sight| sight.sees_document(&document));
+        Ok(seen.then_some(document))
+    }
+
     /// The folder or document of the project at `address`, whoever sees it.
     async fn any_entry_at(&self, project: ProjectId, address: &str) -> Result<Entry, AppError> {
         let address = address_of(address)?;
