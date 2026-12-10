@@ -20,7 +20,6 @@ use crate::keeping::OldCount;
 use crate::search::SearchFailure;
 use crate::store_macros::{queries, reads, writes};
 
-/// What the document use cases need from storage.
 /// Which folders the way up from an entry goes through.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TreeOf {
@@ -30,6 +29,7 @@ pub enum TreeOf {
     WithTrashed,
 }
 
+/// What the document use cases need from storage.
 pub trait DocumentStore: AttachmentStore + 'static {
     /// The folders and documents the reader sees that have every word of the search, at most its
     /// limit of each kind after its cursor, each kind in its order (DOC-05), within the time of a

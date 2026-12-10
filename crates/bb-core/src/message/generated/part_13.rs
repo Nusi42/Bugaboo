@@ -46,6 +46,9 @@ pub const COOKIE_CSRF_PURPOSE: MessageKey = MessageKey::new("cookie.csrf.purpose
 /// The message `document-member.folder`.
 pub const DOCUMENT_MEMBER_FOLDER: MessageKey = MessageKey::new("document-member.folder");
 
+/// The message `documents.restricted.menu`.
+pub const DOCUMENTS_RESTRICTED_MENU: MessageKey = MessageKey::new("documents.restricted.menu");
+
 /// The message `error.workflow.cannot-fill`.
 pub const ERROR_WORKFLOW_CANNOT_FILL: MessageKey = MessageKey::new("error.workflow.cannot-fill");
 
