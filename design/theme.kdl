@@ -19279,7 +19279,7 @@ part "app-layout[variant=side] card:has(list-editor.list pane[variant=folds])" "
 
 // A low window on a computer: the boxes keep their least height and the main column scrolls them into reach (UX §6.5).
 // A phone keeps its one box: its main column holds the list there.
-part "app-layout.main:has(documents[variant=computer])" "app-layout.main:has(documents[variant=tablet])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(timeline-body)" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(issue-body[variant=split])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(list-main search-results)" {
+part "app-layout:not(app-layout[variant=phone]) app-layout.main:has(timeline-body)" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(issue-body[variant=split])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(list-main search-results)" {
     media "screen and (max-height: $size-low-window)" {
         overflow-y auto
     }

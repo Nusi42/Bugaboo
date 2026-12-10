@@ -13156,8 +13156,6 @@ textarea,
 }
 
 @media screen and (max-height: 680px) {
-  [data-part="app-layout.main"]:has([data-part="documents"][data-variant~="computer"]),
-  [data-part="app-layout.main"]:has([data-part="documents"][data-variant~="tablet"]),
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
     [data-part="app-layout.main"]:has([data-part="timeline-body"]),
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
