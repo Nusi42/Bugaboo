@@ -16,6 +16,7 @@ use bb_core::paging::page_size;
 use bb_policy::{Authorized, Permission, Place};
 use bb_searchlang::{MAX_TEXT_BYTES, Span, words_mistakes};
 
+use super::store::TreeOf;
 use super::types::{DocumentHitPage, DocumentHitView, DocumentSearchQuery, FolderStep};
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx};
@@ -165,7 +166,7 @@ pub async fn search_documents<S: AuthStore>(
     let parents: Vec<FolderId> = hits.iter().filter_map(|entry| entry.parent).collect();
     let folders = ctx
         .store()
-        .folders_above(parents, (&paths_sight, began))
+        .folders_above(parents, TreeOf::Live, (&paths_sight, began))
         .await
         .map_err(stopped)?;
     let by_id: HashMap<FolderId, &Folder> =

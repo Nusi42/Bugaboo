@@ -16,6 +16,7 @@ use jiff::Timestamp;
 
 use super::place::Reached;
 use super::search::path_of;
+use super::store::TreeOf;
 use super::types::{TrashPage, TrashQuery, TrashedView};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::search::stopped;
@@ -94,14 +95,15 @@ pub async fn documents_trash<S: AuthStore>(
     people.sort();
     people.dedup();
     ctx.preload_people(&people).await?;
-    // The folders each entry was in, as far as the reader sees them: the one rule of the paths of a search. Its read leaves
-    // out a folder that is itself in the trash (the path of an entry then ends below it), and it keeps the time budget of a
-    // search, which a page of a few entries never nears.
+    // The folders each entry was in, as far as the reader sees them: the one rule of the paths of a search, over the whole
+    // tree, the folders in the trash too, since an entry deleted before its folder stood in that folder. It keeps the time
+    // budget of a search, which a page of a few entries never nears.
     let parents: Vec<_> = shown.iter().filter_map(|each| each.parent).collect();
     let above = ctx
         .store()
         .folders_above(
             parents,
+            TreeOf::WithTrashed,
             (std::slice::from_ref(&sight), std::time::Instant::now()),
         )
         .await

@@ -15,7 +15,7 @@ mod versions;
 
 pub(crate) use trash::{trashed_documents_where, trashed_folders_where};
 
-use bb_app::documents::DocumentStore;
+use bb_app::documents::{DocumentStore, TreeOf};
 use bb_app::keeping::OldCount;
 use bb_app::search::SearchFailure;
 use bb_core::document::{
@@ -540,9 +540,10 @@ impl DocumentStore for AuthStorage {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
+        tree: TreeOf,
         sights: (&[DocumentSight], std::time::Instant),
     ) -> Result<Vec<Folder>, SearchFailure> {
-        above::folders_above(self.database(), parents, sights).await
+        above::folders_above(self.database(), parents, tree, sights).await
     }
 
     async fn newest_files_without_text(&self) -> Result<Vec<Digest>, StoreError> {

@@ -56,7 +56,7 @@ pub use ready_made::{
 pub use restrict::restrict_document;
 pub use restriction_store::RestrictionStore;
 pub use search::search_documents;
-pub use store::DocumentStore;
+pub use store::{DocumentStore, TreeOf};
 pub use text::queue_missing_texts;
 pub use trash::documents_trash;
 pub use types::*;

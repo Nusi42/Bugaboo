@@ -113,6 +113,41 @@ async fn doc_08_the_trash_says_which_folders_an_entry_was_in_as_far_as_the_reade
 }
 
 #[tokio::test]
+async fn doc_08_a_page_deleted_before_its_folder_still_says_it_was_in_that_folder() -> TestResult {
+    each_database("doc_08_trash_from_trashed_parent", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let plan = text_in(
+            &created(&mut ada, acme, "page", "Plan", Some(&specs)).await?,
+            "id",
+        )?;
+        let delete = |id: &str| format!("{}/{id}", documents(acme));
+        ok(&ada.send("DELETE", &delete(&plan), None).await?)?;
+        rig.clock.advance(60);
+        ok(&ada.send("DELETE", &delete(&specs), None).await?)?;
+        let listed = trash(&mut ada, acme, "").await?;
+        assert_eq!(names(&listed), ["Specs", "Plan"]);
+        let from = |at: usize| -> Vec<String> {
+            listed["items"][at]["from"]
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|step| step["name"].as_str().map(str::to_owned))
+                .collect()
+        };
+        assert!(from(0).is_empty());
+        assert_eq!(from(1), ["Specs"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
 async fn doc_03_the_list_of_a_folder_marks_what_is_restricted_by_itself_or_by_a_folder_above()
 -> TestResult {
     each_database("doc_03_list_marks", async |db| {

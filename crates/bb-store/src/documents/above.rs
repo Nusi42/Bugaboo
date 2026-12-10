@@ -1,6 +1,7 @@
-//! The folders above the hits of *Search documents* (DOC-05): one statement for each level up, only
-//! the folders the reader sees, within the time of the search.
+//! The folders above the hits of *Search documents* (DOC-05) and above the entries of the trash: one
+//! statement for each level up, only the folders the reader sees, within the time of the search.
 
+use bb_app::documents::TreeOf;
 use bb_app::search::SearchFailure;
 use bb_core::document::Folder;
 use bb_core::document_restriction::DocumentSight;
@@ -16,6 +17,7 @@ use crate::schema::FolderRow;
 pub(super) async fn folders_above(
     database: &Database,
     parents: Vec<FolderId>,
+    tree: TreeOf,
     (sights, began): (&[DocumentSight], std::time::Instant),
 ) -> Result<Vec<Folder>, SearchFailure> {
     let mut found: Vec<Folder> = Vec::new();
@@ -29,8 +31,10 @@ pub(super) async fn folders_above(
                 Expr::col((FolderRow::Table, FolderRow::Id))
                     .is_in(level.iter().map(|folder| folder.stored())),
             )
-            .cond_where(Cond::all().add(folder_sight_condition(sights)))
-            .and_where(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null());
+            .cond_where(Cond::all().add(folder_sight_condition(sights)));
+        if tree == TreeOf::Live {
+            select.and_where(Expr::col((FolderRow::Table, FolderRow::DeletedAt)).is_null());
+        }
         let folders = database
             .fetch_all_within(&select, crate::search::time_left(began)?)
             .await

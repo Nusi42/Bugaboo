@@ -12,7 +12,7 @@ use bb_core::version::{Version, next};
 use jiff::Timestamp;
 
 use super::fake::{FakeError, FakeStore, Tx};
-use crate::documents::DocumentStore;
+use crate::documents::{DocumentStore, TreeOf};
 use crate::keeping::OldCount;
 
 impl DocumentStore for FakeStore {
@@ -203,13 +203,14 @@ impl DocumentStore for FakeStore {
     async fn folders_above(
         &self,
         parents: Vec<FolderId>,
+        tree: TreeOf,
         (sights, _began): (&[DocumentSight], std::time::Instant),
     ) -> Result<Vec<Folder>, SearchFailure> {
         let shared = self.lock();
         let seen = |id: FolderId| {
             shared.state.folders.iter().find(|each| {
                 each.id == id
-                    && each.deleted_at.is_none()
+                    && (tree == TreeOf::WithTrashed || each.deleted_at.is_none())
                     && sights.iter().any(|sight| sight.sees_folder(each))
             })
         };

@@ -21,6 +21,15 @@ use crate::search::SearchFailure;
 use crate::store_macros::{queries, reads, writes};
 
 /// What the document use cases need from storage.
+/// Which folders the way up from an entry goes through.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TreeOf {
+    /// The folders that are not in the trash: the way of a hit of a search.
+    Live,
+    /// Every folder, the trashed ones too: where an entry of the trash stood.
+    WithTrashed,
+}
+
 pub trait DocumentStore: AttachmentStore + 'static {
     /// The folders and documents the reader sees that have every word of the search, at most its
     /// limit of each kind after its cursor, each kind in its order (DOC-05), within the time of a
@@ -31,12 +40,14 @@ pub trait DocumentStore: AttachmentStore + 'static {
     ) -> impl Future<Output = Result<Vec<FoundEntry>, SearchFailure>> + Send;
 
     /// The folders above `parents`, up to the top or to the first one the reader of `sights` may not
-    /// see, which is left out with everything above it: the paths of the hits of a search. One
+    /// see, which is left out with everything above it: the paths of the hits of a search and of the
+    /// entries of the trash. `tree` says whether a folder in the trash counts. One
     /// statement for each level, whatever the number of hits, within what is left of the time of
     /// the search that began at `began`.
     fn folders_above(
         &self,
         parents: Vec<FolderId>,
+        tree: TreeOf,
         sight: (&[DocumentSight], std::time::Instant),
     ) -> impl Future<Output = Result<Vec<Folder>, SearchFailure>> + Send;
 
