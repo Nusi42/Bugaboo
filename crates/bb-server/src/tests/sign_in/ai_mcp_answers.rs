@@ -3,7 +3,9 @@
 //! says what changed and the version it saved, where its preview says what would change.
 
 use bb_app::access::StartingRole;
+use bb_app::ai::tools::registry;
 use bb_core::ErrorCode;
+use bb_core::ai::{Tool, ToolEffect};
 use bb_testing::{TestResult, each_database};
 use serde_json::json;
 
@@ -232,11 +234,22 @@ async fn ai_04_tools_list_offers_only_the_tools_a_person_may_use_somewhere() -> 
         ai_on(&rig).await?;
         let mcp = Mcp::new(&app);
         for (role, name, offered) in [
-            (StartingRole::Hr, "hana", 0),
-            (StartingRole::Viewer, "vic", 7),
-            (StartingRole::Guest, "gus", 11),
+            (StartingRole::Hr, "hana", Vec::new()),
+            (StartingRole::Viewer, "vic", reading()),
+            // What a Guest may do is the point here, so it is named by hand: the issues they
+            // report and their comments, but no documents and no time of their own (the role
+            // holds neither `see-documents` nor `book-time`).
+            (
+                StartingRole::Guest,
+                "gus",
+                GUEST.map(str::to_owned).to_vec(),
+            ),
             // A team member may create agents, so the tools of programs are offered too.
-            (StartingRole::TeamMember, "tom", 16),
+            (
+                StartingRole::TeamMember,
+                "tom",
+                [reading(), changing(), of_programs()].concat(),
+            ),
         ] {
             let (mut person, _) = site.person(role, name).await?;
             let signed = sign_in_app(
@@ -253,13 +266,15 @@ async fn ai_04_tools_list_offers_only_the_tools_a_person_may_use_somewhere() -> 
                     json!({"jsonrpc": "2.0", "id": 1, "method": "tools/list"}),
                 )
                 .await?;
-            let tools = listed.json["result"]["tools"]
+            let tools: Vec<String> = listed.json["result"]["tools"]
                 .as_array()
                 .ok_or("no tools")?
-                .clone();
-            assert_eq!(tools.len(), offered, "{role:?}: {}", listed.json);
+                .iter()
+                .filter_map(|tool| tool["name"].as_str().map(str::to_owned))
+                .collect();
+            assert_eq!(tools, offered, "{role:?}");
             // A tool left out is still refused when it is called by its name.
-            if offered == 0 {
+            if offered.is_empty() {
                 let refused = mcp
                     .call_tool(&signed, "create_issue", json!({"project": "ACME"}))
                     .await?;
@@ -583,9 +598,8 @@ async fn ai_03_a_search_never_tells_a_name_known_only_from_a_project_kept_from_a
     .await
 }
 
-/// The tools of the people, in the order of the registry: the five that read, then those that
-/// change.
-const READING: [&str; 7] = [
+/// The tools an app of a Guest is offered, in the order of the registry.
+const GUEST: [&str; 11] = [
     "search_issues",
     "search_totals",
     "get_issue",
@@ -593,19 +607,38 @@ const READING: [&str; 7] = [
     "list_releases",
     "get_my_work",
     "relation_map",
-];
-const CHANGING: [&str; 7] = [
     "create_issue",
     "update_issue",
     "change_status",
     "add_comment",
-    "log_time",
-    "start_timer",
-    "stop_timer",
 ];
+
+/// The names of the tools of the registry an app of a person may be offered that `keep` keeps, in
+/// the order of the registry. Read from the registry itself, so a new tool is expected where the
+/// registry puts it; the tools of agents are never offered to an app.
+fn offered_to_apps(keep: impl Fn(Tool, ToolEffect) -> bool) -> Vec<String> {
+    registry::<bb_store::AuthStorage>()
+        .into_iter()
+        .filter(|spec| !spec.tool.is_for_agents() && keep(spec.tool, spec.effect()))
+        .map(|spec| spec.name().to_owned())
+        .collect()
+}
+
+/// The tools of the people that read.
+fn reading() -> Vec<String> {
+    offered_to_apps(|tool, effect| effect == ToolEffect::Reads && !tool.is_for_programs())
+}
+
+/// The tools of the people that change something.
+fn changing() -> Vec<String> {
+    offered_to_apps(|tool, effect| effect == ToolEffect::Changes && !tool.is_for_programs())
+}
+
 /// The tools of programs, offered to an app of a person who may create agents somewhere (ADR-0029,
 /// amendment M9).
-const OF_PROGRAMS: [&str; 2] = ["ask_for_agents", "collect_agent_keys"];
+fn of_programs() -> Vec<String> {
+    offered_to_apps(|tool, _| tool.is_for_programs())
+}
 
 /// The names of the tools `tools/list` offers to the token.
 async fn tool_names(
@@ -645,8 +678,8 @@ async fn ai_04_an_app_of_an_administrator_is_offered_the_tools_before_any_projec
             "see-only",
         )
         .await?;
-        assert_eq!(tool_names(&mcp, &looking).await?, READING);
-        let changing = sign_in_app(
+        assert_eq!(tool_names(&mcp, &looking).await?, reading());
+        let doing = sign_in_app(
             &mcp,
             &mut ada,
             "Claude Code",
@@ -655,8 +688,8 @@ async fn ai_04_an_app_of_an_administrator_is_offered_the_tools_before_any_projec
         )
         .await?;
         assert_eq!(
-            tool_names(&mcp, &changing).await?,
-            [&READING[..], &CHANGING[..], &OF_PROGRAMS[..]].concat()
+            tool_names(&mcp, &doing).await?,
+            [reading(), changing(), of_programs()].concat()
         );
         Ok(())
     })
@@ -703,7 +736,7 @@ async fn ai_04_once_there_are_projects_they_decide_which_tools_an_app_is_offered
         .await?;
         assert_eq!(
             tool_names(&mcp, &adas).await?,
-            [&READING[..], &CHANGING[..], &OF_PROGRAMS[..]].concat()
+            [reading(), changing(), of_programs()].concat()
         );
         // Her only project kept from AI leaves her role for the whole organization nothing.
         ok(&ada
