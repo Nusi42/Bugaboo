@@ -154,6 +154,14 @@ impl Scene<'_> {
         Ok(id)
     }
 
+    /// The request of the trash list. What is in the trash is the page of the scene: an outsider is
+    /// not told of it.
+    async fn trash_request(&self, ada: &mut Browser, base: &str) -> Result<Request, Failure> {
+        let page = self.page(ada).await?;
+        ok(&ada.send("DELETE", &format!("{base}/{page}"), None).await?)?;
+        Ok(("GET", format!("{base}/trash"), None, Some(page)))
+    }
+
     /// The request of `route` for one call, made fresh: what it names was made for it.
     async fn request(
         &self,
@@ -168,10 +176,7 @@ impl Scene<'_> {
             return Ok(request);
         }
         if route == "listDocumentsTrash" {
-            // What is in the trash is the page of the scene: an outsider is not told of it.
-            let page = self.page(ada).await?;
-            ok(&ada.send("DELETE", &format!("{base}/{page}"), None).await?)?;
-            return Ok(("GET", format!("{base}/trash"), None, Some(page)));
+            return self.trash_request(ada, &base).await;
         }
         let folder = self.folder;
         let (method, address, body) = match route {
