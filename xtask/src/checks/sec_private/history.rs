@@ -88,7 +88,7 @@ pub(super) fn scan_message(place: &str, message: &str, words: &PrivateWords) -> 
         PrivateWordRule::Applies,
     )
     .into_iter()
-    .map(|(line, rule)| finding(place, line, rule))
+    .map(|(line, rule)| finding(place, line, rule, words))
     .collect()
 }
 

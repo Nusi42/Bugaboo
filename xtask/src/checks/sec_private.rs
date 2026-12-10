@@ -18,36 +18,43 @@
 //! 3. a link to a published page (an artifact on claude.ai) with an ID: the owner keeps those
 //!    links outside the repository;
 //! 4. a private word: the values of `USERNAME`, `COMPUTERNAME`, `USER` and `HOSTNAME` of the
-//!    machine the check runs on, and the entries of the optional list
-//!    `~/.config/bugaboo/private-words.txt` (the variable `BUGABOO_PRIVATE_WORDS` names another
-//!    file; one entry per line; blank lines and `#` lines ignored; the list lives outside the
-//!    repository). An entry is a word, several words (they match with spaces, `_`, `-` or `.`
-//!    between them) or an e-mail address (an entry with `@`). A word matches in any case, and ends
-//!    where a letter ends: `_`, digits and punctuation do not continue it (`name_notes` and
-//!    `name42` match, `names` does not). A private word inside a GitHub form is allowed: the
-//!    login in `github.com/<login>` and the login in a noreply address
-//!    (`<id>+<login>@users.noreply.github.com`), because those are public by nature. For the
-//!    words of the variables a value of fewer than [`MIN_NAME_LEN`] characters or a generic word
-//!    is not used, because it would match ordinary text; the rule on paths still knows them;
+//!    machine the check runs on, and the private patterns of two optional files outside the
+//!    repository: `~/.config/common/private-patterns.txt`, shared by all repositories of a
+//!    person, then `~/.config/bugaboo/private-patterns.txt`, this repository's own. The Git
+//!    setting `bugaboo.privatePatterns` names other files instead, one path per value
+//!    (`git config --add`; a path may start with `~/`; an empty value empties the list before it).
+//!    A file holds one regular expression per line, matched in any case; blank lines, `#` lines
+//!    and the space at either end of a line are ignored. A file that is not there is skipped; one
+//!    that cannot be read as text, and a line that is no regular expression, are findings that
+//!    name the file (and the line), never its text. A pattern is compiled with the `regex` crate
+//!    and all of them are looked for in one pass; only a pattern it refuses (lookaround) is
+//!    compiled with `fancy-regex`. A word that ends where a letter ends is
+//!    `(?:^|[^\p{L}])word(?:[^\p{L}]|$)`, several words are joined with `[ _.\-]`, and an e-mail
+//!    address has its dots escaped. A value of a variable matches the same way as a word. A match
+//!    inside a GitHub form is allowed: the login in `github.com/<login>` and the login in a
+//!    noreply address (`<id>+<login>@users.noreply.github.com`), because those are public by
+//!    nature. For the words of the variables a value of fewer than [`MIN_NAME_LEN`] characters or
+//!    a generic word is not used, because it would match ordinary text; the rule on paths still
+//!    knows them;
 //! 5. an author or committer that is not a public identity (see [`identity`]): the commit about to
 //!    be recorded (commit-msg hook) and every commit that is on no remote yet (push and the full
 //!    check);
 //! 6. the session key of Claude Code in a memory note, with or without a value.
 //!
 //! The check never prints a private word: a finding names the place (file and line, or commit and
-//! line) and the rule only, and a name that holds a private word, an account or an ID is shown with
-//! that part replaced by `***`. Files in `tools/checks/private-exemptions.toml` are exempt from the
-//! rule on private words in their text (not from the others), each with a reason: they are data
-//! the project does not write. The failing examples of this check are the one place it does not
+//! line) and the rule only (for a private word the file and line of the pattern, with `~` for the
+//! home folder, or the variable), and a name that holds a private word, an account or an ID is
+//! shown with that part replaced by `***`. Files in `tools/checks/private-exemptions.toml` are
+//! exempt from the rule on private words in their text (not from the others), each with a reason:
+//! they are data the project does not write. The failing examples of this check are the one place it does not
 //! look at, and the old versions listed in the same file (path, blob and reason) are the ones the
 //! history scan does not read: made-up examples that a later, stricter rule reads as private.
 //!
-//! The words of a machine come from [`PrivateWords`], which tests build by hand, so no example
-//! depends on the real machine.
+//! The words and patterns of a machine come from [`PrivateWords`], which tests build by hand, so
+//! no example depends on the real machine.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
-use std::io::ErrorKind;
 use std::path::Path;
 
 use serde::Deserialize;
@@ -70,7 +77,7 @@ pub(crate) use identity::Identity;
 pub(crate) use identity::recorded_problems as recorded_identity_problems;
 pub(crate) use memory::strip_generated_keys;
 use patterns::{Origin, PrivateWordRule, masked, scan_text};
-use words::Pattern;
+use words::{Patterns, Source};
 
 /// A part of a text: byte positions from and to.
 type Span = (usize, usize);
@@ -153,10 +160,6 @@ const GENERIC_MACHINE_NAMES: [&str; 7] = [
     "system",
     "docker",
 ];
-/// The list of private words, below the home folder.
-const WORDS_FILE: &str = ".config/bugaboo/private-words.txt";
-/// The variable that names another file for the list.
-const WORDS_VARIABLE: &str = "BUGABOO_PRIVATE_WORDS";
 const EXEMPTIONS_PATH: &str = "tools/checks/private-exemptions.toml";
 /// The characters between the parts of a path.
 const SEPARATORS: [char; 2] = ['/', '\\'];
@@ -170,7 +173,8 @@ pub(crate) enum Rule {
     SessionId,
     SessionTrailer,
     PageLink,
-    PrivateWord,
+    /// A private word, by the number of its pattern in [`PrivateWords`].
+    PrivateWord(usize),
     Identity,
     MemorySessionKey,
 }
@@ -201,10 +205,19 @@ impl Rule {
                 "has the session key of Claude Code in a memory note. Remove the line; \
                  `cargo xtask hook post-edit` removes it after an edit."
             }
-            Self::PrivateWord => {
-                "has a private word (the account or computer name of this machine, or a word of \
-                 the private list). Use a made-up name instead."
-            }
+            Self::PrivateWord(_) => "Use a made-up name instead.",
+        }
+    }
+
+    /// What a finding says: the message, for a private word with where its pattern came from.
+    fn said(self, words: &PrivateWords) -> String {
+        match self {
+            Self::PrivateWord(number) => format!(
+                "has {}. {}",
+                words.patterns.source(number).described(),
+                self.message()
+            ),
+            _ => self.message().to_owned(),
         }
     }
 }
@@ -213,26 +226,39 @@ fn is_generic(value: &str) -> bool {
     GENERIC_ACCOUNTS.contains(&value) || GENERIC_MACHINE_NAMES.contains(&value)
 }
 
-/// The words that must not appear, in lower case.
+/// The words of the machine and the private patterns.
 #[derive(Default)]
 pub(crate) struct PrivateWords {
-    /// The words to look for in text, in lower case.
-    words: BTreeSet<String>,
-    /// The same words, ready to be found.
-    patterns: Vec<Pattern>,
-    /// The names of the machine and the words of the list, whatever their length: an account
-    /// among them is never taken for a placeholder in a path.
+    /// The words of the variables, then the patterns of the files, ready to be found.
+    patterns: Patterns,
+    /// The values of the variables, in lower case, whatever their length: an account among them is
+    /// never taken for a placeholder in a path.
     own: BTreeSet<String>,
 }
 
 impl PrivateWords {
-    /// The words of a machine: `variable` answers for an environment variable, `list` is the text
-    /// of the private list if there is one.
+    /// The words of a machine: `variable` answers for an environment variable, `files` are the
+    /// files of patterns as `(the path as a finding shows it, the text)`. Also what is wrong with
+    /// a line that is no regular expression.
+    #[cfg(test)]
     pub(crate) fn from_sources(
         variable: impl Fn(&str) -> Option<String>,
-        list: Option<&str>,
-    ) -> Self {
-        let mut found = Self::default();
+        files: &[(&str, &str)],
+    ) -> (Self, Vec<String>) {
+        let entries = files
+            .iter()
+            .flat_map(|(shown, text)| words::pattern_lines(shown, text))
+            .collect();
+        Self::with_patterns(variable, entries)
+    }
+
+    /// The words of the variables, then the patterns of the files.
+    fn with_patterns(
+        variable: impl Fn(&str) -> Option<String>,
+        files: Vec<(Source, String)>,
+    ) -> (Self, Vec<String>) {
+        let mut own = BTreeSet::new();
+        let mut entries = Vec::new();
         for name in NAME_VARIABLES {
             let Some(value) = variable(name) else {
                 continue;
@@ -241,84 +267,50 @@ impl PrivateWords {
             if value.is_empty() {
                 continue;
             }
-            if value.chars().count() >= MIN_NAME_LEN && !is_generic(&value) {
-                found.words.insert(value.clone());
+            if value.chars().count() >= MIN_NAME_LEN && !is_generic(&value) && !own.contains(&value)
+            {
+                entries.push((Source::Variable(name), words::word_pattern(&value)));
             }
-            found.own.insert(value);
+            own.insert(value);
         }
-        for line in list.unwrap_or_default().lines() {
-            let line = line.trim().to_lowercase();
-            if !line.is_empty() && !line.starts_with('#') {
-                found.own.insert(line.clone());
-                found.words.insert(line);
-            }
-        }
-        found.patterns = found.words.iter().map(|word| Pattern::new(word)).collect();
-        found
+        entries.extend(files);
+        let (patterns, problems) = Patterns::build(entries);
+        (Self { patterns, own }, problems)
     }
 
-    /// The words of the machine this runs on, and what is wrong with the list if it exists but
-    /// cannot be used (the text never holds a word or the home folder).
-    pub(crate) fn from_machine() -> (Self, Option<String>) {
+    /// The words of the machine this runs on and the patterns of the files that `repo` names, and
+    /// what is wrong with a file or a line (the text never holds a pattern or the home folder).
+    pub(crate) fn from_machine(repo: &Repo) -> (Self, Vec<String>) {
         let home = ["USERPROFILE", "HOME"]
             .iter()
             .find_map(|name| std::env::var(name).ok());
-        Self::from_home(home.as_deref().map(Path::new), |name| {
-            std::env::var(name).ok()
-        })
+        Self::from_home(
+            home.as_deref().map(Path::new),
+            |name| std::env::var(name).ok(),
+            &words::configured_files(repo),
+        )
     }
 
     fn from_home(
         home: Option<&Path>,
         variable: impl Fn(&str) -> Option<String>,
-    ) -> (Self, Option<String>) {
-        // A list that is not there is fine; one that is there and cannot be used is a problem. A
-        // file that the variable names must be there: a list that is silently missing guards
-        // nothing.
-        let named = variable(WORDS_VARIABLE).filter(|path| !path.trim().is_empty());
-        let list = match &named {
-            Some(path) => Some(fs::read(path.trim())),
-            None => home.map(|home| fs::read(home.join(WORDS_FILE))),
-        };
-        let (list, unusable) = match list {
-            Some(Ok(bytes)) => {
-                let text = decode_text(&bytes);
-                let unusable = text.is_none();
-                (text, unusable)
-            }
-            Some(Err(error)) => (None, named.is_some() || error.kind() != ErrorKind::NotFound),
-            None => (None, false),
-        };
-        let problem = unusable.then(|| {
-            format!(
-                "The list of private words (`~/{WORDS_FILE}`, or the file that `{WORDS_VARIABLE}` names) cannot be read as text, \
-                 so it was not used. Fix or remove the file."
-            )
-        });
-        (Self::from_sources(variable, list.as_deref()), problem)
+        files: &[String],
+    ) -> (Self, Vec<String>) {
+        let (entries, mut problems) = words::read_files(files, home);
+        let (words, invalid) = Self::with_patterns(variable, entries);
+        problems.extend(invalid);
+        (words, problems)
     }
 
-    /// Where the words stand in the text, in any case, as whole words: a word ends where a
-    /// letter ends. A word inside a GitHub form is public and not found.
-    fn word_spans(&self, text: &str) -> Vec<Span> {
-        // The text in lower case, each character with the place of the character it came from.
-        let mut lowered: Vec<words::Lowered> = Vec::new();
-        let mut positions = text.char_indices().peekable();
-        while let Some((start, c)) = positions.next() {
-            let end = positions.peek().map_or(text.len(), |next| next.0);
-            lowered.extend(c.to_lowercase().map(|lower| (lower, start, end)));
-        }
-        let public = words::github_forms(text);
-        self.patterns
-            .iter()
-            .flat_map(|pattern| pattern.spans(&lowered))
-            .filter(|(from, to)| !public.iter().any(|(a, b)| a <= from && to <= b))
-            .collect()
+    /// Where the private words stand in the text, by the number of their pattern: a match
+    /// inside a GitHub form is public and not found.
+    fn word_spans(&self, text: &str) -> Vec<(usize, Span)> {
+        self.patterns.spans(text)
     }
 
-    /// Whether this account is the machine's own or on the private list.
+    /// Whether this account is the machine's own or matched by a private pattern.
     fn is_own(&self, account: &str) -> bool {
-        self.own.contains(account)
+        self.own.contains(account) || self.patterns.matches_anywhere(account)
     }
 }
 
@@ -396,10 +388,10 @@ impl Check for SecPrivate {
     }
 
     fn run(&self, context: &Context<'_>) -> anyhow::Result<Vec<Finding>> {
-        let (words, list_problem) = PrivateWords::from_machine();
         let repo = context.repo;
+        let (words, list_problems) = PrivateWords::from_machine(repo);
         let exempt: Exemptions = exemptions::load(repo, EXEMPTIONS_PATH)?;
-        let mut findings: Vec<Finding> = list_problem.into_iter().map(Finding::general).collect();
+        let mut findings: Vec<Finding> = list_problems.into_iter().map(Finding::general).collect();
         // Whether an exemption is still needed depends on the machine (a name may or may not be in
         // the file), so the file is judged on its reasons and on the file it names only.
         findings.extend(exemptions::reason_findings(EXEMPTIONS_PATH, &exempt.exempt));
@@ -455,16 +447,20 @@ impl Check for SecPrivate {
     }
 }
 
-fn finding(place: &str, line: usize, rule: Rule) -> Finding {
-    Finding::at(format!("{place}:{line}"), rule.message())
+fn finding(place: &str, line: usize, rule: Rule, words: &PrivateWords) -> Finding {
+    Finding::at(format!("{place}:{line}"), rule.said(words))
 }
 
 /// One finding for each rule in the set, at a place that has no line.
-fn findings_without_line(place: &str, rules: BTreeSet<Rule>) -> impl Iterator<Item = Finding> {
+fn findings_without_line(
+    place: &str,
+    rules: BTreeSet<Rule>,
+    words: &PrivateWords,
+) -> impl Iterator<Item = Finding> {
     let place = place.to_owned();
     rules
         .into_iter()
-        .map(move |rule| Finding::at(place.clone(), rule.message()))
+        .map(move |rule| Finding::at(place.clone(), rule.said(words)))
 }
 
 /// The rules a text breaks, without the lines.
@@ -480,6 +476,7 @@ fn scan_name(place: &str, name: &str, words: &PrivateWords) -> Vec<Finding> {
     findings_without_line(
         &format!("{place} (its name)"),
         rules_in(name, words, PrivateWordRule::Applies),
+        words,
     )
     .collect()
 }
@@ -495,12 +492,13 @@ fn scan_content(
     if let Some(text) = decode_text(bytes) {
         scan_text(&text, words, Origin::Content, private_words)
             .into_iter()
-            .map(|(line, rule)| finding(place, line, rule))
+            .map(|(line, rule)| finding(place, line, rule, words))
             .collect()
     } else {
         findings_without_line(
             &format!("{place} (a file that is no text)"),
             rules_in(&printable_runs(bytes), words, private_words),
+            words,
         )
         .collect()
     }
@@ -522,7 +520,7 @@ fn scan_files(
                 findings.extend(
                     memory::session_key_lines(&decode_text(&bytes).unwrap_or_default())
                         .into_iter()
-                        .map(|line| finding(&shown, line, Rule::MemorySessionKey)),
+                        .map(|line| finding(&shown, line, Rule::MemorySessionKey, words)),
                 );
             }
             findings.extend(scan_content(
@@ -538,12 +536,12 @@ fn scan_files(
 
 /// What is private in a commit message file written by Git (the diff of `git commit -v` is not
 /// part of the message; comment lines are read too, whatever character Git is set to use).
-pub(crate) fn message_problems(file: &Path) -> anyhow::Result<Vec<String>> {
-    let (words, list_problem) = PrivateWords::from_machine();
+pub(crate) fn message_problems(repo: &Repo, file: &Path) -> anyhow::Result<Vec<String>> {
+    let (words, list_problems) = PrivateWords::from_machine(repo);
     let bytes = fs::read(file)?;
     let text = decode_text(&bytes).unwrap_or_default();
     let message = git_commit_msg::before_scissors(&text);
-    let mut problems: Vec<String> = list_problem.into_iter().collect();
+    let mut problems = list_problems;
     problems.extend(
         scan_text(
             message,
@@ -552,7 +550,7 @@ pub(crate) fn message_problems(file: &Path) -> anyhow::Result<Vec<String>> {
             PrivateWordRule::Applies,
         )
         .into_iter()
-        .map(|(line, rule)| format!("The message, line {line}, {}", rule.message())),
+        .map(|(line, rule)| format!("The message, line {line}, {}", rule.said(&words))),
     );
     Ok(problems)
 }

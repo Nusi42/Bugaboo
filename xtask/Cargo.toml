@@ -18,6 +18,7 @@ bb-searchlang = { path = "../crates/bb-searchlang" }
 brotli = { workspace = true }
 clap = { workspace = true }
 ctrlc = { workspace = true }
+fancy-regex = { workspace = true }
 flate2 = "1.1.10"
 getrandom = { workspace = true }
 globset = { workspace = true }
@@ -26,6 +27,7 @@ jsonschema = { version = "0.61.2", default-features = false }
 kdl = { workspace = true }
 minisign = { workspace = true }
 pulldown-cmark = { workspace = true, features = ["html"] }
+regex = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true, features = ["preserve_order"] }
 sha2 = { workspace = true }

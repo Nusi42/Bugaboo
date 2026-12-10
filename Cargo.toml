@@ -66,6 +66,8 @@ brotli = { version = "9.0.0", default-features = false, features = ["std"] }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
 clap = { version = "4.6.7", features = ["derive"] }
 ctrlc = { version = "3.5.2", features = ["termination"] }
+# Reads the private patterns that `regex` refuses, with lookaround, in SEC-PRIVATE (xtask); never shipped.
+fancy-regex = "0.20.2"
 futures-util = { version = "0.3.34", default-features = false }
 getrandom = "0.4.3"
 globset = "0.4.20"
@@ -196,6 +198,23 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.winnow]
+opt-level = 3
+
+# SEC-PRIVATE looks for the private patterns in every line of every file at each commit; with the
+# matching engines unoptimised that took a minute longer in the debug build of xtask.
+[profile.dev.package.regex-automata]
+opt-level = 3
+
+[profile.dev.package.regex]
+opt-level = 3
+
+[profile.dev.package.fancy-regex]
+opt-level = 3
+
+[profile.dev.package.aho-corasick]
+opt-level = 3
+
+[profile.dev.package.memchr]
 opt-level = 3
 
 # The module the browser loads (`cargo xtask wasm`): small first, because it is sent to every

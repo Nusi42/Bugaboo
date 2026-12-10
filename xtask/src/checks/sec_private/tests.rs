@@ -5,19 +5,37 @@ use super::*;
 use crate::catalog::Catalog;
 use crate::testutil::TempDir;
 
-/// The made-up machine of the examples.
-fn machine() -> PrivateWords {
-    let variables = |name: &str| match name {
+mod pattern_files;
+
+/// The shared file and the file of the repository, as findings show them.
+const COMMON: &str = words::DEFAULT_FILES[0];
+const OWN: &str = words::DEFAULT_FILES[1];
+
+/// A pattern of a word that ends where a letter ends, the form the files use for a word.
+fn word(word: &str) -> String {
+    format!(r"(?:^|[^\p{{L}}]){word}(?:[^\p{{L}}]|$)")
+}
+
+/// The variables of the made-up machine.
+fn variables(name: &str) -> Option<String> {
+    match name {
         "USERNAME" => Some("Zanzibar".to_owned()),
         "COMPUTERNAME" => Some("QUUX-STATION".to_owned()),
         "USER" => Some("ab".to_owned()),
         "HOSTNAME" => Some("Admin".to_owned()),
         _ => None,
-    };
-    PrivateWords::from_sources(
-        variables,
-        Some("# mine\n\nQuuxcorp\nMüller\nMira Made-Up\nmira@example.test\n"),
-    )
+    }
+}
+
+/// The made-up machine of the examples, with a word in each file, several words joined with
+/// `[ _.\-]` and an e-mail address with its dots escaped.
+fn machine() -> PrivateWords {
+    let common = format!("# mine\n\n{}\n{}\n", word("quuxcorp"), word("müller"));
+    let own = format!("{}\nmira@example\\.test\n", word(r"mira[ _.\-]made-up"));
+    let (words, problems) =
+        PrivateWords::from_sources(variables, &[(COMMON, &common), (OWN, &own)]);
+    assert!(problems.is_empty(), "{problems:?}");
+    words
 }
 
 fn fixture(kind: &str, name: &str) -> String {
@@ -43,38 +61,46 @@ fn has_word(words: &PrivateWords, text: &str) -> bool {
     !words.word_spans(text).is_empty()
 }
 
-/// Every line of the fixture breaks exactly the one rule.
-fn assert_every_line_breaks(name: &str, rule: Rule) {
+/// Every line of the fixture breaks exactly one rule, and it is this one.
+fn assert_every_line_breaks(name: &str, rule: impl Fn(Rule) -> bool) {
     let text = fixture("bad", name);
     for (number, line) in text.lines().enumerate() {
         let hits = rules(line, Origin::Content);
-        assert_eq!(hits, [rule], "{name}, line {}", number + 1);
+        assert!(
+            hits.len() == 1 && rule(hits[0]),
+            "{name}, line {}: {hits:?}",
+            number + 1
+        );
     }
+}
+
+fn is_private_word(rule: Rule) -> bool {
+    matches!(rule, Rule::PrivateWord(_))
 }
 
 #[test]
 fn bad_example_profile_paths() {
-    assert_every_line_breaks("profile-paths.txt", Rule::ProfilePath);
+    assert_every_line_breaks("profile-paths.txt", |rule| rule == Rule::ProfilePath);
 }
 
 #[test]
 fn bad_example_session_ids() {
-    assert_every_line_breaks("session-ids.txt", Rule::SessionId);
+    assert_every_line_breaks("session-ids.txt", |rule| rule == Rule::SessionId);
 }
 
 #[test]
 fn bad_example_page_links() {
-    assert_every_line_breaks("page-links.txt", Rule::PageLink);
+    assert_every_line_breaks("page-links.txt", |rule| rule == Rule::PageLink);
 }
 
 #[test]
 fn bad_example_private_words() {
-    assert_every_line_breaks("private-words.txt", Rule::PrivateWord);
+    assert_every_line_breaks("private-words.txt", is_private_word);
 }
 
 #[test]
 fn bad_example_entries_of_the_list_with_several_words_and_addresses() {
-    assert_every_line_breaks("private-entries.txt", Rule::PrivateWord);
+    assert_every_line_breaks("private-entries.txt", is_private_word);
 }
 
 #[test]
@@ -253,14 +279,16 @@ fn the_id_of_a_page_link_in_a_name_is_masked() {
 
 #[test]
 fn every_message_reads_as_one_sentence_without_a_gap() {
+    let words = machine();
     for rule in [
         Rule::ProfilePath,
         Rule::SessionId,
         Rule::SessionTrailer,
         Rule::PageLink,
-        Rule::PrivateWord,
+        Rule::PrivateWord(0),
+        Rule::PrivateWord(1),
     ] {
-        assert!(!rule.message().contains("  "), "{rule:?}");
+        assert!(!rule.said(&words).contains("  "), "{rule:?}");
     }
 }
 
@@ -309,41 +337,14 @@ fn an_exempt_file_is_free_of_private_words_but_not_of_paths() {
     assert_eq!(findings[0].location.as_deref(), Some("list.txt:2"));
 }
 
-#[test]
-fn the_private_list_is_read_with_its_marks_and_a_broken_list_is_reported() {
-    let temp = TempDir::new("private-list");
-    let none = |_: &str| None;
-    // No list: nothing to say.
-    let (words, problem) = PrivateWords::from_home(Some(temp.path()), none);
-    assert!(problem.is_none() && !has_word(&words, "quuxcorp"));
-    // A UTF-8 mark on the first line does not hide the first word.
-    temp.write(WORDS_FILE, b"\xEF\xBB\xBFQuuxcorp\n");
-    let (words, problem) = PrivateWords::from_home(Some(temp.path()), none);
-    assert!(problem.is_none() && has_word(&words, "quuxcorp"));
-    // So does a UTF-16 list.
-    let utf16: Vec<u8> = [0xFF, 0xFE]
-        .into_iter()
-        .chain("Quuxcorp\r\n".encode_utf16().flat_map(u16::to_le_bytes))
-        .collect();
-    temp.write(WORDS_FILE, utf16);
-    let (words, _) = PrivateWords::from_home(Some(temp.path()), none);
-    assert!(has_word(&words, "quuxcorp"));
-    // A list that cannot be used is a problem, and the problem names no word.
-    temp.write(WORDS_FILE, b"Quux\0corp\n");
-    let (_, problem) = PrivateWords::from_home(Some(temp.path()), none);
-    assert!(problem.is_some_and(|text| !text.to_lowercase().contains("quux")));
-    fs::remove_file(temp.path().join(WORDS_FILE)).unwrap();
-    fs::create_dir(temp.path().join(WORDS_FILE)).unwrap();
-    let (_, problem) = PrivateWords::from_home(Some(temp.path()), none);
-    assert!(problem.is_some());
-}
-
 /// A repository with the files the check reads, and a commit.
 fn repo_with_commit(name: &str, message: &str) -> TempDir {
     let temp = TempDir::new(name);
     temp.write(EXEMPTIONS_PATH, "");
     temp.write("a.txt", "a\n");
     assert!(temp.git(&["init", "--quiet"]));
+    // No pattern file of the machine is read.
+    assert!(temp.git(&["config", words::CONFIG_KEY, ""]));
     assert!(temp.git(&["add", "."]));
     assert!(temp.git(&["commit", "--quiet", "-m", message]));
     temp
@@ -514,8 +515,9 @@ fn the_check_reads_the_examples_of_other_checks_but_not_its_own_failing_ones() {
 
 #[test]
 fn the_message_file_is_read_up_to_the_scissors_and_comments_count() {
-    let temp = TempDir::new("private-message");
-    let at = |text: &str| message_problems(&temp.write("MSG", text)).unwrap();
+    let temp = repo_with_commit("private-message", "chore: fine");
+    let repo = Repo::at(temp.path().to_path_buf());
+    let at = |text: &str| message_problems(&repo, &temp.write("MSG", text)).unwrap();
     assert!(at("fix: a\n\nCo-Authored-By: x\n").is_empty());
     assert_eq!(at("fix: a\n\nClaude-Session: x\n").len(), 1);
     // A comment line is read, whatever character Git is set to use for them.
@@ -557,72 +559,6 @@ fn other_files_keep_their_text() {
     assert!(!strip_generated_keys(&not_markdown).unwrap());
     assert_eq!(fs::read_to_string(&elsewhere).unwrap(), text);
     assert!(!strip_generated_keys(&temp.path().join(".claude/memory/none.md")).unwrap());
-}
-
-/// A list with entries of every kind, for the tests of the list.
-fn listed(entries: &str) -> PrivateWords {
-    PrivateWords::from_sources(|_: &str| None, Some(entries))
-}
-
-#[test]
-fn bad_example_entries_with_several_words_and_addresses() {
-    let words = listed("Mira Made-Up\nmira@example.test\n@corp.example.test\n");
-    for found in [
-        "by Mira Made-Up today",
-        "mira  made-up",
-        "mira_made-up",
-        "MIRA-MADE-UP",
-        "mail MIRA@example.test now",
-        "<mira@example.test>",
-        "anyone@corp.example.test",
-    ] {
-        assert!(has_word(&words, found), "{found}");
-    }
-    for missed in [
-        "mira",
-        "made-up",
-        "mira made",
-        "xmira@example.test",
-        "mira@example.testing",
-        "mira@example.com",
-    ] {
-        assert!(!has_word(&words, missed), "{missed}");
-    }
-}
-
-#[test]
-fn a_private_word_is_allowed_inside_a_github_form_only() {
-    let words = listed("zanzibar\n");
-    for public in [
-        "https://github.com/Zanzibar42/Repo",
-        "git@github.com:zanzibar42/repo.git",
-        "167581605+Zanzibar42@users.noreply.github.com",
-        "zanzibar42@users.noreply.github.com",
-    ] {
-        assert!(!has_word(&words, public), "{public}");
-    }
-    for private in [
-        "Zanzibar42",
-        "zanzibar42@example.test",
-        "https://github.com/other/zanzibar-notes",
-        "zanzibar and github.com/zanzibar42",
-    ] {
-        assert!(has_word(&words, private), "{private}");
-    }
-}
-
-#[test]
-fn another_file_can_be_named_for_the_list_and_must_exist() {
-    let temp = TempDir::new("private-list-named");
-    let list = temp.write("elsewhere.txt", "Quuxcorp\n");
-    let named = list.to_string_lossy().into_owned();
-    let with = |value: String| move |name: &str| (name == WORDS_VARIABLE).then(|| value.clone());
-    let (words, problem) = PrivateWords::from_home(None, with(named));
-    assert!(problem.is_none() && has_word(&words, "quuxcorp"));
-    // A file that is named and missing is a problem: the guard would find nothing.
-    let missing = temp.path().join("none.txt").to_string_lossy().into_owned();
-    let (_, problem) = PrivateWords::from_home(None, with(missing));
-    assert!(problem.is_some());
 }
 
 #[test]

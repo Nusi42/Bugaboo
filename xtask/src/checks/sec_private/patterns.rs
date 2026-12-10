@@ -1,7 +1,7 @@
 //! Finding the paths of profiles, the IDs of sessions and the links to pages in a text.
 
 use super::{
-    COMMIT_TRAILER, GENERIC_ACCOUNTS, LONG_ID_LEN, MASK, MEMORY_SESSION_KEY, MIN_ID_LEN,
+    BTreeSet, COMMIT_TRAILER, GENERIC_ACCOUNTS, LONG_ID_LEN, MASK, MEMORY_SESSION_KEY, MIN_ID_LEN,
     PAGE_LINKS, PROFILE_FOLDERS, PrivateWords, QUOTES, Rule, SEPARATORS, SESSION_LINK,
     SESSION_PREFIX, Span, UUID_GROUPS, UUID_SESSION_KEYS, is_word_char,
 };
@@ -238,8 +238,13 @@ pub(super) fn rules_of(
     if !page_link_spans(line).is_empty() {
         rules.push(Rule::PageLink);
     }
-    if private_words == PrivateWordRule::Applies && !words.word_spans(line).is_empty() {
-        rules.push(Rule::PrivateWord);
+    if private_words == PrivateWordRule::Applies {
+        let found: BTreeSet<usize> = words
+            .word_spans(line)
+            .into_iter()
+            .map(|(number, _)| number)
+            .collect();
+        rules.extend(found.into_iter().map(Rule::PrivateWord));
     }
     rules
 }
@@ -270,7 +275,11 @@ pub(super) fn masked(name: &str, words: &PrivateWords) -> String {
     } else {
         name
     };
-    let mut spans = words.word_spans(text);
+    let mut spans: Vec<Span> = words
+        .word_spans(text)
+        .into_iter()
+        .map(|(_, span)| span)
+        .collect();
     spans.extend(session_spans(text));
     spans.extend(page_link_spans(text));
     spans.extend(path_spans(text, words));

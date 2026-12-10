@@ -1,5 +1,6 @@
 %USERPROFILE%\.config\bugaboo
-~/.config/bugaboo/private-words.txt
+~/.config/common/private-patterns.txt
+~/.config/bugaboo/private-patterns.txt
 C:\Users\<name>\Documents
 /home/<name>/projects
 /home/runner/work/bugaboo

@@ -567,7 +567,7 @@ fn commit_message_problems(
     file: &std::path::Path,
 ) -> anyhow::Result<Vec<String>> {
     let mut problems = checks::git_commit_msg::check_file(file)?;
-    problems.extend(checks::sec_private::message_problems(file)?);
+    problems.extend(checks::sec_private::message_problems(repo, file)?);
     problems.extend(checks::sec_private::recorded_identity_problems(repo));
     Ok(problems)
 }
@@ -580,6 +580,8 @@ mod tests {
     fn the_commit_message_hook_reads_the_form_and_what_is_private() {
         let temp = testutil::TempDir::new("commit-message-hook");
         assert!(temp.git(&["init", "--quiet"]));
+        // No pattern file of the machine is read.
+        assert!(temp.git(&["config", "bugaboo.privatePatterns", ""]));
         let identity = |name: &str, email: &str| {
             assert!(temp.git(&["config", "user.name", name]));
             assert!(temp.git(&["config", "user.email", email]));
