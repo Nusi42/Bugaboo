@@ -3,7 +3,12 @@ import { useLocation, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo } from "react";
 
 import { withProjectShortName } from "../../shared/project-address.ts";
-import { projectPageAddress, projectPages, type ProjectPage } from "../../shared/project-pages.ts";
+import {
+  documentsStep,
+  projectPageAddress,
+  projectPages,
+  type ProjectPage,
+} from "../../shared/project-pages.ts";
 import { usePageTitle } from "../../shared/use-page.ts";
 import type { TrailStep } from "../shell/index.ts";
 import { useProjectTrail } from "./project-trail.ts";
@@ -25,10 +30,10 @@ function stepsOf(
     return [{ label: page.title(name), href: projectPageAddress(page, shortName) }];
   }
   if (page === projectPages.documentsTrash) {
-    return [projectPages.documents, page].map((step) => ({
-      label: t(step.name),
-      href: projectPageAddress(step, shortName),
-    }));
+    return [
+      documentsStep(shortName),
+      { label: t(page.name), href: projectPageAddress(page, shortName) },
+    ];
   }
   if (page.tab === null) {
     return undefined;

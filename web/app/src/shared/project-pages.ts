@@ -197,6 +197,17 @@ export function projectPageAddress(page: ProjectPage, shortName: string): string
   return addressInProject(page.path, shortName);
 }
 
+/** The step of the top bar that names the documents of a project, above an open document and the trash: the one place it is made. */
+export function documentsStep(shortName: string): {
+  readonly label: string;
+  readonly href: string;
+} {
+  return {
+    label: t(projectPages.documents.name),
+    href: projectPageAddress(projectPages.documents, shortName),
+  };
+}
+
 /** What a person holds in a project that decides which of its pages open. */
 export interface HeldInProject {
   readonly permissions: readonly PermissionKey[];

@@ -431,6 +431,7 @@ export interface MessageArguments {
   "documents.save-title": { name: string | number };
   "documents.show": { part: string | number };
   "documents.trash.deleted-by": { when: string | number; who: string | number };
+  "documents.trash.deleted-by-no-time": { who: string | number };
   "documents.trash.kept": { period: string | number };
   "documents.trash.page-title": { project: string | number };
   "documents.trash.path-step": { name: string | number; path: string | number };

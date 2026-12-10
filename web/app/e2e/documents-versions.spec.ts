@@ -51,6 +51,8 @@ test("doc_02 two versions of a page are compared and an old one restored", async
     name: t("documents.compare.title", { older: 1, newer: 2 }),
   });
   await expect(window.locator("mark")).not.toHaveCount(0);
+  // One Close only: the head of the window has it on a computer, the footer on a phone.
+  await expect(window.getByRole("button", { name: t("common.close"), exact: true })).toHaveCount(1);
   await window
     .getByRole("button", { name: t("documents.versions.restore-named", { number: 1 }) })
     .click();
@@ -79,6 +81,52 @@ test("doc_02 two versions of a file are compared side by side", async ({ page })
     name: t("documents.compare.title", { older: 1, newer: 2 }),
   });
   await expect(window.getByText(new RegExp(`^${versionedFile.name} · `, "u"))).toHaveCount(2);
+  // The server read both as plain words: they are called text files, and their words are compared with the marks.
+  await expect(window.getByText(new RegExp(t("documents.file-kind.text"), "u"))).toHaveCount(2);
+  await expect(window.locator("mark")).not.toHaveCount(0);
+});
+
+test("doc_02 the picks of two versions are not carried over to another document", async ({
+  page,
+}) => {
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, documentIds.login, documents.login));
+  await showInfo(page);
+  const list = versionsOf(page);
+  const pick = (number: number) =>
+    list.getByRole("checkbox", { name: t("documents.versions.pick", { number }) });
+  await setBox(pick(1), true);
+  await setBox(pick(2), true);
+  await expect(pick(1)).toBeChecked();
+  // Another document, opened inside the app as a link of the tree does: nothing of the first is picked.
+  await page.evaluate(
+    (address) => {
+      window.history.pushState({}, "", address);
+      window.dispatchEvent(new PopStateEvent("popstate"));
+    },
+    documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name),
+  );
+  await expect(page.locator('[data-part="document-head.name"]')).toHaveText(versionedFile.name);
+  await showInfo(page);
+  await expect(pick(1)).not.toBeChecked();
+  await expect(pick(2)).not.toBeChecked();
+});
+
+test("doc_02 Restore is the bordered action of a version and Delete this version the quiet one", async ({
+  page,
+}) => {
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  await showInfo(page);
+  const list = versionsOf(page);
+  const restore = list.getByRole("button", {
+    name: t("documents.versions.restore-named", { number: 1 }),
+  });
+  const remove = list.getByRole("button", {
+    name: t("documents.versions.delete-named", { number: 1 }),
+  });
+  await expect(restore).not.toHaveAttribute("data-variant", /quiet/u);
+  await expect(remove).toHaveAttribute("data-variant", /quiet/u);
 });
 
 test("doc_02 a version is deleted with manage versions after a question", async ({ page }) => {
@@ -109,4 +157,19 @@ test("doc_02 a version is deleted with manage versions after a question", async 
     .getByRole("button", { name: t("documents.versions.delete-confirm", { number: 1 }) })
     .click();
   await expect(list.getByRole("listitem")).toHaveCount(2);
+});
+
+test("doc_02 a text file is called a text file and Download is its one main button", async ({
+  page,
+}) => {
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
+  await expect(page.getByText(t("documents.file-kind.text")).first()).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: t("documents.download-named", { name: versionedFile.name }) }),
+  ).toHaveAttribute("data-variant", /primary/u);
+  await expect(page.getByRole("button", { name: t("documents.lock.lock") })).not.toHaveAttribute(
+    "data-variant",
+    /primary/u,
+  );
 });

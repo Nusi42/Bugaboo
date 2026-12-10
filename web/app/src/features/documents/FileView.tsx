@@ -19,6 +19,7 @@ function DownloadButton({
 }) {
   return (
     <Button
+      look={buttonLook.primary}
       aria-label={t("documents.download-named", { name: file.name })}
       onPress={() => {
         void freshDownloadLink(project, file.id).then((link) => {

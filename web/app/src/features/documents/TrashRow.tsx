@@ -43,16 +43,14 @@ export function TrashRow({
     item.deleted_by === undefined || item.deleted_by === null
       ? t("person.someone-inside")
       : personNameInside(item.deleted_by);
-  const when =
-    item.deleted_at === undefined || item.deleted_at === null
-      ? ""
-      : formatDateTime(item.deleted_at);
   return (
     <DataRow>
       <DataRowHead>{item.name}</DataRowHead>
       <DataCell label={t("documents.trash.column-from")}>{fromText(item)}</DataCell>
       <DataCell label={t("documents.trash.column-by")}>
-        {t("documents.trash.deleted-by", { who, when })}
+        {item.deleted_at === undefined || item.deleted_at === null
+          ? t("documents.trash.deleted-by-no-time", { who })
+          : t("documents.trash.deleted-by", { who, when: formatDateTime(item.deleted_at) })}
       </DataCell>
       <DataCell variant={dataCellVariant.action}>
         {restore.isError ? <Alert tone={alertTone.danger}>{messageOf(restore.error)}</Alert> : null}

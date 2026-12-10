@@ -57,7 +57,7 @@ function UnlockButton({
 }) {
   if (lock.mine) {
     return (
-      <Button isPending={busy} onPress={onUnlock}>
+      <Button look={buttonLook.quiet} isPending={busy} onPress={onUnlock}>
         {t("documents.lock.unlock")}
       </Button>
     );
@@ -66,6 +66,7 @@ function UnlockButton({
   return (
     <ConfirmDialog
       triggerLabel={t("documents.lock.unlock")}
+      triggerLook={buttonLook.quiet}
       title={t("documents.lock.unlock-title")}
       text={t("documents.lock.unlock-text", { name: holder })}
       confirmLabel={t("documents.lock.unlock")}
@@ -113,7 +114,7 @@ export function LockPanel({
               <UnlockButton lock={lock} busy={action.busy} onUnlock={action.end} />
             ) : null}
             {lock.mine ? null : (
-              <Button look={buttonLook.quiet} isPending={action.busy} onPress={action.ask}>
+              <Button isPending={action.busy} onPress={action.ask}>
                 {t("documents.lock.ask", { name: personNameInside(lock.holder) })}
               </Button>
             )}

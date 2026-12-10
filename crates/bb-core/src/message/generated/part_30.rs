@@ -262,6 +262,15 @@ pub fn documents_restored_from(number: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.trash.deleted-by-no-time`.
+#[must_use]
+pub fn documents_trash_deleted_by_no_time(who: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.deleted-by-no-time"),
+        vec![("who", Value::Text(who.to_string()))],
+    )
+}
+
 /// The message `documents.unlink`.
 #[must_use]
 pub fn documents_unlink(issue: impl std::fmt::Display) -> Message {

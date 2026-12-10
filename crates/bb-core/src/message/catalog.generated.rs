@@ -2648,6 +2648,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.trash.column-from", "From"),
     ("documents.trash.column-name", "Deleted"),
     ("documents.trash.deleted-by", "Deleted by {who} · {when}"),
+    ("documents.trash.deleted-by-no-time", "Deleted by {who}"),
     ("documents.trash.from-top", "Top of the documents"),
     (
         "documents.trash.kept",

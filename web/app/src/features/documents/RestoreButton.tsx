@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Button, buttonLook } from "@bugaboo/ui";
+import { Alert, alertTone, Button } from "@bugaboo/ui";
 import { useMutation } from "@tanstack/react-query";
 
 import { messageOf } from "../../shared/errors.ts";
@@ -36,7 +36,6 @@ export function RestoreButton({
   return (
     <>
       <Button
-        look={buttonLook.quiet}
         isPending={restore.isPending}
         aria-label={label}
         onPress={() => {

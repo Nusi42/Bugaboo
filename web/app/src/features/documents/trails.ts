@@ -1,9 +1,9 @@
-import { t } from "@bugaboo/messages";
 import type { LayoutMode } from "@bugaboo/ui";
 import { useMemo } from "react";
 
 import { documentAddress } from "../../shared/document-address.ts";
-import { addressInProject, paths, projectAddress } from "../../shared/paths.ts";
+import { projectAddress } from "../../shared/paths.ts";
+import { documentsStep } from "../../shared/project-pages.ts";
 import { useNarrowSidebarWhile, usePageTrail, type TrailStep } from "../shell/index.ts";
 import type { DocumentShown } from "./documents.ts";
 
@@ -16,10 +16,7 @@ export function useDocumentTrail(item: DocumentShown): void {
   const steps = useMemo(
     (): readonly TrailStep[] => [
       { label: project.name, href: projectAddress(project.short_name) },
-      {
-        label: t("documents.nav"),
-        href: addressInProject(paths.projectDocuments, project.short_name),
-      },
+      documentsStep(project.short_name),
       { label: item.name, href: documentAddress(project.short_name, item.id, item.name) },
     ],
     [project, item.id, item.name],

@@ -34,6 +34,7 @@ function DeleteVersion({
     <>
       <ConfirmDialog
         triggerLabel={t("documents.versions.delete")}
+        triggerLook={buttonLook.quiet}
         triggerName={t("documents.versions.delete-named", { number })}
         title={t("documents.versions.delete-title", { number, name: document.name })}
         text={t("documents.versions.delete-text", { number })}

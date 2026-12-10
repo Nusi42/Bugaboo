@@ -140,6 +140,7 @@ export const messages = {
   "documents.trash.list": "Deleted folders and documents",
   "documents.trash.none": "The trash is empty.",
   "documents.trash.deleted-by": "Deleted by {who} · {when}",
+  "documents.trash.deleted-by-no-time": "Deleted by {who}",
   "documents.trash.from-top": "Top of the documents",
   "documents.trash.path-step": "{path} › {name}",
   "documents.file-kind.pdf": "PDF",

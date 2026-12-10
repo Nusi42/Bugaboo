@@ -65,7 +65,7 @@ export function InfoSide({ item, top }: InfoSideProps) {
                 turn(which);
               }}
             >
-              <View item={item} />
+              <View key={item.id} item={item} />
             </PartSection>
           );
         })}
