@@ -149,6 +149,20 @@ impl DocumentReading {
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
+    /// Refuses a change of documents by an agent outside a tool call (ADR-0029, amendment M11):
+    /// an agent makes a page only through `create_page`, in its running attempt, and changes,
+    /// moves, locks, restricts, uploads or deletes no document on the routes of the API. Every
+    /// change of documents asks it, through [`Self::documents_at`] or the link of an issue.
+    ///
+    /// # Errors
+    /// `access.forbidden` for an agent outside a tool call.
+    pub(crate) fn refuse_agent_change(&self, actor: &Actor) -> Result<(), AppError> {
+        if actor.agent().is_some() && self.reads_for_ai().is_none() {
+            return Err(AppError::Refused(ErrorCode::Forbidden));
+        }
+        Ok(())
+    }
+
     /// How `actor` reads documents in this request (AI-03, ADR-0051, decision 13): as AI while the
     /// request runs a tool (the assistant acts with the person's own session), and whenever the
     /// actor is an agent or an AI app, also on the routes of the API; then what is kept from AI
@@ -268,6 +282,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
         let place = Place::Project(project);
         let mut held = self.require(actor, Permission::SeeDocuments, place).await?;
+        if permission.is_some() {
+            self.refuse_agent_change(actor)?;
+        }
         if let Some(permission) = permission {
             held = self.require(actor, permission, place).await?;
         }

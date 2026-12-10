@@ -152,3 +152,56 @@ async fn doc_09_an_agent_key_on_the_routes_finds_no_document_of_a_project_kept_f
     );
     Ok(())
 }
+
+#[tokio::test]
+async fn doc_09_an_agent_key_changes_no_document_on_the_routes() -> Outcome {
+    use crate::documents::{
+        CreateDocument, DeleteDocument, LinkDocument, create_document, delete_document,
+        link_document,
+    };
+
+    let world = World::with_ai_apps_and_agents().await?;
+    let given = super::agent_undo::handed_title(&world).await?;
+    let made = |token: &str| CreateDocument {
+        session_token: token.to_owned(),
+        project: given.project.to_string(),
+        kind: EntryKind::Page,
+        name: "Runbook".to_owned(),
+        folder: None,
+        text: Some("Restart it".to_owned()),
+        note: None,
+        ready_made: None,
+    };
+    let page = create_document(&world.ctx(), made(&given.team.session_token))
+        .await?
+        .into_value();
+    // With a running attempt and its person's right to change documents, the key still makes,
+    // deletes and links nothing outside a tool call.
+    let refused = |answer: &Result<_, AppError>| {
+        matches!(answer, Err(AppError::Refused(ErrorCode::Forbidden)))
+    };
+    let created = create_document(&world.ctx(), made(&given.key)).await;
+    assert!(refused(&created.map(drop)), "create");
+    let deleted = delete_document(
+        &world.ctx(),
+        DeleteDocument {
+            session_token: given.key.clone(),
+            project: given.project.to_string(),
+            entry: page.id.to_string(),
+        },
+    )
+    .await;
+    assert!(refused(&deleted.map(drop)), "delete");
+    let linked = link_document(
+        &world.ctx(),
+        LinkDocument {
+            session_token: given.key.clone(),
+            project: given.project.to_string(),
+            document: page.id.to_string(),
+            issue: given.issue.to_string(),
+        },
+    )
+    .await;
+    assert!(refused(&linked.map(drop)), "link");
+    Ok(())
+}

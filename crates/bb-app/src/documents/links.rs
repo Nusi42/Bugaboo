@@ -183,6 +183,9 @@ impl<S: AuthStore> Ctx<'_, S> {
             }
             found => found?,
         };
+        // As for every change of documents, after the project is seen: one that is not seen is
+        // not there for the agent either.
+        self.refuse_agent_change(actor)?;
         let document = self
             .document_named(&reached.seen.sight, &input.document)
             .await?;
