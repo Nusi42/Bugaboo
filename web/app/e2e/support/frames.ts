@@ -25,24 +25,27 @@ const DONE_MARK = "data-places-done";
 
 /**
  * Where the element that `selector` finds stands in every frame the browser draws while `act` runs, from the first frame
- * in which it is shown (a hidden or wholly clear one is not seen by a person, so it is not counted). A box that stands still has one place;
- * one that jumps while its content arrives has more.
+ * in which it is shown: a frame where it is missing, hidden or wholly clear is not seen by a person. With `gaps`, such a
+ * frame after the first is kept as `null`; without, it is left out.
  */
-export async function placesWhile(
+async function framesWhile(
   page: Page,
   selector: string,
   act: () => Promise<void>,
-): Promise<readonly Place[]> {
+  gaps: boolean,
+): Promise<readonly (Place | null)[]> {
   const recorded = page.evaluate(
-    ([chosen, mark]) =>
-      new Promise<Place[]>((done) => {
-        const places: Place[] = [];
+    ([chosen, mark, keepGaps]) =>
+      new Promise<(Place | null)[]>((done) => {
+        const places: (Place | null)[] = [];
         const note = (): void => {
           const box = document.querySelector(chosen);
           const look = box === null ? undefined : getComputedStyle(box);
           if (box !== null && look?.visibility !== "hidden" && look?.opacity !== "0") {
             const { x, y } = box.getBoundingClientRect();
             places.push({ x, y });
+          } else if (keepGaps && places.length > 0) {
+            places.push(null);
           }
           if (document.documentElement.hasAttribute(mark)) {
             document.documentElement.removeAttribute(mark);
@@ -53,7 +56,7 @@ export async function placesWhile(
         };
         requestAnimationFrame(note);
       }),
-    [selector, DONE_MARK] as const,
+    [selector, DONE_MARK, gaps] as const,
   );
   await act();
   await drawn(page);
@@ -61,4 +64,29 @@ export async function placesWhile(
     document.documentElement.setAttribute(mark, "");
   }, DONE_MARK);
   return recorded;
+}
+
+/**
+ * Where the element that `selector` finds stands in every frame in which it is shown while `act` runs (see
+ * `framesWhile`). A box that stands still has one place; one that jumps while its content arrives has more.
+ */
+export async function placesWhile(
+  page: Page,
+  selector: string,
+  act: () => Promise<void>,
+): Promise<readonly Place[]> {
+  const places = await framesWhile(page, selector, act, false);
+  return places.filter((place) => place !== null);
+}
+
+/**
+ * The same as `placesWhile`, with `null` for each frame after the first in which the element is not shown: a thing that
+ * is drawn afresh (found anew by `selector` in every frame) and gone for a frame is caught too.
+ */
+export function placesWithGapsWhile(
+  page: Page,
+  selector: string,
+  act: () => Promise<void>,
+): Promise<readonly (Place | null)[]> {
+  return framesWhile(page, selector, act, true);
 }
