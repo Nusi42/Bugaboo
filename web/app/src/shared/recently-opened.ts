@@ -4,6 +4,7 @@ import { useEffect } from "react";
 
 import { api } from "./api.ts";
 import { documentAddress } from "./document-address.ts";
+import { entryIcon } from "./entry-icon.ts";
 import { issueAddress } from "./paths.ts";
 import { queryClient } from "./query-client.ts";
 
@@ -69,7 +70,7 @@ export function openedLook(item: Schema<"OpenedItem">): OpenedLook {
   }
   return {
     key,
-    icon: item.document === "file" ? iconName.file : iconName.page,
+    icon: entryIcon[item.document ?? "page"],
     path: documentAddress(item.short_name, item.id, item.name),
     place: item.short_name,
   };
