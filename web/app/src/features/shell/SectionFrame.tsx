@@ -27,7 +27,10 @@ export function SectionFrame({ heading, view, children }: SectionFrameProps) {
     );
   }
   return (
-    <section {...partOf(part.sidebarSection)} aria-label={t(heading)}>
+    <section
+      {...partOf(part.sidebarSection, { variants: [view.narrow && "narrow"] })}
+      aria-label={t(heading)}
+    >
       {view.narrow ? null : <h2 {...partOf(part.shellSectionHeading)}>{t(heading)}</h2>}
       {children}
     </section>

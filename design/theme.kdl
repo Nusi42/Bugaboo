@@ -6640,6 +6640,12 @@ part "card.actions" {
     gap "$space-2"
 }
 
+// A fixed block of the start page stands among the boxes of the dashboard: the same padding and the same heading.
+part "card[variant=block]" {
+    gap "$space-2"
+    padding "$pad-box"
+}
+
 part "card.heading" {
     margin 0
     font-size "$fs-lg"
@@ -6651,6 +6657,10 @@ part "card.heading" {
 
 part "card.heading:focus" {
     outline none
+}
+
+part "card[variant=block] card.heading" {
+    font-size "$fs-md"
 }
 
 // A head that says *Saving…* or *Saved* keeps the words on the line of the heading: the heading gives way and
@@ -7657,8 +7667,10 @@ part "project-tree.link[focus-visible]" {
     use "ring"
 }
 
-part "project-tree.link[current]" {
-    use "current-item"
+// The project that is open is told by its words only: the page that is open under it is the one marked (one current
+// item in the sidebar, with its accent bar).
+part "project-tree.link[state=open]" {
+    color "$accent-fg"
 }
 
 part "project-tree.short" {
@@ -7668,7 +7680,7 @@ part "project-tree.short" {
     font-weight "$weight-regular"
 }
 
-part "project-tree.link[current] project-tree.short" {
+part "project-tree.link[state=open] project-tree.short" {
     color "$accent-fg"
 }
 
@@ -8648,6 +8660,13 @@ part "sidebar.section" {
     flex-direction column
     gap "$space-1"
     width "100%"
+}
+
+// In the sidebar narrowed to icons the headings are gone, so a line sets a section off from the one above it (the pins
+// from the menu).
+part "sidebar.section[variant=narrow]" {
+    padding-top "$space-2"
+    border-top "$border-width solid $border"
 }
 
 part "sidebar.person" {
@@ -21505,6 +21524,7 @@ part "document-hit.piece" {
     margin 0
     color "$fg"
     font-size "$fs-sm"
+    font-weight "$weight-regular"
     overflow-wrap anywhere
 }
 

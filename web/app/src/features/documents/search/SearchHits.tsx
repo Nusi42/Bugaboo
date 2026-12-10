@@ -14,6 +14,7 @@ import {
 
 import { documentAddress } from "../../../shared/document-address.ts";
 import { messageOf } from "../../../shared/errors.ts";
+import { FoundText } from "../../../shared/FoundText.tsx";
 import { entryKind } from "../documents.ts";
 import { useDocumentSearch, type Hit } from "./use-document-search.ts";
 
@@ -39,7 +40,7 @@ function keyOf(hit: Hit): string {
 }
 
 /** One hit: its name as a link, the folders it is in as far as the reader sees them, where the words were found. */
-function HitRow({ hit }: { readonly hit: Hit }) {
+function HitRow({ hit, words }: { readonly hit: Hit; readonly words: string }) {
   const { id, name } = hit;
   const short = hit.project?.short_name;
   if (typeof id !== "string" || typeof name !== "string" || typeof short !== "string") {
@@ -50,12 +51,16 @@ function HitRow({ hit }: { readonly hit: Hit }) {
     <li {...partOf(part.documentHit)}>
       <span {...partOf(part.documentHitName)}>
         <Icon name={iconOf(hit)} size={iconSize.small} />
-        <Link href={documentAddress(short, id, name)}>{name}</Link>
+        <Link href={documentAddress(short, id, name)}>
+          <FoundText text={name} query={words} />
+        </Link>
       </span>
       <span {...partOf(part.muted)}>{[short, ...folders].join(" / ")}</span>
       <span {...partOf(part.muted)}>{foundIn(hit)}</span>
       {typeof hit.piece === "string" && hit.piece !== "" && hit.found_in !== "name" ? (
-        <span {...partOf(part.documentHitPiece)}>{hit.piece}</span>
+        <span {...partOf(part.documentHitPiece)}>
+          <FoundText text={hit.piece} query={words} />
+        </span>
       ) : null}
     </li>
   );
@@ -86,7 +91,7 @@ export function SearchHits({
     <div {...partOf(part.stack)} aria-busy={waiting}>
       <ul {...partOf(part.list)}>
         {hits.map((hit) => (
-          <HitRow key={keyOf(hit)} hit={hit} />
+          <HitRow key={keyOf(hit)} hit={hit} words={words} />
         ))}
       </ul>
       <ShowMoreOf label={t("documents.search-more")} list={list} />

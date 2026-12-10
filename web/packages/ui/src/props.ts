@@ -130,7 +130,12 @@ export const appLayoutLook = {
  * How a card looks besides the usual: without a frame on a phone, where a list gets one gutter and the width; or the
  * head of a page whose sections are cards of their own, with its heading and introduction on the page, never a frame.
  */
-export const cardLook = { openOnPhone: "open-on-phone", pageHead: "page-head" } as const;
+export const cardLook = {
+  openOnPhone: "open-on-phone",
+  pageHead: "page-head",
+  /** A block of the start page: the heading and the padding of a box of the dashboard under it. */
+  block: "block",
+} as const;
 export type CardLook = (typeof cardLook)[keyof typeof cardLook];
 
 /** How a row of the issue list is drawn besides the usual: the two lines of a phone, or of the slim list beside an open issue. */

@@ -3,7 +3,7 @@ import { part, partOf, useHoldWhileReading } from "@bugaboo/ui";
 
 import { howCurrent, placeCurrent } from "../../shared/places.ts";
 import {
-  mayOpenProjectPage,
+  mayOpenByPermissions,
   menuPages,
   projectPageAddress,
   projectPages,
@@ -32,9 +32,7 @@ export function ProjectPages({
   if (permissions === undefined) {
     return null;
   }
-  const open = menuPages.filter((page) =>
-    mayOpenProjectPage(page, { permissions, may_move: "nowhere" }),
-  );
+  const open = menuPages.filter((page) => mayOpenByPermissions(page, permissions));
   return (
     <ul {...partOf(part.list, { variants: ["tight", "inset"] })}>
       {open.map((page) => {

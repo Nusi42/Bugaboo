@@ -2,6 +2,7 @@ import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import {
   Card,
+  cardLook,
   Icon,
   iconName,
   iconSize,
@@ -56,7 +57,7 @@ export function RecentlyOpenedBlock() {
   useHoldWhileReading(read.isLoading);
   const items = read.data?.items ?? [];
   return (
-    <Card heading={t("home.recent")}>
+    <Card heading={t("home.recent")} look={cardLook.block}>
       {items.length === 0 && read.isSuccess ? (
         <p {...partOf(part.muted)}>{t("home.recent-nothing")}</p>
       ) : (

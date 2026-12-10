@@ -8,7 +8,6 @@ import {
   partOf,
   part,
   ShowMoreOf,
-  ariaCurrent,
   useHoldWhileReading,
 } from "@bugaboo/ui";
 import { useLocation } from "@tanstack/react-router";
@@ -49,9 +48,8 @@ function Node({ project, pathname, onNavigate }: NodeProps) {
           <span {...partOf(part.projectTreeSpacer)} aria-hidden />
         )}
         <Link
-          {...partOf(part.projectTreeLink)}
+          {...partOf(part.projectTreeLink, { states: [current && "open"] })}
           href={projectAddress(project.shortName)}
-          {...(current ? { "aria-current": ariaCurrent.page } : {})}
           {...(onNavigate === undefined ? {} : { onPress: onNavigate })}
         >
           <span {...partOf(part.wrap)}>{project.name}</span>

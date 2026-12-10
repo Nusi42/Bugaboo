@@ -211,5 +211,20 @@ export function mayOpenProjectPage(page: ProjectPage, held: HeldInProject): bool
   if (page === projectPages.settings) {
     return mayChangeProject(held) || mayMoveProject(held);
   }
-  return page.needs === null || held.permissions.includes(page.needs);
+  return mayOpenByPermissions(page, held.permissions);
+}
+
+/**
+ * Whether the permissions a person holds in a project open a page of it, where the project may be moved to is
+ * not known (the menu of the sidebar): the settings by *Change project settings*, every other page by the one
+ * permission it names.
+ */
+export function mayOpenByPermissions(
+  page: ProjectPage,
+  permissions: readonly PermissionKey[],
+): boolean {
+  if (page === projectPages.settings) {
+    return permissions.includes("change-project-settings");
+  }
+  return page.needs === null || permissions.includes(page.needs);
 }

@@ -12,6 +12,8 @@ export interface CardProps {
   readonly heading: string;
   /** The level of the heading: 1 for the one card that is the whole page, 2 inside a page. */
   readonly level?: 1 | 2;
+  /** The heading is drawn on a phone too, where a top bar carries the title (the greeting of the start page). */
+  readonly showHeading?: boolean;
   /** How the card looks besides the usual. */
   readonly look?: CardLook;
   /** What can be done with the whole card, at the end of its heading row: *Customize*. */
@@ -33,6 +35,25 @@ function BackLink({ href, label }: { readonly href: string; readonly label: stri
       <Link href={href}>{label}</Link>
     </div>
   );
+}
+
+/**
+ * The one card that is the whole page (level 1) has its heading for screen readers only on a phone where a top bar
+ * carries the title, and a screen has one title (UX §7.3); a page without a top bar (the sign-in) shows its heading,
+ * and so does a card that asks to (`showHeading`).
+ */
+function isHidden(card: {
+  readonly level: 1 | 2;
+  readonly phone: boolean;
+  readonly titleInBar: boolean;
+  readonly showHeading: boolean;
+}): boolean {
+  return card.level === 1 && card.phone && card.titleInBar && !card.showHeading;
+}
+
+/** The introduction of a card under its heading, if it has one. */
+function introOf(intro: ReactNode) {
+  return intro === undefined ? null : <p {...partOf(part.cardIntro)}>{intro}</p>;
 }
 
 /** Whether a card has nothing of its own to hold. */
@@ -77,21 +98,28 @@ function CardTop({ id, heading, level, hidden, actions }: CardTopProps) {
 }
 
 /** A region of a page with a heading: a form, a list, a group of settings. */
-export function Card({ heading, level = 2, look, actions, intro, back, children }: CardProps) {
+export function Card({
+  heading,
+  level = 2,
+  showHeading = false,
+  look,
+  actions,
+  intro,
+  back,
+  children,
+}: CardProps) {
   const headingId = useId();
   const phone = useLayout() === "phone";
   const titleInBar = useTitleInBar();
   // A phone keeps the heading and the introduction in the card: its top bar carries the title.
   const inPane = useInPane() && level === 1 && !phone;
-  // The one card that is the whole page (level 1) has its heading for screen readers only on a phone where a top bar
-  // carries the title, and a screen has one title (UX §7.3); a page without a top bar (the sign-in) shows its heading.
-  const hidden = level === 1 && phone && titleInBar;
+  const hidden = isHidden({ level, phone, titleInBar, showHeading });
   // A card with nothing to show is not drawn: where its heading is for screen readers only and nothing is in it, only the heading stays.
   const backLink = back === undefined || phone ? null : <BackLink {...back} />;
   const top = (
     <CardTop id={headingId} heading={heading} level={level} hidden={hidden} actions={actions} />
   );
-  const introLine = intro === undefined ? null : <p {...partOf(part.cardIntro)}>{intro}</p>;
+  const introLine = introOf(intro);
   const empty = isEmpty(children) && backLink === null;
   if (hidden && empty && intro === undefined && actions === undefined) {
     return top;

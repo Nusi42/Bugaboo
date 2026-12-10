@@ -15,10 +15,15 @@ const nothingMessage = {
   mentions: "notifications.nothing-mentions",
 } as const;
 
+/** How many times the number shown is read when the unread are to stand first. */
+const LOOKED_AT_EACH = 5;
+
 export interface NotificationEntriesProps {
   readonly filter: Schema<"NotificationTab">;
   /** Only the newest this many, without *Show earlier* (the start page); every page of them without it. */
   readonly newest?: number;
+  /** The unread ones stand first among the newest (the block *Mentions* of the start page), then the read ones. */
+  readonly unreadFirst?: boolean;
   /** What to say when there are none, where the filter's own words do not fit. */
   readonly nothing?: MessageKey;
 }
@@ -27,10 +32,23 @@ export interface NotificationEntriesProps {
  * The notifications of one filter, newest first, grouped by issue, with *Show earlier* under them.
  * The page of notifications and the block of the start page are this one list.
  */
-export function NotificationEntries({ filter, newest, nothing }: NotificationEntriesProps) {
-  const list = useNotificationList(filter, newest);
+export function NotificationEntries({
+  filter,
+  newest,
+  unreadFirst = false,
+  nothing,
+}: NotificationEntriesProps) {
+  // To put the unread first among the newest, a few more than are shown are read.
+  const list = useNotificationList(
+    filter,
+    newest !== undefined && unreadFirst ? newest * LOOKED_AT_EACH : newest,
+  );
   const read = useReadNotifications();
-  const rows = rowsOf(itemsOf(list.data?.pages));
+  const all = rowsOf(itemsOf(list.data?.pages));
+  const rows =
+    newest !== undefined && unreadFirst
+      ? [...all.filter((row) => !row.read), ...all.filter((row) => row.read)].slice(0, newest)
+      : all;
   useHoldWhileReading(list.isLoading);
   return (
     <div {...partOf(part.stack)}>
