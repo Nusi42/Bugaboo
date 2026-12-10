@@ -380,9 +380,9 @@ status = "active"
 
 [[check]]
 id = "ARCH-API-LINT"
-title = "The API description has one casing for enum values, no duplicate or orphan schema and no _id in a path parameter"
+title = "The API description has one casing for enum values, no duplicate or orphan schema, one type for each schema name and no _id in a path parameter"
 rule = "ADR-0008"
-tool = "xtask (reads the generated OpenAPI document: every enum value and constant is kebab-case, with a dot between the parts of a code; two schemas with the same members, types and values are refused; a schema that no route reaches, through answers, parameters, bodies and the schemas they name, is refused unless tools/checks/api-lint-exemptions.toml names it with a reason that names a follow-up; a path parameter does not end in _id; the glossary words in schema, property, parameter and operation names are TXT-TERMS, which reads the same document)"
+tool = "xtask (reads the generated OpenAPI document: every enum value and constant is kebab-case, with a dot between the parts of a code; two schemas with the same members, types and values are refused; a schema that no route reaches, through answers, parameters, bodies and the schemas they name, is refused unless tools/checks/api-lint-exemptions.toml names it with a reason that names a follow-up; a path parameter does not end in _id; two types of crates/bb-api that derive ToSchema under one name, which the description would collapse into one schema, are refused (read from the Rust sources); the glossary words in schema, property, parameter and operation names are TXT-TERMS, which reads the same document)"
 when = ["push", "ci"]
 files = [
   "crates/bb-api/**",

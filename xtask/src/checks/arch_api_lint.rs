@@ -1,7 +1,7 @@
 //! ARCH-API-LINT: the API description keeps to one style (M4 WP-16, API changes A1, A3, A7, A10).
 //!
 //! It reads the generated description, so a new route or schema is found without anyone registering
-//! it. Four rules:
+//! it, and the Rust sources of the API for the last rule. Five rules:
 //!
 //! - **One casing for enum values.** Every value of an `enum` (and every `const`) is written in
 //!   words joined by hyphens, with a dot between the parts of a code (`auth.wrong-credentials`).
@@ -11,6 +11,8 @@
 //!   parameters and its bodies and through the schemas they name. A schema that only gives the
 //!   browser a vocabulary is named in `tools/checks/api-lint-exemptions.toml` with a reason.
 //! - **No `_id` in the name of a path parameter.** A path says `{role}`, not `{role_id}`.
+//! - **One type for each schema name.** Two types of the API that derive `ToSchema` under one name collapse into one
+//!   schema of the description, so the rule reads the Rust sources (`schema_names.rs`).
 //!
 //! Words of the glossary in the names of schemas, properties, parameters and operations are the
 //! work of TXT-TERMS, which reads the same description.
@@ -19,6 +21,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde::Deserialize;
 use serde_json::Value;
+
+mod schema_names;
 
 use super::api_spec::{self, resolve};
 use super::exemptions::{self, Used};
@@ -38,7 +42,10 @@ impl Check for ArchApiLint {
     fn run(&self, context: &Context<'_>) -> anyhow::Result<Vec<Finding>> {
         let spec = api_spec::load(context.repo)?;
         let file: Exemptions = exemptions::load(context.repo, EXEMPTIONS_PATH)?;
-        Ok(evaluate(&spec, &file.exempt))
+        let sources = crate::source::read_sources(context.repo, None, crate::source::Kind::Rust)?;
+        let mut findings = evaluate(&spec, &file.exempt);
+        findings.extend(schema_names::schema_name_findings(&sources));
+        Ok(findings)
     }
 }
 
