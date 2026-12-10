@@ -33,7 +33,7 @@ function NewReadyMade() {
         <Suspense fallback={null}>
           <NameWindow
             title={t("documents.ready-made.new")}
-            submit={t("documents.create-page")}
+            submit={t("documents.ready-made.create")}
             name={NO_NAME}
             onName={async (name) => {
               const id = await createReadyMadePage(name);

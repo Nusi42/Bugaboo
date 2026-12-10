@@ -56,6 +56,9 @@ pub const CONNECT_REACH_NONE_TICKED: MessageKey = MessageKey::new("connect.reach
 /// The message `dashboard.home-name`.
 pub const DASHBOARD_HOME_NAME: MessageKey = MessageKey::new("dashboard.home-name");
 
+/// The message `documents.ready-made.create`.
+pub const DOCUMENTS_READY_MADE_CREATE: MessageKey = MessageKey::new("documents.ready-made.create");
+
 /// The message `error.file.held-back`.
 pub const ERROR_FILE_HELD_BACK: MessageKey = MessageKey::new("error.file.held-back");
 

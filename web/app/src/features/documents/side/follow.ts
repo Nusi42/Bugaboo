@@ -33,8 +33,8 @@ export function useDocumentFollow(item: DocumentShown): DocumentFollow {
   const path = "/api/v1/projects/{project}/documents/{document}/follow";
   return {
     following,
-    label: following === true ? t("followers.stop") : t("followers.follow"),
-    barLabel: following === true ? t("documents.following") : t("followers.follow"),
+    label: following === true ? t("documents.stop-following") : t("documents.follow"),
+    barLabel: following === true ? t("documents.following") : t("documents.follow"),
     pending,
     problem,
     turn: () => {

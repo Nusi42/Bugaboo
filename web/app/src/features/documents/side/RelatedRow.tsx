@@ -5,7 +5,7 @@ import { Button, buttonLook, IssueId, Link, partOf, part, StatusPill } from "@bu
 import { messageOf } from "../../../shared/errors.ts";
 import { issueAddress } from "../../../shared/paths.ts";
 import { unlinkIssue, type DocumentShown } from "../documents.ts";
-import { BY_HAND } from "./links.ts";
+import { BY_HAND } from "../../../shared/document-links.ts";
 
 export interface RelatedRowProps {
   readonly item: DocumentShown;

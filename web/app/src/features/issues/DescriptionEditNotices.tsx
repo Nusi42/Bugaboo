@@ -1,5 +1,5 @@
 import { editedThing } from "../../shared/editing/edited-thing.ts";
-import { ChangedAfterNote, LongTextNotices } from "../../shared/editing/LongTextNotices.tsx";
+import { ChangedAfterNote, LongTextNotices } from "../long-text/index.ts";
 import type { Description } from "./use-description.ts";
 import { useWhoChanged } from "./use-who-changed.ts";
 

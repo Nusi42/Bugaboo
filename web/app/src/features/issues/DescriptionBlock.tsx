@@ -2,7 +2,7 @@ import { descriptionEditPart, type SafeHtml } from "@bugaboo/api-client";
 import { partOf, part, useTopKept } from "@bugaboo/ui";
 import { useRef, type ReactNode } from "react";
 
-import { useComparing } from "../../shared/editing/use-comparing.tsx";
+import { useComparing } from "../long-text/index.ts";
 import { DescriptionEditor, DescriptionReading } from "./DescriptionEditor.tsx";
 import { DescriptionHead } from "./DescriptionHead.tsx";
 import { DescriptionEditNotices } from "./DescriptionEditNotices.tsx";

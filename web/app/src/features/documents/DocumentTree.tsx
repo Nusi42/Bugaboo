@@ -23,7 +23,7 @@ export function DocumentTree() {
       ref={ref}
       {...drop.dropProps}
       {...partOf(part.documentTree, { states: [drop.isDropTarget && "over"] })}
-      aria-label={t("documents.tree")}
+      aria-label={t("documents.tree-label")}
     >
       {note.refused === undefined ? null : <Alert tone={alertTone.danger}>{note.refused}</Alert>}
       <Announce>{note.moved}</Announce>

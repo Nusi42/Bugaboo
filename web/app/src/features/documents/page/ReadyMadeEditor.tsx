@@ -3,9 +3,8 @@ import { t } from "@bugaboo/messages";
 import { Button, buttonLook, ItemActions, partOf, part, SaveStatus } from "@bugaboo/ui";
 
 import { editedThing } from "../../../shared/editing/edited-thing.ts";
-import { ChangedAfterNote, LongTextNotices } from "../../../shared/editing/LongTextNotices.tsx";
+import { ChangedAfterNote, LongTextNotices, useComparing } from "../../long-text/index.ts";
 import { saveStateOf } from "../../../shared/editing/save-state.ts";
-import { useComparing } from "../../../shared/editing/use-comparing.tsx";
 import { saveLabels } from "../../../shared/save-labels.ts";
 import { EditorInPlace } from "./EditorInPlace.tsx";
 import { useReadyMadeText } from "./use-ready-made-text.ts";

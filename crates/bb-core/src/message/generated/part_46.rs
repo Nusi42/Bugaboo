@@ -51,6 +51,13 @@ pub const DOCUMENTS_DETAILS_NONE: MessageKey = MessageKey::new("documents.detail
 /// The message `documents.empty-text`.
 pub const DOCUMENTS_EMPTY_TEXT: MessageKey = MessageKey::new("documents.empty-text");
 
+/// The message `documents.issue-mentioned-in`.
+pub const DOCUMENTS_ISSUE_MENTIONED_IN: MessageKey =
+    MessageKey::new("documents.issue-mentioned-in");
+
+/// The message `documents.issue-more`.
+pub const DOCUMENTS_ISSUE_MORE: MessageKey = MessageKey::new("documents.issue-more");
+
 /// The message `error.auth.password-too-short`.
 pub const ERROR_AUTH_PASSWORD_TOO_SHORT: MessageKey =
     MessageKey::new("error.auth.password-too-short");

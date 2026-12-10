@@ -1,9 +1,9 @@
 import { t } from "@bugaboo/messages";
 
-import { useNow } from "../use-now.ts";
-import { DraftOffered } from "./DraftOffered.tsx";
-import type { EditedThing } from "./edited-thing.ts";
-import type { LongText } from "./use-long-text.ts";
+import { useNow } from "../../shared/use-now.ts";
+import { DraftOffered } from "../../shared/editing/DraftOffered.tsx";
+import type { EditedThing } from "../../shared/editing/edited-thing.ts";
+import type { LongText } from "../../shared/editing/use-long-text.ts";
 
 /** A draft of a long text that was found when the box opened: continue it or throw it away. */
 export function OfferedDraft({

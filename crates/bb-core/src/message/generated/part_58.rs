@@ -39,6 +39,9 @@ pub const DATA_FOLDER_PART_FILES: MessageKey = MessageKey::new("data-folder.part
 /// The message `documents.show-more`.
 pub const DOCUMENTS_SHOW_MORE: MessageKey = MessageKey::new("documents.show-more");
 
+/// The message `documents.tree-label`.
+pub const DOCUMENTS_TREE_LABEL: MessageKey = MessageKey::new("documents.tree-label");
+
 /// The message `error.backup.running`.
 pub const ERROR_BACKUP_RUNNING: MessageKey = MessageKey::new("error.backup.running");
 

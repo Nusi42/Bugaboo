@@ -32,6 +32,9 @@ pub const DASHBOARDS_KIND_MY_TIMER: MessageKey = MessageKey::new("dashboards.kin
 /// The message `dashboards.no-issues`.
 pub const DASHBOARDS_NO_ISSUES: MessageKey = MessageKey::new("dashboards.no-issues");
 
+/// The message `documents.follow`.
+pub const DOCUMENTS_FOLLOW: MessageKey = MessageKey::new("documents.follow");
+
 /// The message `documents.following`.
 pub const DOCUMENTS_FOLLOWING: MessageKey = MessageKey::new("documents.following");
 

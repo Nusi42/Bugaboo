@@ -91,7 +91,7 @@ export async function openDocument(page: Page, which: keyof typeof documents): P
 
 /** The tree of the documents. */
 export function treeOf(page: Page): Locator {
-  return page.getByRole("navigation", { name: t("documents.tree") });
+  return page.getByRole("navigation", { name: t("documents.tree-label") });
 }
 
 /** The link of a folder, page or file in the tree. */

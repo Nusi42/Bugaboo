@@ -15,7 +15,8 @@ import { useId } from "react";
 import { documentAddress } from "../../shared/document-address.ts";
 import { IssueReadProblem } from "../../shared/IssueReadProblem.tsx";
 import type { IssueBlockProps } from "../issues/index.ts";
-import { BY_HAND, useIssueDocuments } from "./side/links.ts";
+import { BY_HAND } from "../../shared/document-links.ts";
+import { useIssueDocuments } from "./issue-documents.ts";
 
 /** One document of the issue: its icon, its link, and how it is linked. */
 function DocumentLine({ document }: { readonly document: Schema<"IssueDocumentItem"> }) {
@@ -27,8 +28,8 @@ function DocumentLine({ document }: { readonly document: Schema<"IssueDocumentIt
       </Link>
       <span {...partOf(part.muted)}>
         {document.kinds.includes(BY_HAND)
-          ? t("documents.linked-by-hand")
-          : t("documents.mentioned-in")}
+          ? t("documents.issue-linked")
+          : t("documents.issue-mentioned-in")}
       </span>
     </li>
   );
@@ -63,7 +64,7 @@ export function IssueDocumentsBlock({ readableId }: Pick<IssueBlockProps, "reada
           </ul>
         )}
       </div>
-      <ShowMoreOf label={t("documents.show-more")} list={list} />
+      <ShowMoreOf label={t("documents.issue-more")} list={list} />
     </section>
   );
 }

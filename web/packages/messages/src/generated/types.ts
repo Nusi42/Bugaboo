@@ -19,10 +19,12 @@ import type { messages as follow } from "./follow.ts";
 import type { messages as history } from "./history.ts";
 import type { messages as home } from "./home.ts";
 import type { messages as invitation } from "./invitation.ts";
+import type { messages as issueDocuments } from "./issue-documents.ts";
 import type { messages as issueTypes } from "./issue-types.ts";
 import type { messages as issues } from "./issues.ts";
 import type { messages as labels } from "./labels.ts";
 import type { messages as layouts } from "./layouts.ts";
+import type { messages as longText } from "./long-text.ts";
 import type { messages as manyChanges } from "./many-changes.ts";
 import type { messages as mySettings } from "./my-settings.ts";
 import type { messages as notifications } from "./notifications.ts";
@@ -68,10 +70,12 @@ export type MessageKey =
   | keyof typeof history
   | keyof typeof home
   | keyof typeof invitation
+  | keyof typeof issueDocuments
   | keyof typeof issueTypes
   | keyof typeof issues
   | keyof typeof labels
   | keyof typeof layouts
+  | keyof typeof longText
   | keyof typeof manyChanges
   | keyof typeof mySettings
   | keyof typeof notifications

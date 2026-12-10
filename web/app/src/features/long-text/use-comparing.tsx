@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 
 import { CompareAndSave } from "./CompareAndSave.tsx";
-import type { LongText } from "./use-long-text.ts";
+import type { LongText } from "../../shared/editing/use-long-text.ts";
 
 /** *Compare and save* beside a long text: whether it is open, what opens it, and the panel while it is. */
 export interface Comparing {

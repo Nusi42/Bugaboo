@@ -4,6 +4,7 @@ import { register } from "../registry.ts";
 
 export const messages = {
   "documents.heading": "{project} documents",
+  "documents.tree-label": "Folders, pages and files",
   "documents.top": "Documents",
   "documents.none": "No folders, pages or files yet.",
   "documents.folder-empty": "This folder is empty.",
@@ -26,6 +27,7 @@ export const messages = {
   "documents.empty-page": "Empty page",
   "documents.copy-note":
     "The new page is a copy. Changing a ready-made page later changes no page created from it.",
+  "documents.create-page": "Create page",
   "documents.create-folder": "Create folder",
   "documents.rename": "Rename",
   "documents.rename-title": 'Rename "{name}"',
@@ -39,6 +41,8 @@ export const messages = {
   "documents.changed-line": "Changed by {who} {when}",
   "documents.version-line": "Version {number} · changed by {who} {when}",
   "documents.following": "Following",
+  "documents.follow": "Follow",
+  "documents.stop-following": "Stop following",
   "documents.edit": "Edit",
   "documents.more": "More",
   "documents.info": "Info",
@@ -88,9 +92,6 @@ export const messages = {
   "documents.unheld.other":
     "This page holds something the editor can't show, so it opens as its text.",
   "documents.file-download": "Download",
-  "documents.of-issue": "Documents",
-  "documents.of-issue-none": "No documents yet.",
-  "documents.of-issue-list": "Documents of this issue",
   "documents.ready-made.delete": "Delete",
   "documents.ready-made.deleted": '"{name}" is deleted.',
 } as const;

@@ -45,6 +45,9 @@ pub const DOCUMENTS_IMAGE_ADDRESS: MessageKey = MessageKey::new("documents.image
 /// The message `documents.ready-made.delete`.
 pub const DOCUMENTS_READY_MADE_DELETE: MessageKey = MessageKey::new("documents.ready-made.delete");
 
+/// The message `documents.stop-following`.
+pub const DOCUMENTS_STOP_FOLLOWING: MessageKey = MessageKey::new("documents.stop-following");
+
 /// The message `error.ai.unavailable`.
 pub const ERROR_AI_UNAVAILABLE: MessageKey = MessageKey::new("error.ai.unavailable");
 

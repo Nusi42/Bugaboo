@@ -35,15 +35,15 @@ async function joinProjects(): Promise<void> {
 
 let documentsJoined = false;
 
-/** The *Documents* of an issue join its page once somebody is signed in; the section itself loads with its route. */
+/** The *Documents* of an issue join its page once somebody is signed in; the documents load with their route. */
 async function joinDocuments(): Promise<void> {
   if (documentsJoined) {
     return;
   }
-  const documents = await import("../features/documents/index.ts");
+  const documents = await import("../features/issue-documents/index.ts");
   if (!documentsJoined) {
     documentsJoined = true;
-    documents.registerDocumentBlocks();
+    documents.registerIssueDocuments();
   }
 }
 

@@ -2,13 +2,13 @@ import { t } from "@bugaboo/messages";
 import { Alert, alertTone, Button, partOf, part } from "@bugaboo/ui";
 import type { ReactNode } from "react";
 
-import { messageOf } from "../errors.ts";
-import { personName } from "../person.ts";
-import type { EditedThing } from "./edited-thing.ts";
-import { HeldEditNotice } from "./HeldEditNotice.tsx";
-import { LostEditNotice } from "./LostEditNotice.tsx";
+import { messageOf } from "../../shared/errors.ts";
+import { personName } from "../../shared/person.ts";
+import type { EditedThing } from "../../shared/editing/edited-thing.ts";
+import { HeldEditNotice } from "../../shared/editing/HeldEditNotice.tsx";
+import { LostEditNotice } from "../../shared/editing/LostEditNotice.tsx";
 import { OfferedDraft } from "./OfferedDraft.tsx";
-import type { LongText } from "./use-long-text.ts";
+import type { LongText } from "../../shared/editing/use-long-text.ts";
 
 export interface LongTextNoticesProps {
   readonly text: LongText;

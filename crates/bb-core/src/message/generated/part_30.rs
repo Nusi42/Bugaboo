@@ -30,6 +30,9 @@ pub const AI_COUNTRY_LOCAL_MODEL: MessageKey = MessageKey::new("ai.country.local
 /// The message `cli.about.files-secret`.
 pub const CLI_ABOUT_FILES_SECRET: MessageKey = MessageKey::new("cli.about.files-secret");
 
+/// The message `documents.issue-linked`.
+pub const DOCUMENTS_ISSUE_LINKED: MessageKey = MessageKey::new("documents.issue-linked");
+
 /// The message `editing.text-kept-on-close`.
 pub const EDITING_TEXT_KEPT_ON_CLOSE: MessageKey = MessageKey::new("editing.text-kept-on-close");
 

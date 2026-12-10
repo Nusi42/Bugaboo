@@ -248,6 +248,7 @@ export const messages = {
   "documents.ready-made.intro": "The pages people can start a new page from, in every project.",
   "documents.ready-made.edit-named": "Edit {name}",
   "documents.ready-made.new": "New ready-made page",
+  "documents.ready-made.create": "Create page",
   "documents.ready-made.none": "No ready-made pages. People start new pages empty.",
   "setting.notifications.mentioned-in-app.name": "You are mentioned: in the app",
   "setting.notifications.mentioned-in-app.help":

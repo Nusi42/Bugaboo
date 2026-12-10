@@ -2,8 +2,7 @@ import { partOf, part, useTopKept } from "@bugaboo/ui";
 import { useRef } from "react";
 
 import { editedThing } from "../../../shared/editing/edited-thing.ts";
-import { ChangedAfterNote, LongTextNotices } from "../../../shared/editing/LongTextNotices.tsx";
-import { useComparing } from "../../../shared/editing/use-comparing.tsx";
+import { ChangedAfterNote, LongTextNotices, useComparing } from "../../long-text/index.ts";
 import { personName } from "../../../shared/person.ts";
 import { PageReading } from "../DocumentBodies.tsx";
 import { EditorInPlace } from "./EditorInPlace.tsx";
