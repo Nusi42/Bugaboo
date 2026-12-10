@@ -1,12 +1,12 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Button, partOf, part, ShowMoreOf, Skeleton } from "@bugaboo/ui";
+import { Alert, alertTone, Button, partOf, part, ShowMoreOf, DelayedSkeleton } from "@bugaboo/ui";
 import { useState } from "react";
 
 import { messageOf } from "../../shared/errors.ts";
 import { itemsOf } from "../../shared/paged.ts";
 import { CompareWindow } from "./CompareWindow.tsx";
 import type { DocumentShown } from "./documents.ts";
-import { usePickedVersions } from "./use-picked.ts";
+import { usePickedVersions, usePrefetchedComparison } from "./use-picked.ts";
 import { VersionList } from "./VersionList.tsx";
 import { useVersions } from "./versions.ts";
 
@@ -43,20 +43,22 @@ export function VersionsPanel({
 }) {
   const versions = useVersions(project, document.id);
   const picking = usePickedVersions();
+  // Read as soon as two are picked, so the window opens with what it shows and nothing flashes.
+  usePrefetchedComparison(project, document.id, picking.pair);
   const [comparing, setComparing] = useState(false);
   const items = itemsOf(versions.data?.pages);
   return (
     <div {...partOf(part.stack)}>
       {versions.isError ? <Alert tone={alertTone.danger}>{messageOf(versions.error)}</Alert> : null}
-      {versions.isPending ? <Skeleton lines={3} /> : null}
-      <VersionList project={project} document={document} items={items} picking={picking} />
-      <ShowMoreOf label={t("documents.versions.show-more")} list={versions} />
+      {versions.isPending ? <DelayedSkeleton /> : null}
       <CompareBar
         pair={picking.pair}
         onCompare={() => {
           setComparing(true);
         }}
       />
+      <VersionList project={project} document={document} items={items} picking={picking} />
+      <ShowMoreOf label={t("documents.versions.show-more")} list={versions} />
       {comparing && picking.pair !== undefined ? (
         <CompareWindow
           project={project}

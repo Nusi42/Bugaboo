@@ -40,7 +40,7 @@ function RestrictedForm({
       {restrict.error === null ? null : (
         <Alert tone={alertTone.danger}>{messageOf(restrict.error)}</Alert>
       )}
-      <GroupPicker project={project} entry={entry} chosen={groups} onChange={setGroups} />
+      <GroupPicker entry={entry} chosen={groups} onChange={setGroups} />
       {folder ? (
         <Checkbox
           label={t("documents.restricted.kept-from-ai")}

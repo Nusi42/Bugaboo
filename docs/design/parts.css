@@ -14567,7 +14567,9 @@ textarea,
 
 [data-part="documents.tree-head"] {
   display: flex;
-  justify-content: flex-end;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 [data-part="document-move.place"] {

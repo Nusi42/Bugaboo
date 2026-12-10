@@ -1,4 +1,7 @@
+import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+
+import { compareOptions } from "./reads.ts";
 
 /** How many versions *Compare* takes: two, the one before and the one after. */
 export const COMPARED = 2;
@@ -25,4 +28,14 @@ export function usePickedVersions(): Picking {
       setPicked((before) => (on ? [...before, number] : before.filter((each) => each !== number)));
     },
   };
+}
+
+/** Reads the two picked versions at once, so *Compare* opens with them in hand; nothing is read before two are picked. */
+export function usePrefetchedComparison(
+  project: string,
+  document: string,
+  pair: readonly [number, number] | undefined,
+): void {
+  const [older, newer] = pair ?? [0, 0];
+  useQuery({ ...compareOptions(project, document, older, newer), enabled: pair !== undefined });
 }

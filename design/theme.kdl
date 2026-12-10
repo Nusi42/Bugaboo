@@ -21424,7 +21424,9 @@ part "document-tree.reason" {
 
 part "documents.tree-head" {
     display flex
-    justify-content flex-end
+    align-items center
+    justify-content space-between
+    gap "$space-3"
 }
 
 part "document-move.place" {

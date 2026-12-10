@@ -7,8 +7,8 @@ import { useChoices } from "../roles/index.ts";
 import type { DocumentShown } from "./documents.ts";
 
 /** The groups to choose from: the ones found by the search, and the ones it is restricted to already. */
-function useGroupChoices(project: string, entry: DocumentShown, search: string) {
-  const found = useChoices("group", project, search);
+function useGroupChoices(entry: DocumentShown, search: string) {
+  const found = useChoices("group", entry.project.id, search);
   const own = entry.restriction.own?.groups ?? [];
   const shown = choicesOf(found.data?.pages);
   const missing = own.filter((group) => !shown.some((each) => each.id === group.id));
@@ -17,18 +17,16 @@ function useGroupChoices(project: string, entry: DocumentShown, search: string) 
 
 /** The groups of the project to choose from by name, a page at a time, with the ones chosen ticked. */
 export function GroupPicker({
-  project,
   entry,
   chosen,
   onChange,
 }: {
-  readonly project: string;
   readonly entry: DocumentShown;
   readonly chosen: readonly string[];
   readonly onChange: (groups: readonly string[]) => void;
 }) {
   const [search, setSearch] = useState("");
-  const { found, choices } = useGroupChoices(project, entry, search);
+  const { found, choices } = useGroupChoices(entry, search);
   return (
     <>
       <SearchField

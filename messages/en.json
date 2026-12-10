@@ -2938,7 +2938,7 @@
   "documents.versions.restore": "Restore",
   "documents.versions.restore-named": "Restore version {number}",
   "documents.versions.delete": "Delete this version",
-  "documents.versions.delete-named": "Delete version {number}",
+  "documents.versions.delete-named": "Delete this version, number {number}",
   "documents.versions.delete-title": "Delete version {number} of “{name}” for good?",
   "documents.versions.delete-text": "Version {number} and what it holds are deleted for good. This cannot be undone. The other versions stay. The deletion is written to the security log, without the content.",
   "documents.versions.delete-confirm": "Delete version {number}",

@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Card, partOf, part, ShowMoreOf, Skeleton } from "@bugaboo/ui";
+import { Alert, alertTone, Card, partOf, part, ShowMoreOf, DelayedSkeleton } from "@bugaboo/ui";
 import { useQuery } from "@tanstack/react-query";
 
 import { messageOf } from "../../shared/errors.ts";
@@ -28,7 +28,7 @@ function Trash({ project }: { readonly project: OneProject }) {
     <Card heading={t("documents.trash.title", { project: name })} level={1}>
       <StaysText />
       {trash.isError ? <Alert tone={alertTone.danger}>{messageOf(trash.error)}</Alert> : null}
-      {trash.isPending ? <Skeleton lines={3} /> : null}
+      {trash.isPending ? <DelayedSkeleton /> : null}
       {!trash.isPending && items.length === 0 ? (
         <p {...partOf(part.muted)}>{t("documents.trash.none")}</p>
       ) : (
