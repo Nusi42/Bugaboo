@@ -11719,6 +11719,8 @@ textarea,
   margin-block-start: var(--space-1);
 }
 
+[data-part="app-layout.main"]:has([data-part="documents"][data-variant~="computer"]),
+[data-part="app-layout.main"]:has([data-part="documents"][data-variant~="tablet"]),
 [data-part="app-layout.main"]:has([data-part="list-main"] [data-part="search-results"]),
 [data-part="app-layout.main"]:has([data-part="issue-body"][data-variant~="split"]),
 [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
@@ -11727,6 +11729,8 @@ textarea,
 }
 
 @media print {
+  [data-part="app-layout.main"]:has([data-part="documents"][data-variant~="computer"]),
+  [data-part="app-layout.main"]:has([data-part="documents"][data-variant~="tablet"]),
   [data-part="app-layout.main"]:has([data-part="list-main"] [data-part="search-results"]),
   [data-part="app-layout.main"]:has([data-part="issue-body"][data-variant~="split"]),
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
@@ -11832,6 +11836,8 @@ textarea,
 }
 
 @media screen and (max-height: 680px) {
+  [data-part="app-layout.main"]:has([data-part="documents"][data-variant~="computer"]),
+  [data-part="app-layout.main"]:has([data-part="documents"][data-variant~="tablet"]),
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
     [data-part="app-layout.main"]:has([data-part="timeline-body"]),
   [data-part="app-layout"]:not([data-part="app-layout"][data-variant~="phone"])
@@ -14678,13 +14684,16 @@ textarea,
   gap: var(--space-2);
 }
 
-[data-part="document-page.body"] {
+[data-part="document-page.body"],
+[data-part="document-page.stack"] {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
   min-width: 0;
-  position: relative;
-  padding-block-start: calc(var(--size-control) + var(--space-2));
+}
+
+[data-part="markdown.toolbar"][data-variant~="room"] {
+  visibility: hidden;
 }
 
 [data-part="document-page.reading"] {
@@ -14719,16 +14728,8 @@ textarea,
   min-width: 0;
 }
 
-[data-part="document-page.body"] [data-part="markdown.toolbar"] {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline: 0;
-  flex-wrap: nowrap;
-  overflow-x: auto;
-}
-
 [data-part="document-page.body"] [data-part="markdown.editor"] {
-  gap: 0;
+  gap: var(--space-3);
 }
 
 [data-part="document-page.reading"] [data-part="markdown"] {

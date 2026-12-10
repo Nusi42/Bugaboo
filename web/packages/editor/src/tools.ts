@@ -5,19 +5,9 @@
  */
 import { Extension, type Editor } from "@tiptap/core";
 
-import type { PageEditorLabels } from "./labels.ts";
+import { toolName, type ToolName } from "./tool-names.ts";
 
-/** What the buttons do, in the order they stand. */
-export const toolName = {
-  heading: "heading",
-  bold: "bold",
-  list: "list",
-  checklist: "checklist",
-  table: "table",
-  image: "image",
-  code: "code",
-} as const satisfies Partial<Record<keyof PageEditorLabels, string>>;
-export type ToolName = (typeof toolName)[keyof typeof toolName];
+export { toolName, type ToolName };
 
 /** The level of the heading the toolbar makes: the name of the page is its title above it. */
 const TOOLBAR_HEADING_LEVEL = 2;

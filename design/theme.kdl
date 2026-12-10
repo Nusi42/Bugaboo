@@ -19161,7 +19161,7 @@ part "search-panel search-suggestions" {
 // the list gives the list the room that is left. Only the page of a list (list-main) and the timeline: the slim list of
 // the focus view stays in its page. A pane that its own boxes fill has those boxes only: the main column around them
 // never scrolls, on a computer as on a phone (the timeline on a phone stands in the main column, which is its box).
-part "app-layout.main:has(list-main search-results)" "app-layout.main:has(issue-body[variant=split])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(timeline-body)" {
+part "app-layout.main:has(documents[variant=computer])" "app-layout.main:has(documents[variant=tablet])" "app-layout.main:has(list-main search-results)" "app-layout.main:has(issue-body[variant=split])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(timeline-body)" {
     overflow-y hidden
     media "print" {
         overflow visible
@@ -19243,7 +19243,7 @@ part "app-layout[variant=side] card:has(list-editor.list pane[variant=folds])" "
 
 // A low window on a computer: the boxes keep their least height and the main column scrolls them into reach (UX §6.5).
 // A phone keeps its one box: its main column holds the list there.
-part "app-layout:not(app-layout[variant=phone]) app-layout.main:has(timeline-body)" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(issue-body[variant=split])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(list-main search-results)" {
+part "app-layout.main:has(documents[variant=computer])" "app-layout.main:has(documents[variant=tablet])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(timeline-body)" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(issue-body[variant=split])" "app-layout:not(app-layout[variant=phone]) app-layout.main:has(list-main search-results)" {
     media "screen and (max-height: $size-low-window)" {
         overflow-y auto
     }
@@ -21520,15 +21520,17 @@ part "document-page.actions" {
 }
 
 // Reading and editing are one page (UX §4.8, §6.4): the room of the toolbar of the editor is kept above the text while
-// it is read, and the toolbar takes that room when the editor opens, so the text stays where it was. The toolbar is one
-// row that scrolls sideways where the page is narrow (a phone), so it never takes a second line.
-part "document-page.body" {
+// it is read (the words of its buttons, unseen), and the toolbar takes that room when the editor opens, so the text
+// stays where it was. Both wrap alike where the page is narrow or the text large, so nothing scrolls sideways.
+part "document-page.body" "document-page.stack" {
     display flex
     flex-direction column
     gap "$space-3"
     min-width 0
-    position relative
-    padding-block-start "calc($size-control + $space-2)"
+}
+
+part "markdown.toolbar[variant=room]" {
+    visibility hidden
 }
 
 // The page that is read takes the focus, so the first key typed in it opens the editor in its place.
@@ -21557,16 +21559,9 @@ part "issue-document" {
     min-width 0
 }
 
-part "document-page.body markdown.toolbar" {
-    position absolute
-    inset-block-start 0
-    inset-inline 0
-    flex-wrap nowrap
-    overflow-x auto
-}
-
+// The toolbar stands over the text with the room the page that is read keeps under its room.
 part "document-page.body markdown.editor" {
-    gap 0
+    gap "$space-3"
 }
 
 // The text of a page that is read stands where the editor's box puts it: the room of the box's edge and padding is

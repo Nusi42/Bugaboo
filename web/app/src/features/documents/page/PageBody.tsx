@@ -8,6 +8,7 @@ import { PageReading } from "../DocumentBodies.tsx";
 import { EditorInPlace } from "./EditorInPlace.tsx";
 import type { PageActionsProps } from "./PageActions.tsx";
 import { ReadingBox } from "./ReadingBox.tsx";
+import { UnderToolbarRoom } from "./ToolbarRoom.tsx";
 
 /**
  * The text of a page, read and edited in one place (UX §4.8): the page as the server rendered it, and the first key in
@@ -34,15 +35,23 @@ export function PageBody({ item, page }: PageActionsProps) {
       />
       {compare.panel}
       {reading ? (
-        <ReadingBox item={item} opens={item.may_change && kind === "reading"} onOpen={text.open} />
+        <UnderToolbarRoom name={item.name}>
+          <ReadingBox
+            item={item}
+            opens={item.may_change && kind === "reading"}
+            onOpen={text.open}
+          />
+        </UnderToolbarRoom>
       ) : (
         <EditorInPlace
           name={item.name}
           text={text}
           fallback={
-            <div {...partOf(part.documentPageReading)}>
-              <PageReading item={item} />
-            </div>
+            <UnderToolbarRoom name={item.name}>
+              <div {...partOf(part.documentPageReading)}>
+                <PageReading item={item} />
+              </div>
+            </UnderToolbarRoom>
           }
           issues={item.page?.issues}
         />
