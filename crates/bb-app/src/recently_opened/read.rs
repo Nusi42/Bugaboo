@@ -3,7 +3,9 @@
 
 use std::collections::BTreeMap;
 
+use bb_core::document::Document;
 use bb_core::id::{DocumentId, IssueId, ProjectId};
+use bb_core::issue::Issue;
 use bb_core::readable_id::ReadableId;
 use bb_core::recently_opened::{Opened, OpenedKind};
 use bb_policy::{Authorized, Place};
@@ -13,23 +15,55 @@ use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::documents::{Entry, Sights};
 
+/// The issues and documents of the list, read together: two reads however many things there are (at most ten).
+struct Found {
+    issues: Vec<Issue>,
+    documents: Vec<Document>,
+}
+
 impl<S: AuthStore> Ctx<'_, S> {
+    /// The rows of the issues and documents the list names.
+    async fn found_for(&self, opened: &[Opened]) -> Result<Found, AppError> {
+        let failed = |error| internal::<S>(&error);
+        let issues: Vec<IssueId> = opened
+            .iter()
+            .filter(|each| each.kind == OpenedKind::Issue)
+            .filter_map(|each| IssueId::from_bytes(each.target.to_bytes()).ok())
+            .collect();
+        let documents = opened
+            .iter()
+            .filter(|each| each.kind == OpenedKind::Document)
+            .filter_map(|each| DocumentId::from_bytes(each.target.to_bytes()).ok())
+            .collect();
+        Ok(Found {
+            issues: self.store().issues_by_ids(&issues).await.map_err(failed)?,
+            documents: self
+                .store()
+                .documents_by_ids(documents)
+                .await
+                .map_err(failed)?,
+        })
+    }
+
     /// One thing the person opened, as they see it now: none when it is gone, in the trash, or
     /// they may not see it.
     async fn opened_view(
         &self,
         actor: &Actor,
         opened: &Opened,
+        found: &Found,
         projects: &BTreeMap<ProjectId, String>,
         sights: &mut Sights,
     ) -> Result<Option<OpenedView>, AppError> {
-        let failed = |error| internal::<S>(&error);
         match opened.kind {
             OpenedKind::Issue => {
                 let Ok(id) = IssueId::from_bytes(opened.target.to_bytes()) else {
                     return Ok(None);
                 };
-                let Some((issue, _)) = self.seen_issue_by_id(actor, id).await? else {
+                let Some(row) = found.issues.iter().find(|each| each.id == id) else {
+                    return Ok(None);
+                };
+                let Some((issue, _)) = self.seen_issue_read(actor, row.clone()).await? else {
                     return Ok(None);
                 };
                 let Some(short_name) = projects.get(&issue.project) else {
@@ -50,22 +84,19 @@ impl<S: AuthStore> Ctx<'_, S> {
                 let Ok(id) = DocumentId::from_bytes(opened.target.to_bytes()) else {
                     return Ok(None);
                 };
-                let Some(document) = self.store().document_by_id(id).await.map_err(failed)? else {
+                let Some(document) = found.documents.iter().find(|each| each.id == id) else {
                     return Ok(None);
                 };
-                let entry = Entry::Document(document);
+                let entry = Entry::Document(document.clone());
                 let Some(short_name) = projects.get(&entry.project()) else {
                     return Ok(None);
                 };
                 if !self.sees_entry(actor, sights, &entry).await? {
                     return Ok(None);
                 }
-                let Entry::Document(document) = entry else {
-                    return Ok(None);
-                };
                 Ok(Some(OpenedView {
                     kind: opened.kind,
-                    name: document.name,
+                    name: document.name.clone(),
                     address: document.address.to_string(),
                     short_name: short_name.clone(),
                     document: Some(document.kind),
@@ -96,11 +127,12 @@ pub async fn recently_opened<S: AuthStore>(
         .into_iter()
         .map(|project| (project.id, project.short_name.as_str().to_owned()))
         .collect();
+    let found = ctx.found_for(&opened).await?;
     let mut sights = Sights::default();
     let mut items = Vec::with_capacity(opened.len());
     for each in &opened {
         if let Some(view) = ctx
-            .opened_view(&actor, each, &projects, &mut sights)
+            .opened_view(&actor, each, &found, &projects, &mut sights)
             .await?
         {
             items.push(view);

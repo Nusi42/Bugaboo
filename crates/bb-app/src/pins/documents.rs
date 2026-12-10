@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use bb_core::document::EntryKind;
-use bb_core::id::ProjectId;
+use bb_core::id::{DocumentId, FolderId, ProjectId};
 use bb_core::pin::{PinKind, PinTarget};
 use bb_core::project::Project;
 
@@ -26,19 +26,39 @@ impl<S: AuthStore> Ctx<'_, S> {
     ) -> Result<BTreeMap<PinTarget, PinView>, AppError> {
         let mut views = BTreeMap::new();
         let mut sights = Sights::default();
+        // The documents and folders of all the pins are read together, two reads however many pins there are.
+        let documents: Vec<DocumentId> = targets
+            .iter()
+            .filter_map(|target| match target {
+                PinTarget::Page(id) | PinTarget::File(id) => Some(*id),
+                _ => None,
+            })
+            .collect();
+        let folders: Vec<FolderId> = targets
+            .iter()
+            .filter_map(|target| match target {
+                PinTarget::Folder(id) => Some(*id),
+                _ => None,
+            })
+            .collect();
+        let failed = |error| internal::<S>(&error);
+        let found_documents = self
+            .store()
+            .documents_by_ids(documents)
+            .await
+            .map_err(failed)?;
+        let found_folders = self.store().folders_by_ids(folders).await.map_err(failed)?;
         for target in targets {
             let entry = match *target {
-                PinTarget::Page(id) | PinTarget::File(id) => self
-                    .store()
-                    .document_by_id(id)
-                    .await
-                    .map_err(|error| internal::<S>(&error))?
+                PinTarget::Page(id) | PinTarget::File(id) => found_documents
+                    .iter()
+                    .find(|each| each.id == id)
+                    .cloned()
                     .map(Entry::Document),
-                PinTarget::Folder(id) => self
-                    .store()
-                    .folder_by_id(id)
-                    .await
-                    .map_err(|error| internal::<S>(&error))?
+                PinTarget::Folder(id) => found_folders
+                    .iter()
+                    .find(|each| each.id == id)
+                    .cloned()
                     .map(Entry::Folder),
                 _ => None,
             };

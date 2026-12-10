@@ -59,6 +59,8 @@ pub trait DocumentStore: AttachmentStore + 'static {
         fn folder_by_id(id: FolderId) -> Option<Folder> = folder_by_id_in;
         /// The document with this ID, also one in the trash.
         fn document_by_id(id: DocumentId) -> Option<Document> = document_by_id_in;
+        /// The folders with these IDs that there are, also ones in the trash, in one read (a few dozen at most).
+        fn folders_by_ids(ids: Vec<FolderId>) -> Vec<Folder> = folders_by_ids_in;
         /// The newest version of the document.
         fn newest_version(document: DocumentId) -> Option<DocumentVersion> = newest_version_in;
         /// The version with this ID.

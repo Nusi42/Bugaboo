@@ -46,6 +46,16 @@ impl DocumentStore for FakeStore {
         Ok(tx.state.folders.iter().find(|each| each.id == id).cloned())
     }
 
+    async fn folders_by_ids_in(tx: &mut Tx, ids: Vec<FolderId>) -> Result<Vec<Folder>, FakeError> {
+        Ok(tx
+            .state
+            .folders
+            .iter()
+            .filter(|each| ids.contains(&each.id))
+            .cloned()
+            .collect())
+    }
+
     async fn document_by_id_in(tx: &mut Tx, id: DocumentId) -> Result<Option<Document>, FakeError> {
         Ok(tx
             .state

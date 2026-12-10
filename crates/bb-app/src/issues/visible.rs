@@ -50,6 +50,16 @@ impl<S: AuthStore> Ctx<'_, S> {
         let Some(issue) = found else {
             return Ok(None);
         };
+        self.seen_issue_read(actor, issue).await
+    }
+
+    /// The issue as it was read, when the actor may see it (it is not in the trash and they see it in its
+    /// project), with what they may do there: the rule of [`Self::seen_issue_by_id`] for an issue read ahead.
+    pub(crate) async fn seen_issue_read(
+        &self,
+        actor: &Actor,
+        issue: Issue,
+    ) -> Result<Option<(Issue, Arc<Evaluation>)>, AppError> {
         Ok(self
             .seen_in(actor, &issue, Where::Live)
             .await?

@@ -6,6 +6,7 @@
 //! files are in `locks.rs`, the documents past their keep period in `old.rs`.
 
 mod above;
+mod by_ids;
 mod locks;
 mod numbers;
 mod old;
@@ -371,6 +372,13 @@ impl DocumentStore for AuthStorage {
             .as_ref()
             .map(read_document)
             .transpose()
+    }
+
+    async fn folders_by_ids_in(
+        transaction: &mut Transaction,
+        ids: Vec<FolderId>,
+    ) -> Result<Vec<Folder>, StoreError> {
+        by_ids::folders(transaction, ids).await
     }
 
     async fn child_folders_in(

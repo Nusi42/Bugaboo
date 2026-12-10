@@ -119,6 +119,7 @@ mod own_certificate;
 mod passkeys;
 mod people_http;
 mod perf_agent_changes;
+mod perf_documents_reach;
 mod perf_many_changes;
 mod perf_notifications;
 mod perf_pins_and_mails;
