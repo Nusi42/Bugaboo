@@ -15,7 +15,7 @@ People find and reach documents quickly: *Search documents* in a project and acr
 ## What is decided
 
 - ***Search documents*** stands at the top of a project's *Documents* and on its own page for every project; a hit shows the document's name, its folder path as far as the reader sees it, where the words were found and the piece of text; pages of hits with *Show more*, no total.
-- **Quick search** lists documents in their own group, after issues and before settings, by name (UX design §6.2). *Recently opened* is also a source of Quick search: the group *Recent*, which the empty window offers before saved searches (WP-21 left its place).
+- **Quick search** lists documents in their own group, after the issues, by name (UX design §6.2). The answers that come at once (*Recent*, the pages and settings, saved searches, actions) stand first and the issues follow them, so a group that lands later never pushes down one above it. *Recently opened* is also a source of Quick search: the group *Recent*, which the empty window offers before saved searches (WP-21 left its place).
 - **Pins of documents** (ADR-0050, decision 12; CFG-05): a page, a file or a folder may be pinned; a pin to a document the person no longer sees is left out without a word, as for the other kinds.
 - **A pin is moved by drag** (M10-F80) in the wide sidebar and the phone's *More*, with *Move up* and *Move down* as its typed way; in the narrow sidebar each pin has its menu too (M10-F81).
 - ***Pinned* folds to the room left** (M10-F84): the number of pins shown is worked out from the sidebar's height in each frame of a resize, never from a fixed number, and the 600 px window still fits (M5-F150).
