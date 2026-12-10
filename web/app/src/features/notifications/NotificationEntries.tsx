@@ -5,7 +5,7 @@ import { Alert, alertTone, partOf, part, ShowMoreOf, useHoldWhileReading } from 
 import { messageOf } from "../../shared/errors.ts";
 import { itemsOf } from "../../shared/paged.ts";
 import { NotificationGroups } from "./NotificationGroups.tsx";
-import { rowsOf } from "./notifications.ts";
+import { rowsOf, unreadFirstOf } from "./notifications.ts";
 import { useNotificationList, useReadNotifications } from "./use-notifications.ts";
 
 /** What each filter says when it finds nothing. */
@@ -15,7 +15,10 @@ const nothingMessage = {
   mentions: "notifications.nothing-mentions",
 } as const;
 
-/** How many times the number shown is read when the unread are to stand first. */
+/**
+ * How many times the number shown is read when the unread are to stand first. The limit is known: only the newest
+ * `newest * LOOKED_AT_EACH` are sorted, so an unread mention older than that does not reach the block.
+ */
 const LOOKED_AT_EACH = 5;
 
 export interface NotificationEntriesProps {
@@ -45,10 +48,7 @@ export function NotificationEntries({
   );
   const read = useReadNotifications();
   const all = rowsOf(itemsOf(list.data?.pages));
-  const rows =
-    newest !== undefined && unreadFirst
-      ? [...all.filter((row) => !row.read), ...all.filter((row) => row.read)].slice(0, newest)
-      : all;
+  const rows = newest !== undefined && unreadFirst ? unreadFirstOf(all, newest) : all;
   useHoldWhileReading(list.isLoading);
   return (
     <div {...partOf(part.stack)}>

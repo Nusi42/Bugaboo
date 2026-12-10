@@ -13,6 +13,7 @@ import {
   rowsOf,
   sentencesOf,
   targetOf,
+  unreadFirstOf,
   type NotificationItem,
   type NotificationRow,
 } from "./notifications.ts";
@@ -64,6 +65,20 @@ describe("ntf_01 the items of one notification are one row", () => {
       ["a", 2],
       ["b", 1],
     ]);
+  });
+});
+
+describe("ntf_01 the unread mentions stand first, each group newest first", () => {
+  it("puts the unread before the read and cuts to the count", () => {
+    const rows = rowsOf([
+      entry({ id: "r1", read: true, field: "priority" }),
+      entry({ id: "u1", read: false, field: "status" }),
+      entry({ id: "r2", read: true, field: "status" }),
+      entry({ id: "u2", read: false, field: "priority" }),
+      entry({ id: "u3", read: false, field: "status" }),
+    ]);
+    expect(unreadFirstOf(rows, 4).map((row) => row.id)).toEqual(["u1", "u2", "u3", "r1"]);
+    expect(unreadFirstOf(rows, 2).map((row) => row.id)).toEqual(["u1", "u2"]);
   });
 });
 

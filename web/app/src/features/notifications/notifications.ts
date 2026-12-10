@@ -176,3 +176,11 @@ export function noticeOf(row: NotificationRow): WordedNotice {
 export function sentencesOf(wording: Wording, row: NotificationRow): readonly string[] {
   return wording.notificationSentences(noticeOf(row)).map((said) => renderSaid(said));
 }
+
+/** The first `count` rows with the unread ones before the read ones, each group still newest first. */
+export function unreadFirstOf(
+  rows: readonly NotificationRow[],
+  count: number,
+): readonly NotificationRow[] {
+  return [...rows.filter((row) => !row.read), ...rows.filter((row) => row.read)].slice(0, count);
+}
