@@ -2,8 +2,8 @@ import { t } from "@bugaboo/messages";
 
 import { documentAddress } from "../src/shared/document-address.ts";
 import { addressInProject, paths } from "../src/shared/paths.ts";
-import { addToGroup, createGroup, giveRole, roleName } from "./support/access.ts";
-import { ada, bob, createPerson, ownId, signInThroughApi } from "./support/accounts.ts";
+import { addToGroup, createGroup } from "./support/access.ts";
+import { ada, bob, ownId, signInThroughApi } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import {
   chooseInRow,
@@ -15,6 +15,7 @@ import {
 } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { setBox } from "./support/list-keys.ts";
 
 // *Restricted* of a folder (DOC-03, M11-Q1, UX §4.8): set for a group in its window, and gone for a person outside it.
 
@@ -25,11 +26,8 @@ test.use({
     run: async (server) => {
       await prepareDocuments(server);
       const admin = await signInThroughApi(server, ada);
-      const bobSession = await createPerson(server, admin, bob);
-      await giveRole(admin, await ownId(bobSession), roleName.teamMember, DOCUMENTS_PROJECT);
       const group = await createGroup(admin, GROUP);
       await addToGroup(admin, group, await ownId(admin));
-      await bobSession.dispose();
       await admin.dispose();
     },
   },
@@ -46,7 +44,7 @@ test("doc_03 a restricted folder is set for a group and gone for a person outsid
   const window = page.getByRole("dialog", {
     name: t("documents.restricted.title", { name: documents.specs }),
   });
-  await window.getByRole("checkbox", { name: GROUP }).check();
+  await setBox(window.getByRole("checkbox", { name: GROUP }), true);
   await expectGoodInEveryLook(page);
   await window.getByRole("button", { name: t("common.save"), exact: true }).click();
   await expect(window).toBeHidden();

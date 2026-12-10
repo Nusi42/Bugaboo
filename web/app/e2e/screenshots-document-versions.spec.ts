@@ -28,10 +28,18 @@ test.describe("versions", () => {
     const list = page.getByRole("list", { name: t("documents.versions.title") });
     await expect(list.getByRole("listitem")).toHaveCount(3);
     await inFourThemes(page, `document-versions-${layout}`, MILESTONE);
-    await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
-    await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }).check();
+    await list
+      .getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) })
+      .locator("xpath=ancestor::label")
+      .click();
+    await list
+      .getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) })
+      .locator("xpath=ancestor::label")
+      .click();
     await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: t("documents.compare.title", { older: 1, newer: 2 }) }),
+    ).toBeVisible();
     await inFourThemesAsWindow(page, `document-compare-${layout}`, MILESTONE);
   });
 });

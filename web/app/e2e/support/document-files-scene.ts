@@ -1,16 +1,8 @@
 import { dataOf } from "@bugaboo/api-client";
 
 import { documentAddress } from "../../src/shared/document-address.ts";
-import {
-  ada,
-  bob,
-  createPerson,
-  ownId,
-  signInThroughApi,
-  type ApiSession,
-  type Instance,
-} from "./accounts.ts";
-import { createGroup, giveRole, roleName } from "./access.ts";
+import { ada, bob, ownId, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
+import { createGroup } from "./access.ts";
 import { DOCUMENTS_PROJECT, documentIds, prepareDocuments } from "./documents.ts";
 import { type Pictured } from "./files.ts";
 
@@ -171,9 +163,9 @@ export const lockedFile = { name: "budget.txt", id: "", bobId: "" };
 export async function prepareLocks(server: Instance): Promise<void> {
   await prepareDocuments(server);
   const admin = await signInThroughApi(server, ada);
-  const bobSession = await createPerson(server, admin, bob);
+  // Bob is a Team member of WEB from the scene of the issues.
+  const bobSession = await signInThroughApi(server, bob);
   lockedFile.bobId = await ownId(bobSession);
-  await giveRole(admin, lockedFile.bobId, roleName.teamMember, DOCUMENTS_PROJECT);
   lockedFile.id = await uploadFile(admin, textFile(lockedFile.name, "Money."));
   await lockFile(bobSession, lockedFile.id);
   await createGroup(admin, "Design");

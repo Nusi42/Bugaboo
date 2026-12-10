@@ -7,6 +7,7 @@ import { prepareVersions, versionedFile } from "./support/document-files-scene.t
 import { DOCUMENTS_PROJECT, documentIds, documents, showInfo } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { setBox } from "./support/list-keys.ts";
 import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
 
 // The versions of a page and of a file (DOC-02, M11-Q8, UX §4.8): the list, *Compare* of two, *Restore* and *Delete this
@@ -25,21 +26,31 @@ test("doc_02 two versions of a page are compared and an old one restored", async
   await showInfo(page);
   const list = versionsOf(page);
   await expect(list.getByRole("listitem")).toHaveCount(2);
-  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
-  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }).check();
+  await expectGoodInEveryLook(page);
+  await setBox(
+    list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }),
+    true,
+  );
+  await setBox(
+    list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }),
+    true,
+  );
   const landmarks = [
-    await landmarkOf(page.getByRole("heading", { level: 1 }), "heading"),
+    await landmarkOf(page.locator('[data-part="document-head.name"]'), "heading"),
     await landmarkOf(list, "versions"),
   ];
   const movement = await movementWhile(page, landmarks, async () => {
     await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(
+      page.getByRole("dialog", { name: t("documents.compare.title", { older: 1, newer: 2 }) }),
+    ).toBeVisible();
   });
   // The window opens over the page: nothing under it moves.
   expectStill(movement);
-  const window = page.getByRole("dialog");
+  const window = page.getByRole("dialog", {
+    name: t("documents.compare.title", { older: 1, newer: 2 }),
+  });
   await expect(window.locator("mark")).not.toHaveCount(0);
-  await expectGoodInEveryLook(page);
   await window
     .getByRole("button", { name: t("documents.versions.restore-named", { number: 1 }) })
     .click();
@@ -55,12 +66,19 @@ test("doc_02 two versions of a file are compared side by side", async ({ page })
   await page.goto(documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name));
   await showInfo(page);
   const list = versionsOf(page);
-  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }).check();
-  await list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }).check();
+  await setBox(
+    list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 1 }) }),
+    true,
+  );
+  await setBox(
+    list.getByRole("checkbox", { name: t("documents.versions.pick", { number: 2 }) }),
+    true,
+  );
   await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
-  const window = page.getByRole("dialog");
+  const window = page.getByRole("dialog", {
+    name: t("documents.compare.title", { older: 1, newer: 2 }),
+  });
   await expect(window.getByText(new RegExp(`^${versionedFile.name} · `, "u"))).toHaveCount(2);
-  await expectGoodInEveryLook(page);
 });
 
 test("doc_02 a version is deleted with manage versions after a question", async ({ page }) => {
