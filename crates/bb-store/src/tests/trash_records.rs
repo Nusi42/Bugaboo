@@ -397,3 +397,70 @@ async fn doc_08_a_step_of_the_purge_of_documents_holds_for_its_projects_with_the
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_09_a_page_deleted_for_good_leaves_no_mark_of_how_it_was_written() -> TestResult {
+    use crate::schema::TextMarkRow;
+    use bb_app::documents::DocumentStore as _;
+    use bb_core::document::{Document, DocumentAddress, EntryKind};
+    use bb_core::id::DocumentId;
+
+    each_database("doc_09_purged_page_mark", async |db| {
+        let fixture = fixture(db).await?;
+        let storage = &fixture.storage;
+        let mut source = ids();
+        let place = world(storage, &mut source, 0).await;
+        let page = Document {
+            id: DocumentId::generate(&mut source)?,
+            address: DocumentAddress::from_random([7; 16]),
+            project: place.project,
+            folder: None,
+            kind: EntryKind::Page,
+            name: "Written by an agent".to_owned(),
+            made_by: place.person,
+            made_at: at(1),
+            changed_by: place.person,
+            changed_at: at(1),
+            deleted_at: Some(at(2)),
+            deleted_with: None,
+            version: FIRST_VERSION,
+        };
+        let (stored, id) = (page.clone(), page.id);
+        about(
+            storage,
+            &mut source,
+            (RecordKind::Document, id.into()),
+            move |tx| {
+                Box::pin(async move {
+                    AuthStorage::insert_document(tx, &stored).await?;
+                    let mut mark = sea_query::Query::insert();
+                    mark.into_table(TextMarkRow::Table)
+                        .columns([
+                            TextMarkRow::EntityKind,
+                            TextMarkRow::EntityId,
+                            TextMarkRow::Part,
+                            TextMarkRow::WrittenBy,
+                        ])
+                        .values([
+                            sea_query::Expr::val(RecordKind::Document.code()),
+                            sea_query::Expr::val(id.to_bytes().to_vec()),
+                            sea_query::Expr::val("text"),
+                            sea_query::Expr::val(bb_core::mark::WrittenBy::Agent.code()),
+                        ])
+                        .map_err(|_| crate::error::StoreError::Corrupt("a row of the test"))?;
+                    tx.execute(&mark).await.map(drop)
+                })
+            },
+        )
+        .await?;
+        let mark = || rows_of(TextMarkRow::Table, TextMarkRow::EntityId, id.to_bytes());
+        assert_rows(storage, [mark()], 1).await?;
+        let gone = storage
+            .purge_trashed_documents(at(50), &[(place.project, None)], 10)
+            .await?;
+        assert_eq!(gone, 1);
+        assert_rows(storage, [mark()], 0).await?;
+        Ok(())
+    })
+    .await
+}

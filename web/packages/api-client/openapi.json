@@ -30448,6 +30448,17 @@
           "versions": {
             "$ref": "#/components/schemas/VersionRightsItem",
             "description": "What the reader may do with its versions."
+          },
+          "written_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrittenByRef",
+                "description": "How a page made with AI was written (*Written with the assistant*); left out for a page a\nperson made, a file and a folder."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },
@@ -30541,6 +30552,17 @@
             "type": ["string", "null"],
             "description": "When.",
             "format": "date-time"
+          },
+          "written_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/WrittenByRef",
+                "description": "How the first version of a page made with AI was written; left out for every other version."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

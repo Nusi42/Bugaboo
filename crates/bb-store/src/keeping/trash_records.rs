@@ -26,7 +26,7 @@ use crate::schema::{
     DashboardBoxRow, DashboardRow, DashboardShareRow, DocumentFollowRow, DocumentIssueLinkRow,
     DocumentRow, DocumentVersionRow, FileLockRow, FolderRow, IssueFoundInRow, IssueRow,
     NotificationRow, ProjectDefaultListRow, ReleaseRow, SavedSearchRow, SearchCardLimitRow,
-    SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow,
+    SearchColumnRow, SearchMailRow, SearchShareRow, TextIndexRow, TextMarkRow,
 };
 
 /// A kind of record that has a trash, besides issues and their files.
@@ -430,6 +430,14 @@ pub(crate) async fn delete_with_parts(
             .from(DocumentVersionRow::Table)
             .and_where(Expr::col(DocumentVersionRow::Document).is_in(records.to_vec()));
         delete_version_traces(transaction, &versions).await?;
+        // The mark of how a page was written with AI names the page by its ID and kind, not by a
+        // foreign key, so it goes here with its page (COMP-09).
+        let mut marks = Query::delete();
+        marks
+            .from_table(TextMarkRow::Table)
+            .and_where(Expr::col(TextMarkRow::EntityKind).eq(RecordKind::Document.code()))
+            .and_where(Expr::col(TextMarkRow::EntityId).is_in(records.to_vec()));
+        transaction.execute(&marks).await?;
     }
     delete_events(transaction, &events_about(kind.record(), chosen)).await?;
     for (part, column) in kind.parts().into_iter().chain([(table, id)]) {

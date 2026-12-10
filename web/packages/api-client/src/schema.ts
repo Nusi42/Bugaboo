@@ -9430,6 +9430,7 @@ export interface components {
       version: number;
       /** @description What the reader may do with its versions. */
       versions: components["schemas"]["VersionRightsItem"];
+      written_by?: components["schemas"]["WrittenByRef"] | null;
     };
     /**
      * @description What happened to a document a notification is about: a new version, a new name, a new folder, or a mention of the person in a page.
@@ -9482,6 +9483,7 @@ export interface components {
        * @description When.
        */
       saved_at?: string | null;
+      written_by?: components["schemas"]["WrittenByRef"] | null;
     };
     /** @description A draft as its author sees it. */
     DraftBody: {

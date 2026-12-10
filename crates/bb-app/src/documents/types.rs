@@ -332,6 +332,9 @@ pub struct DocumentView {
     pub following: Option<bool>,
     /// The values of own fields of a page or a file that the person may see (CF-08).
     pub own_fields: bb_core::own_fields_value::OwnValues,
+    /// How a page made with AI was written (*Written with the assistant*, COMP-09); none for a
+    /// page a person made, a file and a folder.
+    pub written_by: Option<crate::runs::WrittenByView>,
     /// Counts up with every change.
     pub version: i64,
 }
@@ -411,6 +414,9 @@ pub struct VersionView {
     pub note: Option<String>,
     /// The name the file of a file was uploaded with; none for a page.
     pub file_name: Option<String>,
+    /// How the first version of a page made with AI was written (COMP-09); none for every other
+    /// version.
+    pub written_by: Option<crate::runs::WrittenByView>,
 }
 
 /// A page of the versions of a document, newest first.

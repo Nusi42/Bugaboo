@@ -37,13 +37,14 @@ pub(super) const ENTRY_FIELDS: [FieldSpec; 5] = [
 ];
 
 /// The fields of a version: all of them by default.
-pub(super) const VERSION_FIELDS: [FieldSpec; 6] = [
+pub(super) const VERSION_FIELDS: [FieldSpec; 7] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("number"),
     FieldSpec::by_default("author"),
     FieldSpec::by_default("saved_at"),
     FieldSpec::by_default("note"),
     FieldSpec::by_default("file_name"),
+    FieldSpec::by_default("written_by"),
 ];
 
 /// The address of a signed link of a file of the documents.
@@ -190,6 +191,10 @@ pub(crate) struct DocumentItem {
     /// The lock for editing of a file, while one holds; left out otherwise.
     #[serde(skip_serializing_if = "Option::is_none")]
     lock: Option<FileLockItem>,
+    /// How a page made with AI was written (*Written with the assistant*); left out for a page a
+    /// person made, a file and a folder.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    written_by: Option<crate::api::comments::WrittenByRef>,
     /// Counts up with every change. A change is made on the version that was looked at.
     version: i64,
 }
@@ -318,6 +323,10 @@ impl From<&DocumentView> for DocumentItem {
                 may_delete: view.may.manage_versions,
             },
             lock: view.lock.as_ref().map(FileLockItem::from),
+            written_by: view
+                .written_by
+                .as_ref()
+                .map(crate::api::comments::WrittenByRef::from),
             version: view.version,
         }
     }
@@ -344,6 +353,9 @@ pub(crate) struct DocumentVersionItem {
     /// The name the file of a file was uploaded with; left out for a page.
     #[serde(skip_serializing_if = "Option::is_none")]
     file_name: Option<String>,
+    /// How the first version of a page made with AI was written; left out for every other version.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    written_by: Option<crate::api::comments::WrittenByRef>,
 }
 
 impl Masked for DocumentVersionItem {}
@@ -357,6 +369,10 @@ impl From<&VersionView> for DocumentVersionItem {
             saved_at: Some(version.saved_at.to_string()),
             note: version.note.clone(),
             file_name: version.file_name.clone(),
+            written_by: version
+                .written_by
+                .as_ref()
+                .map(crate::api::comments::WrittenByRef::from),
         }
     }
 }
@@ -542,6 +558,7 @@ mod tests {
             saved_at: Some(String::new()),
             note: Some(String::new()),
             file_name: Some(String::new()),
+            written_by: Some(crate::api::comments::WrittenByRef::blank()),
         };
         crate::lean::assert_fields_are_the_keys_of(&VERSION_FIELDS, &version);
     }

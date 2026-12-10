@@ -40,7 +40,9 @@ pub const fn written_by(actor: Actor, channel: Channel) -> Option<WrittenBy> {
 }
 
 /// The part of a record that a member of an event is a text of: the description of an issue, the
-/// text of a comment and the value of an own field when it is text. None for every other member.
+/// text of a comment, the value of an own field when it is text, and the text of the first version
+/// of a page, which only the making of the page writes with nothing before it (DOC-09: a later
+/// version is a person's save). None for every other member.
 #[must_use]
 pub fn text_part(kind: &EntityKind, change: &FieldChange) -> Option<TextPart> {
     let is_text = change
@@ -49,9 +51,14 @@ pub fn text_part(kind: &EntityKind, change: &FieldChange) -> Option<TextPart> {
         .is_some_and(serde_json::Value::is_string);
     let issue = EntityKind::from(RecordKind::Issue);
     let comment = EntityKind::from(RecordKind::Comment);
+    let document = EntityKind::from(RecordKind::Document);
+    let first_page = *kind == document
+        && change.field == crate::document::version_members::TEXT
+        && change.before.is_none();
     let text_of_record = (*kind == issue && change.field == "description")
         || (*kind == comment && change.field == "text")
-        || (*kind == issue && change.field.parse::<FieldId>().is_ok());
+        || (*kind == issue && change.field.parse::<FieldId>().is_ok())
+        || first_page;
     (text_of_record && is_text).then(|| TextPart(change.field.clone()))
 }
 
@@ -99,4 +106,30 @@ pub struct TextMark {
     /// The agent, for `Agent`.
     #[personal(category = "activity", basis = "legitimate_interests")]
     pub agent: Option<AgentId>,
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn change(field: &str, before: Option<&str>) -> FieldChange {
+        FieldChange {
+            field: field.to_owned(),
+            before: before.map(|text| serde_json::json!(text)),
+            after: Some(serde_json::json!("# Release checklist")),
+        }
+    }
+
+    #[test]
+    fn doc_09_only_the_first_text_of_a_page_is_a_text_that_carries_a_mark() {
+        let document = EntityKind::from(RecordKind::Document);
+        let first = text_part(&document, &change("text", None));
+        assert_eq!(
+            first.map(|part| part.as_str().to_owned()),
+            Some("text".to_owned())
+        );
+        // A later save has the text before it: it is a person's version and keeps no new mark.
+        assert!(text_part(&document, &change("text", Some("old"))).is_none());
+        assert!(text_part(&document, &change("name", None)).is_none());
+    }
 }

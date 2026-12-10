@@ -104,7 +104,28 @@ impl<S: AuthStore> Ctx<'_, S> {
             saved_at: version.saved_at,
             note: version.note.clone(),
             file_name: version.file_name.clone(),
+            written_by: if version.number == bb_core::version::FIRST_VERSION {
+                self.page_written_by(held, version.document).await?
+            } else {
+                None
+            },
         })
+    }
+
+    /// How the page `document` was written when AI made it: the mark of the text of its first
+    /// version (COMP-09).
+    async fn page_written_by(
+        &self,
+        held: &Evaluation,
+        document: bb_core::id::DocumentId,
+    ) -> Result<Option<crate::runs::WrittenByView>, AppError> {
+        self.written_by(
+            held,
+            RecordKind::Document,
+            document,
+            bb_core::document::version_members::TEXT,
+        )
+        .await
     }
 
     /// A person as the reader sees the one who changed a document last (PRIV-04, PRIV-12).
@@ -171,6 +192,10 @@ impl<S: AuthStore> Ctx<'_, S> {
             Some(text) => Some(self.page_view(actor, text).await?),
             None => None,
         };
+        let written_by = match entry {
+            Entry::Document(document) => self.page_written_by(held, document.id).await?,
+            Entry::Folder(_) => None,
+        };
         let (following, own_fields) = match entry {
             Entry::Folder(_) => (None, OwnValues::default()),
             Entry::Document(document) => {
@@ -232,6 +257,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             },
             following,
             own_fields,
+            written_by,
             version,
         })
     }
