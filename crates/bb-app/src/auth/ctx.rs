@@ -296,6 +296,7 @@ impl<S> AuthServices<S> {
             known: Known::default(),
             acting: None,
             reason: Mutex::default(),
+            for_ai: Mutex::default(),
         }
     }
 
@@ -459,6 +460,21 @@ pub struct Ctx<'a, S> {
     /// The reason the events of the changes made now carry, set by a job for the issue it works on
     /// (`many-changes`); none for a request.
     pub(crate) reason: Mutex<Option<String>>,
+    /// What is kept from AI while the request runs a tool for the assistant, an AI app or an agent:
+    /// what it reads of documents is read by AI ([`Self::reads_for_ai`]).
+    pub(crate) for_ai: Mutex<Option<crate::ai::Withheld>>,
+}
+
+/// While it lives, the request reads documents as AI ([`Ctx::read_for_ai`]).
+pub(crate) struct ReadingForAi<'a> {
+    mark: &'a Mutex<Option<crate::ai::Withheld>>,
+    before: Option<crate::ai::Withheld>,
+}
+
+impl Drop for ReadingForAi<'_> {
+    fn drop(&mut self) {
+        *locked(self.mark) = self.before.take();
+    }
 }
 
 /// Makes IDs from the clock of the context and its random bytes ([`Clock::random`]).
@@ -659,6 +675,24 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// leaves the channel to how the person signed in.
     pub(crate) fn act_through(&self, channel: Option<Channel>) {
         *locked(&self.channel) = channel;
+    }
+
+    /// Makes what the request reads read by AI, with what is kept from AI, for as long as the
+    /// guard lives: a tool of the assistant runs with the person's session, so the actor alone
+    /// does not say it. Dropping the guard puts back what was there before, so the request reads as
+    /// its person again once the tool has returned.
+    #[must_use = "the request reads for AI only while the guard lives"]
+    pub(crate) fn read_for_ai(&self, withheld: crate::ai::Withheld) -> ReadingForAi<'_> {
+        let before = locked(&self.for_ai).replace(withheld);
+        ReadingForAi {
+            mark: &self.for_ai,
+            before,
+        }
+    }
+
+    /// What is kept from AI when the request reads for AI; none when a person reads.
+    pub(crate) fn reads_for_ai(&self) -> Option<crate::ai::Withheld> {
+        locked(&self.for_ai).clone()
     }
 
     /// Makes the events of the changes that follow carry `reason`, until it is set again.

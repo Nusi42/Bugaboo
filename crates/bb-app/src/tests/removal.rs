@@ -72,7 +72,8 @@ async fn sec_12_a_stolen_session_cannot_remove_a_person_without_the_password() -
 pub(crate) async fn remove_person_scenario(world: &World) -> Added {
     let bob = world.person("bob@example.test").await.map_err(text)?;
     switched_off(world, bob.person.id).await.map_err(text)?;
-    measured(&world.store, removed(world, bob.person.id, None)).await
+    // Boxed: the removal reads much, and the future of the scenario stays small.
+    measured(&world.store, Box::pin(removed(world, bob.person.id, None))).await
 }
 
 /// A comment by `author` on `issue`.

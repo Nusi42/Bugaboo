@@ -7,7 +7,7 @@ use bb_core::document::EntryKind;
 
 use super::scenarios::{a_project, text, token};
 use super::scenarios_documents::an_entry;
-use super::world::World;
+use super::world::{Outcome, World};
 use crate::auth::AppError;
 use crate::documents::{RestrictDocument, restrict_document};
 use crate::people::{CreateGroup, create_group};
@@ -60,8 +60,15 @@ async fn doc_03_an_agent_and_an_ai_app_read_documents_as_ai_and_a_persons_key_do
     use crate::access::{CredentialSource, KeyInUse};
 
     let world = World::new().await?;
-    let person = world.ctx().actor(&token(&world)).await.map_err(text)?;
-    assert_eq!(person.document_reader(), DocumentReader::Person);
+    let ctx = world.ctx();
+    let person = ctx.actor(&token(&world)).await.map_err(text)?;
+    let reader = async |actor: &crate::access::Actor| {
+        ctx.document_reading(actor)
+            .await
+            .map(|reading| reading.reader())
+            .map_err(text)
+    };
+    assert_eq!(reader(&person).await?, DocumentReader::Person);
     let with = |source: CredentialSource, agent: Option<AgentId>| {
         let mut actor = person.clone();
         actor.key = Some(KeyInUse {
@@ -69,18 +76,79 @@ async fn doc_03_an_agent_and_an_ai_app_read_documents_as_ai_and_a_persons_key_do
             narrowing: Narrowing::everything(),
             agent,
         });
-        actor.document_reader()
+        actor
     };
     let key = || CredentialSource::Key(AccessKeyId::from_random([1; 16]));
-    assert_eq!(with(key(), None), DocumentReader::Person);
+    assert_eq!(reader(&with(key(), None)).await?, DocumentReader::Person);
     assert_eq!(
-        with(key(), Some(AgentId::from_random([2; 16]))),
+        reader(&with(key(), Some(AgentId::from_random([2; 16])))).await?,
         DocumentReader::Ai
     );
     let app = CredentialSource::App {
         grant: GrantId::from_random([3; 16]),
         name: "Claude Code".to_owned(),
     };
-    assert_eq!(with(app, None), DocumentReader::Ai);
+    assert_eq!(reader(&with(app, None)).await?, DocumentReader::Ai);
+    // While a tool runs, the person's own session reads as AI too, and as the person again after.
+    {
+        let _for_ai = ctx.read_for_ai(crate::ai::Withheld::default());
+        assert_eq!(reader(&person).await?, DocumentReader::Ai);
+    }
+    assert_eq!(reader(&person).await?, DocumentReader::Person);
+    Ok(())
+}
+
+#[tokio::test]
+async fn doc_09_an_agent_key_on_the_routes_finds_no_document_of_a_project_kept_from_ai() -> Outcome
+{
+    use super::ai_tools::mark;
+    use crate::ai::NeverSentTarget;
+    use crate::documents::{
+        CreateDocument, DocumentQuery, DocumentsQuery, create_document, document, documents,
+    };
+
+    let world = World::with_ai_apps_and_agents().await?;
+    let given = super::agent_undo::handed_title(&world).await?;
+    let page = create_document(
+        &world.ctx(),
+        CreateDocument {
+            session_token: given.team.session_token.clone(),
+            project: given.project.to_string(),
+            kind: EntryKind::Page,
+            name: "Runbook".to_owned(),
+            folder: None,
+            text: Some("Restart it".to_owned()),
+            note: None,
+            ready_made: None,
+        },
+    )
+    .await?
+    .into_value();
+    let list = || DocumentsQuery {
+        session_token: given.key.clone(),
+        project: given.project.to_string(),
+        folder: None,
+        cursor: None,
+        limit: 10,
+    };
+    let read = || DocumentQuery {
+        session_token: given.key.clone(),
+        project: given.project.to_string(),
+        entry: page.id.to_string(),
+    };
+    // Before the mark the agent reads the page with its own key, on the routes of the API.
+    assert!(documents(&world.ctx(), list()).await.is_ok());
+    assert!(document(&world.ctx(), read()).await.is_ok());
+    mark(&world, NeverSentTarget::Project("WEB".to_owned())).await?;
+    let listed = documents(&world.ctx(), list()).await;
+    assert!(
+        matches!(listed, Err(AppError::Refused(ErrorCode::NotFound))),
+        "{listed:?}"
+    );
+    let opened = document(&world.ctx(), read()).await;
+    assert!(
+        matches!(opened, Err(AppError::Refused(ErrorCode::NotFound))),
+        "{opened:?}"
+    );
     Ok(())
 }

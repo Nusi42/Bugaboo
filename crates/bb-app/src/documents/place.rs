@@ -9,6 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;
 
 use bb_core::ErrorCode;
+use bb_core::ai::ToolCaller;
 use bb_core::document::{Document, DocumentAddress, Folder, FolderTree};
 use bb_core::document_restriction::{DocumentSight, Restriction};
 use bb_core::event::{EntityRef, RecordKind};
@@ -125,16 +126,51 @@ pub(crate) struct Restrictions {
     pub(crate) tree: Arc<FolderTree>,
 }
 
-impl Actor {
-    /// How the actor reads documents: AI (an agent or an AI app) never reads a restricted folder
-    /// that is kept from AI (AI-03, ADR-0051, decision 13); a person and their own access key read
-    /// as the person.
-    pub(crate) fn document_reader(&self) -> DocumentReader {
-        if self.agent().is_some() || self.app_name().is_some() {
-            DocumentReader::Ai
-        } else {
-            DocumentReader::Person
+/// How a request reads documents: as a person, or as AI with what is kept from AI. The one decision
+/// of the reader of documents ([`Ctx::document_reading`]).
+pub(crate) struct DocumentReading(Option<crate::ai::Withheld>);
+
+impl DocumentReading {
+    /// The reader the one rule of sight judges for.
+    pub(crate) const fn reader(&self) -> DocumentReader {
+        match self.0 {
+            Some(_) => DocumentReader::Ai,
+            None => DocumentReader::Person,
         }
+    }
+
+    /// Whether the documents of `project` are kept from this reader: every document of a project
+    /// kept from AI, for AI (AI-03).
+    pub(crate) fn keeps(&self, project: ProjectId) -> bool {
+        self.0
+            .as_ref()
+            .is_some_and(|withheld| withheld.hides_project(project))
+    }
+}
+
+impl<S: AuthStore> Ctx<'_, S> {
+    /// How `actor` reads documents in this request (AI-03, ADR-0051, decision 13): as AI while the
+    /// request runs a tool (the assistant acts with the person's own session), and whenever the
+    /// actor is an agent or an AI app, also on the routes of the API; then what is kept from AI
+    /// is kept from it. A person and their own access key read as the person.
+    ///
+    /// # Errors
+    /// An internal error when the store fails.
+    pub(crate) async fn document_reading(
+        &self,
+        actor: &Actor,
+    ) -> Result<DocumentReading, AppError> {
+        if let Some(withheld) = self.reads_for_ai() {
+            return Ok(DocumentReading(Some(withheld)));
+        }
+        let caller = if actor.agent().is_some() {
+            ToolCaller::Agent
+        } else if actor.app_name().is_some() {
+            ToolCaller::AiApp
+        } else {
+            return Ok(DocumentReading(None));
+        };
+        Ok(DocumentReading(Some(self.withheld(caller).await?)))
     }
 }
 
@@ -225,6 +261,11 @@ impl<S: AuthStore> Ctx<'_, S> {
         project: ProjectId,
         permission: Option<Permission>,
     ) -> Result<Seen, AppError> {
+        // A project kept from AI is not there for AI, as one that does not exist.
+        let reading = self.document_reading(actor).await?;
+        if reading.keeps(project) {
+            return Err(not_found());
+        }
         let place = Place::Project(project);
         let mut held = self.require(actor, Permission::SeeDocuments, place).await?;
         if let Some(permission) = permission {
@@ -232,12 +273,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
         let restrictions = self.restrictions_of_project(project).await?;
         let sight = self
-            .document_sight(
-                actor.person.id,
-                &held,
-                actor.document_reader(),
-                &restrictions,
-            )
+            .document_sight(actor.person.id, &held, reading.reader(), &restrictions)
             .await?
             .ok_or_else(not_found)?;
         Ok(Seen {
@@ -448,8 +484,12 @@ impl<S: AuthStore> Ctx<'_, S> {
         actor: &Actor,
         project: ProjectId,
     ) -> Result<Option<DocumentSight>, AppError> {
+        let reading = self.document_reading(actor).await?;
+        if reading.keeps(project) {
+            return Ok(None);
+        }
         let held = self.evaluation_of(actor, Place::Project(project)).await?;
-        self.sight_with(actor.person.id, &held, actor.document_reader(), project)
+        self.sight_with(actor.person.id, &held, reading.reader(), project)
             .await
     }
 

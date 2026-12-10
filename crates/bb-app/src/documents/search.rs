@@ -43,6 +43,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 shown,
             ));
         }
+        let reading = self.document_reading(actor).await?;
         // What the person holds in each project they see documents in, from the tree read once;
         // then the restrictions of all of them in one read, and the person's groups once when one
         // is restricted: a fixed number of reads however many projects there are.
@@ -52,7 +53,9 @@ impl<S: AuthStore> Ctx<'_, S> {
             .filter_map(|project| {
                 shown
                     .held_in(project)
-                    .filter(|held| shown.sees(project) && held.sees_documents())
+                    .filter(|held| {
+                        shown.sees(project) && held.sees_documents() && !reading.keeps(project)
+                    })
                     .map(|held| (project, held))
             })
             .collect();
@@ -63,7 +66,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         } else {
             BTreeSet::new()
         };
-        let reader = actor.document_reader();
+        let reader = reading.reader();
         let sights = held
             .iter()
             .filter_map(|(project, held)| {

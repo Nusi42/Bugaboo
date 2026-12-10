@@ -503,6 +503,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
         // What is kept from AI is read first, for a preview as for a read.
         let withheld = self.withheld(request.caller).await?;
+        // Whoever calls, what a tool reads of documents is read by AI (AI-03), until it returns.
+        let _for_ai = self.read_for_ai(withheld.clone());
         let run = Run {
             actor,
             token: request.session_token.as_str(),
