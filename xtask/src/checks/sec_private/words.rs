@@ -67,23 +67,66 @@ pub(super) fn pattern_lines(shown: &str, text: &str) -> Vec<(Source, String)> {
         .collect()
 }
 
-/// The files that the Git setting names, or the default files when it is not set. An empty value
-/// empties the list of the values before it, so a repository can turn off the files of a wider
-/// setting.
-pub(super) fn configured_files(repo: &Repo) -> Vec<String> {
-    // Git answers with an error when the setting is not there.
-    let Ok(bytes) = repo.git_bytes(&["config", "--get-all", CONFIG_KEY]) else {
-        return DEFAULT_FILES.map(str::to_owned).into();
-    };
-    let mut files = Vec::new();
-    for value in String::from_utf8_lossy(&bytes).lines().map(str::trim) {
-        if value.is_empty() {
-            files.clear();
-        } else {
-            files.push(value.to_owned());
+/// The files of private patterns to read, and whether the Git setting named them.
+pub(super) struct Listed {
+    pub(super) files: Vec<String>,
+    /// Whether the files come from the Git setting (a file it names and that is not there is
+    /// worth a note) or are the default files (which a clone need not have).
+    pub(super) by_setting: bool,
+    /// What is wrong with a value of the setting, never with the value in it.
+    pub(super) problems: Vec<String>,
+}
+
+impl Listed {
+    /// The default files.
+    pub(super) fn defaults() -> Self {
+        Self {
+            files: DEFAULT_FILES.map(str::to_owned).into(),
+            by_setting: false,
+            problems: Vec::new(),
         }
     }
-    files
+}
+
+/// What reading the files of patterns has to say: problems, which fail the check, and notes,
+/// which do not. Neither holds a pattern or the home folder.
+#[derive(Default)]
+pub(crate) struct Reading {
+    pub(crate) problems: Vec<String>,
+    pub(crate) notes: Vec<String>,
+}
+
+/// The files that the Git setting names, or the default files when it is not set. An empty value
+/// empties the list of the values before it, so a repository can turn off the files of a wider
+/// setting. A value that is not text is a problem and is left out.
+pub(super) fn configured_files(repo: &Repo) -> Listed {
+    // Git answers with an error when the setting is not there.
+    let Ok(bytes) = repo.git_bytes(&["config", "--null", "--get-all", CONFIG_KEY]) else {
+        return Listed::defaults();
+    };
+    let mut listed = Listed {
+        files: Vec::new(),
+        by_setting: true,
+        problems: Vec::new(),
+    };
+    // Each value ends with a NUL; an empty value is a NUL alone.
+    let values = bytes.strip_suffix(&[0]).unwrap_or(&bytes);
+    for value in values.split(|byte| *byte == 0) {
+        let Ok(value) = std::str::from_utf8(value) else {
+            listed.problems.push(format!(
+                "A value of the Git setting `{CONFIG_KEY}` is not text, so it was not used. Fix \
+                 the value."
+            ));
+            continue;
+        };
+        let value = value.trim();
+        if value.is_empty() {
+            listed.files.clear();
+        } else {
+            listed.files.push(value.to_owned());
+        }
+    }
+    listed
 }
 
 /// Where a path of the list is on the disk (`~/` is the home folder), if it can be found.
@@ -97,48 +140,100 @@ fn located(path: &str, home: Option<&Path>) -> Option<PathBuf> {
     }
 }
 
-/// A path as a finding shows it: below the home folder with `~`, never with the profile.
+/// A path as a finding shows it, with `/` between its parts: below the home folder with `~`,
+/// never with the profile. On Windows the home folder is found in any case.
 fn shown(path: &str, home: Option<&Path>) -> String {
-    let below_home = home.and_then(|home| Path::new(path).strip_prefix(home).ok());
-    match below_home {
-        Some(rest) => {
-            let parts: Vec<String> = rest
-                .components()
-                .map(|part| part.as_os_str().to_string_lossy().into_owned())
-                .collect();
-            format!("~/{}", parts.join("/"))
+    shown_in_case(path, home, cfg!(windows))
+}
+
+fn shown_in_case(path: &str, home: Option<&Path>, any_case: bool) -> String {
+    let path = path.replace('\\', "/");
+    let Some(home) = home else {
+        return path;
+    };
+    let home = home.to_string_lossy().replace('\\', "/");
+    let home = home.trim_end_matches('/');
+    // The bytes of `path` that the home folder takes, if it starts with it.
+    let mut end = Some(0);
+    let mut characters = path.char_indices();
+    for wanted in home.chars() {
+        end = match characters.next() {
+            Some((at, found))
+                if found == wanted
+                    || (any_case && found.to_lowercase().eq(wanted.to_lowercase())) =>
+            {
+                Some(at + found.len_utf8())
+            }
+            _ => None,
+        };
+        if end.is_none() {
+            break;
         }
-        None => path.replace('\\', "/"),
+    }
+    match end.map(|end| &path[end..]) {
+        Some("") => "~".to_owned(),
+        Some(rest) if rest.starts_with('/') => format!("~{rest}"),
+        _ => path,
     }
 }
 
-/// The patterns of the files, in their order, and what is wrong with a file that is there and
-/// cannot be read as text. A file that is not there is left out without a word.
-pub(super) fn read_files(
-    paths: &[String],
-    home: Option<&Path>,
-) -> (Vec<(Source, String)>, Vec<String>) {
+/// The patterns of the files, in their order, what is wrong with a file that is there and cannot
+/// be read as text, and a note for a file the setting names that is not there, or when no file
+/// was read at all: a file that is not there is skipped, and the note keeps a typo from going
+/// unseen.
+pub(super) fn read_files(listed: &Listed, home: Option<&Path>) -> (Vec<(Source, String)>, Reading) {
     let mut patterns = Vec::new();
-    let mut problems = Vec::new();
-    for path in paths {
-        let Some(file) = located(path, home) else {
-            continue;
-        };
+    let mut reading = Reading {
+        problems: listed.problems.clone(),
+        notes: Vec::new(),
+    };
+    let mut read = 0;
+    for path in &listed.files {
         let shown = shown(path, home);
-        let text = match fs::read(&file) {
-            Ok(bytes) => decode_text(&bytes),
-            Err(error) if error.kind() == ErrorKind::NotFound => continue,
-            Err(_) => None,
+        let text = match located(path, home).map(fs::read) {
+            Some(Ok(bytes)) => decode_text(&bytes),
+            Some(Err(error)) if error.kind() != ErrorKind::NotFound => None,
+            _ => {
+                if listed.by_setting {
+                    reading.notes.push(format!(
+                        "The file of private patterns `{shown}` that `{CONFIG_KEY}` names is not \
+                         there; it was skipped."
+                    ));
+                }
+                continue;
+            }
         };
         match text {
-            Some(text) => patterns.extend(pattern_lines(&shown, &text)),
-            None => problems.push(format!(
+            Some(text) => {
+                read += 1;
+                patterns.extend(pattern_lines(&shown, &text));
+            }
+            None => reading.problems.push(format!(
                 "The file of private patterns `{shown}` cannot be read as text, so it was not \
                  used. Fix or remove the file."
             )),
         }
     }
-    (patterns, problems)
+    if read == 0 {
+        let named: Vec<String> = listed
+            .files
+            .iter()
+            .map(|path| format!("`{}`", shown(path, home)))
+            .collect();
+        reading.notes.push(if named.is_empty() {
+            format!(
+                "No file of private patterns is named (`{CONFIG_KEY}` empties the list); only \
+                 the names of this machine are looked for."
+            )
+        } else {
+            format!(
+                "No file of private patterns was read ({}); only the names of this machine are \
+                 looked for.",
+                named.join(", ")
+            )
+        });
+    }
+    (patterns, reading)
 }
 
 /// A pattern that the fast engine refused (lookaround, back references), kept for the

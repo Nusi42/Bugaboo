@@ -24,11 +24,15 @@
 //!    setting `bugaboo.privatePatterns` names other files instead, one path per value
 //!    (`git config --add`; a path may start with `~/`; an empty value empties the list before it).
 //!    A file holds one regular expression per line, matched in any case; blank lines, `#` lines
-//!    and the space at either end of a line are ignored. A file that is not there is skipped; one
-//!    that cannot be read as text, and a line that is no regular expression, are findings that
-//!    name the file (and the line), never its text. A pattern is compiled with the `regex` crate
-//!    and all of them are looked for in one pass; only a pattern it refuses (lookaround) is
-//!    compiled with `fancy-regex`. A word that ends where a letter ends is
+//!    and the space at either end of a line are ignored, so a pattern that starts with `#` is
+//!    written `\#`. A pattern sees one line at a time: each line of a file or a message, and each
+//!    name of a file, a branch or a tag as a whole, so `^` and `$` stand at its start and end. A
+//!    file that is not there is skipped, with a note when the setting names it or when no file
+//!    was read at all (the note does not fail the check); one that cannot be read as text, and a
+//!    line that is no regular expression, are findings that name the file (and the line), never
+//!    its text. A pattern is compiled with the `regex` crate and all of them are looked for in
+//!    one pass; only a pattern it refuses (lookaround, back references) is compiled with
+//!    `fancy-regex`, and a line that takes that engine too long counts as a match. A word that ends where a letter ends is
 //!    `(?:^|[^\p{L}])word(?:[^\p{L}]|$)`, several words are joined with `[ _.\-]`, and an e-mail
 //!    address has its dots escaped. A value of a variable matches the same way as a word. A match
 //!    inside a GitHub form is allowed: the login in `github.com/<login>` and the login in a
@@ -63,6 +67,7 @@ use super::exemptions::{self, Exemption};
 use super::git_commit_msg;
 use super::meta_wiring::CLAUDE_FOLDER;
 use super::{Check, Context, Finding};
+use crate::output;
 use crate::repo::Repo;
 use crate::source::{FIXTURES_FOLDER, decode_text, is_word_char, printable_runs};
 
@@ -77,7 +82,7 @@ pub(crate) use identity::Identity;
 pub(crate) use identity::recorded_problems as recorded_identity_problems;
 pub(crate) use memory::strip_generated_keys;
 use patterns::{Origin, PrivateWordRule, masked, scan_text};
-use words::{Patterns, Source};
+use words::{Listed, Patterns, Reading, Source};
 
 /// A part of a text: byte positions from and to.
 type Span = (usize, usize);
@@ -279,8 +284,8 @@ impl PrivateWords {
     }
 
     /// The words of the machine this runs on and the patterns of the files that `repo` names, and
-    /// what is wrong with a file or a line (the text never holds a pattern or the home folder).
-    pub(crate) fn from_machine(repo: &Repo) -> (Self, Vec<String>) {
+    /// what reading them has to say (the text never holds a pattern or the home folder).
+    pub(crate) fn from_machine(repo: &Repo) -> (Self, Reading) {
         let home = ["USERPROFILE", "HOME"]
             .iter()
             .find_map(|name| std::env::var(name).ok());
@@ -294,12 +299,12 @@ impl PrivateWords {
     fn from_home(
         home: Option<&Path>,
         variable: impl Fn(&str) -> Option<String>,
-        files: &[String],
-    ) -> (Self, Vec<String>) {
-        let (entries, mut problems) = words::read_files(files, home);
+        listed: &Listed,
+    ) -> (Self, Reading) {
+        let (entries, mut reading) = words::read_files(listed, home);
         let (words, invalid) = Self::with_patterns(variable, entries);
-        problems.extend(invalid);
-        (words, problems)
+        reading.problems.extend(invalid);
+        (words, reading)
     }
 
     /// Where the private words stand in the text, by the number of their pattern: a match
@@ -389,9 +394,13 @@ impl Check for SecPrivate {
 
     fn run(&self, context: &Context<'_>) -> anyhow::Result<Vec<Finding>> {
         let repo = context.repo;
-        let (words, list_problems) = PrivateWords::from_machine(repo);
+        let (words, reading) = PrivateWords::from_machine(repo);
+        for note in &reading.notes {
+            output::note(note);
+        }
         let exempt: Exemptions = exemptions::load(repo, EXEMPTIONS_PATH)?;
-        let mut findings: Vec<Finding> = list_problems.into_iter().map(Finding::general).collect();
+        let mut findings: Vec<Finding> =
+            reading.problems.into_iter().map(Finding::general).collect();
         // Whether an exemption is still needed depends on the machine (a name may or may not be in
         // the file), so the file is judged on its reasons and on the file it names only.
         findings.extend(exemptions::reason_findings(EXEMPTIONS_PATH, &exempt.exempt));
@@ -537,11 +546,12 @@ fn scan_files(
 /// What is private in a commit message file written by Git (the diff of `git commit -v` is not
 /// part of the message; comment lines are read too, whatever character Git is set to use).
 pub(crate) fn message_problems(repo: &Repo, file: &Path) -> anyhow::Result<Vec<String>> {
-    let (words, list_problems) = PrivateWords::from_machine(repo);
+    // The notes are said by the check itself, which runs at each commit too.
+    let (words, reading) = PrivateWords::from_machine(repo);
     let bytes = fs::read(file)?;
     let text = decode_text(&bytes).unwrap_or_default();
     let message = git_commit_msg::before_scissors(&text);
-    let mut problems = list_problems;
+    let mut problems = reading.problems;
     problems.extend(
         scan_text(
             message,

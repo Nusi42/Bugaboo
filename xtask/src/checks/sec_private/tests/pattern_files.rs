@@ -2,11 +2,21 @@
 //! finding says.
 
 use super::*;
+use words::{Listed, Reading};
 
 /// The default files, read below a made-up home folder, without variables.
-fn read_below(home: &Path) -> (PrivateWords, Vec<String>) {
-    let defaults = words::DEFAULT_FILES.map(str::to_owned);
-    PrivateWords::from_home(Some(home), |_: &str| None, &defaults)
+fn read_below(home: &Path) -> (PrivateWords, Reading) {
+    PrivateWords::from_home(Some(home), |_: &str| None, &Listed::defaults())
+}
+
+/// The files that the Git setting names, read below a made-up home folder.
+fn read_named(home: &Path, files: &[&str]) -> Reading {
+    let listed = Listed {
+        files: files.iter().map(|file| (*file).to_owned()).collect(),
+        by_setting: true,
+        problems: Vec::new(),
+    };
+    PrivateWords::from_home(Some(home), |_: &str| None, &listed).1
 }
 
 /// The path of a default file below a made-up home folder.
@@ -26,11 +36,11 @@ fn said_of(words: &PrivateWords, text: &str) -> Vec<String> {
 fn both_files_are_read_with_their_marks_and_a_missing_one_is_skipped() {
     let home = TempDir::new("private-patterns");
     // No file: nothing to say.
-    let (words, problems) = read_below(home.path());
+    let (words, Reading { problems, .. }) = read_below(home.path());
     assert!(problems.is_empty() && !has_word(&words, "zorblat"));
     // Only the shared file; a UTF-8 mark does not hide its first pattern.
     home.write(&below(COMMON), b"\xEF\xBB\xBFzorblat\n");
-    let (words, problems) = read_below(home.path());
+    let (words, Reading { problems, .. }) = read_below(home.path());
     assert!(problems.is_empty() && has_word(&words, "ZORBLAT"));
     // Both files, the second in UTF-16; the shared one is read first.
     let utf16: Vec<u8> = [0xFF, 0xFE]
@@ -42,7 +52,7 @@ fn both_files_are_read_with_their_marks_and_a_missing_one_is_skipped() {
         )
         .collect();
     home.write(&below(OWN), utf16);
-    let (words, problems) = read_below(home.path());
+    let (words, Reading { problems, .. }) = read_below(home.path());
     assert!(problems.is_empty(), "{problems:?}");
     assert_eq!(
         said_of(&words, "zorblat and quuxtel"),
@@ -57,7 +67,7 @@ fn both_files_are_read_with_their_marks_and_a_missing_one_is_skipped() {
 fn a_file_that_is_no_text_and_a_line_that_is_no_pattern_are_named_without_their_text() {
     let home = TempDir::new("private-patterns-broken");
     home.write(&below(COMMON), "zorblat\n(?:zorblat-open\n[quux\n");
-    let (words, problems) = read_below(home.path());
+    let (words, Reading { problems, .. }) = read_below(home.path());
     // The good line still counts.
     assert!(has_word(&words, "zorblat"));
     assert_eq!(problems.len(), 2, "{problems:?}");
@@ -78,7 +88,7 @@ fn a_file_that_is_no_text_and_a_line_that_is_no_pattern_are_named_without_their_
     // A file that is no text, and a folder in the place of a file.
     home.write(&below(COMMON), b"zorb\0lat\n");
     fs::create_dir_all(home.path().join(below(OWN))).unwrap();
-    let (_, problems) = read_below(home.path());
+    let (_, Reading { problems, .. }) = read_below(home.path());
     assert_eq!(problems.len(), 2, "{problems:?}");
     assert!(
         problems[0].contains(COMMON) && problems[1].contains(OWN),
@@ -102,13 +112,23 @@ fn the_git_setting_names_other_files_and_shows_a_path_below_home_with_a_tilde() 
         assert!(temp.git(&["config", "--add", words::CONFIG_KEY, value]));
     }
     let repo = Repo::at(temp.path().to_path_buf());
-    let files = words::configured_files(&repo);
+    let listed = words::configured_files(&repo);
+    assert!(listed.by_setting && listed.problems.is_empty());
     assert_eq!(
-        files,
+        listed.files,
         ["~/one.txt", two.as_str(), elsewhere.as_str(), "~/none.txt"]
     );
-    let (words, problems) = PrivateWords::from_home(Some(&home), |_: &str| None, &files);
-    assert!(problems.is_empty(), "{problems:?}");
+    let (words, reading) = PrivateWords::from_home(Some(&home), |_: &str| None, &listed);
+    assert!(reading.problems.is_empty(), "{:?}", reading.problems);
+    // The file that is not there is skipped, with a note.
+    assert_eq!(
+        reading.notes,
+        [format!(
+            "The file of private patterns `~/none.txt` that `{}` names is not there; it was \
+             skipped.",
+            words::CONFIG_KEY
+        )]
+    );
     let said = said_of(&words, "zorblat quuxtel frobnitz");
     assert_eq!(said.len(), 3, "{said:?}");
     assert!(said[0].contains("(~/one.txt:1)"), "{said:?}");
@@ -243,4 +263,100 @@ fn a_pattern_bound_to_the_start_and_end_of_a_line_is_found_in_a_longer_text() {
     assert_eq!(lines("fine\nZORBLAT\nok\n"), [2]);
     assert_eq!(lines("fine\r\nzorblat\r\nok"), [2]);
     assert!(lines("fine\na zorblat\n").is_empty());
+}
+
+#[test]
+fn a_missing_file_is_skipped_and_a_note_says_so_without_failing() {
+    let home = TempDir::new("private-patterns-notes");
+    // No default file: no problem, and one note that names both files.
+    let (_, reading) = read_below(home.path());
+    assert!(reading.problems.is_empty());
+    assert_eq!(reading.notes.len(), 1, "{:?}", reading.notes);
+    assert!(reading.notes[0].contains(&format!("`{COMMON}`, `{OWN}`")));
+    // A missing default file next to one that is read says nothing.
+    home.write(&below(OWN), "zorblat\n");
+    let (_, reading) = read_below(home.path());
+    assert!(reading.problems.is_empty() && reading.notes.is_empty());
+    // A file the setting names that is not there is worth a note, even next to one that is read.
+    let reading = read_named(home.path(), &["~/none.txt", OWN]);
+    assert!(reading.problems.is_empty());
+    assert_eq!(reading.notes.len(), 1, "{:?}", reading.notes);
+    assert!(reading.notes[0].contains("`~/none.txt`"));
+    // An emptied setting reads nothing, and says so.
+    let reading = read_named(home.path(), &[]);
+    assert_eq!(reading.notes.len(), 1, "{:?}", reading.notes);
+    assert!(reading.notes[0].contains(words::CONFIG_KEY));
+}
+
+#[test]
+fn a_path_below_home_is_shown_with_a_tilde_whatever_its_case_and_slashes() {
+    // A made-up home folder that is not there; the file below it is missing, so the note shows it.
+    let home = format!("{}:{}Users{}Zanzibar", "C", "\\", "\\");
+    let written = format!("{}:/users/ZANZIBAR/deep/none.txt", "c");
+    let reading = read_named(Path::new(&home), &[&written]);
+    let note = &reading.notes[0];
+    if cfg!(windows) {
+        assert!(note.contains("`~/deep/none.txt`"), "{note}");
+        assert!(!note.to_lowercase().contains("zanzibar"), "{note}");
+    }
+    // In the same case it is found on every system.
+    let written = format!("{home}{}deep{}none.txt", "\\", "\\");
+    let reading = read_named(Path::new(&home), &[&written]);
+    assert!(
+        reading.notes[0].contains("`~/deep/none.txt`"),
+        "{:?}",
+        reading.notes
+    );
+    // A folder that only starts like the home folder is not below it.
+    let written = format!("{home}-other{}none.txt", "\\");
+    let reading = read_named(Path::new(&home), &[&written]);
+    assert!(!reading.notes[0].contains('~'), "{:?}", reading.notes);
+}
+
+#[test]
+fn a_pattern_that_starts_with_a_hash_is_written_with_a_backslash() {
+    let words = listed("#zorblat\n\\#quuxtel\n");
+    assert!(!has_word(&words, "#zorblat"));
+    assert!(has_word(&words, "a #QUUXTEL b"));
+    assert!(!has_word(&words, "quuxtel"));
+}
+
+#[test]
+fn a_text_that_takes_the_backtracking_engine_too_long_counts_as_a_match() {
+    // The back reference keeps the pattern out of the fast set, and the nested choice makes the
+    // engine give up on a long run of the letter.
+    let words = listed("(?=a)(a|aa)+\\1c\n");
+    assert!(has_word(&words, &"a".repeat(40)));
+    assert!(!has_word(&words, "b"));
+    assert!(has_word(&words, "aac"));
+}
+
+#[test]
+fn the_wider_form_of_a_pattern_with_a_choice_and_a_negative_lookahead_finds_what_it_should() {
+    let words = listed("(?!bart)bar|baz\n");
+    for found in ["bar", "a BAR b", "baz", "bartbaz", "xbaz"] {
+        assert!(has_word(&words, found), "{found}");
+    }
+    for missed in ["bart", "barte", "ba", "zab"] {
+        assert!(!has_word(&words, missed), "{missed}");
+    }
+}
+
+#[test]
+fn a_value_of_the_setting_that_is_not_text_is_a_problem_that_does_not_quote_it() {
+    let temp = TempDir::new("private-patterns-not-text");
+    assert!(temp.git(&["init", "--quiet"]));
+    let config = temp.path().join(".git").join("config");
+    let mut bytes = fs::read(&config).unwrap();
+    bytes
+        .extend(b"[bugaboo]\n\tprivatePatterns =\n\tprivatePatterns = zorb\xFFlat.txt\n\tprivatePatterns = ~/one.txt\n");
+    fs::write(&config, bytes).unwrap();
+    let listed = words::configured_files(&Repo::at(temp.path().to_path_buf()));
+    assert_eq!(listed.files, ["~/one.txt"]);
+    assert_eq!(listed.problems.len(), 1, "{:?}", listed.problems);
+    assert!(
+        !listed.problems[0].contains("zorb"),
+        "{:?}",
+        listed.problems
+    );
 }
