@@ -80,6 +80,15 @@ describe("ntf_01 the unread mentions stand first, each group newest first", () =
     expect(unreadFirstOf(rows, 4).map((row) => row.id)).toEqual(["u1", "u2", "u3", "r1"]);
     expect(unreadFirstOf(rows, 2).map((row) => row.id)).toEqual(["u1", "u2"]);
   });
+
+  it("returns every row when the count is larger than the list, and keeps the order when all are read", () => {
+    const rows = rowsOf([
+      entry({ id: "r1", read: true, field: "priority" }),
+      entry({ id: "r2", read: true, field: "status" }),
+    ]);
+    expect(unreadFirstOf(rows, 25).map((row) => row.id)).toEqual(["r1", "r2"]);
+    expect(unreadFirstOf([], 5)).toEqual([]);
+  });
 });
 
 describe("ntf_01 the rows are grouped by issue, the issue with the newest row first", () => {
