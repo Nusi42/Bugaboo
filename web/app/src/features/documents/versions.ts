@@ -2,25 +2,9 @@ import { t } from "@bugaboo/messages";
 
 import { api } from "../../shared/api.ts";
 import { formatDateTime } from "../../shared/format.ts";
-import { pageSize, usePaged } from "../../shared/paged.ts";
-import { documentKeys } from "../../shared/document-keys.ts";
 import { personNameInside } from "../../shared/person.ts";
 import { type VersionItem } from "./reads.ts";
 import { refreshDocuments } from "../../shared/document-keys.ts";
-
-const versionsPath = "/api/v1/projects/{project}/documents/{document}/versions";
-
-/** The versions of a document, newest first, a page at a time: `fetchNextPage` is *Show more*. */
-export function useVersions(project: string, document: string) {
-  const path = { project, document };
-  return usePaged({
-    queryKey: documentKeys.versions(project, document),
-    read: (after) =>
-      api.client.GET(versionsPath, {
-        params: { path, query: { limit: pageSize.short, ...after } },
-      }),
-  });
-}
 
 /** Who saved a version and when, in the words of the line under its number. */
 export function savedText(version: VersionItem): string {

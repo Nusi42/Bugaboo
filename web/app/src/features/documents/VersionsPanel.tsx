@@ -5,10 +5,9 @@ import { useState } from "react";
 import { messageOf } from "../../shared/errors.ts";
 import { itemsOf } from "../../shared/paged.ts";
 import { CompareWindow } from "./CompareWindow.tsx";
-import type { DocumentShown } from "./documents.ts";
+import { useVersions, type DocumentShown } from "./documents.ts";
 import { usePickedVersions, usePrefetchedComparison } from "./use-picked.ts";
 import { VersionList } from "./VersionList.tsx";
-import { useVersions } from "./versions.ts";
 
 /** *Compare* with the hint that says how many versions it needs; the button keeps its place whether it is on or off. */
 function CompareBar({
@@ -41,7 +40,7 @@ export function VersionsPanel({
   readonly project: string;
   readonly document: DocumentShown;
 }) {
-  const versions = useVersions(project, document.id);
+  const versions = useVersions(document);
   const picking = usePickedVersions();
   // Read as soon as two are picked, so the window opens with what it shows and nothing flashes.
   usePrefetchedComparison(project, document.id, picking.pair);
