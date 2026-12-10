@@ -59,7 +59,7 @@ These are rules of the product, not settings.
 - AI never **watches or evaluates** people: not their performance, not their behaviour, and not their working hours. No tool of agents, of apps or of the assistant reads anybody's work days.
 - AI never does **emotion or mood analysis** of what people write.
 - AI never acts **in secret**: everything it writes is marked, and every change it makes is in the history and in a run.
-- AI never **changes or deletes a document** that exists: it may only write a new page, after you see it (the assistant) or with the right you gave (an app, an agent).
+- AI never **changes or deletes a document** that exists: it may only write a new page, after you see it (the assistant) or with the right you gave (an app, an agent). The one exception: an agent that undoes its own run takes a page that run created back into the trash.
 
 ## For administrators: a short list
 

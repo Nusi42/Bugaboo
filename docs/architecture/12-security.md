@@ -574,7 +574,8 @@ M7 sends text to an AI provider and stores the work of agents and the sign-in of
 | Grant of an app (WP-05) | person, app, scope, projects, when allowed, last used: the app together with a person and its use | yes | `identity` | `contract` |
 | Code and refresh token (WP-05) | the hashes, when they run out | yes | `credentials` | `contract` |
 | Run (WP-07) | its actor (person, app or agent) | yes | `identity` | `contract` |
-| Mark of a text (WP-07) | *assistant*, *app* with its name, *agent* | no | – | – |
+| Mark of a text (WP-07) | *assistant*, *app*, *agent* (how it was written) | no | – | – |
+| Mark of a text (WP-07) | the name of the AI app, the agent | yes | `activity` | `legitimate_interests` |
 | Hand-over and standing rule (WP-08) | the person who handed over or made it | yes | `identity` | `contract` |
 | Agent work (WP-08) | brief, note, questions, answers, plans, steps, review notes | yes | `content` | `contract` |
 | Agent work (WP-08) | time and cost the agent reports | no | – | – |
@@ -592,7 +593,7 @@ M7 sends text to an AI provider and stores the work of agents and the sign-in of
 | Requests for agents (M9, WP-17) | A program asks the person for agents; the person approves or declines | (b) contract | A day to answer and a day to collect; deleted by itself a week after it was asked (*Requests for agents*, ADR-0045) | The person; the program that asked learns only the state and, once, the keys of an approved request |
 | The log of tool calls | Security and finding abuse (AI-05) | (f) legitimate interests | The keep period of ADR-0013, amendment M7 | Administrators, through the security log of refused calls; never content |
 
-The marks of AI-written text are no personal data of their own, and the time and cost an agent reports are not a person's working time (M7-Q7).
+How an AI-written text was written is no personal data of its own, while the name of the app and the agent a mark carries are (`TextMark`, as the data model marks them), and the time and cost an agent reports are not a person's working time (M7-Q7).
 
 ## Personal data in M8
 
@@ -678,7 +679,7 @@ M11 stores who wrote, changed, locked, followed and opened documents ([ADR-0051]
 | Ready-made page | name and text | yes | `content` | `contract` |
 | *Recently opened* | the person, the issue or document, when | yes | `activity` | `contract` |
 | Check state of a stored file | state, scanner's version and answer, when | no | – | – |
-| Mark of a page written with AI | how it was written, the name of the AI app, the agent | yes (app, agent) | `activity` | `legitimate_interests` |
+| Mark of a page written with AI | as the mark of a text (M7): how it was written no, the name of the AI app and the agent yes | yes (app, agent) | `activity` | `legitimate_interests` |
 
 | Data | Purpose | Legal basis (GDPR Art. 6) | Kept | Where it goes |
 |------|---------|---------------------------|------|--------------|

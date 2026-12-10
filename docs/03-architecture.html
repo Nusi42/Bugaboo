@@ -2498,7 +2498,8 @@ unit        = "day" | "days" | "week" | "weeks" | "month" | "months"</code></pre
 <tr><td>Grant of an app (WP-05)</td><td>person, app, scope, projects, when allowed, last used: the app together with a person and its use</td><td>yes</td><td><code>identity</code></td><td><code>contract</code></td></tr>
 <tr><td>Code and refresh token (WP-05)</td><td>the hashes, when they run out</td><td>yes</td><td><code>credentials</code></td><td><code>contract</code></td></tr>
 <tr><td>Run (WP-07)</td><td>its actor (person, app or agent)</td><td>yes</td><td><code>identity</code></td><td><code>contract</code></td></tr>
-<tr><td>Mark of a text (WP-07)</td><td><em>assistant</em>, <em>app</em> with its name, <em>agent</em></td><td>no</td><td>–</td><td>–</td></tr>
+<tr><td>Mark of a text (WP-07)</td><td><em>assistant</em>, <em>app</em>, <em>agent</em> (how it was written)</td><td>no</td><td>–</td><td>–</td></tr>
+<tr><td>Mark of a text (WP-07)</td><td>the name of the AI app, the agent</td><td>yes</td><td><code>activity</code></td><td><code>legitimate_interests</code></td></tr>
 <tr><td>Hand-over and standing rule (WP-08)</td><td>the person who handed over or made it</td><td>yes</td><td><code>identity</code></td><td><code>contract</code></td></tr>
 <tr><td>Agent work (WP-08)</td><td>brief, note, questions, answers, plans, steps, review notes</td><td>yes</td><td><code>content</code></td><td><code>contract</code></td></tr>
 <tr><td>Agent work (WP-08)</td><td>time and cost the agent reports</td><td>no</td><td>–</td><td>–</td></tr>
@@ -2517,7 +2518,7 @@ unit        = "day" | "days" | "week" | "weeks" | "month" | "months"</code></pre
 <tr><td>The log of tool calls</td><td>Security and finding abuse (AI-05)</td><td>(f) legitimate interests</td><td>The keep period of ADR-0013, amendment M7</td><td>Administrators, through the security log of refused calls; never content</td></tr>
 </tbody></table>
 </div>
-<p>The marks of AI-written text are no personal data of their own, and the time and cost an agent reports are not a person's working time (M7-Q7).</p>
+<p>How an AI-written text was written is no personal data of its own, while the name of the app and the agent a mark carries are (<code>TextMark</code>, as the data model marks them), and the time and cost an agent reports are not a person's working time (M7-Q7).</p>
 <h3 id="s12-9"><button class="sec" data-sec>§12.9</button>Personal data in M8</h3>
 <p>M8 stores when and how much people work, so that the timeline can plan with them, and a time factor on issues (<a href="13-decisions.html#adr-0030">ADR-0030</a> and its amendment M8). It is employee data (PRIV-09), and an away time can hint at health (GDPR Art. 9), so Bugaboo stores no reason for it. The marks below are decided here; WP-04 and WP-06 write them on their entities, and <code>cargo xtask gen privacy</code> lists them on the generated page <code>docs/privacy/personal-data.md</code>. Enforced by: DATA-MARKS.</p>
 <div class="tbl-wrap"><table class="dtable"><thead><tr><th>Entity (package)</th><th>Field</th><th>Personal data</th><th>Category</th><th>Legal basis</th></tr></thead><tbody>
@@ -2590,7 +2591,7 @@ unit        = "day" | "days" | "week" | "weeks" | "month" | "months"</code></pre
 <tr><td>Ready-made page</td><td>name and text</td><td>yes</td><td><code>content</code></td><td><code>contract</code></td></tr>
 <tr><td><em>Recently opened</em></td><td>the person, the issue or document, when</td><td>yes</td><td><code>activity</code></td><td><code>contract</code></td></tr>
 <tr><td>Check state of a stored file</td><td>state, scanner's version and answer, when</td><td>no</td><td>–</td><td>–</td></tr>
-<tr><td>Mark of a page written with AI</td><td>how it was written, the name of the AI app, the agent</td><td>yes (app, agent)</td><td><code>activity</code></td><td><code>legitimate_interests</code></td></tr>
+<tr><td>Mark of a page written with AI</td><td>as the mark of a text (M7): how it was written no, the name of the AI app and the agent yes</td><td>yes (app, agent)</td><td><code>activity</code></td><td><code>legitimate_interests</code></td></tr>
 </tbody></table>
 </div>
 <div class="tbl-wrap"><table class="dtable"><thead><tr><th>Data</th><th>Purpose</th><th>Legal basis (GDPR Art. 6)</th><th>Kept</th><th>Where it goes</th></tr></thead><tbody>

@@ -6,7 +6,8 @@
 //! from AI and every document of a project kept from AI, whoever calls: the assistant with the
 //! person's session as much as an AI app or an agent. What a document holds is text people wrote:
 //! it reaches the model only inside a fence, and a text longer than [`DOCUMENT_TEXT_CHARS_MAX`] is
-//! cut. No tool changes, moves, locks or deletes a document that exists.
+//! cut. No tool changes, moves, locks or deletes a document that exists, except that *Undo my run*
+//! takes a page its own run made back into the trash.
 
 use bb_core::ErrorCode;
 use bb_core::ai::{DOCUMENT_HITS_MAX, DOCUMENT_TEXT_CHARS_MAX};
