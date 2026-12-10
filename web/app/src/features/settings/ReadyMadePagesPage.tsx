@@ -1,5 +1,18 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Button, Card, Link, partOf, part, Skeleton } from "@bugaboo/ui";
+import {
+  Alert,
+  alertTone,
+  Button,
+  Card,
+  DataCell,
+  DataRow,
+  DataRowHead,
+  DataTable,
+  Link,
+  partOf,
+  part,
+  Skeleton,
+} from "@bugaboo/ui";
 import { useNavigate } from "@tanstack/react-router";
 import { Suspense, useState } from "react";
 
@@ -64,16 +77,27 @@ export function ReadyMadePagesPage() {
       {!pages.isPending && list.length === 0 ? (
         <p {...partOf(part.muted)}>{t("documents.ready-made.none")}</p>
       ) : null}
-      <ul {...partOf(part.list)}>
-        {list.map((page) => (
-          <li key={page.id} {...partOf(part.issueDocument)}>
-            <span>{page.name}</span>
-            <Link href={editorAddress(page.id)}>
-              {t("documents.ready-made.edit-named", { name: page.name })}
-            </Link>
-          </li>
-        ))}
-      </ul>
+      {list.length === 0 ? null : (
+        // The API keeps no author or time of a change of a ready-made page, so the table has no column *Changed*.
+        <DataTable
+          label={t("nav.ready-made-pages")}
+          columns={[t("documents.ready-made.page"), { hidden: t("documents.ready-made.edit") }]}
+        >
+          {list.map((page) => (
+            <DataRow key={page.id}>
+              <DataRowHead>{page.name}</DataRowHead>
+              <DataCell>
+                <Link
+                  href={editorAddress(page.id)}
+                  label={t("documents.ready-made.edit-named", { name: page.name })}
+                >
+                  {t("documents.ready-made.edit")}
+                </Link>
+              </DataCell>
+            </DataRow>
+          ))}
+        </DataTable>
+      )}
       <NewReadyMade />
     </Card>
   );

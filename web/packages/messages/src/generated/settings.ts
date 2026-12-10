@@ -246,6 +246,8 @@ export const messages = {
   "setting.issues.id-length.help":
     "How many letters and digits a random issue ID has after the dash. It grows by itself when the short ones run out.",
   "documents.ready-made.intro": "The pages people can start a new page from, in every project.",
+  "documents.ready-made.page": "Ready-made page",
+  "documents.ready-made.edit": "Edit",
   "documents.ready-made.edit-named": "Edit {name}",
   "documents.ready-made.new": "New ready-made page",
   "documents.ready-made.create": "Create page",

@@ -2526,6 +2526,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.ready-made.create", "Create page"),
     ("documents.ready-made.delete", "Delete"),
     ("documents.ready-made.deleted", "\"{name}\" is deleted."),
+    ("documents.ready-made.edit", "Edit"),
     ("documents.ready-made.edit-named", "Edit {name}"),
     (
         "documents.ready-made.intro",
@@ -2536,6 +2537,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "documents.ready-made.none",
         "No ready-made pages. People start new pages empty.",
     ),
+    ("documents.ready-made.page", "Ready-made page"),
     ("documents.related-issues", "Related issues"),
     ("documents.related-none", "No related issues."),
     ("documents.rename", "Rename"),

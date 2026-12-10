@@ -2885,6 +2885,8 @@
   "documents.of-issue-none": "No documents yet.",
   "documents.of-issue-list": "Documents of this issue",
   "documents.ready-made.intro": "The pages people can start a new page from, in every project.",
+  "documents.ready-made.page": "Ready-made page",
+  "documents.ready-made.edit": "Edit",
   "documents.ready-made.edit-named": "Edit {name}",
   "documents.ready-made.new": "New ready-made page",
   "documents.ready-made.create": "Create page",

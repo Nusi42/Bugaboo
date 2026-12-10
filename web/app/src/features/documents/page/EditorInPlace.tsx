@@ -24,7 +24,8 @@ export interface EditorInPlaceProps {
 /** The page editor on a long text (UX §4.8): a page of the documents, or a ready-made page. */
 export function EditorInPlace({ name, text, fallback, issues }: EditorInPlaceProps) {
   const hosts = useImageHosts();
-  const saving = text.phase.kind === "saving";
+  // No change while a save is on its way, or while somebody else edits the text.
+  const locked = text.phase.kind === "saving" || text.phase.kind === "held";
   return (
     <Suspense fallback={fallback}>
       <div {...partOf(part.documentPageText)}>
@@ -35,7 +36,7 @@ export function EditorInPlace({ name, text, fallback, issues }: EditorInPlacePro
           onText={text.type}
           chips={readChips}
           chipsKnown={issues === undefined ? undefined : knownChips(issues)}
-          isDisabled={saving}
+          isDisabled={locked}
         />
       </div>
     </Suspense>

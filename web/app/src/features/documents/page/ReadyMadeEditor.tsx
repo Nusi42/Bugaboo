@@ -26,14 +26,19 @@ export function ReadyMadeEditor({ page, onDone, onDelete }: ReadyMadeEditorProps
   const compare = useComparing(text);
   const kind = text.phase.kind;
   const saving = kind === "saving";
-  const held = kind === "held";
+  const cannotSave = kind === "held" || kind === "lost";
   // The editor opens again after a save, untouched until the next change: the save stands as *Saved*.
   const saveState = kind === "open" && savedAt !== null ? "saved" : saveStateOf(text, savedAt);
   return (
-    <div {...partOf(part.documentPageBody)}>
+    <div {...partOf(part.stack)}>
       <div {...partOf(part.documentPageActions)}>
         <SaveStatus state={saveState} labels={saveLabels(savedAt)} />
-        <Button look={buttonLook.primary} isPending={saving} onPress={text.save}>
+        <Button
+          look={buttonLook.primary}
+          isPending={saving}
+          isDisabled={cannotSave}
+          onPress={text.save}
+        >
           {t("common.save")}
         </Button>
         <Button
@@ -58,7 +63,10 @@ export function ReadyMadeEditor({ page, onDone, onDelete }: ReadyMadeEditorProps
         changedAfter={<ChangedAfterNote name={undefined} onCompare={compare.open} />}
       />
       {compare.panel}
-      {held ? null : <EditorInPlace name={page.name} text={text} fallback={null} />}
+      {/* The editor keeps its place while somebody else edits, so nothing moves when they finish. */}
+      <div {...partOf(part.documentPageBody)}>
+        <EditorInPlace name={page.name} text={text} fallback={null} />
+      </div>
     </div>
   );
 }

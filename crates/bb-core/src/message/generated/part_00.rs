@@ -34,6 +34,9 @@ pub const CODE_APP_CONFIRM: MessageKey = MessageKey::new("code-app.confirm");
 /// The message `connect.invalid`.
 pub const CONNECT_INVALID: MessageKey = MessageKey::new("connect.invalid");
 
+/// The message `documents.ready-made.edit`.
+pub const DOCUMENTS_READY_MADE_EDIT: MessageKey = MessageKey::new("documents.ready-made.edit");
+
 /// The message `error.ai.address-not-encrypted`.
 pub const ERROR_AI_ADDRESS_NOT_ENCRYPTED: MessageKey =
     MessageKey::new("error.ai.address-not-encrypted");
