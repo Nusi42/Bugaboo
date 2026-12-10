@@ -9185,14 +9185,14 @@ textarea,
   min-height: var(--size-control);
 }
 
-[data-part="issue-bar"] {
+[data-part="page-bar"] {
   display: flex;
   border-top: var(--border-width) solid var(--divider);
   background: var(--bg-surface);
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-[data-part="issue-bar.item"] {
+[data-part="page-bar.item"] {
   display: flex;
   flex: 1 1 0;
   min-width: 0;
@@ -9246,8 +9246,7 @@ textarea,
 }
 
 @supports (animation-timeline: scroll()) {
-  [data-part="app-layout.column"]:has([data-part="issue-bar"])
-    [data-part="app-layout.main"]::after {
+  [data-part="app-layout.column"]:has([data-part="page-bar"]) [data-part="app-layout.main"]::after {
     content: "";
     position: sticky;
     z-index: var(--z-raised);
@@ -9269,7 +9268,7 @@ textarea,
 
 @supports (animation-timeline: scroll()) {
   @media (forced-colors: active) {
-    [data-part="app-layout.column"]:has([data-part="issue-bar"])
+    [data-part="app-layout.column"]:has([data-part="page-bar"])
       [data-part="app-layout.main"]::after {
       outline: var(--border-width) solid CanvasText;
     }

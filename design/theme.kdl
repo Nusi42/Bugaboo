@@ -10282,9 +10282,10 @@ part "layout-field.limited link" {
     use "touch-link"
 }
 
-// On a phone: the bar with the most used actions of an issue, in the slot above the bar of the app. Its three buttons
+// On a phone: the bar with the most used actions of what is open (an issue, a page), in the slot above the bar of the
+// app. Its buttons
 // share the width in equal parts, and it has the surface of the bars of the app, not the color of the page (M5 exit, L1).
-part "issue-bar" {
+part "page-bar" {
     display flex
     border-top "$border-width solid $divider"
     background "$bg-surface"
@@ -10293,7 +10294,7 @@ part "issue-bar" {
 
 // Each place of the bar is an icon over its words, as in the bar of the app (its parts *bottom-bar.item*, *label* and
 // *icon* draw it); the places share the width in equal parts.
-part "issue-bar.item" {
+part "page-bar.item" {
     display flex
     flex "1 1 0"
     min-width 0
@@ -10361,7 +10362,7 @@ part "swipe-actions[variant=end][state=rtl]" {
 // The page of an issue scrolls under the bar of actions: a shadow at the end of the page while there is more below it
 // (L6; the top of the page scrolls under the top bar and needs none). The line stands at the end of the scrolling
 // frame, so the padding of the frame is taken back.
-part "app-layout.column:has(issue-bar) app-layout.main::after" {
+part "app-layout.column:has(page-bar) app-layout.main::after" {
     supports "(animation-timeline: scroll())" {
         use "edge-block"
         use "edge-from-end"

@@ -27,7 +27,7 @@ test("doc_01 the phone shows the folders first and the page full screen", async 
   await expect(page.getByRole("heading", { name: documents.login, level: 1 })).toBeVisible();
   // Full screen: the tree is gone.
   await expect(treeOf(page)).toBeHidden();
-  const bar = page.getByRole("toolbar", {
+  const bar = page.getByRole("region", {
     name: t("documents.info-of", { name: documents.login }),
   });
   await expect(bar.getByRole("button", { name: t("documents.edit") })).toBeVisible();

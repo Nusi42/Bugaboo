@@ -79,7 +79,7 @@ test("ux_3_3 on a phone the bar of actions fills its width in equal parts, stand
   const bar = page.getByRole("toolbar", { name: t("issues.bar"), exact: true });
   await expectEqualParts(bar);
   // A surface of its own: not the color of the page in Daylight.
-  expect(await backgroundOf(partIn(page, "issue-bar"))).not.toBe(
+  expect(await backgroundOf(partIn(page, "page-bar"))).not.toBe(
     await backgroundOf(partIn(page, "app-layout")),
   );
   // The page scrolls under the bar: a shadow at its end while there is more below, none at the end.

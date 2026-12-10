@@ -44,3 +44,27 @@ export function BarMoreButton({ label, onOpen }: ActionMenuTriggerProps) {
     </Button>
   );
 }
+
+/** A place of the bar of an open issue or page on a phone, which shares the width of the bar with the others. */
+export function PageBarItem({ children }: { readonly children: ReactNode }) {
+  return <div {...partOf(part.pageBarItem)}>{children}</div>;
+}
+
+/** A button of the bar of an open issue or page on a phone: its icon over its words (*Edit*, *Status*). */
+export function PageBarButton({
+  icon,
+  label,
+  onPress,
+}: {
+  readonly icon: IconName;
+  readonly label: string;
+  readonly onPress: () => void;
+}) {
+  return (
+    <PageBarItem>
+      <Button {...partOf(part.bottomBarItem)} onPress={onPress}>
+        <BarPlace icon={icon}>{label}</BarPlace>
+      </Button>
+    </PageBarItem>
+  );
+}

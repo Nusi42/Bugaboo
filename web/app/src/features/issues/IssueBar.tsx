@@ -1,8 +1,8 @@
 import { t } from "@bugaboo/messages";
 import { ActionMenu, iconName, partOf, part, type MenuAction } from "@bugaboo/ui";
-import { Button, Toolbar } from "react-aria-components";
+import { Toolbar } from "react-aria-components";
 
-import { BarMoreButton, BarPlace } from "../shell/index.ts";
+import { BarMoreButton, PageBarButton, PageBarItem } from "../shell/index.ts";
 import { TimerBarButton, TimerNotice, type EntryIssue } from "../time/index.ts";
 
 export interface IssueBarProps {
@@ -25,30 +25,22 @@ export function IssueBar({ onStatus, onComment, actions, issue }: IssueBarProps)
     <>
       {/* What the timer tells (*Saved 42m on WEB-142.*) stands over the bar: the bar of the app is hidden here. */}
       <TimerNotice />
-      <Toolbar {...partOf(part.issueBar)} aria-label={t("issues.bar")}>
-        <div {...partOf(part.issueBarItem)}>
-          <Button {...partOf(part.bottomBarItem)} onPress={onStatus}>
-            <BarPlace icon={iconName.status}>{t("issue-field.status")}</BarPlace>
-          </Button>
-        </div>
-        <div {...partOf(part.issueBarItem)}>
-          <Button {...partOf(part.bottomBarItem)} onPress={onComment}>
-            <BarPlace icon={iconName.comment}>{t("issues.comment")}</BarPlace>
-          </Button>
-        </div>
+      <Toolbar {...partOf(part.pageBar)} aria-label={t("issues.bar")}>
+        <PageBarButton icon={iconName.status} label={t("issue-field.status")} onPress={onStatus} />
+        <PageBarButton icon={iconName.comment} label={t("issues.comment")} onPress={onComment} />
         {issue === undefined ? null : (
-          <div {...partOf(part.issueBarItem)}>
+          <PageBarItem>
             <TimerBarButton issue={issue} />
-          </div>
+          </PageBarItem>
         )}
-        <div {...partOf(part.issueBarItem)}>
+        <PageBarItem>
           <ActionMenu
             label={t("issues.more")}
             actions={actions}
             cancelLabel={t("common.cancel")}
             trigger={BarMoreButton}
           />
-        </div>
+        </PageBarItem>
       </Toolbar>
     </>
   );
