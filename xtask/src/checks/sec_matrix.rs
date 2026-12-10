@@ -88,6 +88,7 @@ impl Check for SecMatrix {
             let modules = read(TESTS_PATH).ok();
             let tests = property.as_deref().zip(modules.as_deref());
             findings.extend(map_findings(record, tests));
+            findings.extend(documents::ai_document_findings(record));
             let tests = |wanted: &documents::PropertyTest| {
                 (read(wanted.path).ok(), read(wanted.modules).ok())
             };

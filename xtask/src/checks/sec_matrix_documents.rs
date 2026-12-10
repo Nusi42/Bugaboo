@@ -6,6 +6,7 @@
 //! many readers at once: a chip shows only an issue its reader sees.
 
 use bb_api_words::sec_matrix::{self as words, RECORD_PATH};
+use bb_policy::StartingRole;
 use serde_json::Value;
 
 use super::Finding;
@@ -136,6 +137,65 @@ pub(super) fn property_findings(
     found
 }
 
+/// What the record says AI is given of documents (DOC-09, AI-03): every starting role has an
+/// `ai-document` line through the assistant and through an app, and an agent with a running attempt
+/// one through an app; on none of them is a page kept from AI or hidden from the person given
+/// (`allowed`), named by a search, or made in the folder kept from AI.
+pub(super) fn ai_document_findings(record: &str) -> Vec<Finding> {
+    let mut found = Vec::new();
+    let lines = said_lines(record, words::AI_DOCUMENT_LINE);
+    let actors = words::AI_DOCUMENT_ENTRIES
+        .iter()
+        .flat_map(|entry| {
+            StartingRole::ALL
+                .iter()
+                .map(move |role| (*entry, words::role_actor(role.code())))
+        })
+        .chain([(words::ENTRY_MCP, words::AGENT_WITH_AN_ATTEMPT.to_owned())]);
+    for (entry, actor) in actors {
+        let place = format!("`{entry}` for `{actor}`");
+        let Some((_, said)) = lines
+            .iter()
+            .find(|(head, _)| *head == format!("{entry} {actor}"))
+        else {
+            found.push(Finding::at(
+                RECORD_PATH,
+                format!("The `ai-document` line of {place} is missing: run the matrix."),
+            ));
+            continue;
+        };
+        let refused = |column: &str| {
+            matches!(
+                said.get(column).map(String::as_str),
+                Some(words::NOT_FOUND | words::FORBIDDEN)
+            )
+        };
+        let wrong: Vec<String> = [
+            words::AI_DOCUMENT_KEPT,
+            words::AI_DOCUMENT_HIDDEN,
+            words::AI_DOCUMENT_CREATE,
+        ]
+        .into_iter()
+        .filter(|column| !refused(column))
+        .map(|column| format!("`{column}=not-found` or `{column}=forbidden`"))
+        .chain(
+            (said.get(words::AI_DOCUMENT_SEARCH).map(String::as_str) == Some(words::PRESENT))
+                .then(|| format!("no `{}={}`", words::AI_DOCUMENT_SEARCH, words::PRESENT)),
+        )
+        .collect();
+        for wanted in wrong {
+            found.push(Finding::at(
+                RECORD_PATH,
+                format!(
+                    "The `ai-document` line of {place} must say {wanted}: AI is never given, \
+                     shown or let write into a page kept from AI or hidden from the person (DOC-09)."
+                ),
+            ));
+        }
+    }
+    found
+}
+
 #[cfg(test)]
 mod tests {
     use std::fmt::Write as _;
@@ -229,5 +289,44 @@ mod tests {
         let found = property_findings(&CHIPS, Some((&property, "")));
         assert!(found[0].message.contains("not declared"));
         assert_eq!(property_findings(&CHIPS, None).len(), 1);
+    }
+
+    fn ai_record(kept: &str) -> String {
+        let mut text = String::new();
+        for entry in words::AI_DOCUMENT_ENTRIES {
+            for role in StartingRole::ALL {
+                let actor = words::role_actor(role.code());
+                let _ = writeln!(
+                    text,
+                    "ai-document {entry} {actor} : open=allowed kept={kept} hidden=not-found \
+                     search=absent create=forbidden"
+                );
+            }
+        }
+        let _ = writeln!(
+            text,
+            "ai-document mcp {} : open=allowed kept={kept} hidden=not-found search=absent \
+             create=not-found",
+            words::AGENT_WITH_AN_ATTEMPT
+        );
+        text
+    }
+
+    #[test]
+    fn good_example_ai_is_never_given_a_page_kept_from_it_or_hidden() {
+        assert!(ai_document_findings(&ai_record(words::NOT_FOUND)).is_empty());
+    }
+
+    #[test]
+    fn bad_example_ai_is_given_a_page_kept_from_it() {
+        let found = ai_document_findings(&ai_record(words::ALLOWED));
+        assert_eq!(
+            found.len(),
+            StartingRole::ALL.len() * words::AI_DOCUMENT_ENTRIES.len() + 1
+        );
+        assert!(found[0].message.contains("kept=not-found"));
+        let missing = ai_record(words::NOT_FOUND).replacen("ai-document mcp", "gone", 1);
+        let found = ai_document_findings(&missing);
+        assert!(found[0].message.contains("is missing"));
     }
 }
