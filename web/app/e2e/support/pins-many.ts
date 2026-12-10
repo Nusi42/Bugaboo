@@ -1,6 +1,6 @@
 import { dataOf } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
-import { type Page } from "@playwright/test";
+import { expect, type Page } from "@playwright/test";
 
 import { apiOf } from "./flows.ts";
 
@@ -10,7 +10,7 @@ import { apiOf } from "./flows.ts";
 export const project = { shortName: "WEB", name: "Website" } as const;
 
 /** The section of the sidebar. */
-export function pinned(page: Page) {
+export function pinned(page: Pick<Page, "getByRole">) {
   return page.getByRole("region", { name: t("pins.heading") });
 }
 
@@ -69,4 +69,21 @@ export async function movePinUp(page: Page, name: string): Promise<void> {
   await page.keyboard.press("Enter");
   await page.getByRole("button", { name: t("pins.up"), exact: true }).focus();
   await page.keyboard.press("Enter");
+}
+
+/**
+ * Makes the window `height` px high, waits until the number of pins in the sidebar has settled (the same a moment
+ * later) and says it.
+ */
+export async function pinsShownAt(page: Page, height: number): Promise<number> {
+  const links = pinned(page).getByRole("link");
+  await page.setViewportSize({ width: 1280, height });
+  await expect
+    .poll(async () => {
+      const first = await links.count();
+      await page.waitForTimeout(100);
+      return first === (await links.count());
+    })
+    .toBe(true);
+  return links.count();
 }

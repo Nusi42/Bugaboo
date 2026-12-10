@@ -35,3 +35,18 @@ test("cfg_05 pins are moved by drag and by move up", async ({ page, server }) =>
   await page.keyboard.press("Enter");
   await expect(links.first()).toHaveAccessibleName(first);
 });
+
+test("cfg_05 pins are moved by drag in More on a phone", async ({ page, server }) => {
+  test.skip(layoutOf(page) !== "phone", "only a phone has the sheet More");
+  await signIn(page, ada);
+  const [first = "", second = ""] = await pinProjects(page, 2, "SHEET", server);
+  await page.goto(projectAddress(project.shortName));
+  await page.getByRole("button", { name: t("shell.more"), exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: t("shell.more") });
+  const links = pinned(sheet).getByRole("link");
+  await expect(links.first()).toHaveAccessibleName(first);
+  await takeUp(page, links.nth(1));
+  await letGoOn(page, links.first());
+  await expect(links.first()).toHaveAccessibleName(second);
+  await expect(links.nth(1)).toHaveAccessibleName(first);
+});

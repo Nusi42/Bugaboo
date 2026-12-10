@@ -9,7 +9,21 @@ function scrollerOf(list: HTMLElement): HTMLElement | null {
   return list.closest<HTMLElement>("nav");
 }
 
-/** How many of the pins fit in the room the sidebar has left, from what is drawn now. */
+/** The height of everything in the box, from the top of its first child to the bottom of its last. */
+function contentHeight(scroller: HTMLElement): number {
+  const first = scroller.firstElementChild;
+  const last = scroller.lastElementChild;
+  if (first === null || last === null) {
+    return 0;
+  }
+  return last.getBoundingClientRect().bottom - first.getBoundingClientRect().top;
+}
+
+/**
+ * How many of the pins fit in the room the sidebar has left, worked out from heights and never from overflow, so it
+ * grows again when the window does: the room of the pins is the height of the box minus the height of all that is
+ * not the list of pins, the way the list is drawn now (its rows and its fold) does not matter.
+ */
 function fitting(list: HTMLElement, scroller: HTMLElement, total: number): number {
   const rows = [...list.querySelectorAll<HTMLElement>(':scope > [data-part="pinned.row"]')];
   const first = rows[0];
@@ -19,14 +33,17 @@ function fitting(list: HTMLElement, scroller: HTMLElement, total: number): numbe
   const next = rows[1];
   const row = next === undefined ? first.offsetHeight : next.offsetTop - first.offsetTop;
   const fold = list.querySelector<HTMLElement>(':scope > li:not([data-part="pinned.row"])');
-  const free = scroller.clientHeight - scroller.scrollHeight;
-  // The room the pins would have with no fold row: the free room and the row of the fold, which goes then.
-  const slack = free + (fold === null ? 0 : fold.offsetHeight);
+  const others = contentHeight(scroller) - list.getBoundingClientRect().height;
+  const room = scroller.clientHeight - others;
+  // The list's own height with no pin: what is in it besides the rows (the fold, and the gap before it).
   const foldRow = fold === null ? row : fold.offsetHeight;
-  if (row <= 0 || (total - rows.length) * row <= slack) {
+  const heading =
+    list.getBoundingClientRect().height - rows.length * row - (fold === null ? 0 : foldRow);
+  const space = room - Math.max(0, heading);
+  if (row <= 0 || total * row <= space) {
     return total;
   }
-  return Math.max(1, rows.length + Math.floor((slack - foldRow) / row));
+  return Math.max(1, Math.floor((space - foldRow) / row));
 }
 
 /**
