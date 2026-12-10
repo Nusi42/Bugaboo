@@ -315,6 +315,12 @@ phrases = ["ready-made"]
 reason = "Ready-made is the glossary's own term (Ready-made box): a box Bugaboo offers ready to use. It does not mean creating something, which the glossary calls Create."
 
 [[allow]]
+term = "made"
+at = ["userDocs/ai/ai-apps.md"]
+phrases = ["ready-made"]
+reason = "Ready-made page is the glossary's own term (Ready-made page): a page Bugaboo offers to start a new page from. It does not mean creating something, which the glossary calls Create."
+
+[[allow]]
 term = "manage versions"
 at = ["api:enum Permission manage-versions"]
 reason = "Manage versions is the permission of documents that deletes an older version of a document for good (ADR-0025, amendment 2026-12-04; the glossary row of the four permissions of documents). The Don't-say entry of Manage releases means the versions of a product, which are releases."

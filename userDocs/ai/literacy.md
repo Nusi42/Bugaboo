@@ -18,7 +18,7 @@ In this guide, a **tool** is what an agent, an AI app or the assistant uses to l
 
 - **An agent** has its own key and works on **hand-overs** and **standing rules**. A hand-over gives it a few issues with a note, a budget and an end. A standing rule gives it what a saved search finds; there it only proposes. Everything it writes says *Written by an agent*. It changes an issue only while one of its attempts runs on it; on an issue that only a standing rule found, it reads and proposes and changes nothing.
 - **An AI app** works as you. It sees what you see and changes what you may change, and nothing more. You allow it once. The app asks for *See only* or for *See and change*; you can allow less than it asks, and you can limit it to some projects.
-- **The assistant** can summarize an issue, answer a question about the issues you are looking at, and propose a change, for example a priority. A proposal shows the value before and after, and a proposal that names people shows how many. It stays a proposal until you press **Apply**, and it runs out if you wait too long. After **Apply** you can undo it.
+- **The assistant** can summarize an issue, answer a question about the issues you are looking at or from the documents you may read (it names the pages it read, each with its address), and propose a change, for example a priority or a new page. A proposal shows the value before and after, and a proposal that names people shows how many. It stays a proposal until you press **Apply**, and it runs out if you wait too long. After **Apply** you can undo it.
 
 The numbers (how long a question may be, how many issues one hand-over holds, how long a rule lasts) are written in the user documentation, on the page *Numbers of agents, AI apps and the assistant*, which comes from the code.
 
@@ -36,7 +36,7 @@ The numbers (how long a question may be, how many issues one hand-over holds, ho
 Only the assistant sends text to an **AI provider**. An administrator chooses the provider under *Organization settings › Connections › Set up the assistant*: *Anthropic*, *Other provider or own server*, or *A model on your own server*. The part *What goes where* on the same page shows the provider and its country.
 
 - For a provider on the internet, an administrator must **confirm that a data processing agreement is in place** before AI can be switched on. Bugaboo keeps who confirmed it and when. A model on your own servers needs none, because nothing leaves your organization.
-- What goes to the provider is the question, the conversation and what you are looking at, and only what you may see. **People** go to a provider on the internet as their role ("a Team member"), not by name, unless an administrator switches *Send names of people* on. With a model on your own server, nothing leaves the organization and people are shown as you see them.
+- What goes to the provider is the question, the conversation and what you are looking at, and only what you may see. The assistant reads documents only as your question needs: a search sends the name, the folders and a short piece of text of each hit, and reading a document sends its text, cut at a set length; never a document of a project or a restricted folder kept from AI. **People** go to a provider on the internet as their role ("a Team member"), not by name, unless an administrator switches *Send names of people* on. With a model on your own server, nothing leaves the organization and people are shown as you see them.
 - **Never sent to AI:** an administrator can mark a field, or a whole project, so that it is kept from agents, from AI apps and from the assistant, even from people who may read it. Use it for what must never leave: a customer's name, a price, a project under secrecy.
 - **Each kind can be switched on or off for each project.** A project can switch its **agents**, its **AI apps** and its **assistant** off by itself; what one project switches off does not change the others, and what an administrator marks *Never sent to AI* is kept from all three.
 - AI apps and agents do not send your data to a provider through Bugaboo. They run outside Bugaboo and read what you let them read, with people's names as the person behind them sees them. What they do with it is their own business, so allow only apps and agents you trust. Bugaboo cannot check the name an app gives itself.
@@ -45,7 +45,7 @@ Only the assistant sends text to an **AI provider**. An administrator chooses th
 
 ## How to check what an AI wrote
 
-1. **Look at the mark.** Every text an AI wrote carries a mark beside it: *Written with the assistant*, *Written by an AI app* (with the name of the app) or *Written by an agent* (with its name). The mark is stored with the text, shown in the history, and given in the API and every export. If you edit such a text yourself, the mark stays and the history says who changed it.
+1. **Look at the mark.** Every text an AI wrote carries a mark beside it: *Written with the assistant*, *Written by an AI app* (with the name of the app) or *Written by an agent* (with its name). The mark is stored with the text, shown in the history, and given in the API; *Download my data* does not hold it yet. If you edit such a text yourself, the mark stays and the history says who changed it.
 2. **Read the history.** A change by an AI says so: "Fixer, agent of Ada Brandt", or "Ada Brandt via Claude Code".
 3. **Look at the run.** Everything one session of an AI app or one attempt of an agent changed is one **run**, with its list of changes. An agent can change an issue handed over to it only while an attempt of it runs there, so what it changes there belongs to the run of that attempt.
 4. **Undo the run.** **Undo the run** puts the old values back in one step. It first shows what goes back and what is skipped, for example "Ben changed it afterwards, so that change stays." It never deletes history: it writes new changes. For an agent, **Throw away** at the review does the same for an attempt.
@@ -59,6 +59,7 @@ These are rules of the product, not settings.
 - AI never **watches or evaluates** people: not their performance, not their behaviour, and not their working hours. No tool of agents, of apps or of the assistant reads anybody's work days.
 - AI never does **emotion or mood analysis** of what people write.
 - AI never acts **in secret**: everything it writes is marked, and every change it makes is in the history and in a run.
+- AI never **changes or deletes a document** that exists: it may only write a new page, after you see it (the assistant) or with the right you gave (an app, an agent).
 
 ## For administrators: a short list
 

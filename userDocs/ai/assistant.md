@@ -15,6 +15,8 @@ Closing the assistant ends the conversation. It is not stored anywhere.
 Type a question and press **Ask**. For example "Summarize WEB-142". What the assistant writes in the panel is labelled **Assistant** and is not stored. A text it helps you save, and a change you apply, is marked **Written with the assistant**.
 
 - The assistant looks things up in Bugaboo with the same rights as you. What is hidden from you is hidden from it, and what is marked *Never sent to AI* is kept from it.
+- It can answer from the **documents** of your projects: it searches them, reads the pages and files that fit, and lists under its answer the documents it read, each with its address, which you can open. It never reads a document of a project marked *Never sent to AI*, nor one in a restricted folder that is kept from AI, even when you may read it yourself. A long text is cut before it is sent.
+- It can propose a **new page**: the card shows the project, the folder, the title and the text. **Apply** makes the page, marked *Written with the assistant*. It never changes, moves or deletes a page or a file that exists.
 - The assistant looks things up in Bugaboo to answer: how many times for one question is set by an administrator (*Most look-ups for one question*, also *No limit*), and you can choose a lower number for yourself under *My settings › Assistant*, never a higher one. A question, a conversation and one answer have limits; they are on the page [Numbers of agents, AI apps and the assistant](numbers.md).
 
 ## Proposals and Apply
