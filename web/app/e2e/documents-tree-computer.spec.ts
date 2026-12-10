@@ -46,6 +46,7 @@ test("doc_01 a document is moved by drag and by move to", async ({ page, server 
     .click();
   await expect(window.getByText(t("documents.drop-same"))).toBeVisible();
   await expect(moveHere).toBeDisabled();
+  await expect(moveHere).toHaveAccessibleDescription(t("documents.drop-same"));
   await window
     .getByRole("button", { name: t("documents.up", { name: t("documents.top") }) })
     .click();

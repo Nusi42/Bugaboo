@@ -9,8 +9,9 @@ import {
   iconSize,
   partOf,
   part,
+  live,
 } from "@bugaboo/ui";
-import { useState } from "react";
+import { useId, useState } from "react";
 
 import { FormWindow } from "../../../shared/FormWindow.tsx";
 import { windowForms } from "../../../shared/window-forms.ts";
@@ -69,6 +70,7 @@ export function MoveToWindow({ project, entry, parent, onClose }: MoveToWindowPr
   const at = path.at(-1)?.id ?? null;
   const above = path.at(-2);
   const same = at === parent;
+  const sameNote = useId();
   // Moving it where it is would change nothing: *Move here* is off there, and the window says why.
   const sending = useSending(async () => {
     await changeDocument(project, entry, { folder: at });
@@ -78,7 +80,7 @@ export function MoveToWindow({ project, entry, parent, onClose }: MoveToWindowPr
       form={windowForms.moveDocument}
       title={t("documents.move-title", { name: entry.name })}
       submit={t("documents.move-here")}
-      nothingToDo={same}
+      nothingToDo={same ? sameNote : undefined}
       onSubmit={sending.send}
       onClose={onClose}
     >
@@ -103,7 +105,10 @@ export function MoveToWindow({ project, entry, parent, onClose }: MoveToWindowPr
           setPath([...path, step]);
         }}
       />
-      {same ? <p {...partOf(part.muted)}>{t("documents.drop-same")}</p> : null}
+      {/* Always there and polite, so a screen reader says it once a folder opens where the thing already is. */}
+      <p id={sameNote} {...partOf(part.muted)} aria-live={live.polite}>
+        {same ? t("documents.drop-same") : null}
+      </p>
       {sending.problem === undefined ? null : (
         <Alert tone={alertTone.danger}>{sending.problem}</Alert>
       )}

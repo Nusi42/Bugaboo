@@ -49,7 +49,8 @@
 //!   API description into `src/words.generated.ts`;
 //! - the names of the properties the server renders as HTML (the mark `x-safe-html`) are written
 //!   as `src/safe-html.generated.ts`, and their TypeScript type is `SafeHtml`;
-//! - the addresses of the app pages the server links to (`crates/bb-core/src/app_paths.rs`) are
+//! - the addresses of the app pages the server links to are taken from `bb_core::app_paths`, the
+//!   linked crate, not parsed as text (an address there is built from another one), and
 //!   written as `src/app-paths.generated.ts`;
 //! - the table of *Customize* and the numbers that the texts of notifications, signing up and
 //!   handles say are read as Rust source into `src/notifications.generated.ts`;

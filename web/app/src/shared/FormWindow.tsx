@@ -16,9 +16,11 @@ export interface FormWindowProps {
   readonly onClose: () => void;
   /** A box holds no value yet: the button that saves is off and the window says why. */
   readonly mistakes?: Mistakes;
-  /** There is nothing to save (a thing is already where the window would put it): the button that saves is off, and the
-   * window says why in its body. */
-  readonly nothingToDo?: boolean;
+  /**
+   * There is nothing to save (a thing is already where the window would put it): the ID of the note in the body that
+   * says why. While it is given, the button that saves is off and points at that note.
+   */
+  readonly nothingToDo?: string | undefined;
   /** More buttons of the footer, before *Cancel*: a way out that is not a save (*Delete*). */
   readonly extra?: ReactNode;
   readonly children: ReactNode;
@@ -26,6 +28,30 @@ export interface FormWindowProps {
 
 /** No box holds text that is no value. */
 const noMistakes: Mistakes = [];
+
+/**
+ * The button that saves: off while a note says why (`why`, the IDs of the notes), and a screen reader reads those notes
+ * with it.
+ */
+function SaveButton({
+  form,
+  why,
+  children,
+}: {
+  readonly form: string;
+  readonly why: string | undefined;
+  readonly children: string;
+}) {
+  return (
+    <SubmitButton
+      form={form}
+      isDisabled={why !== undefined}
+      {...(why === undefined ? {} : { describedBy: why })}
+    >
+      {children}
+    </SubmitButton>
+  );
+}
 
 /**
  * A window with one form (UX §6.3): its form, *Cancel* and the button that saves, at the right; `extra`
@@ -39,11 +65,13 @@ export function FormWindow({
   onSubmit,
   onClose,
   mistakes = noMistakes,
-  nothingToDo = false,
+  nothingToDo,
   extra,
   children,
 }: FormWindowProps) {
   const formId = useId();
+  const mistakesId = useId();
+  const why = notesOf(nothingToDo, mistakes.length > 0 ? mistakesId : undefined);
   return (
     <Window
       {...useWindowProps(form)}
@@ -60,23 +88,29 @@ export function FormWindow({
           <Button look={buttonLook.quiet} onPress={onClose}>
             {t("common.cancel")}
           </Button>
-          <SubmitButton form={formId} isDisabled={nothingToDo || mistakes.length > 0}>
+          <SaveButton form={formId} why={why}>
             {submit}
-          </SubmitButton>
+          </SaveButton>
         </div>
       }
     >
       <Form
         id={formId}
         onSubmit={() => {
-          if (!nothingToDo && mistakes.length === 0) {
+          if (why === undefined) {
             onSubmit();
           }
         }}
       >
         {children}
-        <MistakeNote mistakes={mistakes} />
+        <MistakeNote mistakes={mistakes} id={mistakesId} />
       </Form>
     </Window>
   );
+}
+
+/** The IDs of the notes that say why the button that saves is off, or `undefined` while it is on. */
+function notesOf(...ids: readonly (string | undefined)[]): string | undefined {
+  const given = ids.filter((id) => id !== undefined);
+  return given.length === 0 ? undefined : given.join(" ");
 }
