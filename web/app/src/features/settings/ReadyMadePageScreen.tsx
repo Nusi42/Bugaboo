@@ -29,6 +29,7 @@ export function ReadyMadePageScreen({ id }: { readonly id: string }) {
           <Card heading={page.data.name} level={1}>
             <Suspense fallback={null}>
               <ReadyMadeEditor
+                key={page.data.id}
                 page={page.data}
                 onDone={back}
                 onDelete={() => {

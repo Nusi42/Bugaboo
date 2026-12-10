@@ -49,7 +49,12 @@ export function OpenDocument({ id, name }: OpenDocumentProps) {
       }
       loading={<div {...partOf(part.documentsMain)} />}
     >
-      {() => (read.data === undefined ? null : <Opened item={read.data} name={name} />)}
+      {() =>
+        read.data === undefined ? null : (
+          // A document of its own, with an editor of its own: the editor of one page never saves into another.
+          <Opened key={read.data.id} item={read.data} name={name} />
+        )
+      }
     </QueryGate>
   );
 }
