@@ -8,7 +8,6 @@ import {
   documents,
   editButton,
   openDocument,
-  openFolder,
   pageTextBox,
   prepareDocuments,
   rowLink,
@@ -21,13 +20,17 @@ import { signIn } from "./support/flows.ts";
 
 test.use({ preparation: { run: prepareDocuments } });
 
-test("doc_07 a page opened after another saves into itself and not into the other", async ({
+test("doc_07 a page opened again after another saves into itself and not into the other", async ({
   page,
   server,
 }) => {
   await signIn(page, ada);
-  await openDocument(page, "checklist");
-  await openFolder(page, documents.specs);
+  // *Login flow*, then *Release checklist*, then *Login flow* again: the second time it is read already, so the page
+  // is kept as it is.
+  await openDocument(page, "login");
+  await expect(page.getByRole("heading", { name: documents.login, level: 1 })).toBeVisible();
+  await rowLink(page, documents.checklist).click();
+  await expect(page.getByRole("heading", { name: documents.checklist, level: 1 })).toBeVisible();
   await rowLink(page, documents.login).click();
   await expect(page.getByRole("heading", { name: documents.login, level: 1 })).toBeVisible();
   await editButton(page).click();
