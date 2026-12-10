@@ -16,13 +16,11 @@ import { projectPages } from "../../shared/project-pages.ts";
 import { ProjectGate, type OneProject } from "../projects/index.ts";
 import { StaysText } from "./StaysText.tsx";
 import { TrashRow } from "./TrashRow.tsx";
-import { useTrashTrail } from "./trails.ts";
 import { trashed, useTrash } from "./trash.ts";
 
 /** The trash of a project once it is known. */
 function Trash({ project }: { readonly project: OneProject }) {
   const { short_name: shortName, name } = project.project;
-  useTrashTrail(project.project);
   const trash = useTrash(shortName);
   const items = linesFrom(trash.data?.pages, trashed);
   return (

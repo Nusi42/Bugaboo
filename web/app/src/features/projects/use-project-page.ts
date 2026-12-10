@@ -12,7 +12,8 @@ import { useProject } from "./use-projects.ts";
 
 /**
  * The trail steps of a page of a project, after the project itself: the tab of a page of the settings, below *Project
- * settings*; the documents by the words of their heading, so the bar of a phone says what a computer says.
+ * settings*; the documents by the words of their heading, so the bar of a phone says what a computer says, and their trash below
+ * them.
  */
 function stepsOf(
   page: ProjectPage,
@@ -22,6 +23,12 @@ function stepsOf(
 ): readonly TrailStep[] | undefined {
   if (page === projectPages.documents) {
     return [{ label: page.title(name), href: projectPageAddress(page, shortName) }];
+  }
+  if (page === projectPages.documentsTrash) {
+    return [projectPages.documents, page].map((step) => ({
+      label: t(step.name),
+      href: projectPageAddress(step, shortName),
+    }));
   }
   if (page.tab === null) {
     return undefined;
