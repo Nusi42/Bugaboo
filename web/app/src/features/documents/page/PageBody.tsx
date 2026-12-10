@@ -39,7 +39,11 @@ export function PageBody({ item, page }: PageActionsProps) {
         <EditorInPlace
           name={item.name}
           text={text}
-          fallback={<PageReading item={item} />}
+          fallback={
+            <div {...partOf(part.documentPageReading)}>
+              <PageReading item={item} />
+            </div>
+          }
           issues={item.page?.issues}
         />
       )}

@@ -10644,7 +10644,8 @@ base "[data-part=markdown] p" "[data-part=markdown] ul" "[data-part=markdown] ol
     margin 0 0 "$space-3"
 }
 
-base "[data-part=markdown] > :last-child" {
+// The text box of the editor ends like the text that is read: no room under its last block (UX §6.4).
+base "[data-part=markdown] > :last-child" "[data-part=markdown] [contenteditable] > :last-child" {
     margin-bottom 0
 }
 

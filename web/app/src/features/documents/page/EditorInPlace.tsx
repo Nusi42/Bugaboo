@@ -36,6 +36,7 @@ export function EditorInPlace({ name, text, fallback, issues }: EditorInPlacePro
           onText={text.type}
           chips={readChips}
           chipsKnown={issues === undefined ? undefined : knownChips(issues)}
+          whileLoading={fallback}
           isDisabled={locked}
         />
       </div>

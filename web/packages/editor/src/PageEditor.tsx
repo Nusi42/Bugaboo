@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { part, partOf } from "@bugaboo/ui";
 
 import type { ChipAnswers, ChipReader } from "./chips.ts";
@@ -28,6 +28,11 @@ export interface PageEditorProps {
   readonly chipsKnown?: ChipAnswers | undefined;
   /** The page is being saved: no change until the answer is there. */
   readonly isDisabled?: boolean;
+  /**
+   * What stands in the editor's place while it reads the page (the page as it was read), so nothing moves or goes away
+   * before the editor is there.
+   */
+  readonly whileLoading?: ReactNode;
 }
 
 /** What the editor opens with: the document, or the reason the page is a plain text. */
@@ -76,7 +81,7 @@ function useStart(text: string, imageHosts: readonly string[]): Start {
 export function PageEditor(props: PageEditorProps) {
   const start = useStart(props.text, props.imageHosts);
   if (start.kind === "loading") {
-    return <div {...partOf(part.markdownEditor)} />;
+    return props.whileLoading ?? <div {...partOf(part.markdownEditor)} />;
   }
   const isDisabled = props.isDisabled === true;
   if (start.kind === "text") {

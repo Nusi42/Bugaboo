@@ -10885,7 +10885,8 @@ textarea,
   margin: 0 0 var(--space-3);
 }
 
-[data-part="markdown"] > :last-child {
+[data-part="markdown"] > :last-child,
+[data-part="markdown"] [contenteditable] > :last-child {
   margin-bottom: 0;
 }
 

@@ -38,6 +38,7 @@ test("doc_04 a chip shows the status and an issue lists the page under documents
 test("iss_07 following a page", async ({ page, server }) => {
   await signIn(page, ada);
   await openDocument(page, "checklist");
+  await showInfo(page);
   // The maker of a page follows it from the start.
   await page
     .getByRole("button", { name: t("followers.stop"), exact: true })
