@@ -22,6 +22,8 @@ test.use({ preparation: { run: preparePinned } });
 test("Pinned in the wide and the narrow sidebar", async ({ page }) => {
   test.skip(layoutOf(page) === "phone", "a phone has Pinned in More, the next test");
   await signIn(page, ada);
+  // Pinned shows what the room left holds: a tall window shows both pins.
+  await page.setViewportSize({ width: 1280, height: 1400 });
   await page.goto(projectAddress(pinnedProject.shortName));
   const pinned = page.getByRole("region", { name: t("pins.heading") });
   await expect(pinned.getByRole("link", { name: pinnedSearch, exact: true })).toBeVisible();
