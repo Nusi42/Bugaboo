@@ -10,7 +10,7 @@ export function NothingOpen({ project }: { readonly project: OneProject }) {
   return (
     <div {...partOf(part.documentsMain)}>
       <h1 {...partOf(part.documentHeadName)}>
-        {t("documents.heading", { project: project.project.name })}
+        {t("documents.page-title", { project: project.project.name })}
       </h1>
       <p {...partOf(part.muted)}>{t("documents.choose")}</p>
     </div>

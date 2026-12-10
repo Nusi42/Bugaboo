@@ -27,36 +27,10 @@ export function useDocumentTrail(item: DocumentShown): void {
   usePageTrail(steps);
 }
 
-/** The top of the documents in the top bar, while nothing is open: the project and *… documents*. */
-function useDocumentsTrail(
-  project: { readonly name: string; readonly short_name: string },
-  on: boolean,
-): void {
-  const steps = useMemo(
-    (): readonly TrailStep[] | undefined =>
-      on
-        ? [
-            { label: project.name, href: projectAddress(project.short_name) },
-            {
-              label: t("documents.heading", { project: project.name }),
-              href: addressInProject(paths.projectDocuments, project.short_name),
-            },
-          ]
-        : undefined,
-    [project.name, project.short_name, on],
-  );
-  usePageTrail(steps);
-}
-
 /**
  * What the section does to the shell around it: on a computer the menu narrows to icons, so three columns have room,
- * as for an open issue (UX §3.1), and while nothing is open the top bar names the documents.
+ * as for an open issue (UX §3.1). While nothing is open, the trail of the project page names the documents.
  */
-export function useAroundTheSection(
-  project: { readonly name: string; readonly short_name: string },
-  layout: LayoutMode,
-  nothingOpen: boolean,
-): void {
+export function useAroundTheSection(layout: LayoutMode): void {
   useNarrowSidebarWhile(layout === "computer");
-  useDocumentsTrail(project, nothingOpen);
 }

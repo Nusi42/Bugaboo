@@ -12,6 +12,7 @@ import {
 } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { partIn } from "./support/parts.ts";
 
 // On a phone (UX §3.3, §4.8) the folders are the first screen; a page opens full screen with the bar Edit · Info ·
 // Follow · More, and *Info* is a sheet with its related issues, details and versions.
@@ -22,6 +23,10 @@ test("doc_01 the phone shows the folders first and the page full screen", async 
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectDocuments, DOCUMENTS_PROJECT));
   await expect(treeOf(page)).toBeVisible();
+  // The bar names the documents as the heading of a computer does.
+  await expect(partIn(page.getByRole("banner"), "top-bar.title")).toHaveText(
+    t("documents.page-title", { project: "Website" }),
+  );
   await openFolder(page, documents.specs);
   await rowLink(page, documents.login).click();
   await expect(page.getByRole("heading", { name: documents.login, level: 1 })).toBeVisible();

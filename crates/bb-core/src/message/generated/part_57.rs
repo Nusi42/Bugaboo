@@ -241,15 +241,6 @@ pub fn connect_title(app: impl std::fmt::Display) -> Message {
     )
 }
 
-/// The message `documents.heading`.
-#[must_use]
-pub fn documents_heading(project: impl std::fmt::Display) -> Message {
-    Message::with_arguments(
-        MessageKey::new("documents.heading"),
-        vec![("project", Value::Text(project.to_string()))],
-    )
-}
-
 /// The message `field.unknown-name`.
 #[must_use]
 pub fn field_unknown_name(field: impl std::fmt::Display) -> Message {

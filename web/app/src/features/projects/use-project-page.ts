@@ -10,13 +10,19 @@ import { useProjectTrail } from "./project-trail.ts";
 import { settingsStartAddress, useSettingsMenu } from "./use-settings-menu.ts";
 import { useProject } from "./use-projects.ts";
 
-/** The trail steps of a page of the settings, after the project itself: the tab, below *Project settings*. */
+/**
+ * The trail steps of a page of a project, after the project itself: the tab of a page of the settings, below *Project
+ * settings*; the documents by the words of their heading, so the bar of a phone says what a computer says.
+ */
 function stepsOf(
   page: ProjectPage,
   shortName: string,
-  hasMenu: boolean,
-  onMenu: boolean,
+  name: string,
+  { hasMenu, onMenu }: { readonly hasMenu: boolean; readonly onMenu: boolean },
 ): readonly TrailStep[] | undefined {
+  if (page === projectPages.documents) {
+    return [{ label: page.title(name), href: projectPageAddress(page, shortName) }];
+  }
   if (page.tab === null) {
     return undefined;
   }
@@ -50,8 +56,8 @@ export function useProjectPage(address: string, page: ProjectPage) {
   usePageTitle(page.title(name));
   const { hasMenu, onMenu } = useSettingsMenu(found);
   const last = useMemo(
-    () => stepsOf(page, current ?? address, hasMenu, onMenu),
-    [page, current, address, hasMenu, onMenu],
+    () => stepsOf(page, current ?? address, name, { hasMenu, onMenu }),
+    [page, current, address, name, hasMenu, onMenu],
   );
   useProjectTrail(found, last);
   useEffect(() => {

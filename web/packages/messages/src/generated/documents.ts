@@ -3,7 +3,6 @@
 import { register } from "../registry.ts";
 
 export const messages = {
-  "documents.heading": "{project} documents",
   "documents.tree-label": "Folders, pages and files",
   "documents.top": "Documents",
   "documents.none": "No folders, pages or files yet.",

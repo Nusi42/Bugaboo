@@ -2472,7 +2472,6 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.folder-empty", "This folder is empty."),
     ("documents.follow", "Follow"),
     ("documents.following", "Following"),
-    ("documents.heading", "{project} documents"),
     ("documents.heading-tool", "Heading"),
     ("documents.hide", "Hide {part}"),
     ("documents.image-add", "Add image"),

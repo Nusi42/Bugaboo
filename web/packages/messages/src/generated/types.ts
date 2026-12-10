@@ -399,7 +399,6 @@ export interface MessageArguments {
   "data-folder.protect-failed": { path: string | number; reason: string | number };
   "data-folder.unknown": { part: string | number; path: string | number };
   "documents.changed-line": { when: string | number; who: string | number };
-  "documents.heading": { project: string | number };
   "documents.hide": { part: string | number };
   "documents.info-of": { name: string | number };
   "documents.inside": { name: string | number };

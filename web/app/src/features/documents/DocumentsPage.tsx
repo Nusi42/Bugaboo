@@ -25,7 +25,7 @@ interface SectionProps {
  */
 function DocumentsSection({ project, document, name }: SectionProps) {
   const layout = useLayout();
-  useAroundTheSection(project.project, layout, document === undefined);
+  useAroundTheSection(layout);
   const [windowOf, setWindowOf] = useState<WindowOf | null>(null);
   const shortName = project.project.short_name;
   const section = useMemo<Section>(
