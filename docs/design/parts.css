@@ -14660,12 +14660,8 @@ textarea,
   gap: var(--space-2);
 }
 
-[data-part="document-contents.item"][data-variant~="sub"] {
-  padding-inline-start: var(--space-3);
-}
-
 [data-part="document-contents.item"][data-variant~="deep"] {
-  padding-inline-start: var(--space-5);
+  padding-inline-start: var(--space-3);
 }
 
 [data-part="document-version"] {

@@ -21498,12 +21498,10 @@ part "document-side.shown" {
     gap "$space-2"
 }
 
-part "document-contents.item[variant=sub]" {
-    padding-inline-start "$space-3"
-}
-
+// An entry of *On this page* starts where the other entries of the side start. The headings of a page start at level 2,
+// the name of the page being its only level 1, so only the headings below that stand in.
 part "document-contents.item[variant=deep]" {
-    padding-inline-start "$space-5"
+    padding-inline-start "$space-3"
 }
 
 part "document-version" {

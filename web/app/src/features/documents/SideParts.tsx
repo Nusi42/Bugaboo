@@ -20,7 +20,7 @@ export function ContentsPart({ item }: SidePartProps) {
         <li
           key={heading.place}
           {...partOf(part.documentContentsItem, {
-            variants: [heading.level === 2 && "sub", heading.level > 2 && "deep"],
+            variants: [heading.level > 2 && "deep"],
           })}
         >
           <Button
