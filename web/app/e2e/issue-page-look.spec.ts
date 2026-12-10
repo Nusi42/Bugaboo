@@ -96,8 +96,8 @@ test("ux_4_4 a thin line, in from both sides, stands between the sections of the
   const sections = partIn(page, "issue-main").locator(
     ":scope > [data-part='issue-main.section']:visible, :scope > [data-part='reading-hold'] > [data-part='issue-main.section']:visible",
   );
-  // The description, the sub-issues, the related issues, the files and the history.
-  await expect(sections).toHaveCount(5);
+  // The description, the sub-issues, the related issues, the files, the documents (UX §4.4) and the history.
+  await expect(sections).toHaveCount(6);
   const inset = await resolved(page, "margin-inline-start", "var(--inset-section-line)");
   const lines = await Promise.all((await sections.all()).map((section) => lineOf(section)));
   expect(lines[0]?.width, "no line above the first section").toBe("0px");
