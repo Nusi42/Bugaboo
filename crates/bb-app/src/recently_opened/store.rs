@@ -7,7 +7,7 @@ use bb_core::recently_opened::{Opened, OpenedKind};
 use jiff::Timestamp;
 
 use crate::ports::ChangeStore;
-use crate::store_macros::{queries, writes};
+use crate::store_macros::{queries, reads};
 
 /// What the use cases of *Recently opened* need from storage.
 pub trait OpenedStore: ChangeStore + 'static {
@@ -16,12 +16,10 @@ pub trait OpenedStore: ChangeStore + 'static {
         fn opened_by(person: UserId) -> Vec<Opened> = opened_by_in;
     }
 
-    writes! {
-        /// Takes the lock of one person's list, so that two opens at the same moment are judged one
-        /// after the other; does nothing where writes cannot overlap.
-        fn lock_opened_of(person: UserId) -> ();
-        /// Records that the person opened the record at `at`: a record opened before moves to the
-        /// front, and what falls beyond `RECENTLY_OPENED_MOST` is deleted, in the same change.
-        fn put_opened(person: UserId, kind: OpenedKind, target: EntityId, at: Timestamp) -> ();
+    reads! {
+        /// Notes that the person opened the record at `at`, in one step under the lock of the person's lists: a
+        /// record opened before moves to the front, and what falls beyond `RECENTLY_OPENED_MOST` is deleted. It
+        /// writes no event: the list is the person's own, not a change of a record.
+        fn note_opened(person: UserId, kind: OpenedKind, target: EntityId, at: Timestamp) -> ();
     }
 }

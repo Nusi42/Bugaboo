@@ -51,24 +51,18 @@ impl OpenedStore for AuthStorage {
             .collect()
     }
 
-    async fn lock_opened_of(
-        transaction: &mut Transaction,
-        person: UserId,
-    ) -> Result<(), StoreError> {
-        // The same class as the pins and the saved searches of a person: all are the person's own
-        // lists and never change in one transaction.
-        transaction
-            .advisory_lock(LockClass::SavedSearches, lock_key(person.to_bytes()))
-            .await
-    }
-
-    async fn put_opened(
-        transaction: &mut Transaction,
+    async fn note_opened(
+        &self,
         person: UserId,
         kind: OpenedKind,
         target: EntityId,
         at: Timestamp,
     ) -> Result<(), StoreError> {
+        let mut transaction = self.database().begin().await?;
+        // The lock of the person's lists: two opens at the same moment are judged one after the other.
+        transaction
+            .advisory_lock(LockClass::PersonLists, lock_key(person.to_bytes()))
+            .await?;
         let mut delete = Query::delete();
         delete
             .from_table(OpenedRow::Table)
@@ -89,7 +83,7 @@ impl OpenedStore for AuthStorage {
             .map_err(|_| StoreError::Corrupt("an opened thing"))?;
         transaction.execute(&insert).await?;
         // The rows beyond the newest few go in the same change.
-        let held = Self::opened_by_in(transaction, person).await?;
+        let held = Self::opened_by_in(&mut transaction, person).await?;
         for old in held.iter().skip(RECENTLY_OPENED_MOST) {
             let mut delete = Query::delete();
             delete
@@ -99,6 +93,7 @@ impl OpenedStore for AuthStorage {
                 .and_where(Expr::col(OpenedRow::Target).eq(old.target.stored()));
             transaction.execute(&delete).await?;
         }
+        transaction.commit().await?;
         Ok(())
     }
 }

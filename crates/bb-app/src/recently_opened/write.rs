@@ -1,26 +1,26 @@
-//! Recording an open (CFG-03, ADR-0050, decision 6). The change runs under the lock of the person's
-//! list: the open and the trim to the last few are one step, so two opens at once cannot leave more.
+//! Noting an open (CFG-03, ADR-0050, decision 6). *Recently opened* is the person's own short list, not a change of
+//! the organization's records: no event and no outbox row is written, so there is no timeline of what a person opened
+//! (the row itself is the only record, and at most ten of them are kept). The input is a `Query` as that of a draft is.
+//! The store notes it in one step under the lock of the person's lists: the row moves to the front and what falls
+//! beyond the tenth goes, so two opens at once cannot leave more.
 
 use bb_core::ErrorCode;
-use bb_core::event::{FieldChange, RecordKind};
 use bb_core::id::EntityId;
 use bb_core::recently_opened::OpenedKind;
-use serde_json::json;
 
-use super::types::OpenRequest;
-use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, by, change_failed, entity};
+use super::types::NoteOpenedQuery;
+use crate::auth::{AppError, AuthStore, Ctx, Done, internal};
 use crate::documents::Entry;
-use crate::member::opened as member;
 
-/// Records that the person opened an issue or a page or file they see. Opening what they opened
-/// before moves it to the front and writes the same list again.
+/// Notes that the person opened an issue or a page or file they see. Opening what they opened before moves it to the
+/// front.
 ///
 /// # Errors
-/// `resource.not-found` for something that is not there or that the person may not see: nothing is
-/// recorded then, and the answer is the same for both.
+/// `resource.not-found` for something that is not there or that the person may not see: nothing is noted then, and
+/// the answer is the same for both.
 pub async fn open_item<S: AuthStore>(
     ctx: &Ctx<'_, S>,
-    input: OpenRequest,
+    input: NoteOpenedQuery,
 ) -> Result<Done, AppError> {
     let actor = ctx.inbox_owner(&input.session_token).await?;
     let person = actor.person.id;
@@ -37,27 +37,9 @@ pub async fn open_item<S: AuthStore>(
             }
         }
     };
-    let kind = input.kind;
-    let at = ctx.now();
-    // The event says that the person opened one thing of a kind, not which: what a person read is
-    // kept in their own short list only.
-    let event = ctx.event(
-        by(person),
-        entity(RecordKind::RecentlyOpened, person),
-        vec![FieldChange {
-            field: member::OPENED.to_owned(),
-            before: None,
-            after: Some(json!({"kind": kind.code()})),
-        }],
-    )?;
     ctx.store()
-        .record_change(&event, move |transaction| {
-            Box::pin(async move {
-                S::lock_opened_of(transaction, person).await?;
-                S::put_opened(transaction, person, kind, target, at).await
-            })
-        })
+        .note_opened(person, input.kind, target, ctx.now())
         .await
-        .map_err(|error| change_failed::<S>(&error, Stops::NONE))?;
+        .map_err(|error| internal::<S>(&error))?;
     Ok(Done)
 }

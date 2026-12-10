@@ -343,7 +343,6 @@ impl<S: AuthStore> Ctx<'_, S> {
             | RecordKind::LabelGroup
             | RecordKind::Passkey
             | RecordKind::Pin
-            | RecordKind::RecentlyOpened
             | RecordKind::Relation
             | RecordKind::Layout
             | RecordKind::RelationKind

@@ -65,6 +65,10 @@ pub(crate) enum LockClass {
     /// lock too: all are the person's own lists and never change in one transaction, so one class
     /// serves.
     SavedSearches = 12,
+    /// The lists a person keeps for themselves that are no change of a record (key: four bytes of the person's ID):
+    /// *Recently opened* notes an open and trims the list in one step, so two opens at the same moment leave at
+    /// most the last ten. Taken after `SavedSearches`, and never together with a change that writes an event.
+    PersonLists = 25,
     /// Making dashboards and sharing them (key: four bytes of the maker's ID): two changes of one
     /// person at the same moment cannot both pass the limits of dashboards and of shares, or both
     /// make the person's *Home* (ADR-0050). Taken after `SavedSearches`.
@@ -130,16 +134,17 @@ impl LockClass {
             Self::Documents => 11,
             Self::TextIndex => 12,
             Self::SavedSearches => 13,
-            Self::Dashboards => 14,
-            Self::WorkDays => 15,
-            Self::Agents => 16,
-            Self::IssueTaking => 17,
-            Self::AgentTaking => 18,
-            Self::Themes => 19,
-            Self::DataExports => 20,
-            Self::BackupAsks => 21,
-            Self::SecurityLog => 22,
-            Self::ServerRunning => 23,
+            Self::PersonLists => 14,
+            Self::Dashboards => 15,
+            Self::WorkDays => 16,
+            Self::Agents => 17,
+            Self::IssueTaking => 18,
+            Self::AgentTaking => 19,
+            Self::Themes => 20,
+            Self::DataExports => 21,
+            Self::BackupAsks => 22,
+            Self::SecurityLog => 23,
+            Self::ServerRunning => 24,
         }
     }
 }
@@ -214,7 +219,7 @@ pub(crate) fn lock_key(id: [u8; 16]) -> i32 {
 mod tests {
     use super::*;
 
-    const ORDER: [LockClass; 23] = [
+    const ORDER: [LockClass; 24] = [
         LockClass::Migration,
         LockClass::Policy,
         LockClass::TagsAndLabels,
@@ -229,6 +234,7 @@ mod tests {
         LockClass::Documents,
         LockClass::TextIndex,
         LockClass::SavedSearches,
+        LockClass::PersonLists,
         LockClass::Dashboards,
         LockClass::WorkDays,
         LockClass::Agents,

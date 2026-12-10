@@ -383,7 +383,7 @@ macro_rules! each_use_case {
             /// Lists what the person opened last and may still see.
             recently_opened(RecentlyOpenedQuery) -> Authorized<OpenedList>;
             /// Records that the person opened an issue or a document.
-            open_item(OpenRequest) -> Done;
+            open_item(NoteOpenedQuery) -> Done;
             /// Lists who follows an issue.
             followers(FollowersQuery) -> Authorized<Followers>;
             /// Whether the person follows an issue.

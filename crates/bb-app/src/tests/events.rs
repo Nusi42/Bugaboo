@@ -26,7 +26,6 @@ use super::scenarios_issues as si;
 use super::scenarios_layouts as sl;
 use super::scenarios_never_sent as snv;
 use super::scenarios_notifications as sn;
-use super::scenarios_opened as sop;
 use super::scenarios_pins as spn;
 use super::scenarios_plan as spl;
 use super::scenarios_relations as sr;
@@ -250,7 +249,6 @@ table! {
     "pin_to_sidebar" => spn::pin_to_sidebar_scenario,
     "unpin" => spn::unpin_scenario,
     "order_pins" => spn::order_pins_scenario,
-    "open_item" => sop::open_item_scenario,
     "create_release" => srl::create_release_scenario,
     "change_release" => srl::change_release_scenario,
     "delete_release" => srl::delete_release_scenario,

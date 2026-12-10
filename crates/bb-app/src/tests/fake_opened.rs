@@ -20,30 +20,33 @@ impl OpenedStore for FakeStore {
         Ok(found)
     }
 
-    async fn lock_opened_of(_tx: &mut Tx, _person: UserId) -> Result<(), FakeError> {
-        Ok(())
-    }
-
-    async fn put_opened(
-        tx: &mut Tx,
+    async fn note_opened(
+        &self,
         person: UserId,
         kind: OpenedKind,
         target: EntityId,
         at: Timestamp,
     ) -> Result<(), FakeError> {
-        tx.state
+        let mut shared = self.lock();
+        let state = &mut shared.state;
+        state
             .opened
             .retain(|each| !(each.person == person && each.kind == kind && each.target == target));
-        tx.state.opened.push(Opened {
+        state.opened.push(Opened {
             person,
             kind,
             target,
             opened_at: at,
         });
-        let mut mine = Self::opened_by_in(tx, person).await?;
-        mine.drain(..RECENTLY_OPENED_MOST.min(mine.len()));
-        for old in mine {
-            tx.state.opened.retain(|each| {
+        let mut mine: Vec<Opened> = state
+            .opened
+            .iter()
+            .filter(|each| each.person == person)
+            .cloned()
+            .collect();
+        mine.sort_by_key(|each| std::cmp::Reverse((each.opened_at, each.target)));
+        for old in mine.into_iter().skip(RECENTLY_OPENED_MOST) {
+            state.opened.retain(|each| {
                 !(each.person == person && each.kind == old.kind && each.target == old.target)
             });
         }

@@ -136,12 +136,6 @@ pub(crate) mod pin {
     pub(crate) const ORDER: &str = "order";
 }
 
-/// The member of the event of a person opening an issue or a document (CFG-03).
-pub(crate) mod opened {
-    /// What the person opened: its kind only, never its name or text.
-    pub(crate) const OPENED: &str = "opened";
-}
-
 /// The member of the event of someone following an issue or leaving it.
 pub(crate) mod follower {
     pub(crate) const PERSON: &str = bb_core::whose::members::FOLLOWER;

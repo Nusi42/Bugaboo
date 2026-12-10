@@ -260,3 +260,48 @@ async fn priv_04_removal_deletes_the_persons_recently_opened() -> TestResult {
     })
     .await
 }
+
+#[tokio::test]
+async fn cfg_03_a_row_of_an_issue_goes_when_it_is_deleted_for_good() -> TestResult {
+    each_database("cfg_03_opened_purged", async |db| {
+        use bb_app::context::Clock as _;
+        use bb_app::issues::IssueStore as _;
+
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let made = ok(&site.create(&mut ada, "Goes").await?)?.clone();
+        let key = key_in(&made)?;
+        open(&rig, &mut ada, "issue", &key, None).await?;
+        assert_eq!(listed(&mut ada).await?.len(), 1);
+        let ada_id = site.org.admin.id;
+        assert_eq!(
+            rig.storage
+                .person_rows(ada_id, "recently_opened", 0)
+                .await?
+                .rows
+                .len(),
+            1
+        );
+        let deleted = ada
+            .send(
+                "DELETE",
+                &format!("/api/v1/issues/{key}?version={}", made["version"]),
+                None,
+            )
+            .await?;
+        assert!(deleted.status.is_success(), "{}", deleted.body);
+        // In the trash the row stays and is left out of the answer.
+        assert!(listed(&mut ada).await?.is_empty());
+        rig.clock.advance(5);
+        rig.storage
+            .purge_trashed_issues(rig.clock.now(), 100)
+            .await?;
+        let left = rig
+            .storage
+            .person_rows(ada_id, "recently_opened", 0)
+            .await?;
+        assert!(left.rows.is_empty(), "{:?}", left.rows);
+        Ok(())
+    })
+    .await
+}

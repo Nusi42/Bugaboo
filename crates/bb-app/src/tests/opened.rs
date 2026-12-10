@@ -65,9 +65,13 @@ async fn cfg_03_an_issue_that_is_not_there_is_refused_and_nothing_is_recorded() 
 {
     let world = World::new().await?;
     opened_issue(&world, "ACME").await.map_err(text)?;
-    let before = world.store.event_count();
+    let before = listed(&world).await?;
     let refused = open_item(&world.ctx(), issue_request(&world, "ACME-ZZZZZ")).await;
     assert!(refused.is_err());
-    assert_eq!(world.store.event_count(), before);
+    assert_eq!(listed(&world).await?, before);
+    // Opening writes no event: the list is the person's own, not a change of a record.
+    let events = world.store.event_count();
+    opened_issue(&world, "BETA").await.map_err(text)?;
+    assert_eq!(world.store.event_count(), events);
     Ok(())
 }

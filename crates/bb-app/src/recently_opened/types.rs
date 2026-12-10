@@ -12,7 +12,7 @@ pub struct RecentlyOpenedQuery {
 }
 
 /// The person opened an issue or a document.
-pub struct OpenRequest {
+pub struct NoteOpenedQuery {
     /// The secret of the session of the request.
     pub session_token: String,
     /// An issue or a document.

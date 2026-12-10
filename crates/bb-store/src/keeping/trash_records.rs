@@ -175,10 +175,6 @@ impl TrashedKind {
                     PinRow::Table.into_table_ref(),
                     PinRow::Target.into_column_ref(),
                 ),
-                part(
-                    OpenedRow::Table.into_table_ref(),
-                    OpenedRow::Target.into_column_ref(),
-                ),
             ],
             Self::Release => Vec::new(),
         }

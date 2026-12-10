@@ -5,7 +5,7 @@
 
 use axum::extract::State;
 use axum::response::Response;
-use bb_app::recently_opened::{OpenRequest, OpenedList, RecentlyOpenedQuery};
+use bb_app::recently_opened::{NoteOpenedQuery, OpenedList, RecentlyOpenedQuery};
 use bb_core::document::EntryKind;
 use bb_core::recently_opened::OpenedKind;
 use bb_policy::Masked;
@@ -120,7 +120,7 @@ async fn open_recently(
     auth.api()?
         .open_item(
             info,
-            OpenRequest {
+            NoteOpenedQuery {
                 session_token,
                 kind: body.kind,
                 target: body.target,
