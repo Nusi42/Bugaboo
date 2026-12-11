@@ -74,13 +74,15 @@ test("doc_03 the choice to keep a folder from AI is set apart from the groups", 
 }) => {
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectDocuments, DOCUMENTS_PROJECT));
-  await chooseInRow(page, documents.specs, t("documents.restricted.menu"));
+  await chooseInRow(page, documents.howTos, t("documents.restricted.menu"));
   const window = page.getByRole("dialog", {
-    name: t("documents.restricted.title", { name: documents.specs }),
+    name: t("documents.restricted.title", { name: documents.howTos }),
   });
   const group = window.getByRole("checkbox", { name: GROUP });
   const kept = window.getByRole("checkbox", { name: t("documents.restricted.kept-from-ai") });
-  const apart = window.locator('[data-part="documents.option"]').filter({ has: kept });
+  const apart = window
+    .locator('[data-part="documents.option"]')
+    .filter({ has: page.getByRole("checkbox", { name: t("documents.restricted.kept-from-ai") }) });
   await expect(apart).toBeVisible();
   await expect(apart).toHaveCSS("border-top-style", "solid");
   const topOf = (control: typeof group) => control.evaluate((el) => el.getBoundingClientRect().top);

@@ -27,6 +27,7 @@ export function InfoBehindButton({ item, open, onOpenChange, top }: InfoBehindBu
       label={label}
       title={t("documents.info")}
       closeLabel={t("common.close")}
+      tall
     >
       <InfoSide item={item} top={top} />
     </BottomSheet>
