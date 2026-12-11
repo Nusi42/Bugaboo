@@ -77,7 +77,10 @@ async fn doc_08_the_trash_says_which_folders_an_entry_was_in_as_far_as_the_reade
         let acme = &site.acme;
         let design = site.org.group("Design").await?;
         site.org.add_to_group(design, site.org.admin.id).await?;
-        let (mut bob, _) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let (mut bob, bob_id) = site.person_in_acme(StartingRole::TeamMember, "bob").await?;
+        let (mut cora, _) = site
+            .person_in_acme(StartingRole::TeamMember, "cora")
+            .await?;
         let outer = text_in(
             &created(&mut ada, acme, "folder", "Outer", None).await?,
             "id",
@@ -102,11 +105,16 @@ async fn doc_08_the_trash_says_which_folders_an_entry_was_in_as_far_as_the_reade
                 .collect()
         };
         assert_eq!(from(&trash(&mut ada, acme, "").await?), ["Outer", "Inner"]);
-        // The top folder is restricted to a group Bob is not in: his path starts below it, which he does not see.
+        // Bob is in the group and Cora is not: the folders are restricted to it, one after the other.
+        site.org.add_to_group(design, bob_id).await?;
         restricted(&mut ada, acme, &outer, &[design]).await?;
-        assert!(names_in(&mut bob, acme, None).await?.is_empty());
-        assert!(names(&trash(&mut bob, acme, "").await?).is_empty());
+        assert_eq!(from(&trash(&mut bob, acme, "").await?), ["Outer", "Inner"]);
+        restricted(&mut ada, acme, &inner, &[design]).await?;
+        assert_eq!(from(&trash(&mut bob, acme, "").await?), ["Outer", "Inner"]);
         assert_eq!(from(&trash(&mut ada, acme, "").await?), ["Outer", "Inner"]);
+        // Cora is outside the group: the folders and what was in them are not in her trash, nor in her tree.
+        assert!(names_in(&mut cora, acme, None).await?.is_empty());
+        assert!(names(&trash(&mut cora, acme, "").await?).is_empty());
         Ok(())
     })
     .await
@@ -142,6 +150,44 @@ async fn doc_08_a_page_deleted_before_its_folder_still_says_it_was_in_that_folde
         };
         assert!(from(0).is_empty());
         assert_eq!(from(1), ["Specs"]);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_08_the_trash_is_read_a_page_at_a_time_in_the_one_order_whatever_the_cursor()
+-> TestResult {
+    each_database("doc_08_trash_paging", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let mut expected = Vec::new();
+        for (name, kind) in [
+            ("A", "page"),
+            ("B", "folder"),
+            ("C", "page"),
+            ("D", "folder"),
+            ("E", "page"),
+        ] {
+            let id = text_in(&created(&mut ada, acme, kind, name, None).await?, "id")?;
+            ok(&ada
+                .send("DELETE", &format!("{}/{id}", documents(acme)), None)
+                .await?)?;
+            rig.clock.advance(60);
+            expected.insert(0, name.to_owned());
+        }
+        let mut seen = Vec::new();
+        let mut query = String::from("?limit=2");
+        loop {
+            let page = trash(&mut ada, acme, &query).await?;
+            seen.extend(names(&page));
+            match page["next_cursor"].as_str() {
+                Some(next) => query = format!("?limit=2&cursor={next}"),
+                None => break,
+            }
+        }
+        assert_eq!(seen, expected);
         Ok(())
     })
     .await

@@ -84,6 +84,8 @@ pub trait DocumentStore: AttachmentStore + 'static {
             = address_taken_in;
         /// The lock for editing of the file, while one holds.
         fn file_lock(document: DocumentId) -> Option<FileLock> = file_lock_in;
+        /// The locks for editing of the files `documents`, those that hold.
+        fn file_locks_of(documents: Vec<DocumentId>) -> Vec<FileLock> = file_locks_of_in;
         /// The version of the document with this number.
         fn version_numbered(document: DocumentId, number: i64) -> Option<DocumentVersion>
             = version_numbered_in;

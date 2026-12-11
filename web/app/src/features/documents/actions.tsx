@@ -5,6 +5,7 @@ import { addRowAction, type RowAction, type RowContext } from "./row-actions.ts"
 import { MoveToWindow } from "./windows/MoveToWindow.tsx";
 import { NameWindow } from "./windows/NameWindow.tsx";
 import { NewPageWindow } from "./windows/NewPageWindow.tsx";
+import { UploadWindow } from "./UploadWindow.tsx";
 
 /** The folder something new goes into, with its name for the title of the window; `null` is the top. */
 type Into = { readonly id: string; readonly name: string } | null;
@@ -16,6 +17,22 @@ const NO_NAME = "";
 export function showNewPage(context: Pick<RowContext, "project" | "show">, folder: Into): void {
   context.show((close) => (
     <NewPageWindow project={context.project} folder={folder} onClose={close} />
+  ));
+}
+
+/** Opens *Upload* of a first file into a folder, or at the top: the window of *Upload new version*, with no file before. */
+export function showUpload(context: Pick<RowContext, "project" | "show">, folder: Into): void {
+  context.show((close) => (
+    <UploadWindow
+      project={context.project}
+      into={{ folder: folder?.id ?? null }}
+      title={
+        folder === null
+          ? t("documents.upload-new-title")
+          : t("documents.upload-new-in", { folder: folder.name })
+      }
+      onClose={close}
+    />
   ));
 }
 
@@ -74,6 +91,22 @@ const newFolderHere: RowAction = {
       : null,
 };
 
+/** *Upload here* on a folder. */
+const uploadHere: RowAction = {
+  id: "upload-here",
+  order: 15,
+  actionOf: (context) =>
+    context.mayChange && context.entry.kind === entryKind.folder
+      ? {
+          id: "upload-here",
+          label: t("documents.upload-here"),
+          onAction: () => {
+            showUpload(context, context.entry);
+          },
+        }
+      : null,
+};
+
 /** *Rename* on every row. */
 const rename: RowAction = {
   id: "rename",
@@ -123,7 +156,7 @@ const moveTo: RowAction = {
  * the documents of the project.
  */
 export function registerRowActions(): void {
-  for (const action of [newPageHere, newFolderHere, rename, moveTo]) {
+  for (const action of [newPageHere, newFolderHere, uploadHere, rename, moveTo]) {
     addRowAction(action);
   }
 }

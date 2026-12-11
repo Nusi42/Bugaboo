@@ -32,21 +32,25 @@ export interface Entry {
   /** Whether it or a folder above it is restricted: the tree marks it quietly. */
   readonly restricted: boolean;
   /**
-   * The lock for editing of a file, where it is known (the open file): none held, or who may do what with it. Left out
-   * for a row of the tree, which does not know.
+   * The lock for editing of a file: none held, or who holds it and who may do what with it. The list of a folder says it
+   * for each file on the page.
    */
   readonly lock?: EntryLock | null;
 }
 
-/** What the menu of a file needs of its lock for editing: whether the person holds it and may end it. */
-export interface EntryLock {
-  readonly mine: boolean;
+/** What the menu and the badge of a file need of its lock for editing: who holds it and since when, and whether the person holds it and may end it. */
+export type EntryLock = Pick<Schema<"FileLockItem">, "mine" | "holder" | "since"> & {
   readonly mayUnlock: boolean;
+};
+
+/** The lock of an entry as the screens use it, from the lock the server shows. */
+export function entryLockOf(lock: Schema<"FileLockItem">): EntryLock {
+  return { mine: lock.mine, holder: lock.holder, since: lock.since, mayUnlock: lock.may_unlock };
 }
 
 /** The line of an item of a folder, or nothing for an item that came without what a line needs. */
 function entryOf(item: Schema<"DocumentEntryItem">): Entry | undefined {
-  const { id, kind, name, version, restricted } = item;
+  const { id, kind, name, version, restricted, lock } = item;
   if (
     id === undefined ||
     id === null ||
@@ -59,7 +63,14 @@ function entryOf(item: Schema<"DocumentEntryItem">): Entry | undefined {
   ) {
     return undefined;
   }
-  return { id, kind, name, version, restricted: restricted ?? false };
+  return {
+    id,
+    kind,
+    name,
+    version,
+    restricted: restricted ?? false,
+    lock: lock === undefined || lock === null ? null : entryLockOf(lock),
+  };
 }
 
 /**

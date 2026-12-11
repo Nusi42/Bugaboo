@@ -45,6 +45,9 @@ pub const DOCUMENTS_INFO: MessageKey = MessageKey::new("documents.info");
 /// The message `documents.of-issue-list`.
 pub const DOCUMENTS_OF_ISSUE_LIST: MessageKey = MessageKey::new("documents.of-issue-list");
 
+/// The message `documents.upload-here`.
+pub const DOCUMENTS_UPLOAD_HERE: MessageKey = MessageKey::new("documents.upload-here");
+
 /// The message `error.agent-work.already-open`.
 pub const ERROR_AGENT_WORK_ALREADY_OPEN: MessageKey =
     MessageKey::new("error.agent-work.already-open");
@@ -284,6 +287,15 @@ pub fn documents_trash_restore_named(name: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("documents.trash.restore-named"),
         vec![("name", Value::Text(name.to_string()))],
+    )
+}
+
+/// The message `documents.upload-new-in`.
+#[must_use]
+pub fn documents_upload_new_in(folder: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.upload-new-in"),
+        vec![("folder", Value::Text(folder.to_string()))],
     )
 }
 

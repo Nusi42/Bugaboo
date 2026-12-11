@@ -100,6 +100,31 @@ describe("att_01 an upload that is taken up again", () => {
   });
 });
 
+describe("att_01 an upload that is given up", () => {
+  it("sends no part and never finishes when it is aborted once the upload is made", async () => {
+    const stop = new AbortController();
+    const { transport, sent } = fakeUploads();
+    let finished = 0;
+    const counted = {
+      ...transport,
+      finish: (upload: string, again: typeof delivery) => {
+        finished += 1;
+        return transport.finish(upload, again);
+      },
+    };
+    const c = {
+      ...course(),
+      signal: stop.signal,
+      started: () => {
+        stop.abort();
+      },
+    };
+    await expect(sendFile(counted, delivery, content(), c)).rejects.toThrow("aborted");
+    expect(sent).toEqual([]);
+    expect(finished).toBe(0);
+  });
+});
+
 describe("att_01 sizes and types in words", () => {
   it("writes sizes with a unit", () => {
     expect(formatSize(1)).toBe("1 byte");

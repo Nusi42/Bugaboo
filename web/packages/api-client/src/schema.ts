@@ -9375,6 +9375,7 @@ export interface components {
       /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
       id?: string | null;
       kind?: components["schemas"]["EntryKind"] | null;
+      lock?: components["schemas"]["FileLockItem"] | null;
       /** @description What it is called. */
       name?: string | null;
       /** @description Whether it or a folder above it is restricted: the tree marks it quietly. Never says to whom. */
@@ -9475,6 +9476,11 @@ export interface components {
       may_change: boolean;
       /** @description Whether the reader may delete it into the trash and restore it (*Delete documents*). */
       may_delete: boolean;
+      /**
+       * @description Whether the reader may upload a new version of it or restore an older one: they may change it
+       *     and no lock of somebody else holds it.
+       */
+      may_new_version: boolean;
       /** @description What it is called, unique among what its folder holds. */
       name: string;
       /** @description The *Change note* of the newest version of a document, if it has one. */
@@ -9529,6 +9535,11 @@ export interface components {
      *     is inside.
      */
     DocumentRestrictionBody: {
+      /**
+       * @description The groups it may be restricted to where a folder above is restricted: only those every restricted folder above
+       *     has. Left out when nothing above is restricted and for a reader who may not restrict it.
+       */
+      allowed_groups?: components["schemas"]["NamedRef"][] | null;
       /** @description Whether the reader may restrict it (*Decide who has which role*). */
       may_restrict: boolean;
       own?: components["schemas"]["OwnRestrictionBody"] | null;
@@ -9780,6 +9791,7 @@ export interface components {
       | "document.folder-full"
       | "document.restriction-too-wide"
       | "document.restriction-would-lift"
+      | "document.kept-from-ai-needs-group"
       | "group.restricts-documents"
       | "document.keep-too-short"
       | "document.file-locked"
@@ -16316,6 +16328,20 @@ export interface components {
      * @enum {string}
      */
     TotalsOrderBody: "key" | "count";
+    /** @description A page of the trash with how long the trash holds what it lists and how long the project keeps its documents. */
+    TrashListBody_DocumentTrashedItem: components["schemas"]["Page_DocumentTrashedItem"] & {
+      /**
+       * Format: int64
+       * @description The years the project keeps its documents, the trash included: its own period where it is
+       *     longer than the organization's; `0` for none.
+       */
+      kept_years: number;
+      /**
+       * Format: int64
+       * @description The days the trash holds a deleted folder or document before it leaves this list.
+       */
+      trash_days: number;
+    };
     /** @description What *Try it* found. */
     TriedBody: {
       /** @description The status changes from there, each with the answer for the person. */
@@ -27152,7 +27178,7 @@ export interface operations {
           [name: string]: unknown;
         };
         content: {
-          "application/json": components["schemas"]["Page_DocumentTrashedItem"];
+          "application/json": components["schemas"]["TrashListBody_DocumentTrashedItem"];
         };
       };
       304: components["responses"]["NotModified"];

@@ -31,12 +31,12 @@ pub trait RestrictionStore: super::DocumentStore {
         fn seen_child_documents(folder: Option<FolderId>, sight: DocumentSight) -> Vec<Document>
             = seen_child_documents_in;
         /// The folders of the project that were deleted on their own and are in the trash since
-        /// `since` or later, that `sight` lets the reader see.
-        fn seen_trashed_folders(sight: DocumentSight, since: Timestamp) -> Vec<Folder>
+        /// `since` or later, that `sight` lets the reader see: the newest `limit` of them, newest first.
+        fn seen_trashed_folders(sight: DocumentSight, since: Timestamp, limit: u64) -> Vec<Folder>
             = seen_trashed_folders_in;
         /// The documents of the project that were deleted on their own and are in the trash since
-        /// `since` or later, that `sight` lets the reader see.
-        fn seen_trashed_documents(sight: DocumentSight, since: Timestamp) -> Vec<Document>
+        /// `since` or later, that `sight` lets the reader see: the newest `limit` of them, newest first.
+        fn seen_trashed_documents(sight: DocumentSight, since: Timestamp, limit: u64) -> Vec<Document>
             = seen_trashed_documents_in;
     }
 

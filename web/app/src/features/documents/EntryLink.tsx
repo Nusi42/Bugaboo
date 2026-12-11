@@ -3,6 +3,7 @@ import { Link } from "react-aria-components";
 
 import { documentAddress } from "../../shared/document-address.ts";
 import { entryIcon, type Entry } from "./documents.ts";
+import { LockMark } from "./LockMark.tsx";
 import { RestrictedMark } from "./RestrictedMark.tsx";
 import { useSection } from "./section.ts";
 
@@ -20,6 +21,7 @@ export function EntryLink({ entry }: { readonly entry: Entry }) {
         <span {...partOf(part.wrap)}>{entry.name}</span>
       </Link>
       {entry.restricted ? <RestrictedMark /> : null}
+      {entry.lock === undefined || entry.lock === null ? null : <LockMark lock={entry.lock} />}
     </>
   );
 }

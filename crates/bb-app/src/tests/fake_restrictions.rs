@@ -70,8 +70,9 @@ impl RestrictionStore for FakeStore {
         tx: &mut Tx,
         sight: DocumentSight,
         since: jiff::Timestamp,
+        limit: u64,
     ) -> Result<Vec<Folder>, FakeError> {
-        Ok(tx
+        let mut found: Vec<Folder> = tx
             .state
             .folders
             .iter()
@@ -81,15 +82,19 @@ impl RestrictionStore for FakeStore {
                     && sight.sees_folder(each)
             })
             .cloned()
-            .collect())
+            .collect();
+        found.sort_by_key(|each| (std::cmp::Reverse(each.deleted_at), each.address.clone()));
+        found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+        Ok(found)
     }
 
     async fn seen_trashed_documents_in(
         tx: &mut Tx,
         sight: DocumentSight,
         since: jiff::Timestamp,
+        limit: u64,
     ) -> Result<Vec<Document>, FakeError> {
-        Ok(tx
+        let mut found: Vec<Document> = tx
             .state
             .documents
             .iter()
@@ -99,7 +104,10 @@ impl RestrictionStore for FakeStore {
                     && sight.sees_document(each)
             })
             .cloned()
-            .collect())
+            .collect();
+        found.sort_by_key(|each| (std::cmp::Reverse(each.deleted_at), each.address.clone()));
+        found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
+        Ok(found)
     }
 
     async fn set_restriction(tx: &mut Tx, restriction: &Restriction) -> Result<(), FakeError> {

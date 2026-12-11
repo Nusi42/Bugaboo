@@ -62,6 +62,9 @@ pub const DOCUMENTS_FILE_KIND_PICTURE: MessageKey = MessageKey::new("documents.f
 /// The message `documents.ready-made.create`.
 pub const DOCUMENTS_READY_MADE_CREATE: MessageKey = MessageKey::new("documents.ready-made.create");
 
+/// The message `documents.upload-new-title`.
+pub const DOCUMENTS_UPLOAD_NEW_TITLE: MessageKey = MessageKey::new("documents.upload-new-title");
+
 /// The message `error.file.held-back`.
 pub const ERROR_FILE_HELD_BACK: MessageKey = MessageKey::new("error.file.held-back");
 

@@ -13,6 +13,7 @@ mod trash;
 mod versions;
 
 pub(crate) use trash::{trashed_documents_where, trashed_folders_where};
+pub(crate) use versions::{read_version, version_select};
 
 use bb_app::documents::{DocumentStore, TreeOf};
 use bb_app::keeping::OldCount;
@@ -68,20 +69,6 @@ pub(crate) const DOCUMENT_COLUMNS: [DocumentRow; 13] = [
     DocumentRow::Version,
 ];
 
-const VERSION_COLUMNS: [DocumentVersionRow; 11] = [
-    DocumentVersionRow::Id,
-    DocumentVersionRow::Document,
-    DocumentVersionRow::RecordVersion,
-    DocumentVersionRow::Author,
-    DocumentVersionRow::SavedAt,
-    DocumentVersionRow::Note,
-    DocumentVersionRow::Text,
-    DocumentVersionRow::File,
-    DocumentVersionRow::FileName,
-    DocumentVersionRow::Preview,
-    DocumentVersionRow::Number,
-];
-
 pub(super) fn folder_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(FOLDER_COLUMNS).from(FolderRow::Table);
@@ -91,14 +78,6 @@ pub(super) fn folder_select() -> SelectStatement {
 pub(super) fn document_select() -> SelectStatement {
     let mut select = Query::select();
     select.columns(DOCUMENT_COLUMNS).from(DocumentRow::Table);
-    select
-}
-
-pub(crate) fn version_select() -> SelectStatement {
-    let mut select = Query::select();
-    select
-        .columns(VERSION_COLUMNS)
-        .from(DocumentVersionRow::Table);
     select
 }
 
@@ -143,27 +122,6 @@ pub(crate) fn read_document(row: &Row) -> Result<Document, StoreError> {
         deleted_at: row.optional_time(DocumentRow::DeletedAt)?,
         deleted_with: row.optional_id::<FolderId>(DocumentRow::DeletedWith)?,
         version: row.get(DocumentRow::Version)?,
-    })
-}
-
-pub(crate) fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
-    let file = row
-        .get::<Option<Vec<u8>>>(DocumentVersionRow::File)?
-        .map(|bytes| Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("a file hash")))
-        .transpose()?;
-    Ok(DocumentVersion {
-        id: row.id::<DocumentVersionId>(DocumentVersionRow::Id)?,
-        document: row.id::<DocumentId>(DocumentVersionRow::Document)?,
-        record_version: row.get(DocumentVersionRow::RecordVersion)?,
-        author: row.id::<UserId>(DocumentVersionRow::Author)?,
-        saved_at: row.time(DocumentVersionRow::SavedAt)?,
-        note: row.get(DocumentVersionRow::Note)?,
-        text: row.get(DocumentVersionRow::Text)?,
-        file,
-        file_name: row.get(DocumentVersionRow::FileName)?,
-        preview: PreviewStatus::from_code(&row.get::<String>(DocumentVersionRow::Preview)?)
-            .ok_or(StoreError::Corrupt("a preview state"))?,
-        number: row.get(DocumentVersionRow::Number)?,
     })
 }
 
@@ -580,6 +538,13 @@ impl DocumentStore for AuthStorage {
         document: DocumentId,
     ) -> Result<Option<FileLock>, StoreError> {
         locks::of_file(transaction, document).await
+    }
+
+    async fn file_locks_of_in(
+        transaction: &mut Transaction,
+        documents: Vec<DocumentId>,
+    ) -> Result<Vec<FileLock>, StoreError> {
+        locks::of_files(transaction, documents).await
     }
 
     async fn version_numbered_in(

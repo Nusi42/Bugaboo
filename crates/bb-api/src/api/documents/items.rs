@@ -29,13 +29,14 @@ pub(super) const DOCUMENTS_LIST: &str = "documents";
 pub(super) const VERSIONS_LIST: &str = "document-versions";
 
 /// The fields of an entry of a folder: all of them by default, an entry is small.
-pub(super) const ENTRY_FIELDS: [FieldSpec; 6] = [
+pub(super) const ENTRY_FIELDS: [FieldSpec; 7] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("kind"),
     FieldSpec::by_default("name"),
     FieldSpec::by_default("changed_at"),
     FieldSpec::by_default("version"),
     FieldSpec::by_default("restricted"),
+    FieldSpec::by_default("lock"),
 ];
 
 /// The name of the list of the trash of a project, so its cursors are its own.
@@ -88,6 +89,9 @@ pub(crate) struct DocumentEntryItem {
     /// Whether it or a folder above it is restricted: the tree marks it quietly. Never says to whom.
     #[serde(skip_serializing_if = "Option::is_none")]
     restricted: Option<bool>,
+    /// The lock for editing of a file, while one holds: the tree shows its badge.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    lock: Option<FileLockItem>,
 }
 
 impl Masked for DocumentEntryItem {}
@@ -101,6 +105,7 @@ impl From<&EntryView> for DocumentEntryItem {
             changed_at: Some(entry.changed_at.to_string()),
             version: Some(entry.version),
             restricted: Some(entry.restricted),
+            lock: entry.lock.as_ref().map(FileLockItem::from),
         }
     }
 }
@@ -245,6 +250,9 @@ pub(crate) struct DocumentItem {
     in_trash: bool,
     /// Whether the reader may rename, move and change it (*Change documents*).
     may_change: bool,
+    /// Whether the reader may upload a new version of it or restore an older one: they may change it
+    /// and no lock of somebody else holds it.
+    may_new_version: bool,
     /// Whether the reader may delete it into the trash and restore it (*Delete documents*).
     may_delete: bool,
     /// What the reader is told of its restrictions.
@@ -278,6 +286,10 @@ pub(crate) struct DocumentRestrictionBody {
     own: Option<OwnRestrictionBody>,
     /// Whether a folder above it is restricted, which holds for it too.
     restricted_above: bool,
+    /// The groups it may be restricted to where a folder above is restricted: only those every restricted folder above
+    /// has. Left out when nothing above is restricted and for a reader who may not restrict it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    allowed_groups: Option<Vec<NamedRef>>,
     /// Whether the reader may restrict it (*Decide who has which role*).
     may_restrict: bool,
 }
@@ -309,6 +321,15 @@ impl From<&RestrictionsView> for DocumentRestrictionBody {
                 kept_from_ai: own.kept_from_ai,
             }),
             restricted_above: view.above,
+            allowed_groups: view.allowed.as_ref().map(|groups| {
+                groups
+                    .iter()
+                    .map(|group| NamedRef {
+                        id: group.id.to_string(),
+                        name: group.name.clone(),
+                    })
+                    .collect()
+            }),
             may_restrict: view.may_restrict,
         }
     }
@@ -384,6 +405,7 @@ impl From<&DocumentView> for DocumentItem {
             file: view.file.as_ref().map(DocumentFileBody::from),
             in_trash: view.in_trash,
             may_change: view.may.change,
+            may_new_version: view.may.new_version,
             may_delete: view.may.delete,
             restriction: DocumentRestrictionBody::from(&view.restriction),
             following: view.following,
@@ -619,6 +641,13 @@ mod tests {
             changed_at: Some(String::new()),
             version: Some(1),
             restricted: Some(false),
+            lock: Some(FileLockItem {
+                holder: PersonRef::Someone,
+                since: String::new(),
+                ends_at: String::new(),
+                mine: false,
+                may_unlock: false,
+            }),
         };
         crate::lean::assert_fields_are_the_keys_of(&ENTRY_FIELDS, &entry);
         let trashed = DocumentTrashedItem {

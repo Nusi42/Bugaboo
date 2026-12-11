@@ -7,7 +7,18 @@ import {
 } from "@bugaboo/api-client";
 
 import { api } from "../../shared/api.ts";
+import type { HeldBySomebody } from "../../shared/editing/long-text-model.ts";
 import type { DocumentShown } from "./documents.ts";
+
+/** Somebody else is editing the page, so a version cannot be restored now: who, and since when. */
+export class PageBeingEdited extends Error {
+  readonly held: HeldBySomebody;
+
+  constructor(held: HeldBySomebody) {
+    super("the page is being edited");
+    this.held = held;
+  }
+}
 
 /** A version of a page is restored under the edit lock of the page, as a save is; the lock is held only for that. */
 async function underPageLock<T>(
@@ -17,8 +28,7 @@ async function underPageLock<T>(
   const target = { record: { kind: "document", id: page.record_id }, part: pageEditPart } as const;
   const taken = await takeEditLock(api.client, target, newEditorId());
   if (taken.kind !== "taken") {
-    // Somebody is editing the page: the server's own refusal tells who, so the restore asks and is refused.
-    return run();
+    throw new PageBeingEdited(taken);
   }
   try {
     return await run(taken.lock_token);

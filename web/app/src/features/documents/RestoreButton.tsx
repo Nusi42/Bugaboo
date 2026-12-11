@@ -3,7 +3,9 @@ import { Alert, alertTone, Button } from "@bugaboo/ui";
 import { useMutation } from "@tanstack/react-query";
 
 import { messageOf } from "../../shared/errors.ts";
-import { restoreVersion } from "./restore-version.ts";
+import { editedThing } from "../../shared/editing/edited-thing.ts";
+import { HeldEditNotice } from "../../shared/editing/HeldEditNotice.tsx";
+import { PageBeingEdited, restoreVersion } from "./restore-version.ts";
 import { refreshDocuments } from "../../shared/document-keys.ts";
 import type { DocumentShown } from "./documents.ts";
 
@@ -44,7 +46,11 @@ export function RestoreButton({
       >
         {named === true ? label : t("documents.versions.restore")}
       </Button>
-      {restore.isError ? <Alert tone={alertTone.danger}>{messageOf(restore.error)}</Alert> : null}
+      {restore.error instanceof PageBeingEdited ? (
+        <HeldEditNotice held={restore.error.held} thing={editedThing.page} />
+      ) : restore.isError ? (
+        <Alert tone={alertTone.danger}>{messageOf(restore.error)}</Alert>
+      ) : null}
     </>
   );
 }

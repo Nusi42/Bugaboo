@@ -8,11 +8,16 @@ import {
   DataRow,
   DataRowHead,
   dataCellVariant,
+  Icon,
+  iconSize,
+  partOf,
+  part,
 } from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
 import { formatDateTime } from "../../shared/format.ts";
 import { personNameInside } from "../../shared/person.ts";
+import { entryIcon } from "./documents.ts";
 import { useRestoreFromTrash, type ShownTrashed } from "./trash.ts";
 
 /** Where it was: the folders it sat in, the top first, or the top itself. */
@@ -45,7 +50,14 @@ export function TrashRow({
       : personNameInside(item.deleted_by);
   return (
     <DataRow>
-      <DataRowHead>{item.name}</DataRowHead>
+      <DataRowHead>
+        <span {...partOf(part.documentTrashName)}>
+          {item.kind === undefined || item.kind === null ? null : (
+            <Icon name={entryIcon[item.kind]} size={iconSize.small} />
+          )}
+          <span {...partOf(part.wrap)}>{item.name}</span>
+        </span>
+      </DataRowHead>
       <DataCell label={t("documents.trash.column-from")}>{fromText(item)}</DataCell>
       <DataCell label={t("documents.trash.column-by")}>
         {item.deleted_at === undefined || item.deleted_at === null

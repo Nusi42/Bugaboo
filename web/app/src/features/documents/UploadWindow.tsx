@@ -5,8 +5,7 @@ import { messageOf } from "../../shared/errors.ts";
 import { formatSize } from "../../shared/file-size.ts";
 import { FormWindow } from "../../shared/FormWindow.tsx";
 import { windowForms } from "../../shared/window-forms.ts";
-import type { DocumentShown } from "./documents.ts";
-import { useUploadForm } from "./use-upload-form.ts";
+import { useUploadForm, type UploadInto } from "./use-upload-form.ts";
 
 /** The button that chooses the file, and which file is chosen. */
 function ChosenFile({
@@ -34,25 +33,28 @@ function ChosenFile({
 }
 
 /**
- * *Upload new version of "name"* (DOC-02, DOC-07, ATT-05): a file, an optional *Change note*, and for the holder of the
- * file's lock *Keep it locked*. The new version is the server's to judge: a lock of somebody else, a type it never
- * accepts and a size over the limit are told in the window, in the server's words.
+ * *Upload new version of "name"* (DOC-02, DOC-07, ATT-05) and *Upload* of a first file into a folder (UX §4.8): a file,
+ * an optional *Change note*, and for the holder of the file's lock *Keep it locked*. The server judges the upload: a lock
+ * of somebody else, a type it never accepts and a size over the limit are told in the window, in the server's words.
  */
 export function UploadWindow({
   project,
-  file,
+  into,
+  title,
   onClose,
 }: {
   readonly project: string;
-  readonly file: DocumentShown;
+  readonly into: UploadInto;
+  /** The title of the window, which names the file or the folder. */
+  readonly title: string;
   readonly onClose: () => void;
 }) {
-  const form = useUploadForm(project, file, onClose);
+  const form = useUploadForm(project, into, onClose);
   const { chosen } = form;
   return (
     <FormWindow
       form={windowForms.documentUpload}
-      title={t("documents.upload.title", { name: file.name })}
+      title={title}
       submit={t("documents.upload.submit")}
       onSubmit={form.send}
       onClose={onClose}
@@ -60,6 +62,9 @@ export function UploadWindow({
       {form.problem === undefined ? null : (
         <Alert tone={alertTone.danger}>{messageOf(form.problem)}</Alert>
       )}
+      {form.missing ? (
+        <Alert tone={alertTone.danger}>{t("documents.upload.choose-first")}</Alert>
+      ) : null}
       <ChosenFile chosen={chosen} onChoose={form.setChosen} />
       <TextField label={t("documents.change-note")} value={form.note} onChange={form.setNote} />
       {form.holds ? (
@@ -72,7 +77,7 @@ export function UploadWindow({
       {form.sent === undefined ? null : (
         <progress
           {...partOf(part.filesProgress)}
-          aria-label={t("files.sending", { name: chosen?.name ?? file.name })}
+          aria-label={t("files.sending", { name: chosen?.name ?? title })}
           max={chosen?.size ?? 1}
           value={form.sent}
         />

@@ -44,6 +44,21 @@ pub(super) async fn of_file(
         .transpose()
 }
 
+pub(super) async fn of_files(
+    transaction: &mut Transaction,
+    documents: Vec<DocumentId>,
+) -> Result<Vec<FileLock>, StoreError> {
+    let documents: Vec<Vec<u8>> = documents.iter().map(|document| document.stored()).collect();
+    let mut select = select();
+    select.and_where(Expr::col(FileLockRow::Document).is_in(documents));
+    transaction
+        .fetch_all(&select)
+        .await?
+        .iter()
+        .map(read)
+        .collect()
+}
+
 pub(super) async fn insert(
     transaction: &mut Transaction,
     lock: &FileLock,

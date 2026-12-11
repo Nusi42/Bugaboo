@@ -250,6 +250,8 @@ pub struct EntryView {
     pub version: i64,
     /// Whether it or a folder above it is restricted.
     pub restricted: bool,
+    /// The lock for editing of a file, while one holds.
+    pub lock: Option<FileLockView>,
 }
 
 impl Masked for EntryView {}
@@ -290,6 +292,11 @@ pub struct TrashPage {
     pub items: Vec<TrashedView>,
     /// The cursor of the next page, if there is one.
     pub next_cursor: Option<String>,
+    /// How many days the trash holds what was deleted before it leaves the list.
+    pub trash_days: i64,
+    /// The years the project keeps its documents inside the trash and after: the project's own
+    /// period where it is longer than the organization's; `0` for none.
+    pub kept_years: i64,
 }
 
 impl Masked for TrashPage {}
@@ -406,6 +413,9 @@ pub struct RestrictionsView {
     pub own: Option<RestrictionView>,
     /// Whether a folder above it is restricted, which holds for it too.
     pub above: bool,
+    /// The groups it may be restricted to, where a folder above is restricted: only those that
+    /// every restricted folder above has. Only for a person who may restrict it.
+    pub allowed: Option<Vec<RestrictionGroupView>>,
     /// Whether the person may restrict it (*Decide who has which role*).
     pub may_restrict: bool,
 }
@@ -426,6 +436,9 @@ pub struct RestrictionView {
 pub struct DocumentRights {
     /// Rename, move and change it (*Change documents*).
     pub change: bool,
+    /// Upload a new version of it, or restore an older one: it may be changed and no lock of
+    /// somebody else holds it. The one answer of the screen for both, as the server judges them.
+    pub new_version: bool,
     /// Delete it into the trash and restore it (*Delete documents*).
     pub delete: bool,
     /// Delete an older version of it for good (*Manage versions*).

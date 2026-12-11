@@ -16,7 +16,9 @@ use bb_policy::{Authorized, Permission, Place, groups_allowed_at, may_restrict};
 use serde_json::json;
 
 use super::place::{Entry, Reached, Restrictions, Seen, not_found};
-use super::types::{DocumentView, RestrictDocument, RestrictionGroupView, RestrictionView};
+use super::types::{
+    DocumentView, RestrictDocument, RestrictionGroupView, RestrictionView, RestrictionsView,
+};
 use super::write::{changed_entry, member, update_entry};
 use crate::auth::{AppError, AuthStore, Ctx, by, internal};
 use crate::event_members::difference;
@@ -44,11 +46,34 @@ pub(crate) fn restricted_here(
     parent: Option<bb_core::id::FolderId>,
     on: Restricted,
 ) -> bool {
-    groups_allowed_at(&restrictions.tree, &restrictions.list, parent).is_some()
+    restricted_above(restrictions, parent)
         || restrictions
             .list
             .iter()
             .any(|restriction| restriction.on == on)
+}
+
+/// Whether a folder above (the folder `parent` or one over it) is restricted.
+pub(crate) fn restricted_above(
+    restrictions: &Restrictions,
+    parent: Option<bb_core::id::FolderId>,
+) -> bool {
+    groups_allowed_at(&restrictions.tree, &restrictions.list, parent).is_some()
+}
+
+/// The groups of the project by name, those of `ids`.
+fn named(
+    groups: Vec<bb_core::access::Group>,
+    ids: &BTreeSet<GroupId>,
+) -> Vec<RestrictionGroupView> {
+    groups
+        .into_iter()
+        .filter(|group| ids.contains(&group.id))
+        .map(|group| RestrictionGroupView {
+            id: group.id,
+            name: group.name,
+        })
+        .collect()
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
@@ -60,45 +85,35 @@ impl<S: AuthStore> Ctx<'_, S> {
         restrictions: &Restrictions,
         entry: &Entry,
         may_restrict: bool,
-    ) -> Result<(Option<RestrictionView>, bool), AppError> {
-        let above =
-            groups_allowed_at(&restrictions.tree, &restrictions.list, entry.parent()).is_some();
-        let Some(own) = restrictions
+    ) -> Result<RestrictionsView, AppError> {
+        let allowed = groups_allowed_at(&restrictions.tree, &restrictions.list, entry.parent());
+        let above = restricted_above(restrictions, entry.parent());
+        let own = restrictions
             .list
             .iter()
-            .find(|restriction| restriction.on == entry.restricted())
-        else {
-            return Ok((None, above));
-        };
-        let groups = if may_restrict {
-            Some(
-                self.store()
-                    .groups()
-                    .await
-                    .map_err(|error| internal::<S>(&error))?
-                    .into_iter()
-                    .filter(|group| own.groups.contains(&group.id))
-                    .map(|group| RestrictionGroupView {
-                        id: group.id,
-                        name: group.name,
-                    })
-                    .collect(),
-            )
+            .find(|restriction| restriction.on == entry.restricted());
+        let all = if may_restrict && (own.is_some() || above) {
+            self.store()
+                .groups()
+                .await
+                .map_err(|error| internal::<S>(&error))?
         } else {
-            None
+            Vec::new()
         };
-        Ok((
-            Some(RestrictionView {
-                groups,
+        Ok(RestrictionsView {
+            own: own.map(|own| RestrictionView {
+                groups: may_restrict.then(|| named(all.clone(), &own.groups)),
                 kept_from_ai: own.kept_from_ai,
             }),
             above,
-        ))
+            allowed: allowed.filter(|_| may_restrict).map(|ids| named(all, &ids)),
+            may_restrict,
+        })
     }
 
     /// The restriction of `entry` to `groups` (and kept from AI or not) a person asks for: none for
     /// no groups; `request.invalid` for too many groups or a document kept from AI (that is a
-    /// choice of a folder); `resource.not-found` for a group that does not exist.
+    /// choice of a folder); `document.kept-from-ai-needs-group` for a folder kept from AI with no group; `resource.not-found` for a group that does not exist.
     async fn restriction_asked(
         &self,
         (groups, kept_from_ai): (&[GroupId], bool),
@@ -109,8 +124,11 @@ impl<S: AuthStore> Ctx<'_, S> {
             return Err(ErrorCode::InvalidRequest.into());
         }
         let is_folder = matches!(entry, Entry::Folder(_));
-        if kept_from_ai && (groups.is_empty() || !is_folder) {
+        if kept_from_ai && !is_folder {
             return Err(ErrorCode::InvalidRequest.into());
+        }
+        if kept_from_ai && groups.is_empty() {
+            return Err(ErrorCode::DocumentKeptFromAiNeedsGroup.into());
         }
         if groups.is_empty() {
             return Ok(None);

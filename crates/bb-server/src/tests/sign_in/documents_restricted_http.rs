@@ -169,6 +169,19 @@ async fn doc_03_a_sub_folder_may_narrow_its_folders_groups_and_not_widen_them() 
         let wider = restrict(&mut ada, acme, &inner, version, &[legal, sales], false).await?;
         assert_eq!(wider.status, StatusCode::CONFLICT, "{}", wider.body);
         assert_eq!(wider.code(), "document.restriction-too-wide");
+        // The window offers the groups of the folder above and no others.
+        let shown = ok(&get(&mut ada, acme, &inner).await?)?.clone();
+        let names: Vec<&str> = shown["restriction"]["allowed_groups"]
+            .as_array()
+            .map_or_else(Vec::new, |groups| {
+                groups
+                    .iter()
+                    .filter_map(|group| group["name"].as_str())
+                    .collect()
+            });
+        assert_eq!(names, ["Design", "Legal"], "{shown}");
+        let top = ok(&get(&mut ada, acme, &specs).await?)?.clone();
+        assert!(top["restriction"].get("allowed_groups").is_none(), "{top}");
         restricted(&mut ada, acme, &inner, &[legal]).await?;
         // Below the two, only what both have: legal.
         let version = version_of(&mut ada, acme, &page).await?;
@@ -187,6 +200,31 @@ async fn doc_03_a_sub_folder_may_narrow_its_folders_groups_and_not_widen_them() 
         let version = version_of(&mut ada, acme, &specs).await?;
         let kept = restrict(&mut ada, acme, &specs, version, &[design, legal], true).await?;
         assert_eq!(ok(&kept)?["restriction"]["own"]["kept_from_ai"], true);
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_03_a_folder_kept_from_ai_without_a_group_is_refused_with_its_own_reason() -> TestResult
+{
+    each_database("doc_03_kept_from_ai_no_group", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let specs = text_in(
+            &created(&mut ada, acme, "folder", "Specs", None).await?,
+            "id",
+        )?;
+        let version = version_of(&mut ada, acme, &specs).await?;
+        let refused = restrict(&mut ada, acme, &specs, version, &[], true).await?;
+        assert_eq!(
+            refused.status,
+            StatusCode::UNPROCESSABLE_ENTITY,
+            "{}",
+            refused.body
+        );
+        assert_eq!(refused.code(), "document.kept-from-ai-needs-group");
         Ok(())
     })
     .await

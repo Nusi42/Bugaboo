@@ -37,7 +37,7 @@ pub(super) async fn insert_version(
     let mut insert = Query::insert();
     insert
         .into_table(DocumentVersionRow::Table)
-        .columns(super::VERSION_COLUMNS)
+        .columns(super::versions::VERSION_COLUMNS)
         .values([
             Expr::val(version.id.stored()),
             Expr::val(version.document.stored()),

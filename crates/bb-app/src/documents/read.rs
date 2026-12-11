@@ -20,7 +20,7 @@ use super::place::{Entry, Restrictions, not_found};
 use super::restrict::restricted_here;
 use super::types::{
     DocumentQuery, DocumentRights, DocumentVersionsQuery, DocumentView, DocumentsPage,
-    DocumentsQuery, EntryView, FileView, RestrictionsView, VersionPage, VersionView,
+    DocumentsQuery, EntryView, FileView, VersionPage, VersionView,
 };
 use crate::access::Actor;
 use crate::auth::{AppError, AuthStore, Ctx, internal};
@@ -44,6 +44,7 @@ impl EntryView {
             changed_at: folder.changed_at,
             version: folder.version,
             restricted: restricted_here(restrictions, folder.parent, Restricted::Folder(folder.id)),
+            lock: None,
         }
     }
 
@@ -60,6 +61,7 @@ impl EntryView {
                 document.folder,
                 Restricted::Document(document.id),
             ),
+            lock: None,
         }
     }
 }
@@ -240,8 +242,13 @@ impl<S: AuthStore> Ctx<'_, S> {
                 document.version,
             ),
         };
+        let lock = match entry {
+            Entry::Document(document) => self.file_lock_view(actor, held, document.id).await?,
+            Entry::Folder(_) => None,
+        };
+        let may_change = held.allows(Permission::ChangeDocuments);
         let may_restrict = held.allows(Permission::DecideRoles);
-        let (own, above) = self
+        let restriction = self
             .restriction_of(restrictions, entry, may_restrict)
             .await?;
         Ok(DocumentView {
@@ -258,19 +265,13 @@ impl<S: AuthStore> Ctx<'_, S> {
             file,
             in_trash: entry.in_trash(),
             may: DocumentRights {
-                change: held.allows(Permission::ChangeDocuments),
+                change: may_change,
+                new_version: may_change && lock.as_ref().is_none_or(|held| held.mine),
                 delete: held.allows(Permission::DeleteDocuments),
                 manage_versions: held.allows(Permission::ManageVersions),
             },
-            lock: match entry {
-                Entry::Document(document) => self.file_lock_view(actor, held, document.id).await?,
-                Entry::Folder(_) => None,
-            },
-            restriction: RestrictionsView {
-                own,
-                above,
-                may_restrict,
-            },
+            lock,
+            restriction,
             following,
             own_fields,
             written_by,
@@ -396,8 +397,33 @@ pub async fn documents<S: AuthStore>(
     let page = window(items.len(), input.cursor.as_deref(), input.limit)
         .ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;
     let next_cursor = page.next.clone();
+    let mut shown: Vec<EntryView> = items.drain(page.start..page.end).collect();
+    // The locks of the files on this page, in one read (PERF-N1), each as the reader sees it.
+    let files: Vec<_> = documents
+        .iter()
+        .filter(|document| shown.iter().any(|entry| entry.id == document.address))
+        .map(|document| document.id)
+        .collect();
+    let locks = ctx
+        .store()
+        .file_locks_of(files)
+        .await
+        .map_err(|error| internal::<S>(&error))?;
+    let holders: Vec<_> = locks.iter().map(|lock| lock.holder).collect();
+    ctx.preload_people(&holders).await?;
+    for lock in locks {
+        let Some(document) = documents
+            .iter()
+            .find(|document| document.id == lock.document)
+        else {
+            continue;
+        };
+        if let Some(entry) = shown.iter_mut().find(|entry| entry.id == document.address) {
+            entry.lock = Some(ctx.lock_view_of(&actor, &held, &lock).await?);
+        }
+    }
     Ok(held.authorize(DocumentsPage {
-        items: items.drain(page.start..page.end).collect(),
+        items: shown,
         next_cursor,
     }))
 }

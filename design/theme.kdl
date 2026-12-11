@@ -21641,6 +21641,14 @@ part "issue-document" {
     min-width 0
 }
 
+// A row of the trash starts with the icon of its kind and its name, on one line that wraps where it must.
+part "document-trash.name" {
+    display flex
+    align-items center
+    gap "$space-2"
+    min-width 0
+}
+
 // The toolbar stands over the text with the room the page that is read keeps under its room.
 part "document-page.body markdown.editor" {
     gap "$space-3"
@@ -21700,5 +21708,5 @@ part "documents.version" {
 
 part "documents.option" {
     padding-block-start "$space-3"
-    border-top "$border-width solid $border-subtle"
+    border-top "$border-width solid $border"
 }

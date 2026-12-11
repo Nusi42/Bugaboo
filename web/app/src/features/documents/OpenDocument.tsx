@@ -7,9 +7,10 @@ import { OpenedFrame } from "./OpenedFrame.tsx";
 import { useNameInAddress, useTreeOpenAt } from "./open-hooks.ts";
 import { useDocumentTrail } from "./trails.ts";
 import { PageOpened } from "./page/PageOpened.tsx";
+import { TrashedOpened } from "./TrashedOpened.tsx";
 import { useSection } from "./section.ts";
 
-/** One open document: a page is read and edited; a folder and a file show the body of their kind. */
+/** One open document: a page is read and edited; a folder and a file show the body of their kind; one in the trash says so. */
 function Opened({
   item,
   name,
@@ -20,6 +21,9 @@ function Opened({
   useNameInAddress(item, name);
   useTreeOpenAt(item);
   useDocumentTrail(item);
+  if (item.in_trash) {
+    return <TrashedOpened item={item} />;
+  }
   return item.kind === entryKind.page ? <PageOpened item={item} /> : <OpenedFrame item={item} />;
 }
 

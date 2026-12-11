@@ -11,19 +11,22 @@ use crate::db::{Transaction, to_micros};
 use crate::error::StoreError;
 use crate::schema::{DocumentRow, FolderRow};
 
-/// The folders that were deleted on their own (not with a folder above them), since `since` or
-/// later, that `which` takes: the one statement of the trash of a project for a reader.
+/// The newest `limit` folders that were deleted on their own (not with a folder above them), since
+/// `since` or later, that `which` takes: the one statement of the trash of a project for a reader.
 pub(crate) async fn trashed_folders_where(
     transaction: &mut Transaction,
     which: Cond,
     since: Timestamp,
+    limit: u64,
 ) -> Result<Vec<Folder>, StoreError> {
     let mut select = folder_select();
     select
         .cond_where(which)
         .and_where(Expr::col(FolderRow::DeletedAt).gte(to_micros(since)))
         .and_where(Expr::col(FolderRow::DeletedWith).is_null())
-        .order_by(FolderRow::Id, Order::Asc);
+        .order_by(FolderRow::DeletedAt, Order::Desc)
+        .order_by(FolderRow::Address, Order::Asc)
+        .limit(limit);
     folders_where(transaction, &select).await
 }
 
@@ -33,12 +36,15 @@ pub(crate) async fn trashed_documents_where(
     transaction: &mut Transaction,
     which: Cond,
     since: Timestamp,
+    limit: u64,
 ) -> Result<Vec<Document>, StoreError> {
     let mut select = document_select();
     select
         .cond_where(which)
         .and_where(Expr::col(DocumentRow::DeletedAt).gte(to_micros(since)))
         .and_where(Expr::col(DocumentRow::DeletedWith).is_null())
-        .order_by(DocumentRow::Id, Order::Asc);
+        .order_by(DocumentRow::DeletedAt, Order::Desc)
+        .order_by(DocumentRow::Address, Order::Asc)
+        .limit(limit);
     documents_where(transaction, &select).await
 }

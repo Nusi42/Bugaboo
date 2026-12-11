@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 
 import type { PermissionKey } from "../../shared/permissions.ts";
 import { orderedRegistry, type Ordered } from "../../shared/ordered-registry.ts";
-import type { DocumentShown, Entry } from "./documents.ts";
+import { entryLockOf, type DocumentShown, type Entry } from "./documents.ts";
 
 /** A window that an action opens over the documents: it is given the way to close it. */
 export type WindowOf = (close: () => void) => ReactNode;
@@ -53,7 +53,6 @@ export function entryOfItem(item: DocumentShown): Entry {
     name: item.name,
     version: item.version,
     restricted: restriction.own !== undefined || restriction.restricted_above,
-    lock:
-      lock === undefined || lock === null ? null : { mine: lock.mine, mayUnlock: lock.may_unlock },
+    lock: lock === undefined || lock === null ? null : entryLockOf(lock),
   };
 }

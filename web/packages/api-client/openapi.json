@@ -17822,7 +17822,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/Page_DocumentTrashedItem"
+                  "$ref": "#/components/schemas/TrashListBody_DocumentTrashedItem"
                 }
               }
             }
@@ -30394,6 +30394,17 @@
               }
             ]
           },
+          "lock": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/FileLockItem",
+                "description": "The lock for editing of a file, while one holds: the tree shows its badge."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "name": {
             "type": ["string", "null"],
             "description": "What it is called."
@@ -30557,6 +30568,7 @@
           "changed_at",
           "in_trash",
           "may_change",
+          "may_new_version",
           "may_delete",
           "restriction",
           "own_fields",
@@ -30622,6 +30634,10 @@
           "may_delete": {
             "type": "boolean",
             "description": "Whether the reader may delete it into the trash and restore it (*Delete documents*)."
+          },
+          "may_new_version": {
+            "type": "boolean",
+            "description": "Whether the reader may upload a new version of it or restore an older one: they may change it\nand no lock of somebody else holds it."
           },
           "name": {
             "type": "string",
@@ -30713,6 +30729,13 @@
         "description": "The restrictions of a folder or a document as the reader is told them: only the people in one of\nthe groups of every restriction, among those who see the project's documents, see it and what\nis inside.",
         "required": ["restricted_above", "may_restrict"],
         "properties": {
+          "allowed_groups": {
+            "type": ["array", "null"],
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "description": "The groups it may be restricted to where a folder above is restricted: only those every restricted folder above\nhas. Left out when nothing above is restricted and for a reader who may not restrict it."
+          },
           "may_restrict": {
             "type": "boolean",
             "description": "Whether the reader may restrict it (*Decide who has which role*)."
@@ -31161,6 +31184,7 @@
           "document.folder-full",
           "document.restriction-too-wide",
           "document.restriction-would-lift",
+          "document.kept-from-ai-needs-group",
           "group.restricts-documents",
           "document.keep-too-short",
           "document.file-locked",
@@ -43877,6 +43901,30 @@
         "type": "string",
         "description": "How the groups are ordered.",
         "enum": ["key", "count"]
+      },
+      "TrashListBody_DocumentTrashedItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Page_DocumentTrashedItem"
+          },
+          {
+            "type": "object",
+            "required": ["trash_days", "kept_years"],
+            "properties": {
+              "kept_years": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The years the project keeps its documents, the trash included: its own period where it is\nlonger than the organization's; `0` for none."
+              },
+              "trash_days": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The days the trash holds a deleted folder or document before it leaves this list."
+              }
+            }
+          }
+        ],
+        "description": "A page of the trash with how long the trash holds what it lists and how long the project keeps its documents."
       },
       "TriedBody": {
         "type": "object",

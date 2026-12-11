@@ -10,8 +10,9 @@ use std::collections::HashMap;
 use bb_core::ErrorCode;
 use bb_core::document::{DocumentAddress, EntryKind};
 use bb_core::id::{FolderId, UserId};
-use bb_core::keeping::KeepKind;
-use bb_core::paging::window;
+use bb_core::keeping::{KeepKind, document_keep_years};
+use bb_core::paging::{page_size, window};
+use bb_core::settings::keeping::KEEPING_TRASH_DAYS;
 use jiff::Timestamp;
 
 use super::place::Reached;
@@ -20,6 +21,9 @@ use super::store::TreeOf;
 use super::types::{TrashPage, TrashQuery, TrashedView};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::search::stopped;
+
+/// The most entries one read of the trash takes from each of its two sources, whatever the cursor says.
+const READ_BOUND: u64 = 1_000_000;
 
 /// What the trash knows of one entry, before it is shown.
 struct Gone {
@@ -41,18 +45,30 @@ pub async fn documents_trash<S: AuthStore>(
     input: TrashQuery,
 ) -> Result<bb_policy::Authorized<TrashPage>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let Reached { seen, .. } = ctx.documents_of(&actor, &input.project, None).await?;
+    let Reached { seen, project } = ctx.documents_of(&actor, &input.project, None).await?;
     let failed = |error| internal::<S>(&error);
     let since = ctx.keep_cutoff(KeepKind::DocumentTrash).await?;
     let sight = seen.sight.clone();
+    // Each source is read newest first and only as far as the page and the one after it reach: whatever else the trash holds
+    // stays in the database, and the sight condition is the one the statements of the trash always have.
+    let start = match input.cursor.as_deref() {
+        Some(text) => text
+            .parse::<usize>()
+            .map_err(|_| AppError::Refused(ErrorCode::InvalidRequest))?,
+        None => 0,
+    };
+    let wanted = usize::try_from(page_size(Some(input.limit))).unwrap_or(usize::MAX);
+    let bound = u64::try_from(start.saturating_add(wanted).saturating_add(1))
+        .unwrap_or(u64::MAX)
+        .min(READ_BOUND);
     let folders = ctx
         .store()
-        .seen_trashed_folders(sight.clone(), since)
+        .seen_trashed_folders(sight.clone(), since, bound)
         .await
         .map_err(failed)?;
     let documents = ctx
         .store()
-        .seen_trashed_documents(sight.clone(), since)
+        .seen_trashed_documents(sight.clone(), since, bound)
         .await
         .map_err(failed)?;
     let mut gone: Vec<Gone> = folders
@@ -78,15 +94,11 @@ pub async fn documents_trash<S: AuthStore>(
             })
         }))
         .collect();
+    // The order of the statements, which cut each source: newest first, then by address.
     gone.sort_by(|one, other| {
-        (Reverse(one.deleted_at), one.name.to_lowercase(), &one.id).cmp(&(
-            Reverse(other.deleted_at),
-            other.name.to_lowercase(),
-            &other.id,
-        ))
+        (Reverse(one.deleted_at), &one.id).cmp(&(Reverse(other.deleted_at), &other.id))
     });
-    // The trash of a project is read whole and paged here: it holds at most what the project holds (`DOCUMENTS_PER_PROJECT_MAX`
-    // documents and the folders of its tree), the same bound as the list of a folder, so the cursor is a place in the list.
+    // The cursor is a place in the list, as for the list of a folder.
     let page = window(gone.len(), input.cursor.as_deref(), input.limit)
         .ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;
     let held = seen.held;
@@ -120,8 +132,12 @@ pub async fn documents_trash<S: AuthStore>(
             deleted_by: ctx.changer(&held, each.by).await?,
         });
     }
+    let organization = ctx.setting_layers_of(None).await?;
+    let own = ctx.project_layers(project.id).await?;
     Ok(held.authorize(TrashPage {
         items,
         next_cursor: page.next,
+        trash_days: organization.number(&KEEPING_TRASH_DAYS),
+        kept_years: document_keep_years(&own),
     }))
 }

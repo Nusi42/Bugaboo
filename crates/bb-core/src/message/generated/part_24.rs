@@ -42,6 +42,10 @@ pub const DOCUMENTS_VERSIONS: MessageKey = MessageKey::new("documents.versions")
 /// The message `error.agent.limit-reached`.
 pub const ERROR_AGENT_LIMIT_REACHED: MessageKey = MessageKey::new("error.agent.limit-reached");
 
+/// The message `error.document.kept-from-ai-needs-group`.
+pub const ERROR_DOCUMENT_KEPT_FROM_AI_NEEDS_GROUP: MessageKey =
+    MessageKey::new("error.document.kept-from-ai-needs-group");
+
 /// The message `fields.field-required`.
 pub const FIELDS_FIELD_REQUIRED: MessageKey = MessageKey::new("fields.field-required");
 

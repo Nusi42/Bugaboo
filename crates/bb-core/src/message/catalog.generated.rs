@@ -2619,6 +2619,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Only people in these groups see this folder and everything in it. Nobody gets more than the project gives them.",
     ),
     ("documents.restricted.kept-from-ai", "Never sent to AI"),
+    (
+        "documents.restricted.kept-needs-group",
+        "Choose a group first: only a restricted folder can be kept from AI.",
+    ),
     ("documents.restricted.mark", "Restricted"),
     ("documents.restricted.menu", "Restricted …"),
     (
@@ -2647,12 +2651,12 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.trash.column-by", "By, when"),
     ("documents.trash.column-from", "From"),
     ("documents.trash.column-name", "Deleted"),
-    ("documents.trash.deleted-by", "Deleted by {who} · {when}"),
-    ("documents.trash.deleted-by-no-time", "Deleted by {who}"),
+    ("documents.trash.deleted-by", "{who} · {when}"),
+    ("documents.trash.deleted-by-no-time", "{who}"),
     ("documents.trash.from-top", "Top of the documents"),
     (
         "documents.trash.kept",
-        "This project keeps its documents for at least {period}: what was changed in that time stays in the trash until then.",
+        "This project keeps its documents for at least {period}. When the trash no longer lists a deleted document, it is still kept, out of sight, until then.",
     ),
     ("documents.trash.list", "Deleted folders and documents"),
     ("documents.trash.nav", "Trash"),
@@ -2670,9 +2674,13 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "documents.trash.stays",
-        "Deleted documents stay here for {period}.",
+        "Deleted documents are listed here for {period}.",
     ),
     ("documents.trash.title", "Trash of {project}"),
+    (
+        "documents.trashed.notice",
+        "This is in the trash. It cannot be changed until it is restored.",
+    ),
     ("documents.tree-label", "Folders, pages and files"),
     (
         "documents.unheld.footnote",
@@ -2693,7 +2701,12 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.unlink", "Take away the link to {issue}"),
     ("documents.unlink-short", "Take away"),
     ("documents.up", "Up to {name}"),
+    ("documents.upload-here", "Upload here"),
+    ("documents.upload-new", "Upload"),
+    ("documents.upload-new-in", "Upload a file into \"{folder}\""),
+    ("documents.upload-new-title", "Upload a file"),
     ("documents.upload.choose", "Choose a file"),
+    ("documents.upload.choose-first", "Choose a file first."),
     ("documents.upload.chosen", "{name} · {size}"),
     ("documents.upload.nothing-chosen", "No file chosen yet."),
     ("documents.upload.open", "Upload new version"),
@@ -2936,6 +2949,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.document.keep-too-short",
         "A project can keep its documents longer than the organization does, never shorter. Choose at least the organization's period.",
+    ),
+    (
+        "error.document.kept-from-ai-needs-group",
+        "Only a restricted folder can be kept from AI. Choose at least one group, or leave Never sent to AI off.",
     ),
     (
         "error.document.name-taken",

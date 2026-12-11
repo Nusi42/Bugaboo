@@ -20,8 +20,8 @@ async function tell(work: () => Promise<void>): Promise<void> {
 
 /**
  * *Lock for editing* of a file, or *Unlock* of one's own lock, with the same calls as the panel of the file (`lockCalls`).
- * A row of the tree does not know whether the file is locked: it offers *Lock for editing*, and the server says when it
- * is. The open file knows, and offers only what applies.
+ * The rows of the tree and the open file both know the lock, so only what applies is offered; the server still judges
+ * every call.
  */
 export const lockAction: RowAction = {
   id: "lock",
@@ -40,7 +40,7 @@ export const lockAction: RowAction = {
         },
       };
     }
-    return entry.lock === undefined || entry.lock === null
+    return entry.lock === null || entry.lock === undefined
       ? {
           id: "lock",
           label: t("documents.lock.lock"),

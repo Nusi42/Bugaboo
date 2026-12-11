@@ -172,18 +172,20 @@ impl RestrictionStore for AuthStorage {
         transaction: &mut Transaction,
         sight: DocumentSight,
         since: Timestamp,
+        limit: u64,
     ) -> Result<Vec<Folder>, StoreError> {
         let seen = folder_sight_condition(std::slice::from_ref(&sight));
-        trashed_folders_where(transaction, seen, since).await
+        trashed_folders_where(transaction, seen, since, limit).await
     }
 
     async fn seen_trashed_documents_in(
         transaction: &mut Transaction,
         sight: DocumentSight,
         since: Timestamp,
+        limit: u64,
     ) -> Result<Vec<Document>, StoreError> {
         let seen = document_sight_condition(std::slice::from_ref(&sight));
-        trashed_documents_where(transaction, seen, since).await
+        trashed_documents_where(transaction, seen, since, limit).await
     }
 
     async fn set_restriction(

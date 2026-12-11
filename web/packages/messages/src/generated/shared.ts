@@ -778,6 +778,8 @@ export const messages = {
     "A folder above this one is restricted to fewer groups. Choose only groups of the folder above.",
   "error.document.restriction-would-lift":
     "Moving it there takes it out of a restricted folder, so more people would see it. Only someone who decides who has which role in this project can do that.",
+  "error.document.kept-from-ai-needs-group":
+    "Only a restricted folder can be kept from AI. Choose at least one group, or leave Never sent to AI off.",
   "error.group.restricts-documents":
     "This group restricts folders or documents. Change their restriction first, then delete the group.",
   "error.document.keep-too-short":

@@ -54,11 +54,24 @@ const connection: Transport<DocumentDelivery, DocumentShown> = {
 export function sendDocumentFile(
   file: File,
   delivery: Omit<DocumentDelivery, "name" | "size">,
-  sent: (bytes: number) => void,
+  course: {
+    /** Called with the number of bytes the server has, after each part. */
+    readonly sent: (bytes: number) => void;
+    /** Called with the ID of the upload as soon as it is there. */
+    readonly started?: (upload: string) => void;
+    /** Aborted when the person gives up: the sending stops before its next step. */
+    readonly signal?: Readonly<AbortSignal>;
+  },
 ): Promise<DocumentShown> {
   return sendFile(connection, { ...delivery, name: file.name, size: file.size }, file, {
     wait: pause,
-    progress: sent,
-    started: doNothing,
+    progress: course.sent,
+    started: course.started ?? doNothing,
+    ...(course.signal === undefined ? {} : { signal: course.signal }),
   });
+}
+
+/** Throws away an upload that was started and not finished: the server does not mind one that is gone. */
+export function dropDocumentUpload(upload: string): Promise<void> {
+  return connection.cancel(upload);
 }

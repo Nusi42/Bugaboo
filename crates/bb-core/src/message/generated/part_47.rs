@@ -51,6 +51,9 @@ pub const DOCUMENTS_STOP_FOLLOWING: MessageKey = MessageKey::new("documents.stop
 /// The message `documents.trash.column-by`.
 pub const DOCUMENTS_TRASH_COLUMN_BY: MessageKey = MessageKey::new("documents.trash.column-by");
 
+/// The message `documents.upload-new`.
+pub const DOCUMENTS_UPLOAD_NEW: MessageKey = MessageKey::new("documents.upload-new");
+
 /// The message `error.ai.unavailable`.
 pub const ERROR_AI_UNAVAILABLE: MessageKey = MessageKey::new("error.ai.unavailable");
 

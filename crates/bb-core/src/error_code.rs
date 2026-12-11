@@ -184,6 +184,9 @@ error_codes! {
     /// people, and the person may not decide who has which role in the project (ADR-0051, decision
     /// 6).
     DocumentRestrictionWouldLift => ("document.restriction-would-lift", 403),
+    /// A folder is asked to be kept from AI without any group: only a restricted folder can be
+    /// (ADR-0051, decision 6).
+    DocumentKeptFromAiNeedsGroup => ("document.kept-from-ai-needs-group", 422),
     /// The group restricts a folder or a document: deleting it would open them to the whole
     /// project, so the restriction is changed first (ADR-0051, decision 6).
     GroupRestrictsDocuments => ("group.restricts-documents", 409),

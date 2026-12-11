@@ -440,6 +440,7 @@ export interface MessageArguments {
   "documents.trash.title": { project: string | number };
   "documents.unlink": { issue: string | number };
   "documents.up": { name: string | number };
+  "documents.upload-new-in": { folder: string | number };
   "documents.upload.chosen": { name: string | number; size: string | number };
   "documents.upload.title": { name: string | number };
   "documents.version-line": {

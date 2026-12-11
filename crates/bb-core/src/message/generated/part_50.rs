@@ -66,6 +66,9 @@ pub const CODE_APP_INTRO: MessageKey = MessageKey::new("code-app.intro");
 /// The message `connect-ai-app.claude-code`.
 pub const CONNECT_AI_APP_CLAUDE_CODE: MessageKey = MessageKey::new("connect-ai-app.claude-code");
 
+/// The message `documents.trashed.notice`.
+pub const DOCUMENTS_TRASHED_NOTICE: MessageKey = MessageKey::new("documents.trashed.notice");
+
 /// The message `error.auth.invitation-invalid`.
 pub const ERROR_AUTH_INVITATION_INVALID: MessageKey =
     MessageKey::new("error.auth.invitation-invalid");

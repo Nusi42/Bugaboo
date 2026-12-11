@@ -187,8 +187,18 @@ impl<S: AuthStore> Ctx<'_, S> {
         else {
             return Ok(None);
         };
+        Ok(Some(self.lock_view_of(actor, held, &lock).await?))
+    }
+
+    /// A lock as `actor`, who holds `held` in its project, sees it: the one shape of the lock on the file and in the list.
+    pub(crate) async fn lock_view_of(
+        &self,
+        actor: &Actor,
+        held: &Evaluation,
+        lock: &FileLock,
+    ) -> Result<FileLockView, AppError> {
         let mine = lock.holder == actor.person.id;
-        Ok(Some(FileLockView {
+        Ok(FileLockView {
             holder: self
                 .person_ref(
                     held,
@@ -201,7 +211,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             ends_at: lock.ends_at(),
             mine,
             may_unlock: mine || held.allows(Permission::DeleteDocuments),
-        }))
+        })
     }
 
     /// The file a request about a lock names: a file of the project outside the trash.

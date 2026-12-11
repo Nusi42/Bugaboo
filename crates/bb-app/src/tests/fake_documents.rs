@@ -456,6 +456,19 @@ impl DocumentStore for FakeStore {
         Ok(())
     }
 
+    async fn file_locks_of_in(
+        tx: &mut Tx,
+        documents: Vec<DocumentId>,
+    ) -> Result<Vec<FileLock>, FakeError> {
+        Ok(tx
+            .state
+            .file_locks
+            .iter()
+            .filter(|each| documents.contains(&each.document))
+            .cloned()
+            .collect())
+    }
+
     async fn file_lock_in(
         tx: &mut Tx,
         document: DocumentId,

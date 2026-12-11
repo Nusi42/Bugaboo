@@ -2,40 +2,12 @@ import { t } from "@bugaboo/messages";
 import { Alert, alertTone, Button, buttonLook, ConfirmDialog, partOf, part } from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
-import {
-  calendarDayOf,
-  daysUntil,
-  formatDateTime,
-  formatTime,
-  weekdayName,
-} from "../../shared/format.ts";
+import { formatDateTime } from "../../shared/format.ts";
 import { personName, personNameInside } from "../../shared/person.ts";
 import type { FileLock } from "./reads.ts";
 import { useFileLock } from "./file-lock.ts";
+import { badgeText } from "./lock-badge.ts";
 import type { DocumentShown } from "./documents.ts";
-
-/** How many days back a moment is still said by its weekday (*Mon 10:12*); earlier ones are said with their date. */
-const WEEKDAY_DAYS = 6;
-
-/** A moment short, as the badge says it: *Mon 10:12* within the week, with its date before. */
-function shortMoment(moment: string): string {
-  const days = daysUntil(moment, Date.now());
-  if (days > 0 || days < -WEEKDAY_DAYS) {
-    return formatDateTime(moment);
-  }
-  return t("documents.lock.moment", {
-    weekday: weekdayName(calendarDayOf(new Date(moment).getTime()), "short"),
-    time: formatTime(moment),
-  });
-}
-
-/** Who holds the lock and since when: the first words of the badge, for screen readers too. */
-function badgeText(lock: FileLock): string {
-  const since = shortMoment(lock.since);
-  return lock.mine
-    ? t("documents.lock.badge-mine", { since })
-    : t("documents.lock.badge", { name: personNameInside(lock.holder), since });
-}
 
 /** What the lock means for everybody: who may do what with the file, and until when at most. */
 function ruleText(lock: FileLock): string {

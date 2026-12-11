@@ -534,3 +534,70 @@ async fn priv_04_removal_keeps_documents_as_former_user_and_ends_follows_and_fil
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_07_only_the_holder_of_a_file_lock_is_told_that_a_new_version_may_be_made() -> TestResult
+{
+    each_database("doc_07_new_version_right", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let (mut bob, _) = site
+            .person_called(StartingRole::TeamMember, "bob", "Bob Baker")
+            .await?;
+        let plan = file(&mut ada, acme, "plan.pdf").await?;
+        // Without a lock anybody who may change documents may make a new version.
+        for browser in [&mut ada, &mut bob] {
+            let shown = ok(&get(browser, acme, &plan).await?)?.clone();
+            assert_eq!(shown["may_new_version"], true, "{shown}");
+        }
+        ok(&lock(&mut bob, acme, &plan).await?)?;
+        // Ada may change documents, but Bob holds the lock: the one right the screen follows is off for her.
+        let hers = ok(&get(&mut ada, acme, &plan).await?)?.clone();
+        assert_eq!(hers["may_change"], true, "{hers}");
+        assert_eq!(hers["may_new_version"], false, "{hers}");
+        let his = ok(&get(&mut bob, acme, &plan).await?)?.clone();
+        assert_eq!(his["may_new_version"], true, "{his}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_07_the_list_of_a_folder_shows_the_lock_of_each_file_to_those_who_see_it() -> TestResult
+{
+    each_database("doc_07_lock_in_the_list", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let (mut bob, _) = site
+            .person_called(StartingRole::TeamMember, "bob", "Bob Baker")
+            .await?;
+        let plan = file(&mut ada, acme, "plan.pdf").await?;
+        file(&mut ada, acme, "free.pdf").await?;
+        ok(&lock(&mut bob, acme, &plan).await?)?;
+        for (browser, mine) in [(&mut ada, false), (&mut bob, true)] {
+            let listed = ok(&browser.send("GET", &documents(acme), None).await?)?.clone();
+            let items = listed["items"].as_array().cloned().unwrap_or_default();
+            let locks: Vec<(String, Option<bool>)> = items
+                .iter()
+                .map(|item| {
+                    (
+                        text_in(item, "name").unwrap_or_default(),
+                        item["lock"]["mine"].as_bool(),
+                    )
+                })
+                .collect();
+            assert_eq!(
+                locks,
+                [
+                    ("free.pdf".to_owned(), None),
+                    ("plan.pdf".to_owned(), Some(mine))
+                ],
+                "{listed}"
+            );
+        }
+        Ok(())
+    })
+    .await
+}

@@ -4,16 +4,60 @@
 
 use bb_core::document::{DocumentVersion, held_only_by, version_members};
 use bb_core::event::RecordKind;
-use bb_core::id::DocumentId;
-use sea_query::{Expr, ExprTrait as _, Query};
+use bb_core::files::PreviewStatus;
+use bb_core::id::{DocumentId, DocumentVersionId, UserId};
+use bb_core::security_log::Digest;
+use sea_query::{Expr, ExprTrait as _, Query, SelectStatement};
 
-use super::{read_version, version_select};
 use crate::auth::AuthStorage;
-use crate::db::{StoredId as _, Transaction};
+use crate::db::{Row, StoredId as _, Transaction};
 use crate::error::StoreError;
 use crate::keeping::trash_records::delete_version_traces;
 use crate::person_data::rewrite::forget_values_about;
 use crate::schema::DocumentVersionRow;
+
+pub(super) const VERSION_COLUMNS: [DocumentVersionRow; 11] = [
+    DocumentVersionRow::Id,
+    DocumentVersionRow::Document,
+    DocumentVersionRow::RecordVersion,
+    DocumentVersionRow::Author,
+    DocumentVersionRow::SavedAt,
+    DocumentVersionRow::Note,
+    DocumentVersionRow::Text,
+    DocumentVersionRow::File,
+    DocumentVersionRow::FileName,
+    DocumentVersionRow::Preview,
+    DocumentVersionRow::Number,
+];
+
+pub(crate) fn version_select() -> SelectStatement {
+    let mut select = Query::select();
+    select
+        .columns(VERSION_COLUMNS)
+        .from(DocumentVersionRow::Table);
+    select
+}
+
+pub(crate) fn read_version(row: &Row) -> Result<DocumentVersion, StoreError> {
+    let file = row
+        .get::<Option<Vec<u8>>>(DocumentVersionRow::File)?
+        .map(|bytes| Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("a file hash")))
+        .transpose()?;
+    Ok(DocumentVersion {
+        id: row.id::<DocumentVersionId>(DocumentVersionRow::Id)?,
+        document: row.id::<DocumentId>(DocumentVersionRow::Document)?,
+        record_version: row.get(DocumentVersionRow::RecordVersion)?,
+        author: row.id::<UserId>(DocumentVersionRow::Author)?,
+        saved_at: row.time(DocumentVersionRow::SavedAt)?,
+        note: row.get(DocumentVersionRow::Note)?,
+        text: row.get(DocumentVersionRow::Text)?,
+        file,
+        file_name: row.get(DocumentVersionRow::FileName)?,
+        preview: PreviewStatus::from_code(&row.get::<String>(DocumentVersionRow::Preview)?)
+            .ok_or(StoreError::Corrupt("a preview state"))?,
+        number: row.get(DocumentVersionRow::Number)?,
+    })
+}
 
 /// The version of `document` with the number `number`.
 pub(super) async fn numbered(

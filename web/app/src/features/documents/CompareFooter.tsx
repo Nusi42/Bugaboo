@@ -30,7 +30,7 @@ export function CompareFooter({
           {t("common.close")}
         </Button>
       ) : null}
-      {loaded && document.may_change ? (
+      {loaded && document.may_new_version ? (
         <RestoreButton
           named
           project={project}

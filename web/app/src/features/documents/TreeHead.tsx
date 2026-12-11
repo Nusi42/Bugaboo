@@ -12,7 +12,7 @@ import {
 } from "@bugaboo/ui";
 
 import { addressInProject, paths } from "../../shared/paths.ts";
-import { showNewFolder, showNewPage } from "./actions.tsx";
+import { showNewFolder, showNewPage, showUpload } from "./actions.tsx";
 import { mayChangeDocuments, useSection } from "./section.ts";
 
 /** The button that opens *New*: a plus and the word. */
@@ -26,7 +26,7 @@ function NewButton({ label, onOpen }: ActionMenuTriggerProps) {
 }
 
 /**
- * What stands above the tree (UX §4.8): *+ New*, which offers a page and a folder at the top of the documents, for a
+ * What stands above the tree (UX §4.8): *+ New*, which offers a page, a folder and an upload at the top of the documents, for a
  * person who may change them. Inside a folder the same is in the folder's *More*.
  */
 export function TreeHead() {
@@ -54,6 +54,13 @@ export function TreeHead() {
               label: t("documents.new-folder"),
               onAction: () => {
                 showNewFolder(section, null);
+              },
+            },
+            {
+              id: "upload",
+              label: t("documents.upload-new"),
+              onAction: () => {
+                showUpload(section, null);
               },
             },
           ]}

@@ -21,6 +21,8 @@ export interface FormWindowProps {
    * says why. While it is given, the button that saves is off and points at that note.
    */
   readonly nothingToDo?: string | undefined;
+  /** The save is on its way: the button waits and cannot be pressed again. */
+  readonly pending?: boolean;
   /** More buttons of the footer, before *Cancel*: a way out that is not a save (*Delete*). */
   readonly extra?: ReactNode;
   readonly children: ReactNode;
@@ -36,20 +38,44 @@ const noMistakes: Mistakes = [];
 function SaveButton({
   form,
   why,
+  pending,
   children,
 }: {
   readonly form: string;
   readonly why: string | undefined;
+  readonly pending: boolean;
   readonly children: string;
 }) {
   return (
     <SubmitButton
       form={form}
       isDisabled={why !== undefined}
+      isPending={pending}
       {...(why === undefined ? {} : { describedBy: why })}
     >
       {children}
     </SubmitButton>
+  );
+}
+
+/** The buttons of the footer: `extra` first, then *Cancel*, then the button that saves. */
+function FooterActions({
+  extra,
+  onClose,
+  children,
+}: {
+  readonly extra: ReactNode;
+  readonly onClose: () => void;
+  readonly children: ReactNode;
+}) {
+  return (
+    <div {...partOf(part.windowFooterActions)}>
+      {extra}
+      <Button look={buttonLook.quiet} onPress={onClose}>
+        {t("common.cancel")}
+      </Button>
+      {children}
+    </div>
   );
 }
 
@@ -66,6 +92,7 @@ export function FormWindow({
   onClose,
   mistakes = noMistakes,
   nothingToDo,
+  pending = false,
   extra,
   children,
 }: FormWindowProps) {
@@ -83,15 +110,11 @@ export function FormWindow({
         }
       }}
       footer={
-        <div {...partOf(part.windowFooterActions)}>
-          {extra}
-          <Button look={buttonLook.quiet} onPress={onClose}>
-            {t("common.cancel")}
-          </Button>
-          <SaveButton form={formId} why={why}>
+        <FooterActions extra={extra} onClose={onClose}>
+          <SaveButton form={formId} why={why} pending={pending}>
             {submit}
           </SaveButton>
-        </div>
+        </FooterActions>
       }
     >
       <Form

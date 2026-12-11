@@ -85,7 +85,7 @@ export function VersionRow({
       </div>
       {newest ? null : (
         <div {...partOf(part.filesActions)}>
-          {document.may_change ? (
+          {document.may_new_version ? (
             <RestoreButton project={project} document={document} number={number} />
           ) : null}
           {document.versions.may_delete ? (

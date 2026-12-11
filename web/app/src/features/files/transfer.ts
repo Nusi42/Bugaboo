@@ -87,6 +87,8 @@ export interface Course {
    * with it later instead of starting over, and a refusal can throw it away.
    */
   readonly started: (upload: string) => void;
+  /** Stops the transfer where it stands when it is aborted: the next step rejects instead of going on. */
+  readonly signal?: Readonly<AbortSignal>;
 }
 
 /**
@@ -137,6 +139,7 @@ async function sendParts<D extends Sized, R>(
   state: UploadState,
   failures: number,
 ): Promise<UploadState> {
+  course.signal?.throwIfAborted();
   if (state.offset >= delivery.size) {
     return state;
   }
@@ -205,5 +208,6 @@ export async function sendFile<D extends Sized, R>(
   course.started(started.id);
   course.progress(started.offset);
   const sent = await sendParts(transport, delivery, file, course, started, 0);
+  course.signal?.throwIfAborted();
   return withTries(course, () => transport.finish(sent.id, delivery));
 }
