@@ -1,10 +1,21 @@
 import { t } from "@bugaboo/messages";
 
 import { documentAddress } from "../src/shared/document-address.ts";
-import { ada } from "./support/accounts.ts";
+import { ada, bob, signInThroughApi } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
-import { prepareVersions, versionedFile } from "./support/document-files-scene.ts";
-import { DOCUMENTS_PROJECT, documentIds, documents, showInfo } from "./support/documents.ts";
+import {
+  holdPageEditLock,
+  prepareVersions,
+  savePage,
+  versionedFile,
+} from "./support/document-files-scene.ts";
+import {
+  createDocument,
+  DOCUMENTS_PROJECT,
+  documentIds,
+  documents,
+  showInfo,
+} from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { setBox } from "./support/list-keys.ts";
@@ -172,4 +183,28 @@ test("doc_02 a text file is called a text file and Download is its one main butt
     "data-variant",
     /primary/u,
   );
+});
+
+test("doc_02 restoring a page that somebody is editing says who is editing it", async ({
+  page,
+  server,
+}) => {
+  const name = "Being edited";
+  const admin = await signInThroughApi(server, ada);
+  const id = await createDocument(admin, { kind: "page", name, text: "One.\n" });
+  await savePage(admin, id, "Two.\n", "Second");
+  await admin.dispose();
+  const editor = await signInThroughApi(server, bob);
+  await holdPageEditLock(editor, id);
+  await signIn(page, ada);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, id, name));
+  await showInfo(page);
+  await versionsOf(page)
+    .getByRole("button", { name: t("documents.versions.restore-named", { number: 1 }) })
+    .click();
+  // The answer names the person and the page, not a request that is "not valid".
+  const said = new RegExp(`${bob.name}.*${t("editing.this-page")}`, "u");
+  await expect(page.getByText(said)).toBeVisible();
+  await expect(page.getByText(t("error.request.invalid"))).toHaveCount(0);
+  await editor.dispose();
 });

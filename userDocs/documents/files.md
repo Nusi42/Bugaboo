@@ -1,6 +1,6 @@
 # Files in the documents
 
-A file of a project's documents shows its preview (a picture, a PDF or a text file), its name, its size and its type, and what you may do with it. Open it from the tree like a page.
+A file of a project's documents shows its preview (a picture or a PDF), its name, its size and its type, and what you may do with it. A text file has no picture; [comparing two versions](versions.md) shows its words. Open it from the tree like a page.
 
 ## Download and upload a new version
 

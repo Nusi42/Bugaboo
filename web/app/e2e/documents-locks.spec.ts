@@ -1,12 +1,14 @@
 import { t } from "@bugaboo/messages";
+
 import { documentAddress } from "../src/shared/document-address.ts";
 import { ada, bob } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
-import { lockedFile, prepareLocks } from "./support/document-files-scene.ts";
-import { DOCUMENTS_PROJECT, showInfo } from "./support/documents.ts";
+import { freeFile, lockedFile, pictureFile, prepareLocks } from "./support/document-files-scene.ts";
+import { DOCUMENTS_PROJECT, messageLike, showInfo } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { answerChecked, HELD_BACK, WAITING } from "./support/file-check-states.ts";
 import { signIn } from "./support/flows.ts";
+import { PREVIEW_WAIT_MS } from "./support/files.ts";
 
 // The lock for editing of a file and the virus check of its content (DOC-07, M11-Q7, ATT-05, ADR-0052, UX §4.8).
 
@@ -15,12 +17,6 @@ test.use({ preparation: { run: prepareLocks } });
 /** The address of the file of the scene. */
 function fileAddress(): string {
   return documentAddress(DOCUMENTS_PROJECT, lockedFile.id, lockedFile.name);
-}
-
-/** The pattern a message matches, with what the app writes into `placeholder` (a moment) left open. */
-function messageLike(text: string, placeholder: string): RegExp {
-  const escaped = text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`);
-  return new RegExp(escaped.replace(placeholder, ".+"), "u");
 }
 
 test("doc_07 a locked file shows its holder and only the holder uploads a new version", async ({
@@ -69,12 +65,12 @@ test("doc_07 a person locks a free file, uploads a new version and sees it liste
   page,
 }) => {
   await signIn(page, ada);
-  await page.goto(fileAddress());
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, freeFile.id, freeFile.name));
   await page.getByRole("button", { name: t("documents.lock.lock"), exact: true }).click();
   await page.getByRole("button", { name: t("documents.upload.open"), exact: true }).click();
   const window = page.getByRole("dialog");
   await window.locator('input[type="file"]').setInputFiles({
-    name: lockedFile.name,
+    name: freeFile.name,
     mimeType: "text/plain",
     buffer: Buffer.from("Ada's version."),
   });
@@ -88,22 +84,27 @@ test("doc_07 a person locks a free file, uploads a new version and sees it liste
 test("att_05 a document file waits for its check and then shows its preview", async ({ page }) => {
   await signIn(page, ada);
   let state: object | undefined = WAITING;
-  await page.route(`**/api/v1/projects/${DOCUMENTS_PROJECT}/documents/${lockedFile.id}`, (route) =>
+  const address = documentAddress(DOCUMENTS_PROJECT, pictureFile.id, pictureFile.name);
+  await page.route(`**/api/v1/projects/${DOCUMENTS_PROJECT}/documents/${pictureFile.id}`, (route) =>
     answerChecked(route, () => state),
   );
-  await page.goto(fileAddress());
+  const preview = page.getByRole("img", {
+    name: t("files.preview-of", { name: pictureFile.name }),
+  });
+  const download = page.getByRole("button", {
+    name: t("documents.download-named", { name: pictureFile.name }),
+  });
+  await page.goto(address);
   await expect(page.getByText(t("files.waiting-for-check"))).toBeVisible();
-  await expect(
-    page.getByRole("button", { name: t("documents.download-named", { name: lockedFile.name }) }),
-  ).toHaveCount(0);
+  await expect(download).toHaveCount(0);
+  await expect(preview).toHaveCount(0);
   await expectGoodInEveryLook(page);
-  // The check finds it clean: the file is read again and *Download* comes without a reload.
+  // The check finds it clean: the file is read again and its preview and *Download* come.
   state = undefined;
   await page.reload();
   await expect(page.getByText(t("files.waiting-for-check"))).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: t("documents.download-named", { name: lockedFile.name }) }),
-  ).toBeVisible();
+  await expect(download).toBeVisible();
+  await expect(preview).toBeVisible({ timeout: PREVIEW_WAIT_MS });
 });
 
 test("att_05 a held back file cannot be downloaded", async ({ page }) => {

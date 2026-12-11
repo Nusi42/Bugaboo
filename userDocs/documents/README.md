@@ -5,6 +5,10 @@ Every project has its **Documents**: folders, pages written in Bugaboo, and file
 - [Pages and folders](pages.md): the tree, creating and moving, reading and editing a page, saving with a change note
 - [Ready-made pages](ready-made-pages.md): the pages a new page can start from, and how an administrator changes them
 - [Chips and related issues](links.md): chips, *Related issues*, *Link an issue* and an issue's *Documents*
+- [Files and locks](files.md): a file's preview, downloading, uploading a new version and *Lock for editing*
+- [Versions](versions.md): the versions of a page or file, *Compare*, *Restore* and *Delete this version*
+- [The trash](trash.md): deleted folders, pages and files, how long the trash lists them, and *Restore*
+- [Restricted folders](restricted.md): limiting a folder or a page to some groups, and *Never sent to AI*
 
 ## Who sees and changes what
 

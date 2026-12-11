@@ -5,7 +5,7 @@ import { documentAddress } from "../../src/shared/document-address.ts";
 import { ada, bob, ownId, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { addToGroup, createGroup } from "./access.ts";
 import { DOCUMENTS_PROJECT, documentIds, prepareDocuments } from "./documents.ts";
-import { type Pictured } from "./files.ts";
+import { screenshot, type Pictured } from "./files.ts";
 
 // The scene of the tests of the files, versions, locks and the trash of documents (DOC-02, DOC-03, DOC-07, DOC-08,
 // ATT-05): the scene of the documents (`documents.ts`), with files and the trash on top.
@@ -114,6 +114,22 @@ export async function savePage(
   return saved.version;
 }
 
+/** Takes the edit lock of a page of WEB as the person behind `session` and keeps it: somebody is editing the page. */
+export async function holdPageEditLock(session: ApiSession, page: string): Promise<void> {
+  const read = dataOf(
+    await session.client.GET("/api/v1/projects/{project}/documents/{document}", {
+      params: { path: { project: DOCUMENTS_PROJECT, document: page } },
+    }),
+  );
+  const target = { record: { kind: "document", id: read.record_id }, part: "page" } as const;
+  const taken = dataOf(
+    await session.client.POST("/api/v1/edit-locks", {
+      body: { target, editor_id: crypto.randomUUID() },
+    }),
+  );
+  expect(taken.kind).toBe("taken");
+}
+
 /** Locks a file of WEB for editing as the person behind `session`. */
 export async function lockFile(session: ApiSession, file: string): Promise<void> {
   const params = { path: { project: DOCUMENTS_PROJECT, document: file } };
@@ -181,6 +197,12 @@ export async function prepareVersions(server: Instance): Promise<void> {
 /** The file of the scene of locks and checks, once the scene is made. */
 export const lockedFile = { name: "budget.txt", id: "", bobId: "" };
 
+/** A file of the scene of locks that nobody holds the lock of: a test locks it itself. */
+export const freeFile = { name: "free.txt", id: "" };
+
+/** A picture of the scene of locks, which has a preview once it is made: the file of the virus check's tests. */
+export const pictureFile = { name: "sketch.png", id: "" };
+
 /** A file of the scene of locks that Ada herself holds the lock of, and its address once the scene is made. */
 export const heldFile = { name: "mine.txt", id: "" };
 
@@ -197,6 +219,8 @@ export async function prepareLocks(server: Instance): Promise<void> {
   lockedFile.bobId = await ownId(bobSession);
   lockedFile.id = await uploadFile(admin, textFile(lockedFile.name, "Money."));
   await lockFile(bobSession, lockedFile.id);
+  freeFile.id = await uploadFile(admin, textFile(freeFile.name, "Free."));
+  pictureFile.id = await uploadFile(admin, screenshot(pictureFile.name));
   heldFile.id = await uploadFile(admin, textFile(heldFile.name, "Mine."));
   await lockFile(admin, heldFile.id);
   const design = await createGroup(admin, "Design");
@@ -207,7 +231,7 @@ export async function prepareLocks(server: Instance): Promise<void> {
 }
 
 /** Restricts a folder of WEB to groups (by ID), as *Restricted* does. */
-async function restrictFolder(
+export async function restrictFolder(
   session: ApiSession,
   folder: string,
   groups: readonly string[],

@@ -16158,5 +16158,5 @@ textarea,
 
 [data-part="documents.option"] {
   padding-block-start: var(--space-3);
-  border-top: var(--border-width) solid var(--border);
+  border-top: var(--border-width) solid var(--border-control);
 }

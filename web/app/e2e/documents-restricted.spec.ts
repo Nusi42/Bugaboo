@@ -2,36 +2,23 @@ import { t } from "@bugaboo/messages";
 
 import { documentAddress } from "../src/shared/document-address.ts";
 import { addressInProject, paths } from "../src/shared/paths.ts";
-import { addToGroup, createGroup } from "./support/access.ts";
-import { ada, bob, ownId, signInThroughApi } from "./support/accounts.ts";
+import { ada, bob } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import {
   chooseInRow,
   DOCUMENTS_PROJECT,
   documentIds,
   documents,
-  prepareDocuments,
   treeOf,
 } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
+import { prepareRestricted, GROUP } from "./support/restricted-scene.ts";
 import { setBox } from "./support/list-keys.ts";
 
 // *Restricted* of a folder (DOC-03, M11-Q1, UX §4.8): set for a group in its window, and gone for a person outside it.
 
-const GROUP = "Design";
-
-test.use({
-  preparation: {
-    run: async (server) => {
-      await prepareDocuments(server);
-      const admin = await signInThroughApi(server, ada);
-      const group = await createGroup(admin, GROUP);
-      await addToGroup(admin, group, await ownId(admin));
-      await admin.dispose();
-    },
-  },
-});
+test.use({ preparation: { run: prepareRestricted } });
 
 test("doc_03 a restricted folder is set for a group and gone for a person outside it", async ({
   page,

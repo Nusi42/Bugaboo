@@ -3,6 +3,7 @@ import { t } from "@bugaboo/messages";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import { documentAddress } from "../../src/shared/document-address.ts";
+import { addressInProject, paths } from "../../src/shared/paths.ts";
 import { ada, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { prepareWeb } from "./issues.ts";
 
@@ -181,4 +182,20 @@ export async function showInfo(page: Page): Promise<void> {
 /** *Edit* of the open page: beside its name, or in the bar of a phone. */
 export function editButton(page: Page): Locator {
   return page.getByRole("button", { name: t("documents.edit"), exact: true });
+}
+
+/** The pattern a message matches, with what the app writes into `placeholder` (a moment) left open. */
+export function messageLike(text: string, placeholder: string): RegExp {
+  const escaped = text.replaceAll(/[$()*+.?[\\\]^{|}]/gu, String.raw`\$&`);
+  return new RegExp(escaped.replace(placeholder, ".+"), "u");
+}
+
+/** Opens the documents of WEB. */
+export async function openDocumentsOfWeb(page: Page): Promise<void> {
+  await page.goto(addressInProject(paths.projectDocuments, DOCUMENTS_PROJECT));
+}
+
+/** Opens a folder, page or file of WEB that the test made, by its address and name. */
+export async function openById(page: Page, id: string, name: string): Promise<void> {
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, id, name));
 }

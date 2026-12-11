@@ -21708,5 +21708,5 @@ part "documents.version" {
 
 part "documents.option" {
     padding-block-start "$space-3"
-    border-top "$border-width solid $border"
+    border-top "$border-width solid $border-control"
 }
