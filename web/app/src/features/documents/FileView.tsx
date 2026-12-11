@@ -48,7 +48,7 @@ function FileActions({
   return (
     <div {...partOf(part.row)}>
       {body.given ? <DownloadButton project={project} file={file} /> : null}
-      {file.may_new_version ? (
+      {file.versions.may_new_version ? (
         <Button
           look={buttonLook.quiet}
           onPress={() => {
@@ -75,7 +75,7 @@ function FileActions({
 /**
  * A file of the documents (DOC-02, DOC-07, ATT-05): what it is with its preview, why it cannot be given while its virus
  * check waits or held it back, the lock for editing with its badge, *Download* and *Upload new version*. The server
- * decides what is offered (`may_new_version`, `given`, the lock); nothing is worked out here.
+ * decides what is offered (`versions.may_new_version`, `given`, the lock); nothing is worked out here.
  */
 export function FileView({
   project,

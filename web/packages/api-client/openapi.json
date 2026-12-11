@@ -30568,7 +30568,6 @@
           "changed_at",
           "in_trash",
           "may_change",
-          "may_new_version",
           "may_delete",
           "restriction",
           "own_fields",
@@ -30634,10 +30633,6 @@
           "may_delete": {
             "type": "boolean",
             "description": "Whether the reader may delete it into the trash and restore it (*Delete documents*)."
-          },
-          "may_new_version": {
-            "type": "boolean",
-            "description": "Whether the reader may upload a new version of it or restore an older one: they may change it\nand no lock of somebody else holds it."
           },
           "name": {
             "type": "string",
@@ -44386,11 +44381,15 @@
       "VersionRightsItem": {
         "type": "object",
         "description": "What the reader may do with the versions of a document.",
-        "required": ["may_delete"],
+        "required": ["may_delete", "may_new_version"],
         "properties": {
           "may_delete": {
             "type": "boolean",
             "description": "Whether the reader may delete an older version for good (*Delete this version*, with\n*Manage versions*)."
+          },
+          "may_new_version": {
+            "type": "boolean",
+            "description": "Whether the reader may upload a new version of it or restore an older one: they may change it\nand no lock of somebody else holds it."
           }
         }
       },

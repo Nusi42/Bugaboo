@@ -549,15 +549,15 @@ async fn doc_07_only_the_holder_of_a_file_lock_is_told_that_a_new_version_may_be
         // Without a lock anybody who may change documents may make a new version.
         for browser in [&mut ada, &mut bob] {
             let shown = ok(&get(browser, acme, &plan).await?)?.clone();
-            assert_eq!(shown["may_new_version"], true, "{shown}");
+            assert_eq!(shown["versions"]["may_new_version"], true, "{shown}");
         }
         ok(&lock(&mut bob, acme, &plan).await?)?;
         // Ada may change documents, but Bob holds the lock: the one right the screen follows is off for her.
         let hers = ok(&get(&mut ada, acme, &plan).await?)?.clone();
         assert_eq!(hers["may_change"], true, "{hers}");
-        assert_eq!(hers["may_new_version"], false, "{hers}");
+        assert_eq!(hers["versions"]["may_new_version"], false, "{hers}");
         let his = ok(&get(&mut bob, acme, &plan).await?)?.clone();
-        assert_eq!(his["may_new_version"], true, "{his}");
+        assert_eq!(his["versions"]["may_new_version"], true, "{his}");
         Ok(())
     })
     .await

@@ -250,9 +250,6 @@ pub(crate) struct DocumentItem {
     in_trash: bool,
     /// Whether the reader may rename, move and change it (*Change documents*).
     may_change: bool,
-    /// Whether the reader may upload a new version of it or restore an older one: they may change it
-    /// and no lock of somebody else holds it.
-    may_new_version: bool,
     /// Whether the reader may delete it into the trash and restore it (*Delete documents*).
     may_delete: bool,
     /// What the reader is told of its restrictions.
@@ -341,6 +338,9 @@ pub(crate) struct VersionRightsItem {
     /// Whether the reader may delete an older version for good (*Delete this version*, with
     /// *Manage versions*).
     may_delete: bool,
+    /// Whether the reader may upload a new version of it or restore an older one: they may change it
+    /// and no lock of somebody else holds it.
+    may_new_version: bool,
 }
 
 /// The lock for editing of a file (*Lock for editing*).
@@ -430,13 +430,13 @@ impl From<&DocumentView> for DocumentItem {
             file: view.file.as_ref().map(DocumentFileBody::from),
             in_trash: view.in_trash,
             may_change: view.may.change,
-            may_new_version: view.may_new_version,
             may_delete: view.may.delete,
             restriction: DocumentRestrictionBody::from(&view.restriction),
             following: view.following,
             own_fields: view.own_fields.clone(),
             versions: VersionRightsItem {
                 may_delete: view.may.manage_versions,
+                may_new_version: view.may_new_version,
             },
             lock: view.lock.as_ref().map(FileLockItem::from),
             written_by: view

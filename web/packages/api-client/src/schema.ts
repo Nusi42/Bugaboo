@@ -9476,11 +9476,6 @@ export interface components {
       may_change: boolean;
       /** @description Whether the reader may delete it into the trash and restore it (*Delete documents*). */
       may_delete: boolean;
-      /**
-       * @description Whether the reader may upload a new version of it or restore an older one: they may change it
-       *     and no lock of somebody else holds it.
-       */
-      may_new_version: boolean;
       /** @description What it is called, unique among what its folder holds. */
       name: string;
       /** @description The *Change note* of the newest version of a document, if it has one. */
@@ -16573,6 +16568,11 @@ export interface components {
        *     *Manage versions*).
        */
       may_delete: boolean;
+      /**
+       * @description Whether the reader may upload a new version of it or restore an older one: they may change it
+       *     and no lock of somebody else holds it.
+       */
+      may_new_version: boolean;
     };
     /** @description The versions of the records asked about, in the order asked. */
     VersionsBody: {
