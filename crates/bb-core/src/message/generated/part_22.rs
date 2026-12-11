@@ -44,6 +44,9 @@ pub const DOCUMENTS_CHANGE_NOTE_HINT: MessageKey = MessageKey::new("documents.ch
 /// The message `documents.found-in-file`.
 pub const DOCUMENTS_FOUND_IN_FILE: MessageKey = MessageKey::new("documents.found-in-file");
 
+/// The message `documents.restricted.note`.
+pub const DOCUMENTS_RESTRICTED_NOTE: MessageKey = MessageKey::new("documents.restricted.note");
+
 /// The message `error.request.wrong-origin`.
 pub const ERROR_REQUEST_WRONG_ORIGIN: MessageKey = MessageKey::new("error.request.wrong-origin");
 

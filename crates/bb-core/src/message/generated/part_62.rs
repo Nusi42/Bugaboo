@@ -61,6 +61,10 @@ pub const CONNECT_WHERE_COMPUTER: MessageKey = MessageKey::new("connect.where-co
 /// The message `dashboards.move-down`.
 pub const DASHBOARDS_MOVE_DOWN: MessageKey = MessageKey::new("dashboards.move-down");
 
+/// The message `documents.restricted.title-failed`.
+pub const DOCUMENTS_RESTRICTED_TITLE_FAILED: MessageKey =
+    MessageKey::new("documents.restricted.title-failed");
+
 /// The message `documents.search-label`.
 pub const DOCUMENTS_SEARCH_LABEL: MessageKey = MessageKey::new("documents.search-label");
 

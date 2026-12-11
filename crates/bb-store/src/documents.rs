@@ -1,6 +1,5 @@
-//! The adapter of the document port (`bb_app::documents::DocumentStore`): the folders, documents
-//! and versions of the documents of the projects (DOC-01, DOC-02, ADR-0051).
-//!
+//! The adapter of the document port (`bb_app::documents::DocumentStore`): folders, documents and
+//! versions of the documents of the projects (DOC-01, DOC-02, ADR-0051).
 //! A read of a folder is two statements, one for its folders and one for its documents, however
 //! many it holds; a page with its newest version is one more (PERF-N1). The locks for editing of
 //! files are in `locks.rs`, the documents past their keep period in `old.rs`.
