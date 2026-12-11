@@ -266,10 +266,10 @@ impl<S: AuthStore> Ctx<'_, S> {
             in_trash: entry.in_trash(),
             may: DocumentRights {
                 change: may_change,
-                new_version: may_change && lock.as_ref().is_none_or(|held| held.mine),
                 delete: held.allows(Permission::DeleteDocuments),
                 manage_versions: held.allows(Permission::ManageVersions),
             },
+            may_new_version: may_change && lock.as_ref().is_none_or(|held| held.mine),
             lock,
             restriction,
             following,

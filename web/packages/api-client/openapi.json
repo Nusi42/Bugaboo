@@ -30397,7 +30397,7 @@
           "lock": {
             "oneOf": [
               {
-                "$ref": "#/components/schemas/FileLockItem",
+                "$ref": "#/components/schemas/EntryLockRef",
                 "description": "The lock for editing of a file, while one holds: the tree shows its badge."
               },
               {
@@ -31126,6 +31126,30 @@
         "type": "string",
         "description": "What an entry of a project's Documents is.",
         "enum": ["folder", "page", "file"]
+      },
+      "EntryLockRef": {
+        "type": "object",
+        "description": "The lock for editing of a file as the list of a folder names it: who holds it and since when, and what the\nreader may do, for the badge of the tree.",
+        "required": ["holder", "since", "mine", "may_unlock"],
+        "properties": {
+          "holder": {
+            "$ref": "#/components/schemas/PersonRef",
+            "description": "Who holds it, as the reader may see people of the kind *Last changed by*."
+          },
+          "may_unlock": {
+            "type": "boolean",
+            "description": "Whether the reader may *Unlock* it."
+          },
+          "mine": {
+            "type": "boolean",
+            "description": "Whether the reader holds it."
+          },
+          "since": {
+            "type": "string",
+            "description": "Since when.",
+            "format": "date-time"
+          }
+        }
       },
       "ErrorCode": {
         "type": "string",

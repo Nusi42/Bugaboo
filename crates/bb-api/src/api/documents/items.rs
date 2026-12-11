@@ -91,7 +91,7 @@ pub(crate) struct DocumentEntryItem {
     restricted: Option<bool>,
     /// The lock for editing of a file, while one holds: the tree shows its badge.
     #[serde(skip_serializing_if = "Option::is_none")]
-    lock: Option<FileLockItem>,
+    lock: Option<EntryLockRef>,
 }
 
 impl Masked for DocumentEntryItem {}
@@ -105,7 +105,7 @@ impl From<&EntryView> for DocumentEntryItem {
             changed_at: Some(entry.changed_at.to_string()),
             version: Some(entry.version),
             restricted: Some(entry.restricted),
-            lock: entry.lock.as_ref().map(FileLockItem::from),
+            lock: entry.lock.as_ref().map(EntryLockRef::from),
         }
     }
 }
@@ -370,6 +370,31 @@ impl From<&FileLockView> for FileLockItem {
     }
 }
 
+/// The lock for editing of a file as the list of a folder names it: who holds it and since when, and what the
+/// reader may do, for the badge of the tree.
+#[derive(Serialize, ToSchema)]
+pub(crate) struct EntryLockRef {
+    /// Who holds it, as the reader may see people of the kind *Last changed by*.
+    holder: PersonRef,
+    /// Since when.
+    since: String,
+    /// Whether the reader holds it.
+    mine: bool,
+    /// Whether the reader may *Unlock* it.
+    may_unlock: bool,
+}
+
+impl From<&FileLockView> for EntryLockRef {
+    fn from(lock: &FileLockView) -> Self {
+        Self {
+            holder: lock.holder.clone(),
+            since: lock.since.to_string(),
+            mine: lock.mine,
+            may_unlock: lock.may_unlock,
+        }
+    }
+}
+
 /// The groups a folder or a document is restricted to; none takes the restriction away.
 #[derive(Deserialize, ToSchema)]
 #[serde(deny_unknown_fields)]
@@ -405,7 +430,7 @@ impl From<&DocumentView> for DocumentItem {
             file: view.file.as_ref().map(DocumentFileBody::from),
             in_trash: view.in_trash,
             may_change: view.may.change,
-            may_new_version: view.may.new_version,
+            may_new_version: view.may_new_version,
             may_delete: view.may.delete,
             restriction: DocumentRestrictionBody::from(&view.restriction),
             following: view.following,
@@ -641,10 +666,9 @@ mod tests {
             changed_at: Some(String::new()),
             version: Some(1),
             restricted: Some(false),
-            lock: Some(FileLockItem {
+            lock: Some(EntryLockRef {
                 holder: PersonRef::Someone,
                 since: String::new(),
-                ends_at: String::new(),
                 mine: false,
                 may_unlock: false,
             }),

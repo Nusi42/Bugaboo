@@ -379,6 +379,10 @@ pub struct DocumentView {
     pub in_trash: bool,
     /// What the person may do with it.
     pub may: DocumentRights,
+    /// Whether a new version may be uploaded, or an older one restored: it may be changed and no
+    /// lock of somebody else holds it. The one answer of the screen for both, as the server
+    /// judges them.
+    pub may_new_version: bool,
     /// The lock for editing of a file, while one holds.
     pub lock: Option<FileLockView>,
     /// What the person is told of its restrictions.
@@ -436,9 +440,6 @@ pub struct RestrictionView {
 pub struct DocumentRights {
     /// Rename, move and change it (*Change documents*).
     pub change: bool,
-    /// Upload a new version of it, or restore an older one: it may be changed and no lock of
-    /// somebody else holds it. The one answer of the screen for both, as the server judges them.
-    pub new_version: bool,
     /// Delete it into the trash and restore it (*Delete documents*).
     pub delete: bool,
     /// Delete an older version of it for good (*Manage versions*).

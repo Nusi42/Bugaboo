@@ -9375,7 +9375,7 @@ export interface components {
       /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
       id?: string | null;
       kind?: components["schemas"]["EntryKind"] | null;
-      lock?: components["schemas"]["FileLockItem"] | null;
+      lock?: components["schemas"]["EntryLockRef"] | null;
       /** @description What it is called. */
       name?: string | null;
       /** @description Whether it or a folder above it is restricted: the tree marks it quietly. Never says to whom. */
@@ -9733,6 +9733,23 @@ export interface components {
      * @enum {string}
      */
     EntryKind: "folder" | "page" | "file";
+    /**
+     * @description The lock for editing of a file as the list of a folder names it: who holds it and since when, and what the
+     *     reader may do, for the badge of the tree.
+     */
+    EntryLockRef: {
+      /** @description Who holds it, as the reader may see people of the kind *Last changed by*. */
+      holder: components["schemas"]["PersonRef"];
+      /** @description Whether the reader may *Unlock* it. */
+      may_unlock: boolean;
+      /** @description Whether the reader holds it. */
+      mine: boolean;
+      /**
+       * Format: date-time
+       * @description Since when.
+       */
+      since: string;
+    };
     /**
      * @description What went wrong. Clients react to this text, which never changes.
      * @enum {string}

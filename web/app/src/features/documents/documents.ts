@@ -39,12 +39,14 @@ export interface Entry {
 }
 
 /** What the menu and the badge of a file need of its lock for editing: who holds it and since when, and whether the person holds it and may end it. */
-export type EntryLock = Pick<Schema<"FileLockItem">, "mine" | "holder" | "since"> & {
+export type EntryLock = Pick<Schema<"EntryLockRef">, "mine" | "holder" | "since"> & {
   readonly mayUnlock: boolean;
 };
 
 /** The lock of an entry as the screens use it, from the lock the server shows. */
-export function entryLockOf(lock: Schema<"FileLockItem">): EntryLock {
+export function entryLockOf(
+  lock: Pick<Schema<"EntryLockRef">, "mine" | "holder" | "since" | "may_unlock">,
+): EntryLock {
   return { mine: lock.mine, holder: lock.holder, since: lock.since, mayUnlock: lock.may_unlock };
 }
 
