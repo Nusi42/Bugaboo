@@ -104,6 +104,9 @@ pub const LAYOUTS_FORM: MessageKey = MessageKey::new("layouts.form");
 /// The message `mail-server.connection`.
 pub const MAIL_SERVER_CONNECTION: MessageKey = MessageKey::new("mail-server.connection");
 
+/// The message `markdown.item-done`.
+pub const MARKDOWN_ITEM_DONE: MessageKey = MessageKey::new("markdown.item-done");
+
 /// The message `nav.notifications`.
 pub const NAV_NOTIFICATIONS: MessageKey = MessageKey::new("nav.notifications");
 

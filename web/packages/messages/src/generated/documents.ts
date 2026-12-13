@@ -77,8 +77,6 @@ export const messages = {
   "documents.table-tool": "Table",
   "documents.image-tool": "Image",
   "documents.code-tool": "Code",
-  "documents.item-done": "Done",
-  "documents.item-not-done": "Not done",
   "documents.image-title": "Add an image",
   "documents.image-address": "Address of the image",
   "documents.image-description": "What the image shows",

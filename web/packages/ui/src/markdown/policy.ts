@@ -1,5 +1,5 @@
 import { isSafeHtml, trustedTypesPolicyName, type SafeHtml } from "@bugaboo/api-client";
-import { useLayoutEffect, useRef, type RefObject } from "react";
+import { createContext, useContext, useLayoutEffect, useRef, type RefObject } from "react";
 
 /*
  * The one Trusted Types policy of the app (SEC-13, ADR-0011). Its name is written once, in
@@ -28,6 +28,15 @@ function isTrustedTypes(value: unknown): value is TrustedTypes {
   );
 }
 
+/** The words a screen reader hears for the box of an item of a checklist (the app gives them at its root). */
+export interface ChecklistWords {
+  readonly done: string;
+  readonly notDone: string;
+}
+
+/** The words of the boxes of checklists, for every text of a person the app shows. */
+export const ChecklistWordsContext = createContext<ChecklistWords>({ done: "", notDone: "" });
+
 let policy: ReturnType<TrustedTypes["createPolicy"]> | undefined;
 
 /**
@@ -51,14 +60,19 @@ function trustedHtml(html: string): string {
 export function useHtml(safe: SafeHtml): RefObject<HTMLDivElement | null> {
   const box = useRef<HTMLDivElement>(null);
   const html = isSafeHtml(safe) ? safe.html : "";
+  const words = useContext(ChecklistWordsContext);
   useLayoutEffect(() => {
     if (box.current !== null) {
       box.current.innerHTML = trustedHtml(html);
+      // The box of an item of a checklist says whether the item is done; `bb-markdown` has no words of its own.
+      for (const item of box.current.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
+        item.setAttribute("aria-label", item.checked ? words.done : words.notDone);
+      }
       // A code block that is wider than the text scrolls sideways: the keyboard has to reach it.
       for (const block of box.current.querySelectorAll("pre")) {
         block.tabIndex = 0;
       }
     }
-  }, [html]);
+  }, [html, words]);
   return box;
 }

@@ -58,9 +58,6 @@ pub const DASHBOARDS_SPAN_MY_WEEK: MessageKey = MessageKey::new("dashboards.span
 /// The message `data-exports.col.file`.
 pub const DATA_EXPORTS_COL_FILE: MessageKey = MessageKey::new("data-exports.col.file");
 
-/// The message `documents.item-done`.
-pub const DOCUMENTS_ITEM_DONE: MessageKey = MessageKey::new("documents.item-done");
-
 /// The message `documents.move-here`.
 pub const DOCUMENTS_MOVE_HERE: MessageKey = MessageKey::new("documents.move-here");
 

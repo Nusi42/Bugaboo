@@ -4,6 +4,9 @@ import { partOf } from "../parts.ts";
 import { part } from "../tokens.ts";
 import { useHtml } from "./policy.ts";
 
+/** The words of the boxes of checklists, which the app gives at its root. */
+export { ChecklistWordsContext } from "./policy.ts";
+
 export interface MarkdownViewProps {
   /** Safe HTML from `bb-markdown`: from the server, or from the preview of the editor. */
   readonly html: SafeHtml;

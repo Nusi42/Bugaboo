@@ -83,6 +83,9 @@ pub const MAIL_TEST_TEXT: MessageKey = MessageKey::new("mail.test-text");
 /// The message `many-changes.dialog-text`.
 pub const MANY_CHANGES_DIALOG_TEXT: MessageKey = MessageKey::new("many-changes.dialog-text");
 
+/// The message `markdown.item-not-done`.
+pub const MARKDOWN_ITEM_NOT_DONE: MessageKey = MessageKey::new("markdown.item-not-done");
+
 /// The message `nav.my-settings`.
 pub const NAV_MY_SETTINGS: MessageKey = MessageKey::new("nav.my-settings");
 

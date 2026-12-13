@@ -11132,6 +11132,10 @@ textarea,
 
 [data-part="markdown"] [contenteditable] input[type="checkbox"] {
   margin: 0;
+  width: var(--size-target-least);
+  height: var(--size-target-least);
+  flex: none;
+  align-self: center;
   accent-color: var(--accent);
 }
 
@@ -16186,6 +16190,7 @@ textarea,
 }
 
 [data-part="documents.version"] {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;

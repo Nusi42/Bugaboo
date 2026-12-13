@@ -15,6 +15,7 @@ import { formatAgo } from "../../shared/format.ts";
 import { itemsOf } from "../../shared/paged.ts";
 import { personName } from "../../shared/person.ts";
 import { useNow } from "../../shared/use-now.ts";
+import { WrittenBy } from "../../shared/WrittenBy.tsx";
 import { entryKind, useFolderPath, useVersions, type DocumentShown } from "./documents.ts";
 import { ReachDocument } from "./reach.tsx";
 
@@ -44,7 +45,8 @@ function useChangedLine(item: DocumentShown): { readonly line: string; readonly 
 }
 
 /**
- * The line over the name: the folders the document is in, then its newest version and who changed it and when. It
+ * The line over the name: the folders the document is in, then its newest version and who changed it and when, and how
+ * a page made with AI was written. It
  * waits in the hold of the head until the folders and the versions have come, so its words never move once seen
  * (UX §6.4).
  */
@@ -61,6 +63,8 @@ function HeadLine({ item }: { readonly item: DocumentShown }) {
         </span>
       ))}
       <span>{changed.line}</span>
+      {/* A page made with AI says so wherever it is read (COMP-08), as a description and a comment do. */}
+      <WrittenBy mark={item.written_by} />
     </p>
   );
 }

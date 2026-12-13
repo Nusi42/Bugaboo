@@ -10898,8 +10898,13 @@ base "[data-part=markdown] [contenteditable] li:has(> label > input[type=checkbo
     min-width 0
 }
 
+// The box is a control here (it ticks the item), so it is as large as the least target (WCAG 2.5.8).
 base "[data-part=markdown] [contenteditable] input[type=checkbox]" {
     margin 0
+    width "$size-target-least"
+    height "$size-target-least"
+    flex none
+    align-self center
     accent-color "$accent"
 }
 
@@ -21738,7 +21743,9 @@ part "documents.badge" {
     use "sunken-box"
 }
 
+// The row is the frame of what it holds: the hidden input of its box stays inside it, not at the top of the list.
 part "documents.version" {
+    position relative
     display flex
     flex-wrap wrap
     align-items center

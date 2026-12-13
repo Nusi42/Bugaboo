@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { HoldWords } from "@bugaboo/ui";
+import { ChecklistWordsContext, HoldWords } from "@bugaboo/ui";
 import { Outlet, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { RouterProvider as LinkRouter } from "react-aria-components";
@@ -25,7 +25,12 @@ export function Root() {
     >
       {/* What a screen reader hears while a screen waits for its first reads (UX §6.4). */}
       <HoldWords value={t("common.loading")}>
-        <Outlet />
+        {/* What a screen reader hears for the box of an item of a checklist in a text. */}
+        <ChecklistWordsContext
+          value={{ done: t("markdown.item-done"), notDone: t("markdown.item-not-done") }}
+        >
+          <Outlet />
+        </ChecklistWordsContext>
       </HoldWords>
     </LinkRouter>
   );

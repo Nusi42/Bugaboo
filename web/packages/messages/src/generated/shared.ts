@@ -234,6 +234,8 @@ export const messages = {
   "appearance.spacing.compact": "Compact",
   "appearance.larger-text": "Larger text",
   "appearance.less-motion": "Less motion",
+  "markdown.item-done": "Done",
+  "markdown.item-not-done": "Not done",
   "markdown.write": "Write",
   "markdown.preview": "Preview",
   "markdown.toolbar": "Formatting",
