@@ -19,6 +19,7 @@
 use clap as _;
 use tokio as _;
 
+mod add;
 mod agents_work;
 mod ai_setup;
 mod boards;
@@ -52,7 +53,9 @@ mod large;
 mod large_agents;
 mod large_build;
 mod large_check;
+mod large_check_documents;
 mod large_dates;
+mod large_documents;
 mod large_files;
 mod large_ids;
 mod large_org;
@@ -61,6 +64,7 @@ mod large_time;
 mod large_views;
 mod large_write;
 mod names;
+mod open;
 mod organization;
 mod own_workflow;
 mod password;
@@ -84,6 +88,7 @@ mod together_team;
 mod views_work;
 mod world_lookup;
 
+pub use add::{ADDED_BEFORE_START, add_to};
 pub use bb_dev_words::sample::{Layout, OrganizationNames, ProjectNames, SubProjectNames};
 pub use clock::SampleClock;
 pub use dump::Dump;

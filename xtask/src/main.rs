@@ -263,6 +263,10 @@ enum DatasetKind {
         /// of the large dataset and is the same both times.
         #[arg(long)]
         check: bool,
+        /// Instead: add the folders, pages and files to the datasets made without them, after
+        /// moving them to the newest schema; give the --issues they were made with.
+        #[arg(long, conflicts_with_all = ["check", "seed"])]
+        add_documents: bool,
     },
 }
 
@@ -526,7 +530,7 @@ fn request_of(kind: DatasetKind) -> dataset::Request {
             out,
             check,
             fixed,
-            large: false,
+            large: None,
             databases: Vec::new(),
         },
         DatasetKind::Large {
@@ -534,6 +538,7 @@ fn request_of(kind: DatasetKind) -> dataset::Request {
             database,
             issues,
             check,
+            add_documents,
         } => dataset::Request {
             seed,
             issues,
@@ -541,7 +546,11 @@ fn request_of(kind: DatasetKind) -> dataset::Request {
             out: None,
             check,
             fixed: false,
-            large: true,
+            large: Some(if add_documents {
+                dataset::LargeAction::AddDocuments
+            } else {
+                dataset::LargeAction::Create
+            }),
             databases: database.into_iter().collect(),
         },
     }

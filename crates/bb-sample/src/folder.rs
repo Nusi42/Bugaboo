@@ -69,6 +69,37 @@ impl Output {
         })
     }
 
+    /// The folder of a sample made before, as it is, with the seed and the start moment its marker
+    /// says: for an addition to it ([`crate::add_to`]).
+    ///
+    /// # Errors
+    /// [`SampleError::NotASampleFolder`] for a folder without a readable marker.
+    pub fn existing(root: &Path, layout: &Layout) -> Result<(Self, u64, i64), SampleError> {
+        let not_one = || SampleError::NotASampleFolder(root.to_path_buf());
+        let text = fs::read_to_string(root.join(&layout.marker_file)).map_err(|_| not_one())?;
+        let marker: serde_json::Value = serde_json::from_str(&text).map_err(|_| not_one())?;
+        let seed = marker[layout.marker_seed_key.as_str()]
+            .as_u64()
+            .ok_or_else(not_one)?;
+        let start = marker[layout.marker_start_key.as_str()]
+            .as_i64()
+            .ok_or_else(not_one)?;
+        let output = Self {
+            root: root.to_path_buf(),
+            layout: layout.clone(),
+        };
+        Ok((output, seed, start))
+    }
+
+    /// The text of the file with the passwords.
+    ///
+    /// # Errors
+    /// The errors of the file system.
+    pub fn read_sign_in(&self) -> Result<String, SampleError> {
+        let path = self.sign_in_file();
+        fs::read_to_string(&path).map_err(|error| SampleError::folder(&path, &error))
+    }
+
     /// Writes the marker, from now on the folder may be emptied by the next run, and the file that
     /// keeps everything in the folder out of Git.
     ///
@@ -235,6 +266,27 @@ mod tests {
             fs::read_to_string(temp.path().join("notes.txt")).unwrap(),
             "mine"
         );
+    }
+
+    #[test]
+    fn a_marked_folder_is_opened_as_it_is_with_its_seed_and_start() {
+        let temp = tempfile::tempdir().unwrap();
+        let output = Output::prepare(temp.path(), &layout()).unwrap();
+        output.mark(7, 1_800_000_000).unwrap();
+        output
+            .write_sign_in("ana@bugaboo.example\tsecret\n")
+            .unwrap();
+        let (again, seed, start) = Output::existing(temp.path(), &layout()).unwrap();
+        assert_eq!((seed, start), (7, 1_800_000_000));
+        assert_eq!(
+            again.read_sign_in().unwrap(),
+            "ana@bugaboo.example\tsecret\n"
+        );
+        let empty = tempfile::tempdir().unwrap();
+        assert!(matches!(
+            Output::existing(empty.path(), &layout()),
+            Err(SampleError::NotASampleFolder(_))
+        ));
     }
 
     #[test]

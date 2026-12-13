@@ -16,6 +16,9 @@
 //! - **Releases (M10):** every issue planned for a release names one of the biggest project and
 //!   stands in it or a sub-project, and in a family big enough some issues are planned for one and
 //!   some found in one (`crate::large_views`).
+//! - **Documents (DOC-01 to DOC-05):** the folders, pages and files hold what was made and the
+//!   limits of a project and a folder, and their links, versions and texts are there
+//!   (`crate::large_check_documents`).
 //!
 //! Every issue is read when there are few; with many, every n-th, so the check stays a matter of
 //! minutes.
@@ -73,6 +76,8 @@ pub struct Facts {
     pub(crate) contributors: Vec<UserId>,
     /// The own field *Cost center*.
     pub(crate) cost_center: Option<FieldId>,
+    /// The documents that were made.
+    pub(crate) documents: Option<crate::large_documents::Made>,
 }
 
 impl Facts {
@@ -111,19 +116,7 @@ impl Sample {
         let database = storage.database();
         let mut problems = Vec::new();
         let mut hasher = std::collections::hash_map::DefaultHasher::new();
-        let mut issues = Vec::new();
-        let mut after = None;
-        loop {
-            let page = storage
-                .live_issues_after(None, None, StatusFilter::Any, after, PAGE)
-                .await?;
-            after = page.last().map(|issue| issue.id);
-            let done = page.len() < PAGE;
-            issues.extend(page);
-            if done {
-                break;
-            }
-        }
+        let issues = self.all_issues().await?;
         let mut counted: BTreeMap<ProjectId, (i64, i64)> = BTreeMap::new();
         for issue in &issues {
             (&issue.title, &issue.description, issue.status.as_str()).hash(&mut hasher);
@@ -197,12 +190,36 @@ impl Sample {
             &mut problems,
         )
         .await?;
+        self.check_documents(
+            (facts.documents.as_ref(), biggest),
+            &mut hasher,
+            &mut problems,
+        )
+        .await?;
         Ok(Report {
             problems,
             fingerprint: hasher.finish(),
             issues: issues.len(),
             sampled,
         })
+    }
+
+    /// Every issue outside the trash, a page at a time.
+    async fn all_issues(&self) -> Result<Vec<bb_core::issue::Issue>, SampleError> {
+        let mut issues = Vec::new();
+        let mut after = None;
+        loop {
+            let page = self
+                .storage
+                .live_issues_after(None, None, StatusFilter::Any, after, PAGE)
+                .await?;
+            after = page.last().map(|issue| issue.id);
+            let done = page.len() < PAGE;
+            issues.extend(page);
+            if done {
+                return Ok(issues);
+            }
+        }
     }
 
     /// Holds an issue against its events: its version counts the events that count one up, and

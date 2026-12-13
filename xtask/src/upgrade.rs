@@ -370,6 +370,7 @@ fn run_on(
         &Arguments {
             large: false,
             check: false,
+            add_documents: false,
             seed: None,
             start: dataset::now()?,
             database,

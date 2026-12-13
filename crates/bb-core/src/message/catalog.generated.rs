@@ -1798,6 +1798,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("cli.help.restore-file", "The backup file to restore"),
     (
+        "cli.help.sample-add-documents",
+        "With --large: adds the folders, pages and files to the large dataset in --out that was created without them, after moving its database to the newest schema. The seed and the end come from the folder; --issues must be the number it was created with",
+    ),
+    (
         "cli.help.sample-check",
         "With --large: makes a small dataset for the check of its rules: every event makes its notifications, and the check fails when Guests or Contributors were told nothing to look at",
     ),

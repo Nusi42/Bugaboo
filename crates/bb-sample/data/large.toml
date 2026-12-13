@@ -192,3 +192,40 @@ comments = [
   "Die neue Berechtigung wurde bei den Gästen nicht angewendet, ich schaue in die Rolleneinstellungen.",
   "Benachrichtigungen kommen doppelt an, wenn jemand die Aufgabe verfolgt und ihr zugewiesen ist.",
 ]
+
+[documents]
+# The folders, pages and files of the large dataset (architecture §11, "Large dataset"). A folder is
+# called "{area} {number}"; a page "{topic} {number}" and a file "{topic} {number}.pdf". A page holds
+# a heading and two sentences of `lines`, so the search of documents finds real words; a file holds
+# its topic and two of them. The search word of the benchmarks (`large.documents.searchWord` of
+# tools/dev/sample.json) stands in a topic and a line.
+areas = [
+  "Handbook",
+  "Meetings",
+  "Designs",
+  "Runbooks",
+  "Releases",
+  "Support",
+  "Onboarding",
+  "Contracts",
+]
+topics = [
+  "Release checklist",
+  "Meeting notes",
+  "Design note",
+  "Runbook",
+  "Support answer",
+  "Onboarding guide",
+  "Incident report",
+  "Decision record",
+]
+lines = [
+  "Go through the checklist before every release and tick each step.",
+  "The meeting agreed on the plan; the open points are listed below.",
+  "This note describes the design and the reasons for it.",
+  "When the service stops answering, restart it and look at the log first.",
+  "Answer the customer within one working day and name the next step.",
+  "New colleagues read this guide in their first week.",
+  "The incident started at night and was over before the morning.",
+  "We decided to keep the old format for one more release.",
+]

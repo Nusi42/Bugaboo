@@ -22,5 +22,5 @@ mod sample_timeline;
 mod sample_views;
 mod sample_work;
 
-pub use sample_large::{LargeAgents, LargePlan, LargeReleases};
+pub use sample_large::{LargeAgents, LargeDocuments, LargePlan, LargeReleases};
 pub use sample_work::WorkCounts;

@@ -40,6 +40,10 @@ pub const BOARD_READ_FAILED: MessageKey = MessageKey::new("board.read-failed");
 pub const CLI_ABOUT_SEARCH_INDEX_REBUILD: MessageKey =
     MessageKey::new("cli.about.search-index-rebuild");
 
+/// The message `cli.help.sample-add-documents`.
+pub const CLI_HELP_SAMPLE_ADD_DOCUMENTS: MessageKey =
+    MessageKey::new("cli.help.sample-add-documents");
+
 /// The message `comments.delete-other`.
 pub const COMMENTS_DELETE_OTHER: MessageKey = MessageKey::new("comments.delete-other");
 

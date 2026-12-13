@@ -5,7 +5,9 @@
 //! own fields, labels, the workflow of Operations) are made by the same use cases as the sample.
 //! The rest, hundreds of people and projects and every issue with its events, comments, tags and
 //! files, is written in big transactions by [`crate::large_org`] and [`crate::large_write`], and the
-//! history and the notifications are then read from the events by the code a server runs.
+//! history and the notifications are then read from the events by the code a server runs. The
+//! documents follow, made by the use cases of documents ([`crate::large_documents`]); a dataset
+//! made before them gets them by [`crate::add_to`].
 
 use bb_app::context::Clock as _;
 use bb_app::settings::{ChangeSetting, SettingsScope, change_setting};
@@ -36,6 +38,8 @@ pub struct Large {
     check: bool,
     /// The keys of the agents, for `sign-in.txt`.
     agent_keys: Vec<AgentKey>,
+    /// Only the documents, added to a dataset made before they were part of it.
+    adding: bool,
 }
 
 impl Large {
@@ -52,6 +56,20 @@ impl Large {
             facts: Facts::default(),
             check,
             agent_keys: Vec::new(),
+            adding: false,
+        })
+    }
+
+    /// Only the documents of the large dataset with `issues` issues (the number it was made with),
+    /// for [`crate::add_to`]: a dataset made before the documents gets them without being
+    /// made again.
+    ///
+    /// # Errors
+    /// [`SampleError::Layout`] when `tools/dev/sample.json` is not usable.
+    pub fn documents_only(issues: Option<u32>) -> Result<Self, SampleError> {
+        Ok(Self {
+            adding: true,
+            ..Self::new(issues, false)?
         })
     }
 
@@ -87,6 +105,18 @@ impl Later for Large {
     }
 
     async fn after_people(&mut self, world: &World<'_>) -> Result<(), SampleError> {
+        if self.adding {
+            // A newer schema may ask for the index of the text search to be built again, as a
+            // server does at its start.
+            world
+                .services
+                .ctx(world.request())
+                .rebuild_text_index_if_wanted()
+                .await
+                .map_err(|error| SampleError::step(Step::TextIndex, &error))?;
+            self.facts.documents = Some(self.documents(world).await?);
+            return Ok(());
+        }
         Organization.after_people(world).await?;
         let names = self.layout.issues.clone();
         let mut plan = self.layout.large.clone();
@@ -106,6 +136,7 @@ impl Later for Large {
             guests,
             contributors,
             cost_center: Some(cost_center),
+            documents: None,
         };
         let mut bank = crate::large_state::read(
             world,
@@ -124,11 +155,7 @@ impl Later for Large {
             )
             .await?,
         );
-        let biggest = names
-            .projects
-            .first()
-            .map(|project| project.short_name.clone())
-            .unwrap_or_default();
+        let biggest = self.biggest();
         bank.releases =
             crate::large_views::create_releases(world, &token, &plan, &biggest, end).await?;
         crate::large_write::run(
@@ -145,7 +172,36 @@ impl Later for Large {
         crate::large_views::mark_releases(world, &plan, &biggest, &bank.releases).await?;
         self.agent_keys =
             crate::large_agents::give_work(world, &org, &plan, &names.work.ai).await?;
+        self.facts.documents = Some(self.documents(world).await?);
         switch_off_daily_backups(world).await
+    }
+}
+
+impl Large {
+    /// The documents (`crate::large_documents`), made as the administrator.
+    async fn documents(
+        &self,
+        world: &World<'_>,
+    ) -> Result<crate::large_documents::Made, SampleError> {
+        let token = world.session_of(world.administrator()?).await?;
+        crate::large_documents::create(
+            world,
+            &token,
+            (&self.layout.large.documents, self.issues),
+            &Words::read()?.documents,
+            &self.biggest(),
+        )
+        .await
+    }
+
+    /// The short name of the biggest project: the first of the sample.
+    fn biggest(&self) -> String {
+        self.layout
+            .issues
+            .projects
+            .first()
+            .map(|project| project.short_name.clone())
+            .unwrap_or_default()
     }
 }
 

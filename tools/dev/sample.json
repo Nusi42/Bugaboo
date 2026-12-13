@@ -633,6 +633,20 @@
       "readyPercent": 10,
       "rules": 2,
       "ruleSearch": "priority is critical and statusGroup is not Done"
+    },
+    "documents": {
+      "$comment": "The folders, pages and files of the large dataset (DOC-01 to DOC-05), made by the use cases of documents after the agents. Per thousand issues 'pagesPer1000' pages and 'filesPer1000' files (PDFs with text), in the biggest project and the next 'projects' - 1 by short name. The biggest project holds 'biggestPercent' of them, at most the most a project may hold (10,000); its first folder is full (1,000 entries) when there are enough, every other folder holds 'perFolder'. In the biggest project one page names 'chipIssues' issues, one page has 'versions' versions, and 'namingPercent' of its pages name its first issue, so that issue has documents. The two pages are 'chipsPage' and 'versionsPage', at the top of the project. The words are in [documents] of crates/bb-sample/data/large.toml; 'searchWord' is in many of their names and texts, for the benchmark of the search of documents.",
+      "pagesPer1000": 50,
+      "filesPer1000": 10,
+      "projects": 40,
+      "biggestPercent": 20,
+      "perFolder": 250,
+      "chipIssues": 40,
+      "versions": 50,
+      "namingPercent": 10,
+      "chipsPage": "Issues of the first months",
+      "versionsPage": "Release plan",
+      "searchWord": "checklist"
     }
   }
 }

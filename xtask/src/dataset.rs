@@ -67,10 +67,19 @@ pub(crate) struct Request {
     pub(crate) check: bool,
     /// Make the small sample that ends at [`FIXED_START`] in its own folder instead.
     pub(crate) fixed: bool,
-    /// Make the large dataset of PERF-01 instead (`cargo xtask dataset large`).
-    pub(crate) large: bool,
+    /// Work on the large dataset of PERF-01 instead (`cargo xtask dataset large`).
+    pub(crate) large: Option<LargeAction>,
     /// The databases of a large dataset; none means both.
     pub(crate) databases: Vec<DatabaseKind>,
+}
+
+/// What `cargo xtask dataset large` does.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum LargeAction {
+    /// Creates the datasets (or, with `--check`, a small one twice).
+    Create,
+    /// Adds the documents to the datasets made without them (`--add-documents`).
+    AddDocuments,
 }
 
 /// Makes the sample, or checks it; the result says whether everything went well.
@@ -78,7 +87,7 @@ pub(crate) fn run(repo: &Repo, request: &Request) -> anyhow::Result<bool> {
     let Some(program) = build_program(repo.root())? else {
         return Ok(false);
     };
-    if request.large {
+    if request.large.is_some() {
         return crate::dataset_large::run(repo, &program, request);
     }
     if request.check {
@@ -102,6 +111,7 @@ pub(crate) fn run(repo: &Repo, request: &Request) -> anyhow::Result<bool> {
             &Arguments {
                 large: false,
                 check: false,
+                add_documents: false,
                 seed: request.seed,
                 start: now()?,
                 database: request.database,
@@ -172,6 +182,7 @@ fn small_sample(
         &Arguments {
             large: false,
             check: false,
+            add_documents: false,
             seed: None,
             start,
             database: DatabaseKind::Sqlite,
@@ -207,6 +218,9 @@ pub(crate) struct Arguments<'a> {
     pub(crate) large: bool,
     /// A run of `dataset large --check`: the program is told `--check`.
     pub(crate) check: bool,
+    /// A run of `dataset large --add-documents`: the program is told `--add-documents` and takes
+    /// the seed and the start from the folder, so it is told neither.
+    pub(crate) add_documents: bool,
     pub(crate) seed: Option<u64>,
     pub(crate) start: i64,
     pub(crate) database: DatabaseKind,
@@ -224,12 +238,15 @@ pub(crate) fn program_command(
 ) -> Command {
     let mut command = crate::tools::command(program);
     command.current_dir(root);
-    if let Some(seed) = arguments.seed {
-        command.arg("--seed").arg(seed.to_string());
+    if arguments.add_documents {
+        command.arg("--add-documents");
+    } else {
+        if let Some(seed) = arguments.seed {
+            command.arg("--seed").arg(seed.to_string());
+        }
+        command.arg("--start").arg(arguments.start.to_string());
     }
     command
-        .arg("--start")
-        .arg(arguments.start.to_string())
         .arg("--database")
         .arg(arguments.database.code())
         .arg("--out")
@@ -325,6 +342,7 @@ impl CheckRuns<'_> {
             &Arguments {
                 large: false,
                 check: false,
+                add_documents: false,
                 seed: self.seed,
                 start: FIXED_START,
                 database,
@@ -436,6 +454,7 @@ mod tests {
             &Arguments {
                 large: false,
                 check: false,
+                add_documents: false,
                 seed: Some(7),
                 start: FIXED_START,
                 database: DatabaseKind::Postgres,
@@ -476,6 +495,7 @@ mod tests {
             &Arguments {
                 large: false,
                 check: false,
+                add_documents: false,
                 seed: None,
                 start: 1,
                 database: DatabaseKind::Sqlite,

@@ -56,6 +56,7 @@ pub(crate) struct Words {
     pub(crate) fields: FieldWords,
     pub(crate) english: crate::large_state::Comments,
     pub(crate) german: crate::large_state::German,
+    pub(crate) documents: crate::large_documents::DocumentWords,
 }
 
 impl Words {

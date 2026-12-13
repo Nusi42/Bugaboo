@@ -4,7 +4,10 @@
 //! says how long it took and how much disk it takes. An older dataset of the database is thrown
 //! away first. With `--check` it makes a small one twice on each database instead and holds the
 //! runs against each other: the program checks the rules of the large dataset itself and prints a
-//! fingerprint, which must be the same both times.
+//! fingerprint, which must be the same both times. With `--add-documents` it gives a dataset made
+//! before the documents were part of it its folders, pages and files instead of making it again:
+//! the program migrates it to the newest schema, adds them, checks it, and `made-for` is written
+//! anew.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -16,7 +19,7 @@ use bb_dev_words::database::DatabaseKind;
 use bb_dev_words::sample::Layout;
 
 use crate::dataset::{
-    Arguments, FIXED_START, Request, in_folder, load_layout, now, program_command,
+    Arguments, FIXED_START, LargeAction, Request, in_folder, load_layout, now, program_command,
 };
 use crate::db;
 use crate::output;
@@ -155,6 +158,8 @@ pub(crate) fn run(repo: &Repo, program: &Path, request: &Request) -> anyhow::Res
         // Every database is tried, so one failure does not hide the other.
         all_held &= if request.check {
             check_on(repo, program, request, &layout, database)
+        } else if request.large == Some(LargeAction::AddDocuments) {
+            add_on(repo, program, request, &layout, database)?
         } else {
             build_on(repo, program, request, &layout, database)?
         };
@@ -169,6 +174,8 @@ struct Run<'a> {
     issues: Option<u32>,
     /// A run of `--check`.
     check: bool,
+    /// A run of `--add-documents`.
+    add_documents: bool,
 }
 
 fn run_program(
@@ -184,6 +191,7 @@ fn run_program(
         &Arguments {
             large: true,
             check: run.check,
+            add_documents: run.add_documents,
             seed: request.seed,
             start: run.start,
             database,
@@ -221,6 +229,7 @@ fn build_on(
         start: now()?,
         issues: request.issues,
         check: false,
+        add_documents: false,
     };
     let both = (request, layout);
     let (made, size) = match database {
@@ -243,18 +252,77 @@ fn build_on(
     if !made.status.success() {
         return Ok(false);
     }
-    fs::write(
-        out.join(MADE_FOR),
-        newest_migration(repo.root()).unwrap_or_default(),
-    )
-    .with_context(|| format!("could not write {MADE_FOR} in {}", out.display()))?;
-    // The program built the index itself, with the same store function as a server start.
-    mark_index_current(&out)?;
+    mark_made(repo, &out)?;
     output::info(&format!(
         "dataset large: {} done in {:.1} minutes, {} on disk.",
         database.code(),
         began.elapsed().as_secs_f64() / 60.0,
         shown(size)
+    ));
+    Ok(true)
+}
+
+/// Writes the newest schema into `made-for` of the dataset in `out`, and marks its index as built
+/// under the current rule: the program built it, or caught it up, with the same store functions as
+/// a server start.
+fn mark_made(repo: &Repo, out: &Path) -> anyhow::Result<()> {
+    fs::write(
+        out.join(MADE_FOR),
+        newest_migration(repo.root()).unwrap_or_default(),
+    )
+    .with_context(|| format!("could not write {MADE_FOR} in {}", out.display()))?;
+    mark_index_current(out)
+}
+
+/// Adds the documents to the dataset of `database` (see the module); it has to be there.
+fn add_on(
+    repo: &Repo,
+    program: &Path,
+    request: &Request,
+    layout: &Layout,
+    database: DatabaseKind,
+) -> anyhow::Result<bool> {
+    let out = dataset_folder(repo, layout, database);
+    if made_for(&out).is_none() {
+        bail!(
+            "There is no large dataset on {} in {} to add the documents to: make it with `cargo xtask dataset large`.",
+            database.code(),
+            out.display()
+        );
+    }
+    output::info(&format!(
+        "dataset large: adding the documents on {} ...",
+        database.code()
+    ));
+    let began = Instant::now();
+    let run = Run {
+        out: &out,
+        start: 0,
+        issues: request.issues,
+        check: false,
+        add_documents: true,
+    };
+    let both = (request, layout);
+    let added = match database {
+        DatabaseKind::Sqlite => run_program(repo, program, both, database, (&run, None))?,
+        DatabaseKind::Postgres => db::with_postgres(repo, |postgres| {
+            let url = postgres.url_of(&layout.large.database)?;
+            let added = run_program(repo, program, both, database, (&run, Some(&url)))?;
+            if added.status.success() {
+                postgres.vacuum_analyze(&layout.large.database)?;
+            }
+            Ok(added)
+        })?,
+    };
+    output::info(said(&added).trim());
+    if !added.status.success() {
+        return Ok(false);
+    }
+    mark_made(repo, &out)?;
+    output::info(&format!(
+        "dataset large: documents added on {} in {:.1} minutes.",
+        database.code(),
+        began.elapsed().as_secs_f64() / 60.0
     ));
     Ok(true)
 }
@@ -301,6 +369,7 @@ fn twice(
             start: FIXED_START,
             issues,
             check: true,
+            add_documents: false,
         };
         let made = run_program(
             repo,

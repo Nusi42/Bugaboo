@@ -31,7 +31,7 @@ use bb_files::fixtures::text_pdf;
 use serde_json::Value;
 
 use crate::error::{SampleError, Step};
-use crate::generate::ADMINISTRATOR;
+use crate::generate::{ADMINISTRATOR, World};
 use crate::issues::Maker;
 use crate::issues_setup::{id_in, json};
 use crate::relation_chains::Chained;
@@ -41,9 +41,9 @@ use crate::relation_chains::Chained;
 const HIDDEN: &str = "hidden";
 
 /// A document as it was made: its address and its version.
-struct Made {
-    address: String,
-    version: i64,
+pub(crate) struct Made {
+    pub(crate) address: String,
+    pub(crate) version: i64,
     record: Value,
 }
 
@@ -61,18 +61,18 @@ fn made_of(answer: &Value) -> Result<Made, SampleError> {
 
 /// What a new folder or page starts with.
 #[derive(Default)]
-struct Content<'a> {
+pub(crate) struct Content<'a> {
     /// The text of a page.
-    text: Option<&'a str>,
+    pub(crate) text: Option<&'a str>,
     /// The change note of its first version.
-    note: Option<&'a str>,
+    pub(crate) note: Option<&'a str>,
     /// The ready-made page it is made from.
-    ready_made: Option<ReadyMadePageId>,
+    pub(crate) ready_made: Option<ReadyMadePageId>,
 }
 
 impl<'a> Content<'a> {
     /// A page with this text.
-    fn text(text: &'a str) -> Self {
+    pub(crate) fn text(text: &'a str) -> Self {
         Self {
             text: Some(text),
             ..Self::default()
@@ -81,7 +81,7 @@ impl<'a> Content<'a> {
 }
 
 /// Where a document goes: its project, and the address of its folder when it is in one.
-type Place<'a> = (&'a str, Option<String>);
+pub(crate) type Place<'a> = (&'a str, Option<String>);
 
 impl Maker<'_, '_> {
     /// Part 10 (see the module), after the issues of part 9 the page names.
@@ -185,30 +185,15 @@ impl Maker<'_, '_> {
     async fn create_document(
         &self,
         person: usize,
-        (project, folder): Place<'_>,
-        (kind, name): (EntryKind, &str),
+        place: Place<'_>,
+        kind_and_name: (EntryKind, &str),
         content: Content<'_>,
     ) -> Result<Made, SampleError> {
         let token = self.world.session_of(person).await?;
         self.world.tick();
-        let answer = json(
-            create_document(
-                &self.world.services.ctx(self.world.request()),
-                CreateDocument {
-                    session_token: token,
-                    project: project.to_owned(),
-                    kind,
-                    name: name.to_owned(),
-                    folder,
-                    text: content.text.map(str::to_owned),
-                    note: content.note.map(str::to_owned),
-                    ready_made: content.ready_made,
-                },
-            )
-            .await,
-            Step::Documents,
-        )?;
-        made_of(&answer)
+        self.world
+            .create_document(token, place, kind_and_name, content)
+            .await
     }
 
     /// The ready-made page with this name.
@@ -293,56 +278,13 @@ impl Maker<'_, '_> {
     async fn upload(
         &self,
         person: usize,
-        (project, folder): Place<'_>,
+        place: Place<'_>,
         name: &str,
         bytes: Vec<u8>,
     ) -> Result<Made, SampleError> {
         let token = self.world.session_of(person).await?;
-        let ctx = self.world.services.ctx(self.world.request());
         self.world.tick();
-        let started = json(
-            start_document_upload(
-                &ctx,
-                StartDocumentUploadQuery {
-                    session_token: token.clone(),
-                    project: project.to_owned(),
-                    folder,
-                    document: None,
-                    name: name.to_owned(),
-                    size: bytes.len() as u64,
-                },
-            )
-            .await,
-            Step::Documents,
-        )?;
-        let upload: UploadId = id_in(&started, "id")?;
-        json(
-            send_part(
-                &ctx,
-                SendPartQuery {
-                    session_token: token.clone(),
-                    upload,
-                    offset: 0,
-                    bytes,
-                },
-            )
-            .await,
-            Step::Documents,
-        )?;
-        let finished = json(
-            finish_document_upload(
-                &ctx,
-                FinishDocumentUpload {
-                    session_token: token,
-                    upload,
-                    note: None,
-                    keep_locked: false,
-                },
-            )
-            .await,
-            Step::Documents,
-        )?;
-        made_of(&finished)
+        self.world.upload(token, place, name, bytes).await
     }
 
     /// The Issue ID an issue has now, as the administrator reads it.
@@ -431,49 +373,11 @@ impl Maker<'_, '_> {
         person: usize,
         project: &str,
         page: &Made,
-        (text, note): (String, Option<String>),
+        text_and_note: (String, Option<String>),
     ) -> Result<Made, SampleError> {
         let token = self.world.session_of(person).await?;
-        let ctx = self.world.services.ctx(self.world.request());
-        let record: EntityRef = serde_json::from_value(page.record.clone())
-            .map_err(|error| SampleError::step(Step::Documents, &error))?;
-        let what = EditWhat {
-            record,
-            part: TechnicalName::new(PAGE_PART)
-                .map_err(|error| SampleError::step(Step::Documents, &error))?,
-        };
         self.world.tick();
-        let outcome = json(
-            take_lock(
-                &ctx,
-                TakeLockQuery {
-                    session_token: token.clone(),
-                    what,
-                    editor: EditorId::generate(&mut SystemIds),
-                },
-            )
-            .await,
-            Step::Editing,
-        )?;
-        let lock_token: LockToken = id_in(&outcome, "token")?;
-        self.world.tick();
-        let saved = json(
-            save_page(
-                &ctx,
-                SavePage {
-                    session_token: token,
-                    project: project.to_owned(),
-                    document: page.address.clone(),
-                    text,
-                    version: page.version,
-                    lock_token,
-                    note,
-                },
-            )
-            .await,
-            Step::Documents,
-        )?;
-        made_of(&saved)
+        self.world.save(token, project, page, text_and_note).await
     }
 
     /// *Lock for editing* of a file, as the person at `person`.
@@ -530,5 +434,141 @@ impl Maker<'_, '_> {
             Step::Documents,
         )
         .map(drop)
+    }
+}
+
+impl World<'_> {
+    /// Makes a folder or a page in the session `token`, at the moment the clock shows (the caller
+    /// moves it on).
+    pub(crate) async fn create_document(
+        &self,
+        token: String,
+        (project, folder): Place<'_>,
+        (kind, name): (EntryKind, &str),
+        content: Content<'_>,
+    ) -> Result<Made, SampleError> {
+        let answer = json(
+            create_document(
+                &self.services.ctx(self.request()),
+                CreateDocument {
+                    session_token: token,
+                    project: project.to_owned(),
+                    kind,
+                    name: name.to_owned(),
+                    folder,
+                    text: content.text.map(str::to_owned),
+                    note: content.note.map(str::to_owned),
+                    ready_made: content.ready_made,
+                },
+            )
+            .await,
+            Step::Documents,
+        )?;
+        made_of(&answer)
+    }
+
+    /// Uploads a new file in the session `token`: start, one part, finish, at the moment the clock
+    /// shows.
+    pub(crate) async fn upload(
+        &self,
+        token: String,
+        (project, folder): Place<'_>,
+        name: &str,
+        bytes: Vec<u8>,
+    ) -> Result<Made, SampleError> {
+        let ctx = self.services.ctx(self.request());
+        let started = json(
+            start_document_upload(
+                &ctx,
+                StartDocumentUploadQuery {
+                    session_token: token.clone(),
+                    project: project.to_owned(),
+                    folder,
+                    document: None,
+                    name: name.to_owned(),
+                    size: bytes.len() as u64,
+                },
+            )
+            .await,
+            Step::Documents,
+        )?;
+        let upload: UploadId = id_in(&started, "id")?;
+        json(
+            send_part(
+                &ctx,
+                SendPartQuery {
+                    session_token: token.clone(),
+                    upload,
+                    offset: 0,
+                    bytes,
+                },
+            )
+            .await,
+            Step::Documents,
+        )?;
+        let finished = json(
+            finish_document_upload(
+                &ctx,
+                FinishDocumentUpload {
+                    session_token: token,
+                    upload,
+                    note: None,
+                    keep_locked: false,
+                },
+            )
+            .await,
+            Step::Documents,
+        )?;
+        made_of(&finished)
+    }
+
+    /// Saves a new text of a page in the session `token`, under the edit lock of the page: the lock
+    /// is taken at the moment the clock shows, the page saved a second later.
+    pub(crate) async fn save(
+        &self,
+        token: String,
+        project: &str,
+        page: &Made,
+        (text, note): (String, Option<String>),
+    ) -> Result<Made, SampleError> {
+        let ctx = self.services.ctx(self.request());
+        let record: EntityRef = serde_json::from_value(page.record.clone())
+            .map_err(|error| SampleError::step(Step::Documents, &error))?;
+        let what = EditWhat {
+            record,
+            part: TechnicalName::new(PAGE_PART)
+                .map_err(|error| SampleError::step(Step::Documents, &error))?,
+        };
+        let outcome = json(
+            take_lock(
+                &ctx,
+                TakeLockQuery {
+                    session_token: token.clone(),
+                    what,
+                    editor: EditorId::generate(&mut SystemIds),
+                },
+            )
+            .await,
+            Step::Editing,
+        )?;
+        let lock_token: LockToken = id_in(&outcome, "token")?;
+        self.tick();
+        let saved = json(
+            save_page(
+                &ctx,
+                SavePage {
+                    session_token: token,
+                    project: project.to_owned(),
+                    document: page.address.clone(),
+                    text,
+                    version: page.version,
+                    lock_token,
+                    note,
+                },
+            )
+            .await,
+            Step::Documents,
+        )?;
+        made_of(&saved)
     }
 }

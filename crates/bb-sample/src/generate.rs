@@ -16,32 +16,28 @@ use std::sync::Arc;
 use bb_app::access::{Authorized, Masked};
 use bb_app::auth::{
     AcceptInvitation, AuthApi, AuthServices, CompleteSetup, ConfirmCodeApp, CreateAccessKey,
-    CreateInvitation, CreatedInvitation, NoFailureLimit, RequestInfo, SecondStepStore as _,
-    SignOut, StartCodeApp, Started, create_access_key,
+    CreateInvitation, CreatedInvitation, RequestInfo, SecondStepStore as _, SignOut, StartCodeApp,
+    Started, create_access_key,
 };
 use bb_app::context::Clock as _;
 use bb_app::first_start::first_start;
 use bb_app::settings::{ChangeSetting, SettingsScope, change_setting};
-use bb_auth::{CsrfKey, PasswordHasher, TotpSecret};
+use bb_auth::TotpSecret;
 use bb_core::access_key::KeyChoice;
-use bb_core::data_folder::{BACKUPS_FOLDER, PRIVACY_FOLDER, REPLAY_LIST_FILE};
+use bb_core::data_folder::BACKUPS_FOLDER;
 use bb_core::edit::{DraftTarget, EditWhat};
 use bb_core::id::UserId;
 use bb_core::message::{self, Message};
 use bb_core::settings::{
     REGION_DATE_FORMAT, REGION_FIRST_DAY, REGION_NUMBER_FORMAT, REGION_TIME_ZONE, SettingValue,
 };
-use bb_files::{DiskExports, EXPORTS_FOLDER, FILES_FOLDER, PreviewCommand, StoredFiles};
-use bb_store::backup::{BackupPlaces, FolderBackups, FolderOf};
-use bb_store::{
-    AuthStorage, DATABASE_FILE, Database, KEYS_FOLDER, KeyRing, LOGS_FOLDER, LogSeal,
-    SECURITY_LOG_ANCHOR_FILE, Verification,
-};
+use bb_store::{AuthStorage, Database, LogSeal, Verification};
 use jiff::Timestamp;
 
 use crate::clock::SampleClock;
 use crate::error::{SampleError, Step};
 use crate::names::NameList;
+use crate::open::{Opened, open, services_on};
 use crate::password::random_password;
 use crate::people_plan::{ACCESS_KEYS, SamplePerson, sample_people};
 use crate::privacy_work::Gone;
@@ -355,7 +351,7 @@ fn secret_of(link_path: &str) -> &str {
 }
 
 /// A request from nowhere in particular: the sample is made on the server's own computer.
-fn request() -> RequestInfo {
+pub(crate) fn request() -> RequestInfo {
     RequestInfo::default()
 }
 
@@ -377,27 +373,14 @@ pub async fn create<L: Later>(
     )?;
     let clock = Arc::new(SampleClock::at(first_moment, options.seed));
 
+    let opened = open(data_folder, target, first_moment).await?;
+    let services = services_on(&opened, clock.clone(), data_folder)?;
     let Opened {
         database,
         storage,
         seal,
-        csrf,
-        keys,
-    } = open(data_folder, target, first_moment).await?;
-    let services = AuthServices::new(
-        storage.clone(),
-        clock.clone(),
-        PasswordHasher::new().map_err(|error| SampleError::step(Step::PasswordHasher, &error))?,
-        // Passkeys come later (AUTH-08, PRIV-04 and the sample of M3 on).
-        None,
-        csrf,
-        Arc::new(NoFailureLimit),
-        Message::from(message::APP_NAME).render(),
-    )
-    // An address of its own under the domain of its people: the server that opens the sample
-    // later is started with the address people reach it at.
-    .with_public_url(format!("https://{}", crate::people_plan::EMAIL_DOMAIN));
-    let services = with_folders(services, data_folder, &database, keys);
+        ..
+    } = opened;
     let api: &dyn AuthApi = &services;
 
     let mut made: Vec<MadePerson> = Vec::with_capacity(plan.len());
@@ -648,7 +631,7 @@ async fn add_access_key(
 }
 
 /// Ends the session, so nobody of the sample is signed in when it is done.
-async fn sign_out(api: &dyn AuthApi, session_token: String) -> Result<(), SampleError> {
+pub(crate) async fn sign_out(api: &dyn AuthApi, session_token: String) -> Result<(), SampleError> {
     api.sign_out(request(), SignOut { session_token })
         .await
         .map(|_| ())
@@ -656,99 +639,9 @@ async fn sign_out(api: &dyn AuthApi, session_token: String) -> Result<(), Sample
 }
 
 /// A moment `seconds` after (or, negative, before) `from`.
-fn moment(from: Timestamp, seconds: i64) -> Result<Timestamp, SampleError> {
+pub(crate) fn moment(from: Timestamp, seconds: i64) -> Result<Timestamp, SampleError> {
     Timestamp::from_second(from.as_second().saturating_add(seconds))
         .map_err(|error| SampleError::step(Step::Dates, &error))
-}
-
-/// The database with what the use cases need around it.
-struct Opened {
-    database: Database,
-    storage: AuthStorage,
-    seal: LogSeal,
-    csrf: CsrfKey,
-    keys: Arc<KeyRing>,
-}
-
-/// The backups of the sample, in the backups folder of its data folder, as a server makes them.
-fn backups(
-    data_folder: &Path,
-    database: &Database,
-    keys: Arc<KeyRing>,
-    files: Arc<StoredFiles>,
-) -> FolderBackups {
-    let folder = data_folder.join(BACKUPS_FOLDER);
-    let places = BackupPlaces {
-        folder: folder.clone(),
-        files,
-        replay_list: data_folder.join(PRIVACY_FOLDER).join(REPLAY_LIST_FILE),
-        // Only a restore writes the replay list; the sample makes backups and restores none.
-        write_replay_list: Arc::new(|path: &Path, bytes: &[u8]| {
-            if let Some(folder) = path.parent() {
-                std::fs::create_dir_all(folder)?;
-            }
-            std::fs::write(path, bytes)
-        }),
-        keys,
-    };
-    let folder_of: FolderOf = Arc::new(move |_| Ok(folder.clone()));
-    FolderBackups::new(database.clone(), places, folder_of)
-}
-
-/// The services with the folders of `data_folder` a server keeps its files in.
-fn with_folders(
-    services: AuthServices<AuthStorage>,
-    data_folder: &Path,
-    database: &Database,
-    keys: Arc<KeyRing>,
-) -> AuthServices<AuthStorage> {
-    // The files of the sample and their previews are made in this process: nobody attacks it, and
-    // the program that would be the child is not this one.
-    let files = Arc::new(StoredFiles::on_disk(
-        data_folder.join(FILES_FOLDER),
-        PreviewCommand::in_process(),
-    ));
-    services
-        .with_files(Arc::clone(&files) as Arc<dyn bb_app::files::FileStore>)
-        // The files of *Download my data* and the backups of part 8, where a server keeps them.
-        .with_exports(Arc::new(DiskExports::new(data_folder.join(EXPORTS_FOLDER))))
-        .with_backups(Arc::new(backups(data_folder, database, keys, files)))
-}
-
-/// Opens (and migrates) the database and the keys in `data_folder`.
-async fn open(
-    data_folder: &Path,
-    target: &Target,
-    applied_at: Timestamp,
-) -> Result<Opened, SampleError> {
-    let keys_folder = data_folder.join(KEYS_FOLDER);
-    let logs_folder = data_folder.join(LOGS_FOLDER);
-    let made = [
-        data_folder.to_path_buf(),
-        keys_folder.clone(),
-        logs_folder.clone(),
-        data_folder.join(EXPORTS_FOLDER),
-        data_folder.join(BACKUPS_FOLDER),
-    ];
-    for folder in &made {
-        std::fs::create_dir_all(folder).map_err(|error| SampleError::folder(folder, &error))?;
-    }
-    let database = match target {
-        Target::BuiltIn => Database::connect_file(&data_folder.join(DATABASE_FILE)).await?,
-        Target::Address(url) => Database::connect(url).await?,
-    };
-    database.migrate(applied_at).await?;
-    let keys = Arc::new(database.open_keys(&keys_folder).await?);
-    let seal = LogSeal::new(&keys, logs_folder.join(SECURITY_LOG_ANCHOR_FILE));
-    let csrf = CsrfKey::from_bytes(keys.csrf_key().to_bytes());
-    let storage = AuthStorage::new(database.clone(), Arc::clone(&keys), seal.clone());
-    Ok(Opened {
-        database,
-        storage,
-        seal,
-        csrf,
-        keys,
-    })
 }
 
 /// Sets up the code app of a person as the person would, and returns its secret.

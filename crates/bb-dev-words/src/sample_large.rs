@@ -101,6 +101,10 @@ pub struct LargePlan {
     /// The agents and their work (M7 WP-13, PERF-01: *changes since*, the search of agent states and
     /// *My agents*).
     pub agents: LargeAgents,
+    /// The folders, pages and files (DOC-01 to DOC-05, PERF-01: *a folder of a big project*,
+    /// *a page with forty chips*, *the versions of a page*, *an issue with documents* and *search
+    /// documents*).
+    pub documents: LargeDocuments,
 }
 
 /// The releases of the biggest project of the large dataset, made by the use cases of releases.
@@ -135,6 +139,39 @@ pub struct LargeAgents {
     pub rules: u32,
     /// The search text of the standing rules: selective, so the match record is a few thousand.
     pub rule_search: String,
+}
+
+/// The documents of the large dataset, made by the use cases of documents after the agents. How
+/// many there are follows the issues, so a small dataset has a few and the full one its tens of
+/// thousands.
+#[derive(Clone, Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct LargeDocuments {
+    /// Pages per thousand issues.
+    pub pages_per_1000: u32,
+    /// Files per thousand issues: PDFs with a few lines of text, which the jobs read.
+    pub files_per_1000: u32,
+    /// How many projects hold documents: the biggest and the next ones by short name.
+    pub projects: u32,
+    /// How many of 100 documents are in the biggest project, at most the most a project holds
+    /// (`DOCUMENTS_PER_PROJECT_MAX`).
+    pub biggest_percent: u32,
+    /// How many documents a folder holds; the first folder of the biggest project holds as many
+    /// as a folder may (`FOLDER_CHILDREN_MAX`) when there are enough.
+    pub per_folder: u32,
+    /// How many issues of the biggest project one page names, each a chip.
+    pub chip_issues: u32,
+    /// How many versions one page of the biggest project has.
+    pub versions: u32,
+    /// How many of 100 pages of the biggest project name its first issue, so that issue has
+    /// documents.
+    pub naming_percent: u32,
+    /// The name of the page at the top of the biggest project that names `chip_issues` issues.
+    pub chips_page: String,
+    /// The name of the page at the top of the biggest project with `versions` versions.
+    pub versions_page: String,
+    /// A word in many names and texts of the documents, for the benchmark of their search.
+    pub search_word: String,
 }
 
 /// The folder every folder of the large dataset is inside of, relative to the work folder: the
@@ -189,6 +226,8 @@ impl LargePlan {
             ("mapPercent", self.map_percent),
             ("agents.workPercent", self.agents.work_percent),
             ("agents.readyPercent", self.agents.ready_percent),
+            ("documents.biggestPercent", self.documents.biggest_percent),
+            ("documents.namingPercent", self.documents.naming_percent),
         ];
         if let Some((name, _)) = percents.iter().find(|(_, value)| *value > 100) {
             return Err(LayoutError::new(format!(
@@ -206,6 +245,9 @@ impl LargePlan {
             ("datedLongestDays", self.dated_longest_days),
             ("agents.agents", self.agents.agents),
             ("releases.names", u32::from(!self.releases.names.is_empty())),
+            ("documents.projects", self.documents.projects),
+            ("documents.perFolder", self.documents.per_folder),
+            ("documents.versions", self.documents.versions),
         ];
         if let Some((name, _)) = positive.iter().find(|(_, value)| *value == 0) {
             return Err(LayoutError::new(format!("large.{name} must be at least 1")));
