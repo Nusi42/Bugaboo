@@ -21710,3 +21710,18 @@ part "documents.option" {
     padding-block-start "$space-3"
     border-top "$border-width solid $border-control"
 }
+
+// The badge of a locked file in the tree (UX §4.8): a pen and the name of who holds the lock, quiet, on one line; the lock
+// the viewer holds is in the accent and says *You*.
+part "document-lock.mark" {
+    display inline-flex
+    align-items center
+    gap "$space-1"
+    color "$fg-muted"
+    font-size "$fs-sm"
+    white-space nowrap
+}
+
+part "document-lock.mark[variant=mine]" {
+    color "$accent-fg"
+}

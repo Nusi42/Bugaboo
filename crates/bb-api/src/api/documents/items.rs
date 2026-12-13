@@ -43,13 +43,15 @@ pub(super) const ENTRY_FIELDS: [FieldSpec; 7] = [
 pub(super) const TRASH_LIST: &str = "documents-trash";
 
 /// The fields of an entry of the trash: all of them by default, an entry is small.
-pub(super) const TRASHED_FIELDS: [FieldSpec; 6] = [
+pub(super) const TRASHED_FIELDS: [FieldSpec; 8] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("kind"),
     FieldSpec::by_default("name"),
     FieldSpec::by_default("deleted_at"),
     FieldSpec::by_default("deleted_by"),
     FieldSpec::by_default("from"),
+    FieldSpec::by_default("pages_inside"),
+    FieldSpec::by_default("files_inside"),
 ];
 
 /// The fields of a version: all of them by default.
@@ -131,6 +133,12 @@ pub(crate) struct DocumentTrashedItem {
     /// The folders it was in, the top first, as far as the reader sees them.
     #[serde(skip_serializing_if = "Option::is_none")]
     from: Option<Vec<NamedRef>>,
+    /// For a folder, how many pages went into the trash with it, as far as the reader sees them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pages_inside: Option<u64>,
+    /// For a folder, how many files went into the trash with it, as far as the reader sees them.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    files_inside: Option<u64>,
 }
 
 impl Masked for DocumentTrashedItem {}
@@ -144,6 +152,8 @@ impl From<&TrashedView> for DocumentTrashedItem {
             deleted_at: Some(entry.deleted_at.to_string()),
             deleted_by: Some(entry.deleted_by.clone()),
             from: Some(entry.from.iter().map(NamedRef::from).collect()),
+            pages_inside: entry.inside.map(|inside| inside.pages),
+            files_inside: entry.inside.map(|inside| inside.files),
         }
     }
 }
@@ -283,6 +293,8 @@ pub(crate) struct DocumentRestrictionBody {
     own: Option<OwnRestrictionBody>,
     /// Whether a folder above it is restricted, which holds for it too.
     restricted_above: bool,
+    /// Whether it or a folder above it is restricted: what the tree marks, said by the server.
+    restricted: bool,
     /// The groups it may be restricted to where a folder above is restricted: only those every restricted folder above
     /// has. Left out when nothing above is restricted and for a reader who may not restrict it.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -318,6 +330,7 @@ impl From<&RestrictionsView> for DocumentRestrictionBody {
                 kept_from_ai: own.kept_from_ai,
             }),
             restricted_above: view.above,
+            restricted: view.restricted,
             allowed_groups: view.allowed.as_ref().map(|groups| {
                 groups
                     .iter()
@@ -681,6 +694,8 @@ mod tests {
             deleted_at: Some(String::new()),
             deleted_by: Some(PersonRef::Someone),
             from: Some(Vec::new()),
+            pages_inside: Some(0),
+            files_inside: Some(0),
         };
         crate::lean::assert_fields_are_the_keys_of(&TRASHED_FIELDS, &trashed);
         let version = DocumentVersionItem {

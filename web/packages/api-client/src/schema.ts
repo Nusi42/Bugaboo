@@ -9538,6 +9538,8 @@ export interface components {
       /** @description Whether the reader may restrict it (*Decide who has which role*). */
       may_restrict: boolean;
       own?: components["schemas"]["OwnRestrictionBody"] | null;
+      /** @description Whether it or a folder above it is restricted: what the tree marks, said by the server. */
+      restricted: boolean;
       /** @description Whether a folder above it is restricted, which holds for it too. */
       restricted_above: boolean;
     };
@@ -9549,6 +9551,11 @@ export interface components {
        */
       deleted_at?: string | null;
       deleted_by?: components["schemas"]["PersonRef"] | null;
+      /**
+       * Format: int64
+       * @description For a folder, how many files went into the trash with it, as far as the reader sees them.
+       */
+      files_inside?: number | null;
       /** @description The folders it was in, the top first, as far as the reader sees them. */
       from?: components["schemas"]["NamedRef"][] | null;
       /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`. */
@@ -9556,6 +9563,11 @@ export interface components {
       kind?: components["schemas"]["EntryKind"] | null;
       /** @description What it is called. */
       name?: string | null;
+      /**
+       * Format: int64
+       * @description For a folder, how many pages went into the trash with it, as far as the reader sees them.
+       */
+      pages_inside?: number | null;
     };
     /** @description One version of a document. */
     DocumentVersionItem: {
@@ -16344,10 +16356,10 @@ export interface components {
     TrashListBody_DocumentTrashedItem: components["schemas"]["Page_DocumentTrashedItem"] & {
       /**
        * Format: int64
-       * @description The years the project keeps its documents, the trash included: its own period where it is
-       *     longer than the organization's; `0` for none.
+       * @description The years the project keeps its documents, the trash included, only when that is longer than the
+       *     trash lists them: its own period where it is longer than the organization's.
        */
-      kept_years: number;
+      kept_years?: number | null;
       /**
        * Format: int64
        * @description The days the trash holds a deleted folder or document before it leaves this list.

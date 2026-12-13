@@ -2546,6 +2546,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("documents.lock.keep-locked", "Keep it locked"),
     ("documents.lock.lock", "Lock for editing"),
+    ("documents.lock.mark-mine", "You"),
     ("documents.lock.moment", "{weekday} {time}"),
     ("documents.lock.name", "Lock for editing"),
     (
@@ -2654,6 +2655,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("documents.trash.deleted-by", "{who} · {when}"),
     ("documents.trash.deleted-by-no-time", "{who}"),
     ("documents.trash.from-top", "Top of the documents"),
+    (
+        "documents.trash.inside",
+        "· {pages, plural, one {# page} other {# pages}}, {files, plural, one {# file} other {# files}}",
+    ),
     (
         "documents.trash.kept",
         "This project keeps its documents for at least {period}. When the trash no longer lists a deleted document, it is still kept, out of sight, until then.",

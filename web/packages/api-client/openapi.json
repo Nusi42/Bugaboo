@@ -30722,7 +30722,7 @@
       "DocumentRestrictionBody": {
         "type": "object",
         "description": "The restrictions of a folder or a document as the reader is told them: only the people in one of\nthe groups of every restriction, among those who see the project's documents, see it and what\nis inside.",
-        "required": ["restricted_above", "may_restrict"],
+        "required": ["restricted_above", "restricted", "may_restrict"],
         "properties": {
           "allowed_groups": {
             "type": ["array", "null"],
@@ -30745,6 +30745,10 @@
                 "type": "null"
               }
             ]
+          },
+          "restricted": {
+            "type": "boolean",
+            "description": "Whether it or a folder above it is restricted: what the tree marks, said by the server."
           },
           "restricted_above": {
             "type": "boolean",
@@ -30772,6 +30776,12 @@
               }
             ]
           },
+          "files_inside": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "For a folder, how many files went into the trash with it, as far as the reader sees them.",
+            "minimum": 0
+          },
           "from": {
             "type": ["array", "null"],
             "items": {
@@ -30797,6 +30807,12 @@
           "name": {
             "type": ["string", "null"],
             "description": "What it is called."
+          },
+          "pages_inside": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "For a folder, how many pages went into the trash with it, as far as the reader sees them.",
+            "minimum": 0
           }
         }
       },
@@ -43928,12 +43944,12 @@
           },
           {
             "type": "object",
-            "required": ["trash_days", "kept_years"],
+            "required": ["trash_days"],
             "properties": {
               "kept_years": {
-                "type": "integer",
+                "type": ["integer", "null"],
                 "format": "int64",
-                "description": "The years the project keeps its documents, the trash included: its own period where it is\nlonger than the organization's; `0` for none."
+                "description": "The years the project keeps its documents, the trash included, only when that is longer than the\ntrash lists them: its own period where it is longer than the organization's."
               },
               "trash_days": {
                 "type": "integer",

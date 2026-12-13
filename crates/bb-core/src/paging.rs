@@ -188,18 +188,23 @@ pub fn read_time_cursor<I: FromStr>(text: &str) -> Option<(Timestamp, I)> {
 /// members); a long list is read by keys from the database. `None` for a cursor that is not one.
 #[must_use]
 pub fn window(len: usize, cursor: Option<&str>, limit: u32) -> Option<Window> {
-    let start = match cursor {
-        Some(text) => text.parse::<usize>().ok()?,
-        None => 0,
-    };
-    let start = start.min(len);
-    let wanted = usize::try_from(page_size(Some(limit))).unwrap_or(usize::MAX);
-    let end = start.saturating_add(wanted).min(len);
+    let start = window_start(cursor)?.min(len);
+    let end = start.saturating_add(page_len(Some(limit))).min(len);
     Some(Window {
         start,
         end,
         next: (end < len).then(|| end.to_string()),
     })
+}
+
+/// Where the page a cursor of [`window`] names starts: the number of items before it; the first page for no cursor,
+/// `None` for text that is no cursor. For a list that is read from its start only as far as its page reaches.
+#[must_use]
+pub fn window_start(cursor: Option<&str>) -> Option<usize> {
+    match cursor {
+        Some(text) => text.parse().ok(),
+        None => Some(0),
+    }
 }
 
 /// One page of a list held in memory (see [`window`]).

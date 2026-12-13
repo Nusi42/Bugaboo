@@ -16,6 +16,7 @@ use bb_core::people_kinds::PeopleKind;
 use bb_core::project::Project;
 use bb_policy::{Authorized, Evaluation, PeopleContext, Permission, PersonRef};
 
+use super::file_lock::may_create_a_version;
 use super::place::{Entry, Restrictions, not_found};
 use super::restrict::restricted_here;
 use super::types::{
@@ -269,7 +270,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 delete: held.allows(Permission::DeleteDocuments),
                 manage_versions: held.allows(Permission::ManageVersions),
             },
-            may_new_version: may_change && lock.as_ref().is_none_or(|held| held.mine),
+            may_new_version: may_create_a_version(may_change, entry.in_trash(), lock.as_ref()),
             lock,
             restriction,
             following,

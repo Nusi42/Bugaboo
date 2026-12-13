@@ -14866,3 +14866,16 @@ textarea,
   padding-block-start: var(--space-3);
   border-top: var(--border-width) solid var(--border-control);
 }
+
+[data-part="document-lock.mark"] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--fg-muted);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+
+[data-part="document-lock.mark"][data-variant~="mine"] {
+  color: var(--accent-fg);
+}

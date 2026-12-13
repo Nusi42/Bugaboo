@@ -282,6 +282,27 @@ pub fn data_exports_download_name(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `documents.trash.inside`, by name.
+#[derive(Clone, Copy)]
+pub struct DocumentsTrashInside {
+    /// The value of `{files}`.
+    pub files: i64,
+    /// The value of `{pages}`.
+    pub pages: i64,
+}
+
+/// The message `documents.trash.inside`.
+#[must_use]
+pub fn documents_trash_inside(values: DocumentsTrashInside) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.inside"),
+        vec![
+            ("files", Value::Number(values.files)),
+            ("pages", Value::Number(values.pages)),
+        ],
+    )
+}
+
 /// The message `fields.choice-up`.
 #[must_use]
 pub fn fields_choice_up(name: impl std::fmt::Display) -> Message {

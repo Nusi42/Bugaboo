@@ -12,7 +12,7 @@ mod old;
 mod trash;
 mod versions;
 
-pub(crate) use trash::{trashed_documents_where, trashed_folders_where};
+pub(crate) use trash::{trashed_documents_where, trashed_folders_where, trashed_inside};
 pub(crate) use versions::{read_version, version_select};
 
 use bb_app::documents::{DocumentStore, TreeOf};

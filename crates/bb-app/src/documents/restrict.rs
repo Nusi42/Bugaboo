@@ -106,6 +106,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 kept_from_ai: own.kept_from_ai,
             }),
             above,
+            restricted: restricted_here(restrictions, entry.parent(), entry.restricted()),
             allowed: allowed.filter(|_| may_restrict).map(|ids| named(all, &ids)),
             may_restrict,
         })

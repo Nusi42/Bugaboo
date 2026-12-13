@@ -6,7 +6,7 @@ use std::future::Future;
 
 use jiff::Timestamp;
 
-use bb_core::document::{Document, Folder, FolderTree};
+use bb_core::document::{Document, EntryKind, Folder, FolderTree};
 use bb_core::document_restriction::{DocumentSight, Restricted, Restriction};
 use bb_core::id::{FolderId, GroupId, ProjectId};
 
@@ -38,6 +38,11 @@ pub trait RestrictionStore: super::DocumentStore {
         /// `since` or later, that `sight` lets the reader see: the newest `limit` of them, newest first.
         fn seen_trashed_documents(sight: DocumentSight, since: Timestamp, limit: u64) -> Vec<Document>
             = seen_trashed_documents_in;
+        /// How many documents of each kind went into the trash with each of the `folders`, as far as
+        /// `sight` lets the reader see them: (the folder, the kind, the count); a folder with none is
+        /// left out.
+        fn seen_trashed_inside(sight: DocumentSight, folders: Vec<FolderId>) -> Vec<(FolderId, EntryKind, u64)>
+            = seen_trashed_inside_in;
     }
 
     writes! {

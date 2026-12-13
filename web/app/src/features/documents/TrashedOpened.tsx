@@ -1,5 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { Alert, alertTone, Button } from "@bugaboo/ui";
+import { Alert, alertTone, Button, buttonLook } from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
 import { DocumentMain } from "./DocumentMain.tsx";
@@ -8,7 +8,8 @@ import { useRestoreFromTrash } from "./trash.ts";
 
 /**
  * A folder, page or file that is in the trash, reached by an open window or a saved link (UX §4.8, ADR-0051, decision 11):
- * it says so and offers *Restore* to a person who may delete documents, and none of what changes it. Once restored, the
+ * it says so and offers *Restore*, the one action, as the primary button to a person who may delete documents, and none of
+ * what changes it or pins it. Once restored, the
  * screen reads it again and shows it as any other.
  */
 export function TrashedOpened({ item }: { readonly item: DocumentShown }) {
@@ -16,9 +17,11 @@ export function TrashedOpened({ item }: { readonly item: DocumentShown }) {
   return (
     <DocumentMain
       item={item}
+      pinnable={false}
       actions={
         item.may_delete ? (
           <Button
+            look={buttonLook.primary}
             isPending={restore.isPending}
             onPress={() => {
               restore.mutate({

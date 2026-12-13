@@ -283,6 +283,17 @@ pub struct TrashedView {
     pub deleted_by: PersonRef,
     /// The folders it was in, the top first, as far as the reader sees them.
     pub from: Vec<FolderStep>,
+    /// For a folder, how many pages and files went into the trash with it, as far as the reader sees them.
+    pub inside: Option<TrashedInside>,
+}
+
+/// What went into the trash with a folder, counted over what the reader sees.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
+pub struct TrashedInside {
+    /// The pages.
+    pub pages: u64,
+    /// The files.
+    pub files: u64,
 }
 
 /// A page of the trash of a project, the newest first.
@@ -294,9 +305,10 @@ pub struct TrashPage {
     pub next_cursor: Option<String>,
     /// How many days the trash holds what was deleted before it leaves the list.
     pub trash_days: i64,
-    /// The years the project keeps its documents inside the trash and after: the project's own
-    /// period where it is longer than the organization's; `0` for none.
-    pub kept_years: i64,
+    /// The years the project keeps its documents inside the trash and after, only when that is
+    /// longer than the trash lists them: the project's own period where it is longer than the
+    /// organization's.
+    pub kept_years: Option<i64>,
 }
 
 impl Masked for TrashPage {}
@@ -417,6 +429,8 @@ pub struct RestrictionsView {
     pub own: Option<RestrictionView>,
     /// Whether a folder above it is restricted, which holds for it too.
     pub above: bool,
+    /// Whether it or a folder above it is restricted: the one fact the tree marks, as the server says it.
+    pub restricted: bool,
     /// The groups it may be restricted to, where a folder above is restricted: only those that
     /// every restricted folder above has. Only for a person who may restrict it.
     pub allowed: Option<Vec<RestrictionGroupView>>,

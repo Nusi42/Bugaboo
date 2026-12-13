@@ -432,6 +432,7 @@ export interface MessageArguments {
   "documents.show": { part: string | number };
   "documents.trash.deleted-by": { when: string | number; who: string | number };
   "documents.trash.deleted-by-no-time": { who: string | number };
+  "documents.trash.inside": { files: number; pages: number };
   "documents.trash.kept": { period: string | number };
   "documents.trash.page-title": { project: string | number };
   "documents.trash.path-step": { name: string | number; path: string | number };

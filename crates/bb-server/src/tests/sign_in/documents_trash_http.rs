@@ -260,3 +260,76 @@ async fn doc_03_a_restricted_folder_that_was_deleted_is_not_in_the_trash_of_an_o
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_08_a_folder_in_the_trash_counts_the_pages_and_files_the_reader_sees_inside()
+-> TestResult {
+    each_database("doc_08_trash_counts", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let design = site.org.group("Design").await?;
+        site.org.add_to_group(design, site.org.admin.id).await?;
+        let (mut cora, _) = site
+            .person_in_acme(StartingRole::TeamMember, "cora")
+            .await?;
+        let outer = text_in(
+            &created(&mut ada, acme, "folder", "Outer", None).await?,
+            "id",
+        )?;
+        created(&mut ada, acme, "page", "One", Some(&outer)).await?;
+        created(&mut ada, acme, "page", "Two", Some(&outer)).await?;
+        let secret = text_in(
+            &created(&mut ada, acme, "folder", "Secret", Some(&outer)).await?,
+            "id",
+        )?;
+        created(&mut ada, acme, "page", "Hidden", Some(&secret)).await?;
+        restricted(&mut ada, acme, &secret, &[design]).await?;
+        ok(&ada
+            .send("DELETE", &format!("{}/{outer}", documents(acme)), None)
+            .await?)?;
+        let counts = |answer: &Value| {
+            (
+                answer["items"][0]["pages_inside"].clone(),
+                answer["items"][0]["files_inside"].clone(),
+            )
+        };
+        // Ada is in the group and counts all three pages; Cora is not and counts the two she may see.
+        let hers = trash(&mut ada, acme, "").await?;
+        assert_eq!(counts(&hers), (3.into(), 0.into()), "{hers}");
+        let cora_sees = trash(&mut cora, acme, "").await?;
+        assert_eq!(counts(&cora_sees), (2.into(), 0.into()), "{cora_sees}");
+        // A page deleted on its own has no count of what is inside.
+        let page = text_in(&created(&mut ada, acme, "page", "Alone", None).await?, "id")?;
+        ok(&ada
+            .send("DELETE", &format!("{}/{page}", documents(acme)), None)
+            .await?)?;
+        let both = trash(&mut ada, acme, "").await?;
+        let alone = both["items"]
+            .as_array()
+            .and_then(|items| items.iter().find(|item| item["name"] == "Alone"))
+            .ok_or("no Alone in the trash")?;
+        assert!(alone.get("pages_inside").is_none(), "{alone}");
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn doc_08_the_trash_tells_its_periods_and_the_longer_keep_only_when_there_is_one()
+-> TestResult {
+    each_database("doc_08_trash_periods", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let listed = trash(&mut ada, acme, "").await?;
+        assert!(
+            listed["trash_days"].as_i64().is_some_and(|days| days > 0),
+            "{listed}"
+        );
+        // The project keeps its documents for no longer than the trash lists them: nothing to add.
+        assert!(listed.get("kept_years").is_none(), "{listed}");
+        Ok(())
+    })
+    .await
+}

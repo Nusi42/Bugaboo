@@ -105,6 +105,10 @@ export function useUploadForm(project: string, into: UploadInto, onClose: () => 
       sent: setSent,
       started: (upload: string) => {
         going.upload = upload;
+        // The window was closed while the server made the upload: it is thrown away now that it is known.
+        if (going.stop.signal.aborted) {
+          dropDocumentUpload(upload).catch(doNothing);
+        }
       },
       signal: going.stop.signal,
     };

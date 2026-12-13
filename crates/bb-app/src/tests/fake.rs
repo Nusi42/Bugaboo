@@ -87,6 +87,9 @@ pub(crate) struct State {
     /// changed, as if another piece of it closed at the same moment. A count shared by every copy
     /// of the state, so a change that is rolled back still uses a try up.
     pub(crate) touches_fail: Arc<std::sync::atomic::AtomicU32>,
+    /// What the reads of the trash asked for, in rows each: a count shared by every copy of the state, so the tests see
+    /// how far a read of the trash reaches into the database.
+    pub(crate) trash_reads: Arc<Mutex<Vec<u64>>>,
     /// A switch of the tests: a hand-over cannot be ended, as if it changed at every try.
     pub(crate) hand_overs_cannot_end: bool,
     /// A switch of the tests: every look for what came after a run finds one more change that no

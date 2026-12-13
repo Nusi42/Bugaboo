@@ -27,9 +27,10 @@ struct TrashListBody<T> {
     page: Page<T>,
     /// The days the trash holds a deleted folder or document before it leaves this list.
     trash_days: i64,
-    /// The years the project keeps its documents, the trash included: its own period where it is
-    /// longer than the organization's; `0` for none.
-    kept_years: i64,
+    /// The years the project keeps its documents, the trash included, only when that is longer than the
+    /// trash lists them: its own period where it is longer than the organization's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    kept_years: Option<i64>,
 }
 
 impl<T> Masked for TrashListBody<T> {}
@@ -67,7 +68,7 @@ async fn list_documents_trash(
         .await
         .map_err(cursor_error)?;
     bad_cursor?;
-    let mut periods = (0, 0);
+    let mut periods = (0, None);
     let list = page.map(|page: TrashPage| {
         periods = (page.trash_days, page.kept_years);
         Listed {

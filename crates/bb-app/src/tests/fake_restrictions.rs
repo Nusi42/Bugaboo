@@ -72,6 +72,9 @@ impl RestrictionStore for FakeStore {
         since: jiff::Timestamp,
         limit: u64,
     ) -> Result<Vec<Folder>, FakeError> {
+        if let Ok(mut reads) = tx.state.trash_reads.lock() {
+            reads.push(limit);
+        }
         let mut found: Vec<Folder> = tx
             .state
             .folders
@@ -94,6 +97,9 @@ impl RestrictionStore for FakeStore {
         since: jiff::Timestamp,
         limit: u64,
     ) -> Result<Vec<Document>, FakeError> {
+        if let Ok(mut reads) = tx.state.trash_reads.lock() {
+            reads.push(limit);
+        }
         let mut found: Vec<Document> = tx
             .state
             .documents
@@ -108,6 +114,26 @@ impl RestrictionStore for FakeStore {
         found.sort_by_key(|each| (std::cmp::Reverse(each.deleted_at), each.address.clone()));
         found.truncate(usize::try_from(limit).unwrap_or(usize::MAX));
         Ok(found)
+    }
+
+    async fn seen_trashed_inside_in(
+        tx: &mut Tx,
+        sight: DocumentSight,
+        folders: Vec<FolderId>,
+    ) -> Result<Vec<(FolderId, bb_core::document::EntryKind, u64)>, FakeError> {
+        let mut counts: std::collections::BTreeMap<(FolderId, bb_core::document::EntryKind), u64> =
+            std::collections::BTreeMap::new();
+        for each in &tx.state.documents {
+            if let Some(with) = each.deleted_with.filter(|with| folders.contains(with))
+                && sight.sees_document(each)
+            {
+                *counts.entry((with, each.kind)).or_default() += 1;
+            }
+        }
+        Ok(counts
+            .into_iter()
+            .map(|((with, kind), count)| (with, kind, count))
+            .collect())
     }
 
     async fn set_restriction(tx: &mut Tx, restriction: &Restriction) -> Result<(), FakeError> {

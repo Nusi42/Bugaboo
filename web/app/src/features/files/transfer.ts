@@ -26,10 +26,17 @@ export interface Delivery extends Sized {
  * parts and the state are the same calls for both.
  */
 export interface Transport<D extends Sized = Delivery, R = Attachment> {
+  /** Starts the upload. It takes no signal: an upload the server made must be known to be thrown away. */
   readonly start: (delivery: D) => Promise<UploadState>;
-  readonly state: (upload: string) => Promise<UploadState>;
-  readonly send: (upload: string, offset: number, bytes: Blob) => Promise<UploadState>;
-  readonly finish: (upload: string, delivery: D) => Promise<R>;
+  /** Each of the next calls stops with its connection when `signal` is aborted. */
+  readonly state: (upload: string, signal?: Readonly<AbortSignal>) => Promise<UploadState>;
+  readonly send: (
+    upload: string,
+    offset: number,
+    bytes: Blob,
+    signal?: Readonly<AbortSignal>,
+  ) => Promise<UploadState>;
+  readonly finish: (upload: string, delivery: D, signal?: Readonly<AbortSignal>) => Promise<R>;
   /** Throws an unfinished upload away; the server does not mind one that is gone. */
   readonly cancel: (upload: string) => Promise<void>;
 }
@@ -122,7 +129,7 @@ function whereItStands(
   course: Course,
   upload: string,
 ): Promise<UploadState> {
-  return withTries(course, () => transport.state(upload));
+  return withTries(course, () => transport.state(upload, course.signal));
 }
 
 /**
@@ -147,7 +154,7 @@ async function sendParts<D extends Sized, R>(
   const to = Math.min(delivery.size, from + state.part_bytes);
   let next: UploadState;
   try {
-    next = await transport.send(state.id, from, file.slice(from, to));
+    next = await transport.send(state.id, from, file.slice(from, to), course.signal);
   } catch (error) {
     const wait = waitsBetweenTries[failures];
     if (!(isTemporary(error) || isOutOfOrder(error)) || wait === undefined) {
@@ -209,5 +216,5 @@ export async function sendFile<D extends Sized, R>(
   course.progress(started.offset);
   const sent = await sendParts(transport, delivery, file, course, started, 0);
   course.signal?.throwIfAborted();
-  return withTries(course, () => transport.finish(sent.id, delivery));
+  return withTries(course, () => transport.finish(sent.id, delivery, course.signal));
 }

@@ -647,3 +647,13 @@ reason = "The same number, in the answer to a change of the virus check, which o
 [[counting]]
 folder = "crates/bb-store/src/documents/numbers.rs"
 reason = "The number of a version among the versions of its document (Version 5, Restored from version 5), given inside the change that adds the version (ADR-0051, decision 4). It counts only the versions of one document, and whoever sees the document sees every version of it, so it tells nothing they cannot see."
+
+[[exempt]]
+route = "GET /api/v1/projects/{project}/documents/trash"
+property = "pages_inside"
+reason = "Counts only the pages of a deleted folder that the reader sees: the count goes through the one condition of sight of the documents, as the list of the trash does."
+
+[[exempt]]
+route = "GET /api/v1/projects/{project}/documents/trash"
+property = "files_inside"
+reason = "Counts only the files of a deleted folder that the reader sees: the count goes through the one condition of sight of the documents, as the list of the trash does."

@@ -56,6 +56,7 @@ mod data_export_notices;
 mod data_export_people;
 mod data_exports;
 mod document_restrictions;
+mod documents_trash_bound;
 mod editing;
 mod event_members;
 mod events;

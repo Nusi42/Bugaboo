@@ -601,3 +601,23 @@ async fn doc_07_the_list_of_a_folder_shows_the_lock_of_each_file_to_those_who_se
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_07_a_file_in_the_trash_may_be_given_no_new_version() -> TestResult {
+    each_database("doc_07_new_version_trashed", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let plan = file(&mut ada, acme, "plan.pdf").await?;
+        let live = ok(&get(&mut ada, acme, &plan).await?)?.clone();
+        assert_eq!(live["versions"]["may_new_version"], true, "{live}");
+        ok(&ada
+            .send("DELETE", &format!("{}/{plan}", documents(acme)), None)
+            .await?)?;
+        let gone = ok(&get(&mut ada, acme, &plan).await?)?.clone();
+        assert_eq!(gone["in_trash"], true, "{gone}");
+        assert_eq!(gone["versions"]["may_new_version"], false, "{gone}");
+        Ok(())
+    })
+    .await
+}

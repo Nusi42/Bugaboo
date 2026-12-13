@@ -19,7 +19,7 @@ export { ChosenFilesPicker } from "./ChosenFilesPicker.tsx";
 export { useChosenFiles, type ChosenFiles } from "./chosen-files.ts";
 export { useAddFiles } from "./transfers.ts";
 // What the files of the documents send their parts with: the same transfer, with its own start and finish.
-export { uploadParts } from "./connection.ts";
+export { stopWith, uploadParts } from "./connection.ts";
 export { pause, sendFile, type Sized, type Transport } from "./transfer.ts";
 export { CheckNote } from "./CheckNote.tsx";
 export { CommentFiles } from "./CommentFiles.tsx";

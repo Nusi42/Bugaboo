@@ -3,7 +3,14 @@ import { dataOf } from "@bugaboo/api-client";
 import { doNothing } from "@bugaboo/ui";
 
 import { api } from "../../shared/api.ts";
-import { pause, sendFile, uploadParts, type Sized, type Transport } from "../files/index.ts";
+import {
+  pause,
+  sendFile,
+  stopWith,
+  uploadParts,
+  type Sized,
+  type Transport,
+} from "../files/index.ts";
 import type { DocumentShown } from "./documents.ts";
 
 /** A file to send into a project's documents: a new file in a folder, or a new version of a file. */
@@ -35,7 +42,7 @@ const connection: Transport<DocumentDelivery, DocumentShown> = {
         },
       }),
     ),
-  finish: async (upload, { note, keepLocked }) =>
+  finish: async (upload, { note, keepLocked }, signal) =>
     dataOf(
       await api.client.POST("/api/v1/document-uploads/{upload}/finish", {
         params: { path: { upload } },
@@ -43,6 +50,7 @@ const connection: Transport<DocumentDelivery, DocumentShown> = {
           ...(note === undefined || note === "" ? {} : { note }),
           ...(keepLocked === true ? { keep_locked: true } : {}),
         },
+        ...stopWith(signal),
       }),
     ),
 };

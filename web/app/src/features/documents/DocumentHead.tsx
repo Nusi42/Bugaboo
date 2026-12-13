@@ -22,6 +22,8 @@ export interface DocumentHeadProps {
   readonly item: DocumentShown;
   /** What stands at the end of the line of the name: *Edit*, *Save*, where the save stands. */
   readonly actions?: ReactNode;
+  /** Whether *Pin to sidebar* stands in the head. */
+  readonly pinnable?: boolean;
 }
 
 /**
@@ -68,7 +70,7 @@ function HeadLine({ item }: { readonly item: DocumentShown }) {
  * and when, then its name as the heading of the page. The line keeps its height while it is read, so nothing under it
  * moves. On a phone the name stands in the bar of the app, so the heading is for screen readers only.
  */
-export function DocumentHead({ item, actions }: DocumentHeadProps) {
+export function DocumentHead({ item, actions, pinnable = true }: DocumentHeadProps) {
   const phone = useLayout() === "phone";
   return (
     <header {...partOf(part.documentHead)}>
@@ -78,7 +80,7 @@ export function DocumentHead({ item, actions }: DocumentHeadProps) {
       <div {...partOf(part.documentHeadTitle)}>
         <h1 {...partOf(part.documentHeadName, { variants: [phone && "phone"] })}>{item.name}</h1>
         {/* *Pin to sidebar* stands before the actions: when they change (*Edit* turns into *Save*), it stays put. */}
-        <ReachDocument item={item} />
+        {pinnable ? <ReachDocument item={item} /> : null}
         {actions}
       </div>
     </header>

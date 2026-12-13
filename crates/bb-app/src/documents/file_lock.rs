@@ -91,7 +91,9 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| internal::<S>(&error))?
         {
-            Some(lock) if lock.holder != person => Err(ErrorCode::DocumentFileLocked.into()),
+            Some(lock) if held_by_another(&lock, person) => {
+                Err(ErrorCode::DocumentFileLocked.into())
+            }
             mine => Ok(mine),
         }
     }
@@ -197,7 +199,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         held: &Evaluation,
         lock: &FileLock,
     ) -> Result<FileLockView, AppError> {
-        let mine = lock.holder == actor.person.id;
+        let mine = !held_by_another(lock, actor.person.id);
         Ok(FileLockView {
             holder: self
                 .person_ref(
@@ -537,4 +539,20 @@ pub(crate) async fn no_others_locks_below<S: AuthStore>(
         no_others_locks_in::<S>(transaction, (project, folder.id), person, stopped).await?;
     }
     Ok(())
+}
+
+/// Whether the lock of a file is held by somebody else than `person`: the one rule that keeps a person from changing
+/// the file, which every change and every answer about what may be done follows.
+fn held_by_another(lock: &FileLock, person: UserId) -> bool {
+    lock.holder != person
+}
+
+/// Whether `person` may make a new version of a file or restore an older one: they may change documents, the file is
+/// not in the trash and no lock of somebody else holds it (`lock` is the lock as the person sees it).
+pub(crate) fn may_create_a_version(
+    may_change: bool,
+    in_trash: bool,
+    lock: Option<&FileLockView>,
+) -> bool {
+    may_change && !in_trash && lock.is_none_or(|held| held.mine)
 }

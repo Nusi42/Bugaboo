@@ -4,7 +4,7 @@
 
 The tree lists the folders of the project first, then its pages and files, each by name. A folder opens with the arrow before its name and closes again; the tree remembers what you opened while you work. The open page is marked.
 
-**New** above the tree creates a page or a folder at the top. The **More** of a folder offers **New page here** and **New folder here**. The **More** of every row offers **Rename** and **Move to …**.
+**New** above the tree creates a page or a folder at the top, or, with **Upload**, adds a file of your own (see [files](files.md)). The **More** of a folder offers **New page here**, **New folder here** and **Upload here**. The **More** of every row offers **Rename** and **Move to …**.
 
 ## Moving
 

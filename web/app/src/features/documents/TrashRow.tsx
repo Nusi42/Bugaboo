@@ -33,6 +33,14 @@ function fromText(item: ShownTrashed): string {
   );
 }
 
+/** For a folder, how many pages and files went in with it, as far as the reader sees them. */
+function insideText(item: ShownTrashed) {
+  const { pages_inside: pages, files_inside: files } = item;
+  return pages === undefined || pages === null || files === undefined || files === null ? null : (
+    <span {...partOf(part.muted)}>{t("documents.trash.inside", { pages, files })}</span>
+  );
+}
+
 /** One folder or document in the trash: its name, where it was, who deleted it and when, and *Restore* where the reader may. */
 export function TrashRow({
   project,
@@ -56,6 +64,7 @@ export function TrashRow({
             <Icon name={entryIcon[item.kind]} size={iconSize.small} />
           )}
           <span {...partOf(part.wrap)}>{item.name}</span>
+          {insideText(item)}
         </span>
       </DataRowHead>
       <DataCell label={t("documents.trash.column-from")}>{fromText(item)}</DataCell>

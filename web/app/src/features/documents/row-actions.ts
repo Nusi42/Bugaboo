@@ -52,7 +52,7 @@ export function entryOfItem(item: DocumentShown): Entry {
     kind: item.kind,
     name: item.name,
     version: item.version,
-    restricted: restriction.own !== undefined || restriction.restricted_above,
+    restricted: restriction.restricted,
     lock: lock === undefined || lock === null ? null : entryLockOf(lock),
   };
 }

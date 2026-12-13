@@ -12,6 +12,7 @@ function restricted(
   return {
     restriction: {
       restricted_above: false,
+      restricted: own !== undefined,
       may_restrict: true,
       ...(own === undefined ? {} : { own }),
     },

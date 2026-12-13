@@ -6,18 +6,26 @@ import type { Sized, Transport } from "./transfer.ts";
 /** The type of the bytes of a part, as the route of a part says it. */
 const bytesType = "application/octet-stream";
 
+/** The option of a call that stops with its connection when the signal is aborted; none without a signal. */
+export function stopWith(signal: Readonly<AbortSignal> | undefined): {
+  readonly signal?: AbortSignal;
+} {
+  return signal === undefined ? {} : { signal };
+}
+
 /**
  * The calls every upload has whatever it is for, through the one connection of the app (ARCH-WEB-API): where the
  * server stands, a part, and throwing the upload away. Only the start and the finish differ between what a file is for.
  */
 export const uploadParts: Pick<Transport<Sized, unknown>, "state" | "send" | "cancel"> = {
-  state: async (upload) =>
+  state: async (upload, signal) =>
     dataOf(
       await api.client.GET("/api/v1/uploads/{upload}", {
         params: { path: { upload } },
+        ...stopWith(signal),
       }),
     ),
-  send: async (upload, offset, bytes) =>
+  send: async (upload, offset, bytes, signal) =>
     dataOf(
       await api.client.PUT("/api/v1/uploads/{upload}", {
         params: { path: { upload }, query: { offset } },
@@ -25,6 +33,7 @@ export const uploadParts: Pick<Transport<Sized, unknown>, "state" | "send" | "ca
         body: "",
         bodySerializer: () => bytes,
         headers: { "content-type": bytesType },
+        ...stopWith(signal),
       }),
     ),
   cancel: async (upload) => {
@@ -44,10 +53,11 @@ export const connection: Transport = {
         body: { name, size, comment },
       }),
     ),
-  finish: async (upload) =>
+  finish: async (upload, _delivery, signal) =>
     dataOf(
       await api.client.POST("/api/v1/uploads/{upload}/finish", {
         params: { path: { upload } },
+        ...stopWith(signal),
       }),
     ),
 };

@@ -1477,6 +1477,7 @@ export const part = {
   documentsBadge: "documents.badge",
   documentsVersion: "documents.version",
   documentsOption: "documents.option",
+  documentLockMark: "document-lock.mark",
 } as const;
 export type PartName = (typeof part)[keyof typeof part];
 
@@ -2629,6 +2630,7 @@ export const partWords = {
   "documents.badge": { variant: [], state: [] },
   "documents.version": { variant: [], state: [] },
   "documents.option": { variant: [], state: [] },
+  "document-lock.mark": { variant: ["mine"], state: [] },
 } as const;
 
 /** The places of a window to drag: the variants of the part `window.handle`. */

@@ -119,6 +119,7 @@ export const messages = {
   "documents.lock.keep-locked": "Keep it locked",
   "documents.lock.badge": "Locked for editing by {name} since {since}",
   "documents.lock.badge-mine": "Locked for editing by you since {since}",
+  "documents.lock.mark-mine": "You",
   "documents.lock.ask": "Ask {name} to finish",
   "documents.lock.asked": "{name} was asked to finish.",
   "documents.lock.unlock-title": "Unlock this file?",
@@ -146,6 +147,8 @@ export const messages = {
   "documents.trash.none": "The trash is empty.",
   "documents.trash.deleted-by": "{who} · {when}",
   "documents.trash.deleted-by-no-time": "{who}",
+  "documents.trash.inside":
+    "· {pages, plural, one {# page} other {# pages}}, {files, plural, one {# file} other {# files}}",
   "documents.trash.from-top": "Top of the documents",
   "documents.trash.path-step": "{path} › {name}",
   "documents.file-kind.pdf": "PDF",
