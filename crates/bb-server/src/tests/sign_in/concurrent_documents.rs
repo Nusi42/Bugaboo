@@ -341,7 +341,7 @@ async fn doc_07_ten_people_on_pages_lose_no_text() -> TestResult {
         // While the ten write, the first page moves between the two folders: its lock covers only
         // its text, so no save is refused for the move.
         let moving = pages[0].clone();
-        let mover = async {
+        let to_and_fro = async {
             for turn in 0..TEXTS * 2 {
                 let version = version_of(&mut ada, &acme, &moving.id).await?;
                 let moved = change(
@@ -357,7 +357,7 @@ async fn doc_07_ten_people_on_pages_lose_no_text() -> TestResult {
             }
             Ok::<(), Failure>(())
         };
-        let (written, moved) = tokio::join!(all_write(people, &shared, &pages), mover);
+        let (written, moved) = tokio::join!(all_write(people, &shared, &pages), to_and_fro);
         moved?;
         assert_eq!(written?.len(), PEOPLE);
         let book = judged(&rig, &shared).await?;
@@ -420,11 +420,11 @@ async fn doc_02_a_restore_while_somebody_edits_asks_compare_and_save() -> TestRe
             }
             Ok::<(), Failure>(())
         };
-        let (written, restores) = tokio::join!(
+        let (written, again) = tokio::join!(
             all_write(people, &shared, std::slice::from_ref(&first)),
             restoring
         );
-        restores?;
+        again?;
         written?;
         let book = judged(&rig, &shared).await?;
         let refused = book
