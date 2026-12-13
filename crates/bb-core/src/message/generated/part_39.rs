@@ -245,6 +245,15 @@ pub fn data_exports_intro(period: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `documents.trash.inside-files`.
+#[must_use]
+pub fn documents_trash_inside_files(files: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.inside-files"),
+        vec![("files", Value::Number(files))],
+    )
+}
+
 /// The message `issues.compare-paragraph`.
 #[must_use]
 pub fn issues_compare_paragraph(number: impl std::fmt::Display) -> Message {

@@ -73,4 +73,6 @@ test("doc_07 closing the window while the finish is on its way gives up that req
   await dropped;
   await settle(page, SETTLE_MS);
   expect(failed.some((url) => url.includes("/finish"))).toBe(true);
+  // The held finish never reached the server, so the file has the versions it had.
+  expect(await lockAndVersions(server, id)).toEqual({ mine: true, versions: 2 });
 });

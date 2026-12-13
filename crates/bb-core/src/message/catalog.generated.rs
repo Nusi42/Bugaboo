@@ -2660,6 +2660,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "· {pages, plural, one {# page} other {# pages}}, {files, plural, one {# file} other {# files}}",
     ),
     (
+        "documents.trash.inside-files",
+        "· {files, plural, one {# file} other {# files}}",
+    ),
+    (
+        "documents.trash.inside-pages",
+        "· {pages, plural, one {# page} other {# pages}}",
+    ),
+    (
         "documents.trash.kept",
         "This project keeps its documents for at least {period}. When the trash no longer lists a deleted document, it is still kept, out of sight, until then.",
     ),

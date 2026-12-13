@@ -318,6 +318,15 @@ pub fn documents_ready_made_edit_named(name: impl std::fmt::Display) -> Message 
     )
 }
 
+/// The message `documents.trash.inside-pages`.
+#[must_use]
+pub fn documents_trash_inside_pages(pages: i64) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.trash.inside-pages"),
+        vec![("pages", Value::Number(pages))],
+    )
+}
+
 /// The values of the message `editing.lost-changed`, by name.
 #[derive(Clone, Copy)]
 pub struct EditingLostChanged<'a> {

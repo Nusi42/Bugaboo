@@ -31,7 +31,10 @@ function deliveryOf(
   return into.folder === null ? { project, note } : { project, note, folder: into.folder };
 }
 
-/** The sending that is on its way, one at a time: it is stopped when the window goes away. */
+/**
+ * The sending that is on its way, one at a time: it is stopped when the window goes away. Stopping the finish only gives up
+ * the wait: a finish that had already reached the server still makes its version, so the documents are read again.
+ */
 function useOnItsWay() {
   const onItsWay = useRef<OnItsWay | null>(null);
   useEffect(
@@ -119,7 +122,9 @@ export function useUploadForm(project: string, into: UploadInto, onClose: () => 
         onClose();
       })
       .catch((error: unknown) => {
-        if (!going.stop.signal.aborted) {
+        if (going.stop.signal.aborted) {
+          void refreshDocuments();
+        } else {
           way.end();
           setSent(undefined);
           setProblem(error);

@@ -7,6 +7,9 @@ use jiff::{SignedDuration, Span, Timestamp};
 
 use crate::time::HOURS_PER_DAY;
 
+/// Days in a year when two periods are compared (see [`Length::in_days`]).
+const DAYS_PER_YEAR_FOR_COMPARING: i64 = 365;
+
 words! {
     /// What a keep period counts in.
     pub enum LengthUnit {
@@ -57,6 +60,21 @@ impl Length {
         }
     }
 
+    /// The period in whole days, for comparing two periods: hours are rounded up and a year counts 365 days, so the answer
+    /// is only for comparing, not for dates (use [`Self::before`] for those). Saturates instead of overflowing.
+    #[must_use]
+    pub fn in_days(self) -> i64 {
+        let hours_per_day = i64::from(HOURS_PER_DAY);
+        match self.unit {
+            LengthUnit::Hours => {
+                self.count.div_euclid(hours_per_day)
+                    + i64::from(self.count.rem_euclid(hours_per_day) != 0)
+            }
+            LengthUnit::Days => self.count,
+            LengthUnit::Years => self.count.saturating_mul(DAYS_PER_YEAR_FOR_COMPARING),
+        }
+    }
+
     /// The moment before which a record is past the period, at `now`. Hours and days are counted
     /// as lengths of time (a day is 24 hours, `crate::time::days`); years on the calendar of
     /// `zone`, so a year is a year in a leap year too. `None` only at the start of time.
@@ -100,5 +118,19 @@ impl Length {
     #[must_use]
     pub fn last_kept(self, date: Date) -> Option<Date> {
         date.checked_add(self.on_the_calendar()?).ok()
+    }
+}
+
+#[cfg(test)]
+mod in_days_tests {
+    use super::*;
+
+    #[test]
+    fn two_periods_are_compared_in_days_whatever_they_count_in() {
+        assert_eq!(Length::days(30).in_days(), 30);
+        assert_eq!(Length::hours(48).in_days(), 2);
+        assert_eq!(Length::hours(49).in_days(), 3);
+        assert_eq!(Length::years(2).in_days(), 730);
+        assert_eq!(Length::years(i64::MAX).in_days(), i64::MAX);
     }
 }

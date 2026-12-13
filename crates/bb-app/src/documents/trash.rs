@@ -139,7 +139,7 @@ pub async fn documents_trash<S: AuthStore>(
     Ok(held.authorize(TrashPage {
         items,
         next_cursor: page.next,
-        trash_days: trash.count,
+        trash_days: trash.in_days(),
         kept_years: kept_longer_than(trash, document_keep_years(&own)),
     }))
 }
@@ -147,12 +147,9 @@ pub async fn documents_trash<S: AuthStore>(
 /// The years the project keeps its documents, when that is longer than the trash lists them; none otherwise: the one
 /// answer of whether the trash has more to say than its own period.
 fn kept_longer_than(trash: Length, years: i64) -> Option<i64> {
-    let longer = years.saturating_mul(DAYS_PER_YEAR) > trash.count;
+    let longer = Length::years(years).in_days() > trash.in_days();
     longer.then_some(years)
 }
-
-/// Days in a year, for the comparison of two periods of keeping.
-const DAYS_PER_YEAR: i64 = 365;
 
 /// The folders among the entries of a page, to count what went into the trash with them.
 fn folders_of(shown: &[Gone]) -> Vec<FolderId> {
@@ -185,5 +182,8 @@ mod tests {
         assert_eq!(kept_longer_than(trash, 6), Some(6));
         assert_eq!(kept_longer_than(Length::days(3650), 6), None);
         assert_eq!(kept_longer_than(Length::days(3650), 11), Some(11));
+        // A trash that counts in hours or years is compared by its length, not by its count.
+        assert_eq!(kept_longer_than(Length::years(7), 6), None);
+        assert_eq!(kept_longer_than(Length::hours(24 * 30), 6), Some(6));
     }
 }

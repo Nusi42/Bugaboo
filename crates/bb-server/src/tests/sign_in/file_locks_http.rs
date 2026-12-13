@@ -621,3 +621,41 @@ async fn doc_07_a_file_in_the_trash_may_be_given_no_new_version() -> TestResult 
     })
     .await
 }
+
+#[tokio::test]
+async fn doc_07_a_viewer_whom_who_sees_people_hides_the_holder_of_a_lock_from_gets_someone()
+-> TestResult {
+    each_database("doc_07_lock_holder_hidden", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let acme = &site.acme;
+        let (mut bob, _) = site
+            .person_called(StartingRole::TeamMember, "bob", "Bob Baker")
+            .await?;
+        let plan = file(&mut ada, acme, "plan.pdf").await?;
+        ok(&lock(&mut bob, acme, &plan).await?)?;
+        site.show_people(
+            &mut ada,
+            StartingRole::Contributor,
+            "last-changed-by",
+            "hidden",
+        )
+        .await?;
+        let (mut viewer, _) = site
+            .person_called(StartingRole::Contributor, "viewer", "Vera Viewer")
+            .await?;
+        let listed = ok(&viewer.send("GET", &documents(acme), None).await?)?.clone();
+        let in_list = &listed["items"][0]["lock"]["holder"];
+        assert_eq!(in_list["shown"], "someone", "{listed}");
+        assert!(in_list.get("name").is_none(), "{listed}");
+        let opened = ok(&get(&mut viewer, acme, &plan).await?)?.clone();
+        let on_file = &opened["lock"]["holder"];
+        assert_eq!(on_file["shown"], "someone", "{opened}");
+        assert!(on_file.get("name").is_none(), "{opened}");
+        // The one who may see names still reads Bob's.
+        let named = ok(&get(&mut ada, acme, &plan).await?)?.clone();
+        assert_eq!(named["lock"]["holder"]["name"], "Bob Baker", "{named}");
+        Ok(())
+    })
+    .await
+}

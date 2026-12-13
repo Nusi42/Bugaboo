@@ -2960,6 +2960,8 @@
   "documents.trash.deleted-by": "{who} · {when}",
   "documents.trash.deleted-by-no-time": "{who}",
   "documents.trash.inside": "· {pages, plural, one {# page} other {# pages}}, {files, plural, one {# file} other {# files}}",
+  "documents.trash.inside-pages": "· {pages, plural, one {# page} other {# pages}}",
+  "documents.trash.inside-files": "· {files, plural, one {# file} other {# files}}",
   "documents.trash.from-top": "Top of the documents",
   "documents.trash.path-step": "{path} › {name}",
   "documents.file-kind.pdf": "PDF",

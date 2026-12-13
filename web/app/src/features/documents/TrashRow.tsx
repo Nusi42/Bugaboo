@@ -33,12 +33,27 @@ function fromText(item: ShownTrashed): string {
   );
 }
 
+/** What went in with a folder, as far as the reader sees it: a kind with none is left out, and so is the line when both are none. */
+function insideWords(pages: number, files: number): string | null {
+  if (pages === 0 && files === 0) {
+    return null;
+  }
+  if (files === 0) {
+    return t("documents.trash.inside-pages", { pages });
+  }
+  return pages === 0
+    ? t("documents.trash.inside-files", { files })
+    : t("documents.trash.inside", { pages, files });
+}
+
 /** For a folder, how many pages and files went in with it, as far as the reader sees them. */
 function insideText(item: ShownTrashed) {
   const { pages_inside: pages, files_inside: files } = item;
-  return pages === undefined || pages === null || files === undefined || files === null ? null : (
-    <span {...partOf(part.muted)}>{t("documents.trash.inside", { pages, files })}</span>
-  );
+  const words =
+    pages === undefined || pages === null || files === undefined || files === null
+      ? null
+      : insideWords(pages, files);
+  return words === null ? null : <span {...partOf(part.muted)}>{words}</span>;
 }
 
 /** One folder or document in the trash: its name, where it was, who deleted it and when, and *Restore* where the reader may. */

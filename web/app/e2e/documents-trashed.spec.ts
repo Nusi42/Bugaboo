@@ -12,6 +12,8 @@ import {
   DOCUMENTS_PROJECT,
   documents,
   editButton,
+  expectInTree,
+  failTrashRead,
 } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
@@ -44,15 +46,22 @@ test("doc_08 a page that is in the trash says so when it is opened and offers Re
   await expect(
     page.getByRole("button", { name: t("documents.trash.restore"), exact: true }),
   ).toBeVisible();
-  // Restore is the one action: nothing that changes the page or pins it is offered.
-  const gone = [
-    editButton(page),
-    page.getByRole("button", { name: t("pins.pin"), exact: true }),
-    page.getByRole("button", { name: t("documents.lock.lock"), exact: true }),
-    page.getByRole("button", { name: t("documents.upload.open"), exact: true }),
-    page.getByRole("button", { name: t("documents.delete"), exact: true }),
-  ];
-  await Promise.all(gone.map((button) => expect(button).toHaveCount(0)));
+  // Restore is the one action and the primary one: no menu of the page or of its row is offered, and nothing that changes
+  // the page or pins it.
+  await expect(
+    page.getByRole("button", { name: t("documents.trash.restore"), exact: true }),
+  ).toHaveAttribute("data-variant", /primary/u);
+  // On a phone the bar of the page has no More (the More of the app's own bar is another button, in another place).
+  await expect(
+    page
+      .locator('[data-part="page-bar"]')
+      .getByRole("button", { name: t("documents.more"), exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page.getByRole("button", { name: t("documents.more-of", { name }), exact: true }),
+  ).toHaveCount(0);
+  await expect(editButton(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: t("pins.pin"), exact: true })).toHaveCount(0);
   await expectGoodInEveryLook(page);
   await page.getByRole("button", { name: t("documents.trash.restore"), exact: true }).click();
   await expect(page.getByText(t("documents.trashed.notice"))).toHaveCount(0);
@@ -69,19 +78,19 @@ test("doc_08 Delete puts a page into the trash and Undo brings it back", async (
   await page.goto(documentAddress(DOCUMENTS_PROJECT, id, name));
   await chooseInOpened(page, name, t("documents.delete"));
   await expect(page.getByText(t("documents.deleted", { name }))).toBeVisible();
-  // The open page now says it is in the trash.
+  // The open page now says it is in the trash, and the tree no longer lists it.
   await expect(page.getByText(t("documents.trashed.notice"))).toBeVisible();
+  await expectInTree(page, name, false);
   await page.getByRole("button", { name: t("common.undo") }).click();
   await expect(page.getByText(t("documents.trashed.notice"))).toHaveCount(0);
   await expect(editButton(page)).toBeVisible();
+  await expectInTree(page, name, true);
 });
 
 test("doc_08 a trash that cannot be read says so and does not say it is empty", async ({
   page,
 }) => {
-  await page.route("**/api/v1/projects/*/documents/trash*", (route) =>
-    route.fulfill({ status: 403, json: { code: "access.forbidden", message: "no" } }),
-  );
+  await failTrashRead(page);
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectDocumentsTrash, DOCUMENTS_PROJECT));
   await expect(page.getByRole("alert")).toBeVisible();
@@ -128,5 +137,7 @@ test("doc_08 a row of the trash has its icon and says who and when, not the word
     .getByRole("table", { name: t("documents.trash.list") })
     .getByRole("row")
     .filter({ hasText: documents.specs });
-  await expect(folder).toContainText(/· \d+ pages?, \d+ files?/u);
+  // Specs holds one page and no file: only the page is counted, and the none is not written out.
+  await expect(folder).toContainText(/· 1 page(?!s)/u);
+  await expect(folder).not.toContainText(/\d+ files?/u);
 });

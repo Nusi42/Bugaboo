@@ -411,7 +411,7 @@ pub async fn unlock_file<S: AuthStore>(
         .await
         .map_err(|error| internal::<S>(&error))?
         .ok_or_else(not_found)?;
-    let somebody_else = lock.holder != actor.person.id;
+    let somebody_else = held_by_another(&lock, actor.person.id);
     if somebody_else {
         ctx.documents_at(&actor, project.id, Some(Permission::DeleteDocuments))
             .await?;
@@ -486,7 +486,7 @@ pub async fn ask_to_finish_file<S: AuthStore>(
         .await
         .map_err(|error| internal::<S>(&error))?
         .ok_or_else(not_found)?;
-    if lock.holder == actor.person.id {
+    if !held_by_another(&lock, actor.person.id) {
         return Err(ErrorCode::InvalidRequest.into());
     }
     let event = ctx.event(

@@ -1,5 +1,7 @@
 import type { Page, Request } from "@playwright/test";
 
+import { refusal } from "./answers.ts";
+
 // Requests that a test holds on their way, to look at the page while they are not answered yet.
 
 /** A request that waits for the test to let it go, and the count of the requests that came. */
@@ -84,7 +86,7 @@ export function failedRequests(page: Page): string[] {
 export async function failRestrictionSave(page: Page): Promise<void> {
   await page.route("**/documents/*/restriction", async (route) => {
     await (route.request().method() === "PUT"
-      ? route.fulfill({ status: 403, json: { code: "access.forbidden", message: "no" } })
+      ? route.fulfill(refusal(403, "access.forbidden"))
       : route.continue());
   });
 }

@@ -1,7 +1,7 @@
 import { addressInProject, paths } from "../src/shared/paths.ts";
 import { ada } from "./support/accounts.ts";
 import { prepareVersions } from "./support/document-files-scene.ts";
-import { DOCUMENTS_PROJECT } from "./support/documents.ts";
+import { DOCUMENTS_PROJECT, failTrashRead } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { inFourThemes } from "./support/four-themes.ts";
@@ -20,9 +20,7 @@ test.use({ preparation: { run: prepareVersions } });
 
 test("a trash that cannot be read says so", async ({ page }) => {
   const layout = layoutOf(page);
-  await page.route("**/api/v1/projects/*/documents/trash*", (route) =>
-    route.fulfill({ status: 403, json: { code: "access.forbidden", message: "no" } }),
-  );
+  await failTrashRead(page);
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectDocumentsTrash, DOCUMENTS_PROJECT));
   await expect(page.getByRole("alert")).toBeVisible();

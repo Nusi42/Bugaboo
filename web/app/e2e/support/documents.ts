@@ -6,6 +6,7 @@ import { documentAddress } from "../../src/shared/document-address.ts";
 import { addressInProject, paths } from "../../src/shared/paths.ts";
 import { ada, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { prepareWeb } from "./issues.ts";
+import { refusal } from "./answers.ts";
 import { layoutOf } from "./layout.ts";
 
 // The scene of the tests of the documents (DOC-01, UX §4.8): the project WEB of the tests of issues with the folders
@@ -99,6 +100,23 @@ export function treeOf(page: Page): Locator {
 /** The link of a folder, page or file in the tree. */
 export function rowLink(page: Page, name: string): Locator {
   return treeOf(page).getByRole("link", { name, exact: true });
+}
+
+/**
+ * Expects the tree to list the entry `name` or not, on the layouts that have a tree beside the open document (a phone shows
+ * one or the other, so there is nothing to look at).
+ */
+export async function expectInTree(page: Page, name: string, listed: boolean): Promise<void> {
+  if (layoutOf(page) !== "phone") {
+    await expect(rowLink(page, name)).toHaveCount(listed ? 1 : 0);
+  }
+}
+
+/** Makes the trash of the project fail with a refusal, as the server words it, as when the person has lost the right. */
+export async function failTrashRead(page: Page): Promise<void> {
+  await page.route("**/api/v1/projects/*/documents/trash*", (route) =>
+    route.fulfill(refusal(403, "access.forbidden")),
+  );
 }
 
 /** The line of a row of the tree: what a pointer drags. */
