@@ -59,7 +59,7 @@ export function PageToolbar({ editor, labels, onImage, isDisabled }: PageToolbar
     }
   };
   return (
-    <Toolbar aria-label={labels.toolbar} {...partOf(part.markdownToolbar)}>
+    <Toolbar aria-label={labels.toolbar} {...partOf(part.markdownToolbar, { variants: ["page"] })}>
       {toolsInOrder.map((tool) =>
         tool.isOn === undefined ? (
           <Button

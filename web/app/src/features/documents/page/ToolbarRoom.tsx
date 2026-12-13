@@ -22,7 +22,7 @@ export function UnderToolbarRoom({
   const labels = pageEditorLabels(name);
   return (
     <div {...partOf(part.documentPageStack)}>
-      <div {...partOf(part.markdownToolbar, { variants: ["room"] })} aria-hidden={true}>
+      <div {...partOf(part.markdownToolbar, { variants: ["page", "room"] })} aria-hidden={true}>
         {toolNames.map((tool) => (
           <span key={tool} {...partOf(part.button, { variants: [buttonLook.quiet] })}>
             {labels[tool]}

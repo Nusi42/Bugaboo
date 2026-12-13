@@ -15,6 +15,8 @@ export interface DataTableProps {
    * whose name is only for screen readers (the buttons of a row) is `{ hidden: name }`.
    */
   readonly columns: readonly (string | { readonly hidden: string })[];
+  /** The table stands flush with the text above it: its first and last columns have no padding at the edges. */
+  readonly flush?: boolean;
   /** The rows (`DataRow`). */
   readonly children: ReactNode;
 }
@@ -24,9 +26,9 @@ export interface DataTableProps {
  * side by side from a tablet on, and on a phone each row a block under the other, whose cells say what they are. The one
  * table of the kind, so every list of records looks and reads the same.
  */
-export function DataTable({ label, columns, children }: DataTableProps) {
+export function DataTable({ label, columns, flush = false, children }: DataTableProps) {
   return (
-    <table {...partOf(part.dataTable)} aria-label={label}>
+    <table {...partOf(part.dataTable, { variants: [flush && "flush"] })} aria-label={label}>
       <thead {...partOf(part.dataTableHead)}>
         <tr {...partOf(part.dataTableRow)}>
           {columns.map((column) => (

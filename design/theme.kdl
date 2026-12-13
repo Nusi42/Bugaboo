@@ -8171,6 +8171,16 @@ part "data-table.row:last-child data-table.cell" {
     border-bottom 0
 }
 
+// A table that stands flush (the trash of documents): its text starts and ends on the edges of the text above it, not in
+// from them.
+part "data-table[variant=flush] data-table.cell:first-child" {
+    padding-inline-start 0
+}
+
+part "data-table[variant=flush] data-table.cell:last-child" {
+    padding-inline-end 0
+}
+
 part "data-table.cell[variant=head]" {
     color "$fg-muted"
     white-space nowrap
@@ -10290,6 +10300,8 @@ part "text-compare.choice[variant=full]" {
 
 part "text-compare.paragraph" {
     margin 0
+    // Room under a line for the underline of its marks: the fill of the line under it would paint over it.
+    line-height "$lh-loose"
     overflow-wrap anywhere
     white-space pre-wrap
 }
@@ -10301,6 +10313,15 @@ part "text-compare.changed" {
     color "$fg"
     text-decoration underline
     text-underline-offset "$space-1"
+    use "marked"
+}
+
+// The words that the older version had and the newer lacks (UX §4.8): a fill and a line through them, so they are not
+// told by color alone.
+part "text-compare.gone" {
+    background "$danger-soft"
+    color "$fg"
+    text-decoration line-through
     use "marked"
 }
 
@@ -10809,6 +10830,19 @@ part "markdown.toolbar" {
     gap 0
 }
 
+// The toolbar of the editor of a page (word buttons): a quiet button hangs back by its padding, so its words stand on the
+// start edge of the text; this toolbar gives that room back at its start, so the box of its first tool starts where the
+// title and the text box under it start, and its tools stand a space apart beyond the padding they hang back by, so the
+// ring of a focused one stays clear of the next. On a phone the tools fill four columns, so none is left alone on a line.
+part "markdown.toolbar[variant=page]" {
+    gap "$space-1 calc($space-1 + $pad-control)"
+    padding-inline-start "$pad-control"
+    media "(max-width: calc($bp-tablet - 1px))" {
+        display grid
+        grid-template-columns "repeat(4, minmax(0, 1fr))"
+    }
+}
+
 part "markdown.preview" {
     use "surface-box"
     min-height "$size-control"
@@ -10889,7 +10923,14 @@ base "[data-part=markdown] [contenteditable] [data-part=issue-id] + span:not(:em
 // stop) stays with it.
 base "[data-part=markdown] [data-kind=issue-id] + span > [data-part=status-pill]" "[data-part=markdown] [contenteditable] [data-part=issue-id] + span > [data-part=status-pill]" {
     margin-inline-end "$space-1"
+    // The pill is no taller than the text of its line, so a line with a chip is no taller than one without.
+    padding-block 0
     vertical-align baseline
+}
+
+// An ID and the status that follows it never part: a word joiner after the ID forbids a break before the pill.
+base "[data-part=markdown] [data-kind=issue-id]::after" "[data-part=markdown] [contenteditable] [data-part=issue-id]::after" {
+    content "\"\\2060\""
 }
 
 // ───────────── Sub-issues, related issues, history and followers (M3 WP-07) ─────────────
@@ -21318,6 +21359,8 @@ part "documents[variant=computer] documents.tree" "documents[variant=tablet] doc
 
 part "documents[variant=computer] documents.tree" "documents[variant=tablet] documents.tree" {
     flex "0 0 $size-list"
+    // The box of search and the rows stand in from the edge of the panel by its room, like the other columns (R1).
+    padding "$space-4"
 }
 
 part "documents[variant=computer] documents.main" "documents[variant=tablet] documents.main" {
@@ -21396,13 +21439,12 @@ part "document-tree.reason" {
     box-shadow "inset 0 0 0 $border-width $border-control"
 }
 
-// *Trash* starts where the icon of a row starts: the toggle of a row is a control wide, with its icon in the middle.
+// *Trash* starts on the edge of the search box above it and of the rows under it.
 part "documents.tree-head" {
     display flex
     align-items center
     justify-content space-between
     gap "$space-3"
-    padding-inline-start "calc(($size-control - $size-icon-small) / 2)"
 }
 
 part "document-move.place" {

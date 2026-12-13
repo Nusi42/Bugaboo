@@ -95,6 +95,9 @@ test("doc_02 two versions of a file are compared side by side", async ({ page })
   // The server read both as plain words: they are called text files, and their words are compared with the marks.
   await expect(window.getByText(new RegExp(t("documents.file-kind.text"), "u"))).toHaveCount(2);
   await expect(window.locator("mark")).not.toHaveCount(0);
+  // The words that went (the older version's "one") are struck through, whole; the words that came are underlined, whole.
+  await expect(window.locator("del")).toHaveText("one");
+  await expect(window.locator("mark")).toHaveText("two, a little longer");
 });
 
 test("doc_02 the picks of two versions are not carried over to another document", async ({

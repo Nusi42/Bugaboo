@@ -34,6 +34,7 @@ function Trash({ project }: { readonly project: OneProject }) {
       ) : null}
       {items.length > 0 ? (
         <DataTable
+          flush
           label={t("documents.trash.list")}
           columns={[
             t("documents.trash.column-name"),

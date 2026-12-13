@@ -25,7 +25,7 @@ export function CompareRow({ row, number, side, onPick }: CompareRowProps) {
         <>
           <div {...partOf(part.textCompareChoice)}>
             <span {...partOf(part.hint)}>{t("issues.compare-theirs")}</span>
-            <MarkedWords text={row.theirs} other={row.mine} />
+            <MarkedWords text={row.theirs} other={row.mine} gone />
           </div>
           <div {...partOf(part.textCompareChoice)}>
             <span {...partOf(part.hint)}>{t("issues.compare-mine")}</span>

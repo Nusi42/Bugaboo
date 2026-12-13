@@ -8184,6 +8184,14 @@ textarea,
   border-bottom: 0;
 }
 
+[data-part="data-table"][data-variant~="flush"] [data-part="data-table.cell"]:first-child {
+  padding-inline-start: 0;
+}
+
+[data-part="data-table"][data-variant~="flush"] [data-part="data-table.cell"]:last-child {
+  padding-inline-end: 0;
+}
+
 [data-part="data-table.cell"][data-variant~="head"] {
   color: var(--fg-muted);
   white-space: nowrap;
@@ -10473,6 +10481,7 @@ textarea,
 
 [data-part="text-compare.paragraph"] {
   margin: 0;
+  line-height: var(--lh-loose);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -10486,6 +10495,18 @@ textarea,
 
 @media (forced-colors: active) {
   [data-part="text-compare.changed"] {
+    outline: var(--ring-width) solid var(--accent);
+  }
+}
+
+[data-part="text-compare.gone"] {
+  background: var(--danger-soft);
+  color: var(--fg);
+  text-decoration: line-through;
+}
+
+@media (forced-colors: active) {
+  [data-part="text-compare.gone"] {
     outline: var(--ring-width) solid var(--accent);
   }
 }
@@ -11048,6 +11069,18 @@ textarea,
   gap: 0;
 }
 
+[data-part="markdown.toolbar"][data-variant~="page"] {
+  gap: var(--space-1) calc(var(--space-1) + var(--pad-control));
+  padding-inline-start: var(--pad-control);
+}
+
+@media (max-width: calc(768px - 1px)) {
+  [data-part="markdown.toolbar"][data-variant~="page"] {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
 [data-part="markdown.preview"] {
   border: var(--border-width) solid var(--border-subtle);
   border-radius: var(--r-ctl);
@@ -11115,7 +11148,13 @@ textarea,
 [data-part="markdown"] [data-kind="issue-id"] + span > [data-part="status-pill"],
 [data-part="markdown"] [contenteditable] [data-part="issue-id"] + span > [data-part="status-pill"] {
   margin-inline-end: var(--space-1);
+  padding-block: 0;
   vertical-align: baseline;
+}
+
+[data-part="markdown"] [data-kind="issue-id"]::after,
+[data-part="markdown"] [contenteditable] [data-part="issue-id"]::after {
+  content: "\2060";
 }
 
 [data-part="issue-ref"] {
@@ -15746,6 +15785,7 @@ textarea,
 [data-part="documents"][data-variant~="computer"] [data-part="documents.tree"],
 [data-part="documents"][data-variant~="tablet"] [data-part="documents.tree"] {
   flex: 0 0 var(--size-list);
+  padding: var(--space-4);
 }
 
 [data-part="documents"][data-variant~="computer"] [data-part="documents.main"],
@@ -15842,7 +15882,6 @@ textarea,
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
-  padding-inline-start: calc((var(--size-control) - var(--size-icon-small)) / 2);
 }
 
 [data-part="document-move.place"] {

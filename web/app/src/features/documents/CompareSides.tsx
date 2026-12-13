@@ -27,12 +27,12 @@ function SideHead({ content }: { readonly content: Content }) {
   );
 }
 
-/** One paragraph of both versions, side by side, with the words the other lacks marked. */
+/** One paragraph of both versions, side by side: the words of the older that the newer lacks struck through, the words the older lacks underlined. */
 function ParagraphRow({ mine, theirs }: { readonly mine: string; readonly theirs: string }) {
   return (
     <div {...partOf(part.textCompareRow)}>
       <div {...partOf(part.textCompareChoice)}>
-        <MarkedWords text={mine} other={theirs} />
+        <MarkedWords text={mine} other={theirs} gone />
       </div>
       <div {...partOf(part.textCompareChoice)}>
         <MarkedWords text={theirs} other={mine} />
