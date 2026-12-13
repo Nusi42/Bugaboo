@@ -93,7 +93,7 @@ test("doc_08 a trash that cannot be read says so and does not say it is empty", 
   await failTrashRead(page);
   await signIn(page, ada);
   await page.goto(addressInProject(paths.projectDocumentsTrash, DOCUMENTS_PROJECT));
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveText(t("error.access.forbidden"));
   await expect(page.getByText(t("documents.trash.none"))).toHaveCount(0);
 });
 

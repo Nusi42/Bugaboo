@@ -95,14 +95,10 @@ impl Length {
     /// `KeepRule::kept_from`): hours are rounded up to whole days, so a record is never deleted
     /// early.
     fn on_the_calendar(self) -> Option<Span> {
-        let hours_per_day = i64::from(HOURS_PER_DAY);
         match self.unit {
-            LengthUnit::Hours => {
-                let days = self.count.div_euclid(hours_per_day)
-                    + i64::from(self.count.rem_euclid(hours_per_day) != 0);
-                Span::new().try_days(days.checked_add(1)?).ok()
+            LengthUnit::Hours | LengthUnit::Days => {
+                Span::new().try_days(self.in_days().checked_add(1)?).ok()
             }
-            LengthUnit::Days => Span::new().try_days(self.count.checked_add(1)?).ok(),
             LengthUnit::Years => Span::new().try_years(self.count).ok()?.try_days(1).ok(),
         }
     }
@@ -132,5 +128,22 @@ mod in_days_tests {
         assert_eq!(Length::hours(49).in_days(), 3);
         assert_eq!(Length::years(2).in_days(), 730);
         assert_eq!(Length::years(i64::MAX).in_days(), i64::MAX);
+    }
+
+    #[test]
+    fn hours_and_the_days_they_round_up_to_keep_a_record_to_the_same_date() {
+        let today = Date::constant(2027, 3, 22);
+        assert_eq!(
+            Length::hours(72).first_kept(today),
+            Length::days(3).first_kept(today)
+        );
+        assert_eq!(
+            Length::hours(73).first_kept(today),
+            Length::days(4).first_kept(today)
+        );
+        assert_eq!(
+            Length::hours(1).last_kept(today),
+            Length::days(1).last_kept(today)
+        );
     }
 }
