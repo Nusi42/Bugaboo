@@ -596,7 +596,8 @@ textarea,
 [data-part="run-table.cell"] > [data-part="link"],
 [data-part="data-table.cell"] > [data-part="link"],
 [data-part="notification-group.head"] > [data-part="link"],
-[data-part="documents.tree-head"] > [data-part="link"] {
+[data-part="documents.tree-head"] > [data-part="link"],
+[data-part="recent.row"] > [data-part="link"] {
   display: inline-flex;
   align-items: center;
   min-width: var(--size-target-compact);
