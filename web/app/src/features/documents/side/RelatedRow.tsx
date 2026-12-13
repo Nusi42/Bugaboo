@@ -33,7 +33,9 @@ export function RelatedRow({ item, related, onProblem }: RelatedRowProps) {
       {issue.title === undefined || issue.title === null ? null : <span>{issue.title}</span>}
       <span {...partOf(part.documentRelatedLine)}>
         <span {...partOf(part.muted)}>
-          {byHand ? t("documents.linked-by-hand") : t("documents.mentioned-in")}
+          {byHand
+            ? t("documents.linked-by-hand")
+            : t("documents.mentioned-in", { name: item.name })}
         </span>
         {item.may_change && byHand ? (
           <Button

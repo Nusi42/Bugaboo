@@ -3,7 +3,7 @@
 import { register } from "../registry.ts";
 
 export const messages = {
-  "documents.search-placeholder": "Words in names, pages and files",
+  "documents.search-placeholder": "Names, pages and files",
   "documents.search-nothing": "No documents with these words.",
   "documents.search-more": "Show more documents",
   "documents.found-in-name": "Found in the name",
@@ -54,7 +54,7 @@ export const messages = {
   "documents.on-this-page": "On this page",
   "documents.related-issues": "Related issues",
   "documents.related-none": "No related issues.",
-  "documents.mentioned-in": "Mentioned in",
+  "documents.mentioned-in": "Mentioned in {name}",
   "documents.linked-by-hand": "Linked",
   "documents.link-issue": "Link an issue",
   "documents.unlink": "Take away the link to {issue}",

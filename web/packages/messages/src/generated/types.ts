@@ -415,6 +415,7 @@ export interface MessageArguments {
   "documents.lock.rule": { end: string | number; name: string | number };
   "documents.lock.rule-mine": { end: string | number };
   "documents.lock.unlock-text": { name: string | number };
+  "documents.mentioned-in": { name: string | number };
   "documents.more-of": { name: string | number };
   "documents.move-title": { name: string | number };
   "documents.moved": { name: string | number };

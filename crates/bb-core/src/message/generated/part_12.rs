@@ -48,9 +48,6 @@ pub const DOCUMENTS_CHECKLIST_TOOL: MessageKey = MessageKey::new("documents.chec
 /// The message `documents.lock.unlock`.
 pub const DOCUMENTS_LOCK_UNLOCK: MessageKey = MessageKey::new("documents.lock.unlock");
 
-/// The message `documents.mentioned-in`.
-pub const DOCUMENTS_MENTIONED_IN: MessageKey = MessageKey::new("documents.mentioned-in");
-
 /// The message `editing.lost-ran-out`.
 pub const EDITING_LOST_RAN_OUT: MessageKey = MessageKey::new("editing.lost-ran-out");
 
@@ -296,6 +293,15 @@ pub fn config_public_url_needed(address: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("config.public-url-needed"),
         vec![("address", Value::Text(address.to_string()))],
+    )
+}
+
+/// The message `documents.mentioned-in`.
+#[must_use]
+pub fn documents_mentioned_in(name: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("documents.mentioned-in"),
+        vec![("name", Value::Text(name.to_string()))],
     )
 }
 

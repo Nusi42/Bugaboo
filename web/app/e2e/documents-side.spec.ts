@@ -32,7 +32,7 @@ test("doc_04 a chip shows the status and an issue lists the page under documents
   await page.goto(issueAddress("WEB-1"));
   const block = page.getByRole("region", { name: t("documents.of-issue") });
   await expect(block.getByRole("link", { name: documents.login })).toBeVisible();
-  await expect(block.getByText(t("documents.mentioned-in"))).toBeVisible();
+  await expect(block.getByText(t("documents.issue-mentioned-in"))).toBeVisible();
 });
 
 test("iss_07 following a page", async ({ page, server }) => {
