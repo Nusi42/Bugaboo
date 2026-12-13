@@ -7,11 +7,11 @@
 //! `cargo xtask ci` (the browser end-to-end tests).
 //!
 //! Every drag has a key (UX §4.6, §4.7, §4.10, ADR-0043): each kind of thing the timeline, the
-//! board, the calendar or a dashboard drags is named in the one list `shared/drag-kinds.ts` together
-//! with the message of the typed way that does the same (`typed:`), a drag takes its kind from there
-//! and never writes one of its own, the timeline that drags a bar with the pointer also moves it with
-//! keys (`keyMoveOf`), and the dashboard that drags a box with the pointer also places it with keys
-//! (`useBoxKeys`).
+//! board, the calendar, a dashboard, the tree of documents or a pin drags is named in the one list
+//! `shared/drag-kinds.ts` together with the message of the typed way that does the same
+//! (`typed:`), a drag takes its kind from there and never writes one of its own, the timeline that
+//! drags a bar with the pointer also moves it with keys (`keyMoveOf`), and the dashboard that drags
+//! a box with the pointer also places it with keys (`useBoxKeys`).
 //!
 //! The EN 301 549 report answers every clause of the standard (COMP-15): see `a11y_report`.
 
@@ -26,11 +26,13 @@ const PATHS_FILE: &str = "web/app/src/shared/paths.ts";
 pub(crate) const SUITE_FOLDER: &str = "web/app/e2e";
 const SUITE_PREFIX: &str = "a11y";
 /// The features whose drags each have a key.
-const DRAG_FOLDERS: [&str; 4] = [
+const DRAG_FOLDERS: [&str; 6] = [
     "web/app/src/features/timeline",
     "web/app/src/features/board",
     "web/app/src/features/calendar",
     "web/app/src/features/dashboards",
+    "web/app/src/features/documents",
+    "web/app/src/features/pins",
 ];
 /// The one place that names what the screens drag, each with its typed way.
 const DRAG_KINDS_FILE: &str = "web/app/src/shared/drag-kinds.ts";
@@ -426,18 +428,21 @@ visit(paths.longer); // paths.home and paths.signIn
     }
 
     #[test]
-    fn a11y_every_drag_of_the_board_calendar_and_dashboards_has_its_key() {
+    fn a11y_every_drag_of_the_board_calendar_dashboards_documents_and_pins_has_its_key() {
         let repo = crate::repo::Repo::discover().unwrap();
         let files = dragging_files(&repo).unwrap();
         let messages = read_text(&repo, MESSAGES_FILE).unwrap();
         assert!(drags_have_keys(&files, &messages).is_empty());
-        // The board, the calendar and a dashboard each name what they drag, so each drag is held to its key.
+        // The board, the calendar, a dashboard, the tree of documents and the pins each name what
+        // they drag, so each drag is held to its key.
         let kinds = read_text(&repo, DRAG_KINDS_FILE).unwrap();
         for kind in [
             "board-card",
             "calendar-issue",
             "dashboard-box",
             "dashboard-corner",
+            "document",
+            "pinned-pin",
         ] {
             assert!(kinds.contains(&format!("kind: \"{kind}\"")), "{kind}");
         }

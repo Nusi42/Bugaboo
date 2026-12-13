@@ -838,9 +838,9 @@ status = "active"
 
 [[check]]
 id = "TEST-A11Y"
-title = "No accessibility violations on key screens in all four themes, every drag of the timeline, the board, the calendar and a dashboard has a key, and the EN 301 549 report answers every clause"
+title = "No accessibility violations on key screens in all four themes, every drag of the timeline, the board, the calendar, a dashboard, the tree of documents and a pin has a key, and the EN 301 549 report answers every clause"
 rule = "UX-04, UX design §4.7, §4.10, §4.16, COMP-15 (compliance.md §7)"
-tool = "Playwright + axe and the measures of reflow, zoom, text spacing, targets and the keyboard (web/app/e2e/a11y*.spec.ts); xtask checks that every address in paths.ts has an entry there, that every clause of tools/testdata/en-301-549.toml has a row in docs/accessibility/en-301-549.md with a result and its evidence, and that every test the report cites exists, and that every kind the timeline, the board, the calendar and a dashboard drag is named in shared/drag-kinds.ts with its typed way, no drag writes a kind of its own, a bar dragged with the pointer has its keys (keyMoveOf) and a box dragged with the pointer has its keys (useBoxKeys); the suite itself runs in cargo xtask ci"
+tool = "Playwright + axe and the measures of reflow, zoom, text spacing, targets and the keyboard (web/app/e2e/a11y*.spec.ts); xtask checks that every address in paths.ts has an entry there, that every clause of tools/testdata/en-301-549.toml has a row in docs/accessibility/en-301-549.md with a result and its evidence, and that every test the report cites exists, and that every kind the timeline, the board, the calendar, a dashboard, the tree of documents and the pins drag is named in shared/drag-kinds.ts with its typed way, no drag writes a kind of its own, a bar dragged with the pointer has its keys (keyMoveOf) and a box dragged with the pointer has its keys (useBoxKeys); the suite itself runs in cargo xtask ci"
 when = ["commit", "ci"]
 files = [
   "web/app/src/shared/paths.ts",
@@ -848,6 +848,9 @@ files = [
   "web/app/src/features/timeline/**",
   "web/app/src/features/board/**",
   "web/app/src/features/calendar/**",
+  "web/app/src/features/dashboards/**",
+  "web/app/src/features/documents/**",
+  "web/app/src/features/pins/**",
   "web/app/src/shared/drag-kinds.ts",
   "web/app/src/shared/drag-and-drop.tsx",
   "docs/accessibility/en-301-549.md",

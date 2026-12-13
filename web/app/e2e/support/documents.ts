@@ -153,13 +153,34 @@ export async function chooseInOpened(page: Page, name: string, entry: string): P
   await page.getByRole("button", { name: entry, exact: true }).click();
 }
 
+/** *Move to …* of a row, reached with the keys alone from its *More*: the window that opens. */
+export async function openMoveTo(page: Page, name: string): Promise<Locator> {
+  await page.getByRole("button", { name: t("documents.more-of", { name }), exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await page.getByRole("button", { name: t("documents.move-to"), exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const window = page.getByRole("dialog", { name: t("documents.move-title", { name }) });
+  await expect(window).toBeVisible();
+  return window;
+}
+
+/** The toggle of a folder of the tree. */
+function toggleOf(page: Page, name: string): Locator {
+  return treeOf(page).getByRole("button", { name: t("documents.inside", { name }), exact: true });
+}
+
 /** Opens a folder of the tree, so what it holds shows. */
 export async function openFolder(page: Page, name: string): Promise<void> {
-  const toggle = treeOf(page).getByRole("button", {
-    name: t("documents.inside", { name }),
-    exact: true,
-  });
+  const toggle = toggleOf(page, name);
   if ((await toggle.getAttribute("aria-expanded")) !== "true") {
+    await toggle.click();
+  }
+}
+
+/** Closes a folder of the tree, so what it holds is hidden. */
+export async function closeFolder(page: Page, name: string): Promise<void> {
+  const toggle = toggleOf(page, name);
+  if ((await toggle.getAttribute("aria-expanded")) === "true") {
     await toggle.click();
   }
 }

@@ -35,7 +35,7 @@ Every view of *Show as* and a dashboard has reference pictures in the four theme
 - The suite itself: one test per view, theme and size, named `ux_visual_<view>_<theme>_<computer|phone>`.
 - `test_visual_fails_a_view_kind_without_its_pictures` and `test_visual_fails_when_the_pictures_exceed_10_mb` (the check's examples).
 - `test_visual_three_runs_in_a_row_give_the_same_pictures` (run once by hand, its result in the report and in architecture §11).
-- TEST-A11Y: `a11y_every_drag_of_the_board_calendar_and_dashboards_has_its_key`, and axe with the measures on every new address in the four themes.
+- TEST-A11Y: `a11y_every_drag_of_the_board_calendar_dashboards_documents_and_pins_has_its_key`, and axe with the measures on every new address in the four themes.
 
 ## Checks
 

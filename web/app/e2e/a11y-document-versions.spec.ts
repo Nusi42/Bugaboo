@@ -23,7 +23,7 @@ function fileAddress(): string {
   return documentAddress(DOCUMENTS_PROJECT, versionedFile.id, versionedFile.name);
 }
 
-test("a11y the versions panel and the compare window, with the keyboard only", async ({ page }) => {
+test("a11y compare by keys: the versions panel and the compare window", async ({ page }) => {
   await signIn(page, ada);
   await page.goto(fileAddress());
   await showInfo(page);
@@ -42,8 +42,10 @@ test("a11y the versions panel and the compare window, with the keyboard only", a
   });
   await expect(window).toBeVisible();
   await expectGoodInEveryLook(page);
+  // *Escape* gives the focus back to the button that opened the window.
   await page.keyboard.press("Escape");
   await expect(window).toBeHidden();
+  await expect(compare).toBeFocused();
 });
 
 test("doc_02 the page keeps still while its versions are read the first time", async ({ page }) => {
