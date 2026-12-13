@@ -35,6 +35,15 @@ use crate::timeline_work::{BLOCKS, day_of, first_monday_after};
 /// The kind of random numbers the relation that closes the loop draws its IDs from.
 const LOOP_IDS: u64 = 21;
 
+/// The issues part 9 made that later parts name: the issues of the chain by their numbers, and the
+/// issues the colleague may not see.
+pub(crate) struct Chained {
+    /// The issues of the blocking chain, by their counting number in the plan.
+    pub(crate) chain: BTreeMap<u32, IssueId>,
+    /// The issues of the place the colleague has *No access* on.
+    pub(crate) hidden: Vec<IssueId>,
+}
+
 /// An issue as the administrator reads it: its ID and its version.
 fn id_and_version(answer: &Value) -> Result<(IssueId, i64), SampleError> {
     let issue = &answer["issue"];
@@ -154,7 +163,10 @@ impl Maker<'_, '_> {
 
     /// Part 9: the blocking chain of the relation map with its sub-issues, the loop of *blocks*
     /// and the issue the colleague may not see between two of his.
-    pub(crate) async fn chain_the_issues(&mut self, plan: &ViewsPlan) -> Result<(), SampleError> {
+    pub(crate) async fn chain_the_issues(
+        &mut self,
+        plan: &ViewsPlan,
+    ) -> Result<Chained, SampleError> {
         let token = self.world.session_of(ADMINISTRATOR).await?;
         let issues = self.chain_issues(&token, plan).await?;
         let number = |at: &u32| {
@@ -188,7 +200,11 @@ impl Maker<'_, '_> {
             )?;
         }
         self.keep_a_loop(&token, &plan.r#loop).await?;
-        self.hide_one_between(&token, plan).await
+        let hidden = self.hide_one_between(&token, plan).await?;
+        Ok(Chained {
+            chain: issues,
+            hidden,
+        })
     }
 
     /// Makes the issues of `titled` in its project, as the administrator, each with the start and
@@ -275,11 +291,15 @@ impl Maker<'_, '_> {
     /// Two issues of the colleague in the project of the plan, and one of the sub-project he has
     /// *No access* on between them: the first blocks it and it blocks the last, so his relation
     /// map of either shows no chain through it.
-    async fn hide_one_between(&self, token: &str, plan: &ViewsPlan) -> Result<(), SampleError> {
+    async fn hide_one_between(
+        &self,
+        token: &str,
+        plan: &ViewsPlan,
+    ) -> Result<Vec<IssueId>, SampleError> {
         let colleague = self.person_named(&plan.colleague)?;
         let titles = &plan.hidden.titles;
         let (Some((first, rest)), Some(last)) = (titles.split_first(), titles.last()) else {
-            return Ok(());
+            return Ok(Vec::new());
         };
         let middle = rest.split_last().map_or(&[][..], |(_, middle)| middle);
         let place = |project: &str, titles: &[String]| TitledIssues {
@@ -295,10 +315,10 @@ impl Maker<'_, '_> {
                 Some(colleague),
             )
             .await?;
-        chain.extend(
-            self.titled_issues(token, &place(&plan.hidden_place, middle), None)
-                .await?,
-        );
+        let hidden = self
+            .titled_issues(token, &place(&plan.hidden_place, middle), None)
+            .await?;
+        chain.extend(hidden.iter().copied());
         chain.extend(
             self.titled_issues(
                 token,
@@ -310,6 +330,6 @@ impl Maker<'_, '_> {
         for pair in chain.windows(2) {
             self.relate_by_kind(token, pair[0], pair[1], BLOCKS).await?;
         }
-        Ok(())
+        Ok(hidden)
     }
 }

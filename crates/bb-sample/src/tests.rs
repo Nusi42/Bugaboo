@@ -15,6 +15,7 @@ use jiff::Timestamp;
 use serde_json::Value;
 
 mod ai;
+mod documents;
 mod issues;
 mod privacy;
 mod searches;

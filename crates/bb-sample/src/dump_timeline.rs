@@ -132,7 +132,7 @@ impl Sample {
     }
 
     /// The name of a person of the sample.
-    fn name_of(&self, id: UserId) -> String {
+    pub(crate) fn name_of(&self, id: UserId) -> String {
         self.people
             .iter()
             .find(|made| made.id == id)

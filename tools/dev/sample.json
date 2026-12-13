@@ -433,6 +433,152 @@
           "name": "Shop",
           "issueType": "Task"
         }
+      },
+      "documents": {
+        "$comment": "Documents (M11, part 10). Each project has documents, most of them in 'handbook'. 'folders' are made by the administrator at the top of their project. 'pages' and 'files' are made by 'by' (the administrator when it is left out) in their folder; a file is a PDF of its 'lines'. 'page' is the page of 'project' that names issues: each '{number}' of its first line is the Issue ID of the issue of the chain of part 9 with that counting number, and '{hidden}' that of the issue of part 9 that 'colleague' may not see; version n holds the first n lines, saved in turn by 'writers', each with its change note. 'readyMade' is made from the ready-made page of the same name. 'restricted' is a folder restricted to 'group' (made with its 'members'), kept from the assistant. 'locked' is a file locked by its person. 'trashed' is a page deleted into the trash. 'insideOnly' stands in the text of one file and nowhere else.",
+        "handbook": "DOC",
+        "project": "WEB",
+        "colleague": "Ben Hale",
+        "folders": [
+          { "project": "DOC", "name": "Specs" },
+          { "project": "DOC", "name": "Runbooks" },
+          { "project": "DOC", "name": "Meeting notes" },
+          { "project": "DOC", "name": "Old specs" },
+          { "project": "WEB", "name": "Specs" },
+          { "project": "WEB", "name": "Design" },
+          { "project": "APP", "name": "Plans" },
+          { "project": "OPS", "name": "On call" }
+        ],
+        "pages": [
+          {
+            "project": "DOC",
+            "folder": "Specs",
+            "name": "How we write specs",
+            "text": "## Why\n\nA spec says what we build and why, before anybody starts.\n\n## How\n\nStart from the ready-made page *Specification*. Name the issues it is about; they show as chips.\n"
+          },
+          {
+            "project": "DOC",
+            "folder": "Specs",
+            "name": "Search language",
+            "text": "## Words\n\nA search is a list of conditions joined by *and* and *or*.\n\n## Examples\n\n- status is Open\n- assigned to is me\n"
+          },
+          {
+            "project": "DOC",
+            "folder": "Runbooks",
+            "name": "Restore a backup",
+            "by": "Ben Hale",
+            "text": "## Before\n\nStop the service and copy the data folder.\n\n## Steps\n\n1. Run the restore with the backup file.\n2. Start the service again.\n3. Sign in and open three issues.\n"
+          },
+          {
+            "project": "DOC",
+            "folder": "Meeting notes",
+            "name": "Planning of the spring",
+            "by": "Lea Fischer",
+            "text": "## Who met\n\nLea, Ben and Noah.\n\n## Decided\n\nThe new sign-in page comes first.\n\n## To do\n\n- Ben writes the release checklist.\n"
+          },
+          {
+            "project": "DOC",
+            "folder": "Old specs",
+            "name": "The first sign-in",
+            "text": "## Old\n\nPeople signed in with a password only.\n"
+          },
+          {
+            "project": "DOC",
+            "folder": "Old specs",
+            "name": "The old search",
+            "text": "## Old\n\nThe old search knew titles only.\n"
+          },
+          {
+            "project": "DOC",
+            "folder": null,
+            "name": "Welcome",
+            "text": "## Welcome\n\nThis is the handbook of the team: specs, runbooks and the notes of our meetings.\n"
+          },
+          {
+            "project": "APP",
+            "folder": "Plans",
+            "name": "Offline mode",
+            "by": "Lea Fischer",
+            "text": "## Goal\n\nThe app works without a network and syncs when it is back.\n"
+          },
+          {
+            "project": "OPS",
+            "folder": "On call",
+            "name": "Who is on call",
+            "by": "Ben Hale",
+            "text": "## Rota\n\nOne person a week, from Monday nine to Monday nine.\n"
+          }
+        ],
+        "files": [
+          {
+            "project": "WEB",
+            "folder": "Design",
+            "name": "wireframes.pdf",
+            "by": "Lea Fischer",
+            "lines": [
+              "Wireframes of the new sign-in page",
+              "The passkey button sits above the tangram of the other ways to sign in."
+            ]
+          },
+          {
+            "project": "DOC",
+            "folder": "Old specs",
+            "name": "old-sitemap.pdf",
+            "lines": ["The old site map", "Home, Issues, Search, Settings."]
+          },
+          {
+            "project": "DOC",
+            "folder": "Runbooks",
+            "name": "service-checklist.pdf",
+            "by": "Ben Hale",
+            "lines": ["Checks after a restart of the service", "The status page is green."]
+          }
+        ],
+        "page": {
+          "project": "WEB",
+          "folder": "Specs",
+          "name": "Login flow",
+          "writers": ["Lea Fischer", "Ben Hale"],
+          "lines": [
+            "Signing in fails after a password reset ({142}), which holds up the release notes ({147}). The app has the same trouble offline ({hidden}).",
+            "People sign in with a passkey first.",
+            "A password is the second way, for a device without a passkey.",
+            "After a password reset every old session ends.",
+            "The reset e-mail link lasts one hour.",
+            "After three wrong passwords the next try waits a minute.",
+            "The sign-in page says which way was used last."
+          ],
+          "notes": [
+            "First draft",
+            "Passkeys first",
+            "Passwords as the second way",
+            "Sessions after a reset",
+            "How long the link lasts",
+            "Too many tries",
+            "The way used last"
+          ]
+        },
+        "readyMade": {
+          "project": "DOC",
+          "folder": "Runbooks",
+          "name": "Release checklist",
+          "by": "Ben Hale"
+        },
+        "restricted": {
+          "project": "WEB",
+          "folder": "Design",
+          "group": "Design",
+          "members": ["Ana Moreno", "Lea Fischer"]
+        },
+        "locked": { "file": "wireframes.pdf", "by": "Lea Fischer" },
+        "trashed": {
+          "project": "DOC",
+          "folder": "Meeting notes",
+          "name": "Notes nobody needs",
+          "by": "Lea Fischer",
+          "text": "Nothing was decided.\n"
+        },
+        "insideOnly": "tangram"
       }
     }
   },

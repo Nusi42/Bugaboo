@@ -170,6 +170,9 @@ pub const PROJECTS_SETTINGS_LINK: MessageKey = MessageKey::new("projects.setting
 /// The message `relation-map.has-sub-issue`.
 pub const RELATION_MAP_HAS_SUB_ISSUE: MessageKey = MessageKey::new("relation-map.has-sub-issue");
 
+/// The message `sample.step.documents`.
+pub const SAMPLE_STEP_DOCUMENTS: MessageKey = MessageKey::new("sample.step.documents");
+
 /// The message `server-status.host`.
 pub const SERVER_STATUS_HOST: MessageKey = MessageKey::new("server-status.host");
 

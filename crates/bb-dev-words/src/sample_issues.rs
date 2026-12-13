@@ -178,6 +178,7 @@ impl IssuePlan {
             &issues["work"],
             self.planned_in(&views.project, asked, full),
         );
+        self.work.documents.judge(&mut judge, &issues["work"]);
         judge.problems
     }
 
@@ -354,6 +355,7 @@ pub(crate) mod tests {
             "timeline": made_timeline(&work.timeline),
             "privacy": made_privacy(&work.privacy),
             "views": work.views.made(plan.planned_in(&work.views.project, asked, full)),
+            "documents": work.documents.made(),
         })
     }
 

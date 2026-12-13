@@ -8519,6 +8519,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("sample.step.dataset", "writing the large dataset"),
     ("sample.step.dates", "working out the dates"),
     (
+        "sample.step.documents",
+        "creating folders, pages and files, and locking or restricting them",
+    ),
+    (
         "sample.step.editing",
         "editing a text while others see that you are editing it, or keeping a draft",
     ),

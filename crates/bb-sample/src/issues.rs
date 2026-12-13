@@ -131,7 +131,8 @@ impl Later for Everything {
         Box::pin(maker.work_together(self.issues, full)).await?;
         let ai = names.work.ai.clone();
         maker.plan_the_goal(&names.work.timeline).await?;
-        Box::pin(maker.set_up_views(&names.work.views)).await?;
+        let chained = Box::pin(maker.set_up_views(&names.work.views)).await?;
+        Box::pin(maker.set_up_documents(&names.work.documents, &chained)).await?;
         maker.set_up_ai(&ai).await?;
         maker.let_an_app_in(&ai.app).await?;
         let (agent_keys, unchangeable) = maker.give_agents_work(&ai).await?;

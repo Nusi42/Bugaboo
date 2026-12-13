@@ -13,6 +13,7 @@ pub mod accounts;
 pub mod database;
 pub mod sample;
 mod sample_ai;
+mod sample_documents;
 mod sample_issues;
 mod sample_large;
 mod sample_privacy;

@@ -9,6 +9,10 @@ use std::fmt;
 
 use serde::Deserialize;
 
+pub use crate::sample_documents::{
+    DocumentsPlan, FilePlan, FolderPlan, LockedFile, PagePlan, PlacedPage, RestrictedFolder,
+    TrashedPage, VersionedPage,
+};
 use crate::sample_large::LargePlan;
 pub use crate::sample_views::{
     BoardPlan, ChainIssue, ChainPlan, DashboardPlan, MailPlan, ReleasePlan, SearchPlan,
@@ -146,6 +150,8 @@ pub struct WorkPlan {
     pub privacy: PrivacyPlan,
     /// Releases, boards and dashboards (M10, part 9).
     pub views: ViewsPlan,
+    /// Documents (M11, part 10).
+    pub documents: DocumentsPlan,
 }
 
 /// People who left, a finished export of a person's data and backups (M9 part 8, PRIV-03,

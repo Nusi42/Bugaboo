@@ -94,6 +94,8 @@ pub enum Step {
     Privacy,
     /// Creating backups.
     Backups,
+    /// Making folders, pages and files, and locking and restricting them.
+    Documents,
 }
 
 impl Step {
@@ -140,6 +142,7 @@ impl Step {
             Self::Agents => message::SAMPLE_STEP_AGENTS,
             Self::Privacy => message::SAMPLE_STEP_PRIVACY,
             Self::Backups => message::SAMPLE_STEP_BACKUPS,
+            Self::Documents => message::SAMPLE_STEP_DOCUMENTS,
         })
     }
 }
