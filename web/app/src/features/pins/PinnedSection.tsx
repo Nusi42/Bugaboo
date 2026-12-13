@@ -10,6 +10,29 @@ import { useDropPin } from "./use-drop-pin.ts";
 import { useFocusAfterUnpin } from "./use-focus-after-unpin.ts";
 import { usePinsRoom } from "./use-pins-room.ts";
 
+/** The last row of the list in the sidebar: *Show all pinned*, or *Show fewer* once all are shown. */
+function ShowAllRow({
+  all,
+  narrow,
+  onToggle,
+}: {
+  readonly all: boolean;
+  readonly narrow: boolean;
+  readonly onToggle: () => void;
+}) {
+  return (
+    <li>
+      <NavButton
+        icon={all ? iconName.up : iconName.down}
+        narrow={narrow}
+        label={all ? t("pins.show-fewer") : t("pins.show-all")}
+        isExpanded={all}
+        onPress={onToggle}
+      />
+    </li>
+  );
+}
+
 /**
  * *Pinned* in the sidebar and at the top of *More* (UX §3.1, §3.3, CFG-05): the projects, saved searches, dashboards and
  * the pages, files and folders of documents the person pinned, in their order, each with its icon and its name and,
@@ -26,7 +49,9 @@ export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
   const items = read.data?.items;
   const pins = items ?? [];
   const { list, unpinning, keepMenu } = useFocusAfterUnpin(items);
-  const { drop, said } = useDropPin(pins);
+  // What a screen reader is told of a move or a refusal is said from here, outside the rows: the old words would stay in a row.
+  const [said, tell] = useState<string | null>(null);
+  const drop = useDropPin(pins, tell);
   const room = usePinsRoom(list, pins.length, place === "sidebar" && !all);
   const shown = useDrawnPins(pins, { all, room, reporting: place === "sidebar" });
   if (pins.length === 0) {
@@ -48,20 +73,17 @@ export function PinnedSection({ view }: { readonly view: SidebarSectionView }) {
               unpinning(pins, at);
             }}
             onDropped={drop}
+            tell={tell}
           />
         ))}
         {folds ? (
-          <li>
-            <NavButton
-              icon={all ? iconName.up : iconName.down}
-              narrow={narrow}
-              label={all ? t("pins.show-fewer") : t("pins.show-all")}
-              isExpanded={all}
-              onPress={() => {
-                setAll(!all);
-              }}
-            />
-          </li>
+          <ShowAllRow
+            all={all}
+            narrow={narrow}
+            onToggle={() => {
+              setAll(!all);
+            }}
+          />
         ) : null}
       </ul>
       {said === null ? null : <Announce>{said}</Announce>}

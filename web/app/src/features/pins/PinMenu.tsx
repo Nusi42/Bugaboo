@@ -1,6 +1,5 @@
 import { t } from "@bugaboo/messages";
-import { ActionMenu, Announce, MoreButton, type MenuAction } from "@bugaboo/ui";
-import { useState } from "react";
+import { ActionMenu, MoreButton, type MenuAction } from "@bugaboo/ui";
 
 import { messageOf } from "../../shared/errors.ts";
 
@@ -41,34 +40,33 @@ export function PinMenu({
   place,
   pins,
   onUnpinned,
+  tell,
 }: {
   readonly pin: Pin;
   readonly place: number;
   readonly pins: readonly Pin[];
   /** Called when the server has taken the pin away: the section keeps the focus in reach. */
   readonly onUnpinned: () => void;
+  /** Says words to a screen reader, from the one place of the section (a message in the row would stay in its list item). */
+  readonly tell: (words: string) => void;
 }) {
-  const { move, said } = useMovePin(pin, place, pins);
+  const move = useMovePin(pin, place, pins, tell);
   const pinning = usePinning(namedPin(pin));
-  const [refused, setRefused] = useState<string | null>(null);
   // A refused *Unpin* is said, and the focus is moved only for one that went through.
   const unpin = (): void => {
     pinning.turn({
       onSuccess: onUnpinned,
       onError: (error: unknown) => {
-        setRefused(messageOf(error));
+        tell(messageOf(error));
       },
     });
   };
   return (
-    <>
-      <ActionMenu
-        label={t("pins.menu", { name: pin.name })}
-        actions={actionsOf(place, pins.length, move, unpin)}
-        cancelLabel={t("common.cancel")}
-        trigger={MoreButton}
-      />
-      {(said ?? refused) === null ? null : <Announce>{said ?? refused}</Announce>}
-    </>
+    <ActionMenu
+      label={t("pins.menu", { name: pin.name })}
+      actions={actionsOf(place, pins.length, move, unpin)}
+      cancelLabel={t("common.cancel")}
+      trigger={MoreButton}
+    />
   );
 }

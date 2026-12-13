@@ -16,6 +16,7 @@ export function PinRow({
   menuBox,
   onUnpinned,
   onDropped,
+  tell,
 }: {
   readonly pin: Pin;
   readonly place: number;
@@ -25,6 +26,8 @@ export function PinRow({
   readonly onUnpinned: () => void;
   /** Another pin was dropped on this one: the key of the dragged pin and the place it is dropped on. */
   readonly onDropped: (dragged: string, to: number) => void;
+  /** Says words to a screen reader, from the one place of the section. */
+  readonly tell: (words: string) => void;
 }) {
   // A pinned page that is open is marked here and not as the project's *Documents*: the most specific address wins.
   const { pathname } = useLocation();
@@ -49,7 +52,7 @@ export function PinRow({
         {...(onNavigate === undefined ? {} : { onNavigate })}
       />
       <span {...partOf(part.pinnedMore)} ref={menuBox}>
-        <PinMenu pin={pin} place={place} pins={pins} onUnpinned={onUnpinned} />
+        <PinMenu pin={pin} place={place} pins={pins} onUnpinned={onUnpinned} tell={tell} />
       </span>
     </li>
   );
