@@ -559,8 +559,8 @@
           ]
         },
         "readyMade": {
-          "project": "DOC",
-          "folder": "Runbooks",
+          "project": "WEB",
+          "folder": "Specs",
           "name": "Release checklist",
           "by": "Ben Hale"
         },
