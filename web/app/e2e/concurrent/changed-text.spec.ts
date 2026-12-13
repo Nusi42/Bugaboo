@@ -37,10 +37,11 @@ test("iss_17_show_changes_says_who_changed_the_text_and_marks_the_words_that_dif
     reader.getByText(`${ada.name} changed the description after you started.`, { exact: true }),
   ).toBeVisible();
   await reader.getByRole("button", { name: t("issues.show-changes"), exact: true }).click();
-  // Only the words that differ are marked, on both sides.
-  await expect(reader.locator("mark", { hasText: "Tuesday" })).toBeVisible();
+  // Only the words that differ are marked: the person's own words, and struck through the words of
+  // the newer version that saving would replace.
+  await expect(reader.locator("del", { hasText: "Tuesday" })).toBeVisible();
   await expect(reader.locator("mark", { hasText: "Monday" })).toBeVisible();
-  await expect(reader.locator("mark", { hasText: "login" })).toHaveCount(0);
+  await expect(reader.locator("mark, del", { hasText: "login" })).toHaveCount(0);
   await expectGoodInEveryLook(reader);
   await admin.dispose();
 });
