@@ -1,15 +1,16 @@
-//! TEST-VISUAL: every kind of view and a dashboard has its reference pictures, in every built-in
-//! theme, on a computer and on a phone, and all of them together stay small (architecture §11,
-//! *Visual tests*).
+//! TEST-VISUAL: every kind of view, a dashboard and every document screen has its reference
+//! pictures, in every built-in theme, on a computer and on a phone, and all of them together stay
+//! small (architecture §11, *Visual tests*).
 //!
 //! The kinds of view are read from the API description (`ViewKind`), the themes from the files of
-//! `design/themes/`, and the rest from the settings of the suite (`web/app/e2e/visual/settings.json`:
-//! the folder, the kinds beyond the views, the devices and the most megabytes). A picture is named
+//! `design/themes/`, and the rest from the settings of the suite
+//! (`web/app/e2e/visual/settings.json`: the folder, the kinds beyond the views, the document
+//! screens, the devices and the most megabytes). A picture is named
 //! `<kind>-<theme>-<device>.png`. The check fails when a picture is missing, when a picture names
-//! no kind, theme and device that exist (a picture left over from a view or a theme that went), and
-//! when the pictures together are larger than the limit. The allowed share of differing pixels in
-//! the settings is 0: three runs in a row of all pictures on a quiet computer gave the same pixels
-//! (architecture §11). The comparison itself runs in the browser
+//! no kind, theme and device that exist (a picture left over from a view or a theme that went),
+//! and when the pictures together are larger than the limit. The allowed share of differing
+//! pixels in the settings is 0: three runs in a row of all pictures on a quiet computer gave the
+//! same pixels (architecture §11). The comparison itself runs in the browser
 //! tests of `cargo xtask ci` on Windows (`web/app/e2e/visual/`).
 
 use std::collections::BTreeSet;
@@ -39,8 +40,19 @@ pub(crate) struct Settings {
     pub(crate) pictures: String,
     /// The pictures beyond the kinds of view (a dashboard).
     kinds: Vec<String>,
+    /// The pictures of the document screens (the tree, a page, a file, the editor, compare, the
+    /// trash, *Search documents*), each with its scene in
+    /// `web/app/e2e/visual/documents-screens.ts`.
+    documents: Vec<String>,
     devices: Vec<String>,
     most_megabytes: u64,
+}
+
+impl Settings {
+    /// The pictures beyond the kinds of view: the kinds of the settings and the document screens.
+    fn extra_kinds(&self) -> impl Iterator<Item = String> + '_ {
+        self.kinds.iter().chain(&self.documents).cloned()
+    }
 }
 
 /// Reads the settings of the suite.
@@ -67,7 +79,7 @@ impl Check for TestVisual {
                 format!("The API description has no values of `{VIEW_KINDS}`, the kinds of view."),
             )]);
         }
-        kinds.extend(settings.kinds.iter().cloned());
+        kinds.extend(settings.extra_kinds());
         let themes = theme_ids(repo)?;
         let pictures = if repo.path(&settings.pictures).is_dir() {
             sorted_files(repo, &settings.pictures, |_| true)?
@@ -141,7 +153,7 @@ fn evaluate(wanted: &Wanted<'_>, pictures: &[(String, u64)]) -> Vec<Finding> {
         .map(|name| {
             Finding::at(
                 format!("{folder}/{name}"),
-                "This reference picture is missing: every kind of view and a dashboard is pictured in every built-in theme, on a computer and on a phone. Take it with `cargo xtask visual update` and look at it before it is committed.",
+                "This reference picture is missing: every kind of view, a dashboard and every document screen is pictured in every built-in theme, on a computer and on a phone. Take it with `cargo xtask visual update` and look at it before it is committed.",
             )
         })
         .collect();
@@ -178,6 +190,7 @@ mod tests {
         Settings {
             pictures: "pictures".to_owned(),
             kinds: vec!["dashboard".to_owned()],
+            documents: vec!["documents".to_owned()],
             devices: vec!["computer".to_owned(), "phone".to_owned()],
             most_megabytes: 10,
         }
@@ -187,10 +200,11 @@ mod tests {
         words.iter().map(|word| (*word).to_owned()).collect()
     }
 
-    /// Every picture of the views `list` and `board` and a dashboard, in two themes, of `bytes` each.
+    /// Every picture of the views `list` and `board`, a dashboard and the document screens, in two
+    /// themes, of `bytes` each.
     fn all_pictures(bytes: u64) -> Vec<(String, u64)> {
         let mut pictures = Vec::new();
-        for kind in ["list", "board", "dashboard"] {
+        for kind in ["list", "board", "dashboard", "documents"] {
             for theme in ["dusk", "paper"] {
                 for device in ["computer", "phone"] {
                     pictures.push((format!("{kind}-{theme}-{device}.png"), bytes));
@@ -203,7 +217,7 @@ mod tests {
     fn found(pictures: &[(String, u64)]) -> Vec<Finding> {
         let settings = settings();
         let mut kinds = strings(&["list", "board"]);
-        kinds.extend(settings.kinds.iter().cloned());
+        kinds.extend(settings.extra_kinds());
         evaluate(
             &Wanted {
                 kinds: &kinds,
@@ -253,6 +267,14 @@ mod tests {
     }
 
     #[test]
+    fn test_visual_fails_a_document_screen_without_its_pictures() {
+        let mut pictures = all_pictures(1000);
+        pictures.retain(|(name, _)| !name.starts_with("documents-"));
+        // Two themes on two devices.
+        assert_eq!(found(&pictures).len(), 4);
+    }
+
+    #[test]
     fn bad_example_a_picture_of_a_theme_that_went() {
         let mut pictures = all_pictures(1000);
         pictures.push(("list-harbor-computer.png".to_owned(), 1000));
@@ -274,5 +296,6 @@ mod tests {
         assert!(settings.devices.contains(&"phone".to_owned()));
         let kinds = view_kinds(&api_spec::load(&repo).unwrap());
         assert!(kinds.contains(&"calendar".to_owned()));
+        assert!(settings.documents.contains(&"document-compare".to_owned()));
     }
 }
