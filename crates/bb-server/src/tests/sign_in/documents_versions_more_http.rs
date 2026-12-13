@@ -37,7 +37,7 @@ async fn compare(
 }
 
 /// Restores the version `number`; the answer.
-async fn restore(
+pub(super) async fn restore(
     browser: &mut Browser,
     project: &str,
     id: &str,
@@ -70,7 +70,11 @@ async fn delete_version(
 }
 
 /// Gives up the edit lock of a page.
-async fn release(browser: &mut Browser, record: &str, token: &str) -> Result<(), Failure> {
+pub(super) async fn release(
+    browser: &mut Browser,
+    record: &str,
+    token: &str,
+) -> Result<(), Failure> {
     let reply = browser
         .send(
             "POST",

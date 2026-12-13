@@ -392,6 +392,9 @@ pub fn judge(book: &Book, facts: &Facts, afterwards: &Afterwards) -> Vec<String>
     found.extend(crate::plan::plans_hold_the_rules(book, facts));
     found.extend(crate::privacy::who_left_stays_out(book, &facts.left));
     found.extend(crate::views::views_hold_the_rules(book, facts));
+    found.extend(crate::documents::documents_hold_the_rules(
+        book, facts, afterwards,
+    ));
     found
 }
 
@@ -536,7 +539,6 @@ mod tests {
                 issue: Some("id-2".to_owned()),
                 fields: vec!["status".to_owned()],
             }],
-            locks: Vec::new(),
             drafts: vec![StoredDraft {
                 holder: "p1".to_owned(),
                 key: "A-1".to_owned(),
@@ -549,10 +551,7 @@ mod tests {
                 events: 2,
                 warnings_as_the_rules_find_them: true,
             }],
-            agents: crate::agents::AgentFacts::default(),
-            away_times: Vec::new(),
-            left: Vec::new(),
-            views: crate::views::ViewFacts::default(),
+            ..Facts::default()
         };
         (book, facts)
     }

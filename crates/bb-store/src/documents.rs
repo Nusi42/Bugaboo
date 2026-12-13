@@ -9,8 +9,13 @@ mod by_ids;
 mod locks;
 mod numbers;
 mod old;
+#[cfg(any(test, feature = "testing"))]
+mod stored;
 mod trash;
 mod versions;
+
+#[cfg(any(test, feature = "testing"))]
+pub use stored::StoredDocument;
 
 pub(crate) use trash::{trashed_documents_where, trashed_folders_where, trashed_inside};
 pub(crate) use versions::{read_version, version_select};

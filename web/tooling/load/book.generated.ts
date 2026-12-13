@@ -51,6 +51,62 @@ export interface Drafted {
   readonly found_as_draft?: boolean;
 }
 
+/** A save of a page the server kept, or a restore of one of its versions (architecture §11, "Ten people on documents"). */
+export interface PageKept {
+  /** The ID of the page. */
+  readonly page: string;
+  /** The version the page had after it. */
+  readonly version: number;
+  /** The text it saved. */
+  readonly text: string;
+  /** The ID of the person. */
+  readonly by: string;
+}
+
+/** The text a person typed into a page, and what became of it. */
+export interface PageTyped {
+  /** The ID of the page. */
+  readonly page: string;
+  /** The ID of the person. */
+  readonly holder: string;
+  /** The text. */
+  readonly text: string;
+  /** What became of it. */
+  readonly ending: DraftEnd;
+  /** For a refused save: whether the person found the text as their draft at once; none when the editor could not show it, as for a page that went into the trash (the draft is then read from the database). */
+  readonly found_as_draft?: boolean;
+}
+
+/** People who locked one file at the same moment, and who got the lock. */
+export interface FileLockRace {
+  /** The ID of the file. */
+  readonly file: string;
+  /** The IDs of the people who asked. */
+  readonly people: readonly string[];
+  /** The IDs of the people the server gave the lock. */
+  readonly locked: readonly string[];
+}
+
+/** A new version of a file the server kept. */
+export interface FileUploaded {
+  /** The ID of the file. */
+  readonly file: string;
+  /** The version the file had after it. */
+  readonly version: number;
+  /** The ID of the person. */
+  readonly by: string;
+}
+
+/** What a person read of the documents of a project after a folder was restricted. */
+export interface DocumentsRead {
+  /** The ID of the person. */
+  readonly person: string;
+  /** Whether the person is outside the groups of the restriction. */
+  readonly kept_out: boolean;
+  /** The IDs of the folders and documents the read named. */
+  readonly saw: readonly string[];
+}
+
 /** A search a person made while others changed data, and what they were told (architecture §11, "Searches while others change data"). */
 export interface Searched {
   /** The ID of the person. */
@@ -337,4 +393,18 @@ export interface Book {
   readonly planned_for?: readonly PlannedFor[];
   /** The e-mailed searches of a saved search whose share was stopped while they were sent. */
   readonly mailed?: readonly Mailed[];
+  /** The saves and restores of pages the server kept (architecture §11, "Ten people on documents"). */
+  readonly pages_kept?: readonly PageKept[];
+  /** The texts people typed into pages, and what became of them. */
+  readonly pages_typed?: readonly PageTyped[];
+  /** The pages whose folder went to the trash while somebody edited them. */
+  readonly trashed_while_edited?: readonly string[];
+  /** The files people locked at the same moment. */
+  readonly file_locks?: readonly FileLockRace[];
+  /** The new versions of files the server kept. */
+  readonly uploaded?: readonly FileUploaded[];
+  /** The IDs of the folders and documents inside a folder restricted while people read. */
+  readonly restricted?: readonly string[];
+  /** The reads of the documents after the restriction. */
+  readonly documents_read?: readonly DocumentsRead[];
 }

@@ -13,7 +13,8 @@
 //! - the cases of ten people on the views (M10) are each a rule of `bb-load-check` with its unit
 //!   test (`views.rs`) and a test of the server on both databases (`concurrent_views.rs`), found
 //!   by the one implementation of "these tests must exist" (`required_tests`), and a browser
-//!   scenario of the same name;
+//!   scenario of the same name; so are the cases of ten people on documents (M11, `documents.rs`
+//!   and `concurrent_documents.rs`);
 //! - `cargo xtask ci` makes the short run of `cargo xtask load` (the API at speed, both databases);
 //! - the long run is planned and not switched off (architecture §11, "The long run"): the layout
 //!   of `cargo xtask load` gives it two hours at least and a database to restore into, the driver
@@ -100,8 +101,37 @@ const VIEW_TESTS: [Required; 12] = [
     Required::both(VIEW_CASES[5]).within(VIEW_SERVER_TESTS),
 ];
 
+/// The cases of ten people on documents (architecture §11, "Ten people on documents"): each is a
+/// browser scenario, a rule of `bb-load-check` with a unit test and a test of the server, all of
+/// this name.
+const DOCUMENT_CASES: [&str; 5] = [
+    "doc_07_ten_people_on_pages_lose_no_text",
+    "doc_02_a_restore_while_somebody_edits_asks_compare_and_save",
+    "doc_07_two_people_locking_one_file_get_one_lock",
+    "doc_08_a_folder_deleted_while_a_page_in_it_is_edited_keeps_the_text_as_a_draft",
+    "doc_03_a_restriction_set_under_load_leaks_nothing",
+];
+/// The file of the rules of the documents and their unit tests.
+const DOCUMENT_RULES: &str = "crates/bb-load-check/src/documents.rs";
+/// The file of the tests of the server that drive them on both databases.
+const DOCUMENT_SERVER_TESTS: &str = "crates/bb-server/src/tests/sign_in/concurrent_documents.rs";
+
+/// The tests of the documents that must exist and run, as for the views.
+const DOCUMENT_TESTS: [Required; 10] = [
+    Required::anywhere(DOCUMENT_CASES[0]).within(DOCUMENT_RULES),
+    Required::anywhere(DOCUMENT_CASES[1]).within(DOCUMENT_RULES),
+    Required::anywhere(DOCUMENT_CASES[2]).within(DOCUMENT_RULES),
+    Required::anywhere(DOCUMENT_CASES[3]).within(DOCUMENT_RULES),
+    Required::anywhere(DOCUMENT_CASES[4]).within(DOCUMENT_RULES),
+    Required::both(DOCUMENT_CASES[0]).within(DOCUMENT_SERVER_TESTS),
+    Required::both(DOCUMENT_CASES[1]).within(DOCUMENT_SERVER_TESTS),
+    Required::both(DOCUMENT_CASES[2]).within(DOCUMENT_SERVER_TESTS),
+    Required::both(DOCUMENT_CASES[3]).within(DOCUMENT_SERVER_TESTS),
+    Required::both(DOCUMENT_CASES[4]).within(DOCUMENT_SERVER_TESTS),
+];
+
 /// The browser scenarios the work packages name (architecture §11).
-pub(super) const SCENARIOS: [&str; 15] = [
+pub(super) const SCENARIOS: [&str; 20] = [
     "iss_17_three_people_edit_one_description_and_the_first_text_is_kept",
     "iss_17_a_lock_holders_network_drops_and_the_text_comes_back_with_compare_and_save",
     "iss_17_two_people_change_one_status_within_a_second_and_one_of_them_is_told",
@@ -117,6 +147,11 @@ pub(super) const SCENARIOS: [&str; 15] = [
     VIEW_CASES[3],
     VIEW_CASES[4],
     VIEW_CASES[5],
+    DOCUMENT_CASES[0],
+    DOCUMENT_CASES[1],
+    DOCUMENT_CASES[2],
+    DOCUMENT_CASES[3],
+    DOCUMENT_CASES[4],
 ];
 
 pub(crate) struct TestConcurrent;
@@ -140,6 +175,11 @@ impl Check for TestConcurrent {
             &crate_sources(repo)?,
             &VIEW_TESTS,
             "A case of ten people on the views (architecture §11) is held by it;",
+        ));
+        findings.extend(evaluate(
+            &crate_sources(repo)?,
+            &DOCUMENT_TESTS,
+            "A case of ten people on documents (architecture §11) is held by it;",
         ));
         Ok(findings)
     }
@@ -554,6 +594,18 @@ mod tests {
             })
             .collect();
         assert_eq!(evaluate(&sources, &VIEW_TESTS, "").len(), 2);
+    }
+
+    #[test]
+    fn good_example_the_documents_have_every_rule_and_server_test() {
+        super::super::required_tests::examples::this_repository_has_every_test(&DOCUMENT_TESTS);
+    }
+
+    #[test]
+    fn bad_example_a_rule_or_a_server_test_of_the_documents_is_missing() {
+        super::super::required_tests::examples::without_the_sources_every_test_is_missing(
+            &DOCUMENT_TESTS,
+        );
     }
 
     #[test]

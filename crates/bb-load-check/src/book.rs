@@ -74,6 +74,71 @@ pub struct Drafted {
     pub found_as_draft: Option<bool>,
 }
 
+/// A save of a page the server kept, or a restore of one of its versions (architecture §11, "Ten
+/// people on documents").
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct PageKept {
+    /// The ID of the page.
+    pub page: String,
+    /// The version the page had after it.
+    pub version: i64,
+    /// The text it saved.
+    pub text: String,
+    /// The ID of the person.
+    pub by: String,
+}
+
+/// The text a person typed into a page, and what became of it.
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct PageTyped {
+    /// The ID of the page.
+    pub page: String,
+    /// The ID of the person.
+    pub holder: String,
+    /// The text.
+    pub text: String,
+    /// What became of it.
+    pub ending: DraftEnd,
+    /// For a refused save: whether the person found the text as their draft at once; none when
+    /// the editor could not show it, as for a page that went into the trash (the draft is then
+    /// read from the database).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub found_as_draft: Option<bool>,
+}
+
+/// People who locked one file at the same moment, and who got the lock.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct FileLockRace {
+    /// The ID of the file.
+    pub file: String,
+    /// The IDs of the people who asked.
+    pub people: Vec<String>,
+    /// The IDs of the people the server gave the lock.
+    pub locked: Vec<String>,
+}
+
+/// A new version of a file the server kept.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct FileUploaded {
+    /// The ID of the file.
+    pub file: String,
+    /// The version the file had after it.
+    pub version: i64,
+    /// The ID of the person.
+    pub by: String,
+}
+
+/// What a person read of the documents of a project after a folder was restricted.
+#[derive(Clone, Debug, Default, Deserialize, Serialize)]
+pub struct DocumentsRead {
+    /// The ID of the person.
+    pub person: String,
+    /// Whether the person is outside the groups of the restriction.
+    pub kept_out: bool,
+    /// The IDs of the folders and documents the read named.
+    pub saw: Vec<String>,
+}
+
 /// A search a person made while others changed data, and what they were told (architecture §11,
 /// "Searches while others change data").
 #[derive(Clone, Debug, Default, Deserialize, Serialize)]
@@ -431,6 +496,28 @@ pub struct Book {
     /// The e-mailed searches of a saved search whose share was stopped while they were sent.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub mailed: Vec<Mailed>,
+    /// The saves and restores of pages the server kept (architecture §11, "Ten people on
+    /// documents").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages_kept: Vec<PageKept>,
+    /// The texts people typed into pages, and what became of them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub pages_typed: Vec<PageTyped>,
+    /// The pages whose folder went to the trash while somebody edited them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub trashed_while_edited: Vec<String>,
+    /// The files people locked at the same moment.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub file_locks: Vec<FileLockRace>,
+    /// The new versions of files the server kept.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub uploaded: Vec<FileUploaded>,
+    /// The IDs of the folders and documents inside a folder restricted while people read.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub restricted: Vec<String>,
+    /// The reads of the documents after the restriction.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub documents_read: Vec<DocumentsRead>,
 }
 
 impl Book {

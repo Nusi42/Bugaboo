@@ -38,6 +38,7 @@ mod check_access_types_http;
 mod comments_http;
 mod concurrent;
 mod concurrent_agents;
+mod concurrent_documents;
 mod concurrent_plan;
 mod concurrent_views;
 mod conflict_http;

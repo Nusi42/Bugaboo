@@ -9,6 +9,7 @@
 mod agents;
 mod book;
 mod days;
+mod documents;
 mod facts;
 mod judge;
 mod plan;
@@ -20,10 +21,12 @@ pub use agents::{
     AgentEvent, AgentFacts, RunningFacts, UndoEvent, WorkFacts, agents_hold_the_rules,
 };
 pub use book::{
-    Accepted, Agented, AwayEntered, BackedUp, Book, BoxAdded, DashboardKept, Dayed, DraftEnd,
-    Drafted, HandedOver, Kept, Left, Lost, Mailed, Moved, MovedAfter, MovedUnderWorkflow,
-    NamedByMove, OnBoard, PlannedFor, Raced, Retired, Seen, Told, Work,
+    Accepted, Agented, AwayEntered, BackedUp, Book, BoxAdded, DashboardKept, Dayed, DocumentsRead,
+    DraftEnd, Drafted, FileLockRace, FileUploaded, HandedOver, Kept, Left, Lost, Mailed, Moved,
+    MovedAfter, MovedUnderWorkflow, NamedByMove, OnBoard, PageKept, PageTyped, PlannedFor, Raced,
+    Retired, Seen, Told, Work,
 };
+pub use documents::{DocumentFacts, DocumentsFacts, PageDraft, VersionFacts};
 pub use facts::{
     AwayFacts, DayFacts, Facts, Failure, LeftFacts, LockRow, NotificationFacts, gather, lock_rows,
 };
