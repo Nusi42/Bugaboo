@@ -6,6 +6,7 @@ import { documentAddress } from "../../src/shared/document-address.ts";
 import { addressInProject, paths } from "../../src/shared/paths.ts";
 import { ada, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { prepareWeb } from "./issues.ts";
+import { layoutOf } from "./layout.ts";
 
 // The scene of the tests of the documents (DOC-01, UX §4.8): the project WEB of the tests of issues with the folders
 // *Specs* (and *Drafts* inside it) and *How-tos*, the page *Login flow* in *Specs* that names WEB-1 and has two
@@ -118,6 +119,19 @@ export function rowOf(page: Page, name: string): Locator {
 /** Opens the *More* of a row and chooses one of its entries. */
 export async function chooseInRow(page: Page, name: string, entry: string): Promise<void> {
   await page.getByRole("button", { name: t("documents.more-of", { name }), exact: true }).click();
+  await page.getByRole("button", { name: entry, exact: true }).click();
+}
+
+/**
+ * Chooses an entry of the menu of the open folder, page or file: the *More* of its row beside the tree on a computer, the
+ * *More* of the bar of a phone, which is the same menu (UX §3.3, §4.8).
+ */
+export async function chooseInOpened(page: Page, name: string, entry: string): Promise<void> {
+  const more =
+    layoutOf(page) === "phone"
+      ? page.getByRole("button", { name: t("documents.more"), exact: true })
+      : page.getByRole("button", { name: t("documents.more-of", { name }), exact: true });
+  await more.click();
   await page.getByRole("button", { name: entry, exact: true }).click();
 }
 

@@ -7,12 +7,11 @@ import { ada, signInThroughApi, type Instance } from "./support/accounts.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import { deleteDocument, prepareTrash } from "./support/document-files-scene.ts";
 import {
-  chooseInRow,
+  chooseInOpened,
   createDocument,
   DOCUMENTS_PROJECT,
   documents,
   editButton,
-  rowLink,
 } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
@@ -45,11 +44,15 @@ test("doc_08 a page that is in the trash says so when it is opened and offers Re
   await expect(
     page.getByRole("button", { name: t("documents.trash.restore"), exact: true }),
   ).toBeVisible();
-  // None of what changes it is offered.
-  await expect(editButton(page)).toHaveCount(0);
-  await expect(
-    page.getByRole("button", { name: t("documents.more-of", { name }), exact: true }),
-  ).toHaveCount(0);
+  // Restore is the one action: nothing that changes the page or pins it is offered.
+  const gone = [
+    editButton(page),
+    page.getByRole("button", { name: t("pins.pin"), exact: true }),
+    page.getByRole("button", { name: t("documents.lock.lock"), exact: true }),
+    page.getByRole("button", { name: t("documents.upload.open"), exact: true }),
+    page.getByRole("button", { name: t("documents.delete"), exact: true }),
+  ];
+  await Promise.all(gone.map((button) => expect(button).toHaveCount(0)));
   await expectGoodInEveryLook(page);
   await page.getByRole("button", { name: t("documents.trash.restore"), exact: true }).click();
   await expect(page.getByText(t("documents.trashed.notice"))).toHaveCount(0);
@@ -59,21 +62,17 @@ test("doc_08 a page that is in the trash says so when it is opened and offers Re
 test("doc_08 Delete puts a page into the trash and Undo brings it back", async ({
   page,
   server,
-  hasTouch,
 }) => {
-  test.skip(hasTouch, "A phone shows the title of the page only, without the list of its folder.");
   const name = "Deleted and undone";
   const id = await freshPage(server, name);
   await signIn(page, ada);
   await page.goto(documentAddress(DOCUMENTS_PROJECT, id, name));
-  await chooseInRow(page, name, t("documents.delete"));
+  await chooseInOpened(page, name, t("documents.delete"));
   await expect(page.getByText(t("documents.deleted", { name }))).toBeVisible();
-  // The open page now says it is in the trash, and the tree no longer lists it.
+  // The open page now says it is in the trash.
   await expect(page.getByText(t("documents.trashed.notice"))).toBeVisible();
-  await expect(rowLink(page, name)).toHaveCount(0);
   await page.getByRole("button", { name: t("common.undo") }).click();
   await expect(page.getByText(t("documents.trashed.notice"))).toHaveCount(0);
-  await expect(rowLink(page, name)).toBeVisible();
   await expect(editButton(page)).toBeVisible();
 });
 
@@ -123,4 +122,11 @@ test("doc_08 a row of the trash has its icon and says who and when, not the word
   await expect(row).not.toContainText(/Deleted by/u);
   await expect(row).toContainText(ada.name);
   await expect(row.locator("svg").first()).toBeVisible();
+  // A folder says how many pages and files went into the trash with it; a page does not.
+  await expect(row).not.toContainText(/\d+ files?/u);
+  const folder = page
+    .getByRole("table", { name: t("documents.trash.list") })
+    .getByRole("row")
+    .filter({ hasText: documents.specs });
+  await expect(folder).toContainText(/· \d+ pages?, \d+ files?/u);
 });

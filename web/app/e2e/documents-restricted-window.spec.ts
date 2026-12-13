@@ -2,7 +2,13 @@ import { t } from "@bugaboo/messages";
 
 import { ada } from "./support/accounts.ts";
 import { expectDividerSeenInEveryTheme } from "./support/divider.ts";
-import { chooseInRow, documents, openById, openDocumentsOfWeb } from "./support/documents.ts";
+import {
+  chooseInOpened,
+  chooseInRow,
+  documents,
+  openById,
+  openDocumentsOfWeb,
+} from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { holdRestrictionSave } from "./support/held-requests.ts";
@@ -47,9 +53,7 @@ test("doc_03 only a restricted folder is kept from AI: the choice waits for a gr
 test("doc_03 the window starts from what the server says now, not from what the screen held", async ({
   page,
   server,
-  hasTouch,
 }) => {
-  test.skip(hasTouch, "A phone shows the title of the page only, without the list of its folder.");
   const name = "Read before restricting";
   const id = await freshFolder(server, name);
   await signIn(page, ada);
@@ -57,7 +61,7 @@ test("doc_03 the window starts from what the server says now, not from what the 
   // The folder is open and read: it is not restricted. Somebody else restricts it meanwhile.
   await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
   await restrictBehindTheScreen(server, id);
-  await chooseInRow(page, name, t("documents.restricted.menu"));
+  await chooseInOpened(page, name, t("documents.restricted.menu"));
   const window = page.getByRole("dialog", { name: t("documents.restricted.title", { name }) });
   // The window shows the group that was set, so a save that changes nothing else does not undo it.
   await expect(window.getByRole("checkbox", { name: GROUP })).toBeChecked();
@@ -69,15 +73,13 @@ test("doc_03 the window starts from what the server says now, not from what the 
 test("doc_03 a folder inside a restricted folder lists only the groups of the folder above", async ({
   page,
   server,
-  hasTouch,
 }) => {
-  test.skip(hasTouch, "A phone shows the title of the page only, without the list of its folder.");
   const outer = await freshFolder(server, "Outer");
   const inner = await freshFolder(server, "Inner", outer);
   await restrictBehindTheScreen(server, outer);
   await signIn(page, ada);
   await openById(page, inner, "Inner");
-  await chooseInRow(page, "Inner", t("documents.restricted.menu"));
+  await chooseInOpened(page, "Inner", t("documents.restricted.menu"));
   const window = page.getByRole("dialog", {
     name: t("documents.restricted.title", { name: "Inner" }),
   });

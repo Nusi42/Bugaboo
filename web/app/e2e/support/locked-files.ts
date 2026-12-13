@@ -1,8 +1,17 @@
 import { dataOf } from "@bugaboo/api-client";
+import { t } from "@bugaboo/messages";
+import { expect, type Page } from "@playwright/test";
 
-import { ada, signInThroughApi, type Instance, type Person } from "./accounts.ts";
-import { lockFile, textFile, uploadFile } from "./document-files-scene.ts";
-import { DOCUMENTS_PROJECT } from "./documents.ts";
+import { ada, bob, signInThroughApi, type Instance, type Person } from "./accounts.ts";
+import {
+  holdPageEditLock,
+  lockFile,
+  savePage,
+  textFile,
+  uploadFile,
+} from "./document-files-scene.ts";
+import { createDocument, DOCUMENTS_PROJECT, showInfo } from "./documents.ts";
+import { documentAddress } from "../../src/shared/document-address.ts";
 
 // Files that a test makes for itself in the scene of locks (the tests of a file share one server), and what the server says of them.
 
@@ -40,4 +49,30 @@ export async function lockAndVersions(
   );
   await check.dispose();
   return { mine: read.lock?.mine, versions: versions.items.length };
+}
+
+/**
+ * Makes a page of two versions that Bob is editing, opens it as Ada and presses *Restore* of its first version: the page says
+ * who is editing. Gives a function that lets the edit lock go.
+ */
+export async function restoreWhileEdited(
+  page: Page,
+  server: Instance,
+  name: string,
+): Promise<() => Promise<void>> {
+  const admin = await signInThroughApi(server, ada);
+  const id = await createDocument(admin, { kind: "page", name, text: "One.\n" });
+  await savePage(admin, id, "Two.\n", "Second");
+  await admin.dispose();
+  const editor = await signInThroughApi(server, bob);
+  await holdPageEditLock(editor, id);
+  await page.goto(documentAddress(DOCUMENTS_PROJECT, id, name));
+  await showInfo(page);
+  await page
+    .getByRole("button", { name: t("documents.versions.restore-named", { number: 1 }) })
+    .click();
+  await expect(
+    page.getByText(new RegExp(`${bob.name}.*${t("editing.this-page")}`, "u")),
+  ).toBeVisible();
+  return () => editor.dispose();
 }

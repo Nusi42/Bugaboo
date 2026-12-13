@@ -25,3 +25,8 @@ export function recordRequests(page: Page): string[] {
   });
   return asked;
 }
+
+/** Whether one request that was recorded by [`recordRequests`] has all of these parts in its address. */
+export function wasAsked(asked: readonly string[], ...parts: readonly string[]): boolean {
+  return asked.some((url) => parts.every((part) => url.includes(part)));
+}

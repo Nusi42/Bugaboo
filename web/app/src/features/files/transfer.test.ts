@@ -1,9 +1,9 @@
 import { ApiError } from "@bugaboo/api-client";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { course, delivery, done, fakeUploads, lostConnection, problem } from "./fake-uploads.ts";
 import { extensionOf, formatSize } from "../../shared/file-size.ts";
-import { sendFile, waitsBetweenTries } from "./transfer.ts";
+import { sendFile, waitsBetweenTries, type Transport } from "./transfer.ts";
 
 const content = (): Blob => new Blob(["0123456789"]);
 
@@ -122,6 +122,24 @@ describe("att_01 an upload that is given up", () => {
     await expect(sendFile(counted, delivery, content(), c)).rejects.toThrow("aborted");
     expect(sent).toEqual([]);
     expect(finished).toBe(0);
+  });
+});
+
+describe("att_01 the connection of an upload stops with the person's signal", () => {
+  it("gives the signal to the state, the parts and the finish, and none to the start", async () => {
+    const stop = new AbortController();
+    const { transport } = fakeUploads();
+    const start = vi.fn<Transport["start"]>(transport.start);
+    const send = vi.fn<Transport["send"]>(transport.send);
+    const finish = vi.fn<Transport["finish"]>(transport.finish);
+    await sendFile({ ...transport, start, send, finish }, delivery, content(), {
+      ...course(),
+      signal: stop.signal,
+    });
+    // The start must come back with the ID, or the upload could not be thrown away when the person gave up.
+    expect(start).toHaveBeenCalledWith(delivery);
+    expect(send).toHaveBeenCalledWith("u1", 0, expect.any(Blob), stop.signal);
+    expect(finish).toHaveBeenCalledWith("u1", delivery, stop.signal);
   });
 });
 

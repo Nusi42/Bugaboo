@@ -130,6 +130,21 @@ test("doc_07 the tree shows the badge of a locked file with who holds it", async
   await expect(row).toContainText(
     messageLike(t("documents.lock.badge", { name: bob.name, since }), since),
   );
+  // The name is written in the row, as a phone has no pointer to hover over a pen.
+  await expect(row.getByText(bob.name, { exact: true })).toBeVisible();
+});
+
+test("doc_07 the tree marks the lock the viewer holds in its own way and says You", async ({
+  page,
+  server,
+}) => {
+  const name = "my-badge-in-the-tree.txt";
+  await addLockedFile(server, name, ada);
+  await signIn(page, ada);
+  await openDocumentsOfWeb(page);
+  const row = treeOf(page).getByRole("listitem").filter({ hasText: name }).first();
+  await expect(row.getByText(t("documents.lock.mark-mine"), { exact: true })).toBeVisible();
+  await expect(row.getByText(ada.name, { exact: true })).toHaveCount(0);
 });
 
 test("doc_02 a first file is uploaded from New and stands in the tree", async ({ page }) => {

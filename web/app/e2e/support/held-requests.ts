@@ -1,4 +1,4 @@
-import type { Page } from "@playwright/test";
+import type { Page, Request } from "@playwright/test";
 
 // Requests that a test holds on their way, to look at the page while they are not answered yet.
 
@@ -59,4 +59,32 @@ export function waitForUploadDropped(page: Page): Promise<unknown> {
     (response) =>
       response.request().method() === "DELETE" && response.url().includes("/api/v1/uploads/"),
   );
+}
+
+/** Holds the start of an upload, which makes the upload and says its ID, on its way to the server. */
+export function holdUploadStart(page: Page): Promise<Held> {
+  return holdRequests(page, "**/documents/uploads", (method) => method === "POST");
+}
+
+/** Holds the finish of an upload, which makes the version, on its way to the server. */
+export function holdUploadFinish(page: Page): Promise<Held> {
+  return holdRequests(page, "**/document-uploads/*/finish", (method) => method === "POST");
+}
+
+/** The addresses of the requests that failed on their way, for example because the page gave up on them. */
+export function failedRequests(page: Page): string[] {
+  const failed: string[] = [];
+  page.on("requestfailed", (request: Readonly<Pick<Request, "url">>) => {
+    failed.push(request.url());
+  });
+  return failed;
+}
+
+/** Makes the save of a *Restricted* window fail with a refusal, as when the person has lost the right meanwhile. */
+export async function failRestrictionSave(page: Page): Promise<void> {
+  await page.route("**/documents/*/restriction", async (route) => {
+    await (route.request().method() === "PUT"
+      ? route.fulfill({ status: 403, json: { code: "access.forbidden", message: "no" } })
+      : route.continue());
+  });
 }
