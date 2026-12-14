@@ -1,3 +1,4 @@
+import { dataOf } from "@bugaboo/api-client";
 import { type Page } from "@playwright/test";
 
 import { signInThroughApi, type ApiSession, type Instance } from "../support/accounts.ts";
@@ -9,9 +10,10 @@ import { picturedAt } from "./clock.ts";
 
 // What the pictures of the document screens are taken of (architecture §11, *Visual tests*): a few folders, pages and a
 // file of the project Website of the fixed sample, made through the API with invented people's work only, a page with
-// two versions, a page in the trash, and a word that one page holds.
+// two versions, a page in the trash, and a word that one page holds. The sample has documents of its own (part 10): the
+// pages of the pictures go into its folder *Specs* beside them, under names of their own.
 
-/** The words that only the page *Login flow* holds, which the picture of *Search documents* looks for. */
+/** The word of the page *Sign-in plan*, which the picture of *Search documents* looks for. */
 export const searchWord = "passkey";
 
 /** The names of the documents of the pictures. */
@@ -19,13 +21,13 @@ export const named = {
   specs: "Specs",
   drafts: "Drafts",
   howTos: "How-tos",
-  login: "Login flow",
-  checklist: "Release checklist",
+  login: "Sign-in plan",
+  checklist: "Release steps",
   notes: "Old notes",
   file: "wireframes.txt",
 } as const;
 
-/** The text of *Login flow*: headings, a list, a table and two chips of the issues the scene makes. */
+/** The text of *Sign-in plan*: headings, a list, a table and two chips of the issues the scene makes. */
 function loginText(first: string, second: string): string {
   return [
     "## Sign in with a passkey",
@@ -35,7 +37,7 @@ function loginText(first: string, second: string): string {
   ].join("\n\n");
 }
 
-/** The first text of *Login flow*, before its second version. */
+/** The first text of *Sign-in plan*, before its second version. */
 function loginFirstText(first: string): string {
   return `## Sign in with a password\n\nPeople sign in with a password first. Known problem: ${first}.\n`;
 }
@@ -43,11 +45,25 @@ function loginFirstText(first: string): string {
 /** The address of each document of the pictures, once they are made. */
 export const made = { login: "", file: "" };
 
+/** The folder of the sample at the top of the project with this name. */
+async function folderAtTheTop(admin: ApiSession, name: string): Promise<string> {
+  const entries = dataOf(
+    await admin.client.GET("/api/v1/projects/{project}/documents", {
+      params: { path: { project: DOCUMENTS_PROJECT } },
+    }),
+  ).items;
+  const id = entries.find((entry) => entry.kind === "folder" && entry.name === name)?.id;
+  if (id === undefined || id === null) {
+    throw new RangeError(`The fixed sample has no folder ${name} in ${DOCUMENTS_PROJECT}.`);
+  }
+  return id;
+}
+
 /** The folders and pages of the project, with the issues the page names; the address of the page is kept in `made`. */
 async function createPages(admin: ApiSession): Promise<string> {
   const first = await createIssue(admin, DOCUMENTS_PROJECT, "Login fails after a password reset");
   const second = await createIssue(admin, DOCUMENTS_PROJECT, "Passkeys on phones");
-  const specs = await createDocument(admin, { kind: "folder", name: named.specs });
+  const specs = await folderAtTheTop(admin, named.specs);
   await createDocument(admin, { kind: "folder", name: named.drafts, folder: specs });
   made.login = await createDocument(admin, {
     kind: "page",
