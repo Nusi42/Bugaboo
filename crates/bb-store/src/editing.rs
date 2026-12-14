@@ -15,7 +15,7 @@ use bb_core::keeping::Step;
 use bb_core::technical::TechnicalName;
 use bb_core::version::Version;
 use jiff::Timestamp;
-use sea_query::{Condition, Expr, ExprTrait as _, OnConflict, Order, Query};
+use sea_query::{Condition, Expr, ExprTrait as _, LockType, OnConflict, Order, Query};
 
 use crate::auth::AuthStorage;
 use crate::db::{Database, Reader, Row, StoredId, Transaction, to_micros};
@@ -70,6 +70,19 @@ fn lock_select() -> sea_query::SelectStatement {
     select
 }
 
+/// The lock the select finds, if a row is stored (it may have expired).
+async fn fetch_lock(
+    reader: &mut impl Reader,
+    select: &sea_query::SelectStatement,
+) -> Result<Option<EditLock>, StoreError> {
+    reader
+        .fetch_optional(select)
+        .await?
+        .as_ref()
+        .map(read_lock)
+        .transpose()
+}
+
 /// The lock on a thing, if a row is stored (it may have expired).
 async fn lock_in(
     reader: &mut impl Reader,
@@ -77,12 +90,19 @@ async fn lock_in(
 ) -> Result<Option<EditLock>, StoreError> {
     let mut select = lock_select();
     select.cond_where(lock_of(what));
-    reader
-        .fetch_optional(&select)
-        .await?
-        .as_ref()
-        .map(read_lock)
-        .transpose()
+    fetch_lock(reader, &select).await
+}
+
+/// The lock on a thing, read for a change of it: on PostgreSQL the row stays locked until the
+/// transaction ends, so ten people taking one lock over at once take it in turn instead of
+/// finding it changed under them. SQLite has one writer at a time and leaves the clause out.
+async fn lock_held_in(
+    transaction: &mut Transaction,
+    what: &EditWhat,
+) -> Result<Option<EditLock>, StoreError> {
+    let mut select = lock_select();
+    select.cond_where(lock_of(what)).lock(LockType::Update);
+    fetch_lock(transaction, &select).await
 }
 
 impl Database {
@@ -468,7 +488,7 @@ impl EditStore for AuthStorage {
         transaction: &mut Transaction,
         wanted: &EditLock,
     ) -> Result<Option<EditLock>, StoreError> {
-        let former = lock_in(transaction, &wanted.what()).await?;
+        let former = lock_held_in(transaction, &wanted.what()).await?;
         match &former {
             Some(old) => {
                 if !update_lock(transaction, wanted, old.token).await? {

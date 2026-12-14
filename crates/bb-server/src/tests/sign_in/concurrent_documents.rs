@@ -39,10 +39,15 @@ const TEXTS: usize = 3;
 const TRIES: usize = 60;
 /// How long a person waits before trying again when somebody else holds the lock.
 const PAUSE: Duration = Duration::from_millis(5);
-/// The rounds of two people locking one file.
+/// The rounds of two people locking one file, and how often each person takes a page over.
 const ROUNDS: usize = PEOPLE / 2;
-/// The codes of a save of a page that was refused and keeps its text as the draft.
+/// The codes of a refusal of the editing of a page: a save that was refused and keeps its text as
+/// the draft, and a take-over somebody else got first.
 const REFUSED: [&str; 3] = ["edit.taken-over", "edit.lock-lost", "edit.version-changed"];
+/// The refusal of a save of a page that went into the trash with its folder: no page is found
+/// when the folder was in the trash before the save began, and the version changed to none
+/// (`conflict.version` is null) when it went there during the save.
+const TRASHED: [&str; 2] = ["resource.not-found", "edit.version-changed"];
 
 /// A person of the run: their browser, their ID and the editor of their tab.
 struct Writer {
@@ -59,6 +64,22 @@ struct Page {
     record: String,
 }
 
+/// A person of ACME with this role and name, signed in, with a tab of their own: `number` tells
+/// their editor apart from the others'.
+async fn writer(
+    site: &Site<'_>,
+    role: StartingRole,
+    name: &str,
+    number: usize,
+) -> Result<Writer, Failure> {
+    let (browser, id) = site.person_in_acme(role, name).await?;
+    Ok(Writer {
+        browser,
+        id: id.to_string(),
+        editor: format!("00000000-0000-4000-8000-{number:012}"),
+    })
+}
+
 /// Ten people of ACME with this role, signed in, each with a tab of their own. A Project lead
 /// may take a page over (*Edit anyway*); a Team member waits until it is free.
 async fn writers(
@@ -67,14 +88,7 @@ async fn writers(
 ) -> Result<Vec<Writer>, Failure> {
     let mut people = Vec::new();
     for number in 0..PEOPLE {
-        let (browser, id) = site
-            .person_in_acme(role, &format!("{prefix}{number}"))
-            .await?;
-        people.push(Writer {
-            browser,
-            id: id.to_string(),
-            editor: format!("00000000-0000-4000-8000-{number:012}"),
-        });
+        people.push(writer(site, role, &format!("{prefix}{number}"), number).await?);
     }
     Ok(people)
 }
@@ -111,18 +125,23 @@ async fn take(writer: &mut Writer, page: &Page) -> Result<Option<String>, Failur
     if taken.body["can_edit_anyway"] != true {
         return Ok(None);
     }
-    let over = writer
+    let over = edit_anyway(writer, &page.record).await?;
+    Ok(Some(token_of(&over)?))
+}
+
+/// *Edit anyway* on the page of this record, from the writer's tab: the answer of the server.
+async fn edit_anyway(writer: &mut Writer, record: &str) -> Result<Reply, Failure> {
+    writer
         .browser
         .send(
             "POST",
             &format!("{LOCKS}/edit-anyway"),
             Some(json!({
-                "target": {"record": {"kind": "document", "id": page.record}, "part": "page"},
+                "target": {"record": {"kind": "document", "id": record}, "part": "page"},
                 "editor_id": writer.editor,
             })),
         )
-        .await?;
-    Ok(Some(token_of(&over)?))
+        .await
 }
 
 /// The draft of the writer for the page, as the editor reads it after a refused save.
@@ -298,7 +317,7 @@ async fn two_on_one_page(
     let token = take(one, page).await?.ok_or("the page is free")?;
     take(two, page)
         .await?
-        .ok_or("a Team member may edit anyway")?;
+        .ok_or("a Project lead may edit anyway")?;
     let text = "Typed while somebody took the page over.";
     let late = save(
         &mut one.browser,
@@ -315,7 +334,7 @@ async fn two_on_one_page(
     write(one, shared, page, text).await
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn doc_07_ten_people_on_pages_lose_no_text() -> TestResult {
     each_database("doc_07_ten_people_on_pages", async |db| {
         let (rig, app) = rig_and_app(db).await?;
@@ -372,7 +391,7 @@ async fn doc_07_ten_people_on_pages_lose_no_text() -> TestResult {
     .await
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn doc_02_a_restore_while_somebody_edits_asks_compare_and_save() -> TestResult {
     each_database("doc_02_restore_while_editing", async |db| {
         let (rig, app) = rig_and_app(db).await?;
@@ -470,7 +489,7 @@ async fn restore_page(admin: &mut Writer, shared: &Shared, page: &Page) -> Resul
     Err("the restore was not kept".into())
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn doc_07_two_people_locking_one_file_get_one_lock() -> TestResult {
     each_database("doc_07_two_lock_one_file", async |db| {
         let (rig, app) = rig_and_app(db).await?;
@@ -553,7 +572,43 @@ async fn doc_07_two_people_locking_one_file_get_one_lock() -> TestResult {
     .await
 }
 
-#[tokio::test]
+/// What one person typed on a page of the folder, and their save of it.
+type InFolder = ((Writer, Page), (String, String));
+
+/// One person saves their page of the folder and lets it go: a text kept is booked as saved; a text
+/// refused, only because its page is in the trash with the folder (`TRASHED`), is booked as their
+/// draft, read from the database and after the folder is back.
+async fn save_in_folder(
+    ((mut writer, page), (token, text)): InFolder,
+    shared: Shared,
+) -> Result<(Writer, Page, String, bool), Failure> {
+    let reply = save(
+        &mut writer.browser,
+        &page.project,
+        &page.id,
+        (1, &token),
+        &text,
+        None,
+    )
+    .await?;
+    let saved = reply.status.is_success();
+    if saved {
+        kept(&shared, &page, (&reply.body, &text, &writer.id))?;
+        typed(&shared, (&writer, &page), &text, (DraftEnd::Saved, None))?;
+    } else {
+        assert!(TRASHED.contains(&reply.code()), "{}", reply.body);
+        assert!(
+            reply.body["conflict"]["version"].is_null(),
+            "{}",
+            reply.body
+        );
+        typed(&shared, (&writer, &page), &text, (DraftEnd::Refused, None))?;
+    }
+    let_go(&mut writer.browser, &page, &token).await?;
+    Ok((writer, page, text, saved))
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn doc_08_a_folder_deleted_while_a_page_in_it_is_edited_keeps_the_text_as_a_draft()
 -> TestResult {
     each_database("doc_08_folder_deleted_while_edited", async |db| {
@@ -581,54 +636,43 @@ async fn doc_08_a_folder_deleted_while_a_page_in_it_is_edited_keeps_the_text_as_
                     "PUT",
                     DRAFTS,
                     Some(json!({
-                        "target": {"record": {"kind": "document", "id": page.record}, "part": "page"},
+                        "target": {
+                            "record": {"kind": "document", "id": page.record},
+                            "part": "page",
+                        },
                         "draft": {"text": text, "base_version": 1},
                     })),
                 )
                 .await?;
             assert!(drafted.status.is_success(), "{}", drafted.body);
             tokens.push((token, text));
-            book(&shared)?.trashed_while_edited.push(page.record.clone());
+            book(&shared)?
+                .trashed_while_edited
+                .push(page.record.clone());
         }
-        // The folder is deleted while all of them save.
+        // One saves before the folder is deleted, the last one after it, and the others while it
+        // is deleted: the first text is kept, the last is refused, and nothing is half-saved.
         let path = format!("{}/{folder}", documents(&acme));
+        let mut writing = people.into_iter().zip(pages).zip(tokens);
+        let first = writing.next().ok_or("ten people")?;
+        let last = writing.next_back().ok_or("ten people")?;
+        let mut after = vec![save_in_folder(first, shared.clone()).await?];
+        assert!(after[0].3, "a save before the folder is deleted is kept");
         let mut saving = JoinSet::new();
-        for ((mut writer, page), (token, text)) in people.into_iter().zip(pages).zip(tokens) {
-            let shared = shared.clone();
-            saving.spawn(async move {
-                let reply = save(
-                    &mut writer.browser,
-                    &page.project,
-                    &page.id,
-                    (1, &token),
-                    &text,
-                    None,
-                )
-                .await?;
-                let saved = reply.status.is_success();
-                if saved {
-                    kept(&shared, &page, (&reply.body, &text, &writer.id))?;
-                    typed(&shared, (&writer, &page), &text, (DraftEnd::Saved, None))?;
-                } else {
-                    // The page is in the trash, where the editor shows nothing: its draft is read
-                    // from the database, and after the folder is back.
-                    typed(&shared, (&writer, &page), &text, (DraftEnd::Refused, None))?;
-                }
-                let_go(&mut writer.browser, &page, &token).await?;
-                Ok::<_, Failure>((writer, page, text, saved))
-            });
+        for one in writing {
+            saving.spawn(save_in_folder(one, shared.clone()));
         }
         let deleted = ada.send("DELETE", &path, None).await?;
         assert!(deleted.status.is_success(), "{}", deleted.body);
-        let mut after = Vec::new();
         while let Some(done) = saving.join_next().await {
             after.push(done??);
         }
+        let refused = save_in_folder(last, shared.clone()).await?;
+        assert!(!refused.3, "a save after the folder is deleted is refused");
+        after.push(refused);
         judged(&rig, &shared).await?;
         // The folder comes back from the trash, and each refused text is its person's draft.
-        ok(&ada
-            .send("POST", &format!("{path}/restore"), None)
-            .await?)?;
+        ok(&ada.send("POST", &format!("{path}/restore"), None).await?)?;
         for (mut writer, page, text, saved) in after {
             if !saved {
                 let draft = draft_of(&mut writer.browser, &page).await?;
@@ -672,7 +716,7 @@ async fn read_all(
     Ok(saw)
 }
 
-#[tokio::test]
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
 async fn doc_03_a_restriction_set_under_load_leaks_nothing() -> TestResult {
     each_database("doc_03_restriction_under_load", async |db| {
         let (rig, app) = rig_and_app(db).await?;
@@ -749,3 +793,8 @@ async fn doc_03_a_restriction_set_under_load_leaks_nothing() -> TestResult {
     })
     .await
 }
+
+/// Ten people taking one page over at once: a test of the lock store more than of a rule of the
+/// run.
+#[path = "concurrent_take_overs.rs"]
+mod take_overs;
