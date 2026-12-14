@@ -21,6 +21,8 @@ import { inOrder } from "./sequence.ts";
 // so a test asks one place for everything of the issue page.
 export { detailRow } from "./parts.ts";
 export { issueNote, keepTheirs, rowSaved, savedNote, conflictNote } from "./saved.ts";
+// The wait for a note about an edit lock, defined once beside the other waits in `files.ts`.
+export { HEARTBEAT_WAIT_MS } from "./files.ts";
 
 /** An issue that was made through the API. */
 export interface MadeIssue {

@@ -14,12 +14,13 @@ import {
   plan,
   previewOf,
   type Instance,
+  views,
 } from "./demo-m11-common.ts";
 import { textPdf } from "./documents-pdf.ts";
 import { searchBox } from "./documents-reach-scene.ts";
 import { messageLike, showInfo } from "./documents.ts";
 import { answerChecked, HELD_BACK, WAITING } from "./file-check-states.ts";
-import { screenshot, PREVIEW_WAIT_MS } from "./files.ts";
+import { PREVIEW_WAIT_MS, screenshot, TEXT_READ_WAIT_MS } from "./files.ts";
 import { anotherBrowser, signIn } from "./flows.ts";
 
 // Steps 5 to 8 of the exit demo of M11 (`m11-exit-demo.spec.ts`): the lock of the wireframes, a word
@@ -60,7 +61,7 @@ const SINCE = "@@since@@";
 async function leaUploadsHers(browser: Browser, server: Instance, id: string): Promise<void> {
   const hers = await anotherBrowser(browser, server);
   await signIn(hers, lea());
-  await openDocumentAt(hers, plan.project, id, plan.locked.file);
+  await openDocumentAt(hers, views.project, id, plan.locked.file);
   await hers.getByRole("button", { name: t("documents.upload.open"), exact: true }).click();
   const window = hers.getByRole("dialog");
   await window.locator('input[type="file"]').setInputFiles({
@@ -81,7 +82,7 @@ async function leaUploadsHers(browser: Browser, server: Instance, id: string): P
 export async function leaLocksAFile(page: Page, browser: Browser, server: Instance): Promise<void> {
   const id = await wireframesAddress(server);
   await signIn(page, lea());
-  await openDocumentAt(page, plan.project, id, plan.locked.file);
+  await openDocumentAt(page, views.project, id, plan.locked.file);
   // The sample left the file locked by her: she lets go and locks it again.
   await badgeOf(page)
     .getByRole("button", { name: t("documents.lock.unlock"), exact: true })
@@ -93,7 +94,7 @@ export async function leaLocksAFile(page: Page, browser: Browser, server: Instan
   await good(page, "05-a-lea-locks-the-wireframes");
   await forget(page);
   await signIn(page, ana());
-  await openDocumentAt(page, plan.project, id, plan.locked.file);
+  await openDocumentAt(page, views.project, id, plan.locked.file);
   await expect(badgeOf(page)).toContainText(
     messageLike(t("documents.lock.badge", { name: lea().name, since: SINCE }), SINCE),
   );
@@ -122,7 +123,7 @@ export async function anaFindsTextInsideAPdf(page: Page): Promise<void> {
   await searchForTheWord(page);
   // The text of a new version is read by a job, a moment after the upload of step 5.
   await expect(page.getByRole("link", { name: plan.locked.file, exact: true })).toBeVisible({
-    timeout: 60_000,
+    timeout: TEXT_READ_WAIT_MS,
   });
   await expect(page.getByText(t("documents.found-in-file"), { exact: true })).toBeVisible();
   await good(page, "06-a-ana-finds-the-word-in-the-pdf");
@@ -150,25 +151,25 @@ async function leaUploadsASketch(page: Page): Promise<void> {
 /** Step 7: a new file waits for its check, then shows its preview; a held back file cannot be downloaded. */
 export async function aFileWaitsForItsVirusCheck(page: Page, server: Instance): Promise<void> {
   await signIn(page, lea());
-  await page.goto(addressInProject(paths.projectDocuments, plan.project));
+  await page.goto(addressInProject(paths.projectDocuments, views.project));
   await leaUploadsASketch(page);
-  const id = await documentOf(server, plan.project, null, SKETCH);
+  const id = await documentOf(server, views.project, null, SKETCH);
   let state: object | undefined = WAITING;
-  await page.route(`**/api/v1/projects/${plan.project}/documents/${id}`, (route) =>
+  await page.route(`**/api/v1/projects/${views.project}/documents/${id}`, (route) =>
     answerChecked(route, () => state),
   );
   const preview = page.getByRole("img", { name: t("files.preview-of", { name: SKETCH }) });
   const download = page.getByRole("button", {
     name: t("documents.download-named", { name: SKETCH }),
   });
-  await openDocumentAt(page, plan.project, id, SKETCH);
+  await openDocumentAt(page, views.project, id, SKETCH);
   await expect(page.getByText(t("files.waiting-for-check"))).toBeVisible();
   await expect(download).toHaveCount(0);
   await expect(preview).toHaveCount(0);
   await good(page, "07-a-waiting-for-its-check");
   // The check finds it clean: once the server has its preview, the page is read again.
   await expect
-    .poll(() => previewOf(server, plan.project, id, lea()), { timeout: PREVIEW_WAIT_MS })
+    .poll(() => previewOf(server, views.project, id, lea()), { timeout: PREVIEW_WAIT_MS })
     .toBe("ready");
   state = undefined;
   await page.reload();
@@ -201,7 +202,7 @@ export async function theFilesLiveInS3CompatibleStorage(
   await forget(page);
   await signIn(page, lea());
   const id = await wireframesAddress(server);
-  await openDocumentAt(page, plan.project, id, plan.locked.file);
+  await openDocumentAt(page, views.project, id, plan.locked.file);
   await expect(
     page.getByRole("img", { name: t("files.preview-of", { name: plan.locked.file }) }),
   ).toBeVisible({ timeout: PREVIEW_WAIT_MS });

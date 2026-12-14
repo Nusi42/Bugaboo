@@ -1,4 +1,3 @@
-import { dataOf } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { type Page } from "@playwright/test";
 
@@ -6,14 +5,33 @@ import { addToGroup, createGroup } from "./access.ts";
 import { ada, ownId, signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { crowd, prepareCrowd } from "./crowd.ts";
 import { answerOf } from "./crowd-plan.ts";
-import { savePage, textFile, uploadFile } from "./document-files-scene.ts";
-import { createDocument, DOCUMENTS_PROJECT } from "./documents.ts";
+import { textFile, uploadFile } from "./document-files-scene.ts";
+import { createDocument } from "./documents.ts";
+import {
+  letGo,
+  readDocument,
+  savePage,
+  saveUnder,
+  takeLock,
+  type PageTarget,
+} from "./page-edits.ts";
 
 // Ten people on documents at the same time (architecture §11, "Ten people on documents", DOC-02,
 // DOC-03, DOC-07, DOC-08): the crowd of the project WEB with folders, pages and a file, and the
 // group *Design* of Ada and Ben. The rules of the run are judged by `bb-load-check`
 // (crates/bb-load-check/src/documents.rs) and the tests of the server of the same names, on both
 // databases; what each person sees is checked here.
+
+// The edits of a page the scenarios of the crowd send, defined once in `page-edits.ts`.
+export {
+  letGo,
+  readDocument,
+  saveUnder,
+  takeLock,
+  versionsOf,
+  type PageTarget,
+  type SaveAnswer,
+} from "./page-edits.ts";
 
 /** The names of the folders, pages and the file of the crowd. */
 export const crowdDocuments = {
@@ -78,66 +96,6 @@ export async function prepareDocumentsCrowd(server: Instance): Promise<void> {
   await Promise.all([ben.dispose(), admin.dispose()]);
 }
 
-/** What the edit lock of a page names. */
-export interface PageTarget {
-  readonly record: { readonly kind: "document"; readonly id: string };
-  readonly part: "page";
-}
-
-/** The version of a document of WEB, what the edit lock of a page names and the text of a page. */
-export async function readDocument(
-  session: ApiSession,
-  document: string,
-): Promise<{ readonly version: number; readonly target: PageTarget; readonly text?: string }> {
-  const read = dataOf(
-    await session.client.GET("/api/v1/projects/{project}/documents/{document}", {
-      params: { path: { project: DOCUMENTS_PROJECT, document } },
-    }),
-  );
-  return {
-    version: read.version,
-    target: { record: { kind: "document", id: read.record_id }, part: "page" },
-    ...(read.page === undefined || read.page === null ? {} : { text: read.page.text }),
-  };
-}
-
-/** The edit lock of a page for a tab of its own: its token, or none while somebody else holds it. */
-export async function takeLock(
-  session: ApiSession,
-  target: PageTarget,
-  anyway = false,
-): Promise<string | undefined> {
-  const body = { target, editor_id: crypto.randomUUID() };
-  const taken = anyway
-    ? await session.client.POST("/api/v1/edit-locks/edit-anyway", { body })
-    : await session.client.POST("/api/v1/edit-locks", { body });
-  const answer = dataOf(taken);
-  return answer.kind === "taken" ? (answer.lock_token ?? undefined) : undefined;
-}
-
-/** Lets go of the edit lock of a page; somebody may have taken it over already. */
-export async function letGo(session: ApiSession, target: PageTarget, token: string): Promise<void> {
-  await session.client.POST("/api/v1/edit-locks/let-go", { body: { target, lock_token: token } });
-}
-
-/** What the server answered to a save of a page: the version it kept, or the code of its refusal. */
-export type SaveAnswer = { readonly kept: number } | { readonly refused: string };
-
-/** Saves a text into a page under a lock on a version. */
-export async function saveUnder(
-  session: ApiSession,
-  page: string,
-  { version, token }: { readonly version: number; readonly token: string },
-  text: string,
-): Promise<SaveAnswer> {
-  const request = session.client.PUT("/api/v1/projects/{project}/documents/{document}/page", {
-    params: { path: { project: DOCUMENTS_PROJECT, document: page } },
-    body: { version, lock_token: token, text },
-  });
-  const code = await answerOf(request);
-  return code === "kept" ? { kept: dataOf(await request).version } : { refused: code };
-}
-
 /** How often a person of the crowd tries to save one text before the text counts as lost. */
 const TRIES = 500;
 
@@ -180,15 +138,6 @@ export async function draftOf(
     return undefined;
   }
   return (await request).data?.draft?.text ?? undefined;
-}
-
-/** The versions of a document of WEB, newest first. */
-export async function versionsOf(session: ApiSession, document: string) {
-  return dataOf(
-    await session.client.GET("/api/v1/projects/{project}/documents/{document}/versions", {
-      params: { path: { project: DOCUMENTS_PROJECT, document } },
-    }),
-  ).items;
 }
 
 /** Presses *Save* of the open page and gives the change note it asks for. */

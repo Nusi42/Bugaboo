@@ -6,6 +6,10 @@ import { ada, bob, ownId, signInThroughApi, type ApiSession, type Instance } fro
 import { addToGroup, createGroup } from "./access.ts";
 import { DOCUMENTS_PROJECT, documentIds, prepareDocuments } from "./documents.ts";
 import { screenshot, type Pictured } from "./files.ts";
+import { savePage } from "./page-edits.ts";
+
+// The edits of a page the scenes send, defined once in `page-edits.ts`.
+export { holdPageEditLock, savePage } from "./page-edits.ts";
 
 // The scene of the tests of the files, versions, locks and the trash of documents (DOC-02, DOC-03, DOC-07, DOC-08,
 // ATT-05): the scene of the documents (`documents.ts`), with files and the trash on top.
@@ -72,62 +76,6 @@ export async function prepareTrash(server: Instance): Promise<void> {
   await deleteDocument(admin, documentIds.checklist);
   await deleteDocument(admin, documentIds.specs);
   await admin.dispose();
-}
-
-/**
- * Saves a new version of a page of WEB as a person does: takes its edit lock, saves under the lock with the note, lets the
- * lock go. Gives the version of the page after the save.
- */
-export async function savePage(
-  session: ApiSession,
-  page: string,
-  text: string,
-  note?: string,
-): Promise<number> {
-  const params = { path: { project: DOCUMENTS_PROJECT, document: page } };
-  const read = dataOf(
-    await session.client.GET("/api/v1/projects/{project}/documents/{document}", { params }),
-  );
-  const target = { record: { kind: "document", id: read.record_id }, part: "page" } as const;
-  const taken = dataOf(
-    await session.client.POST("/api/v1/edit-locks", {
-      body: { target, editor_id: crypto.randomUUID() },
-    }),
-  );
-  if (taken.kind !== "taken") {
-    throw new Error("the page is held by somebody else");
-  }
-  const saved = dataOf(
-    await session.client.PUT("/api/v1/projects/{project}/documents/{document}/page", {
-      params,
-      body: {
-        version: read.version,
-        lock_token: taken.lock_token,
-        text,
-        ...(note === undefined ? {} : { note }),
-      },
-    }),
-  );
-  await session.client.POST("/api/v1/edit-locks/let-go", {
-    body: { target, lock_token: taken.lock_token },
-  });
-  return saved.version;
-}
-
-/** Takes the edit lock of a page of WEB as the person behind `session` and keeps it: somebody is editing the page. */
-export async function holdPageEditLock(session: ApiSession, page: string): Promise<void> {
-  const read = dataOf(
-    await session.client.GET("/api/v1/projects/{project}/documents/{document}", {
-      params: { path: { project: DOCUMENTS_PROJECT, document: page } },
-    }),
-  );
-  const target = { record: { kind: "document", id: read.record_id }, part: "page" } as const;
-  const taken = dataOf(
-    await session.client.POST("/api/v1/edit-locks", {
-      body: { target, editor_id: crypto.randomUUID() },
-    }),
-  );
-  expect(taken.kind).toBe("taken");
 }
 
 /** Locks a file of WEB for editing as the person behind `session`. */

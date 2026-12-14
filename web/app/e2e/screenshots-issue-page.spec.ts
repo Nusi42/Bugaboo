@@ -5,7 +5,7 @@ import { type Page } from "@playwright/test";
 import { issueAddress } from "../src/shared/paths.ts";
 import { ada } from "./support/accounts.ts";
 import { chooseTheme, themes, type Theme } from "./support/checks.ts";
-import { chooseFiles, screenshot } from "./support/files.ts";
+import { chooseFiles, PREVIEW_WAIT_MS, screenshot } from "./support/files.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { openIssueWithDetails, signIn } from "./support/flows.ts";
 import { prepareLook } from "./support/list-look.ts";
@@ -34,7 +34,7 @@ test("the issue gets a file and a follower", async ({ page }) => {
   );
   await expect(
     page.getByRole("img", { name: t("files.preview-of", { name: "screenshot.png" }) }),
-  ).toBeVisible({ timeout: 30_000 });
+  ).toBeVisible({ timeout: PREVIEW_WAIT_MS });
 });
 
 async function takeThePage(page: Page, theme: Theme, project: string) {

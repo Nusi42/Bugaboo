@@ -15,6 +15,7 @@ import {
 } from "./support/documents-reach-scene.ts";
 import { DOCUMENTS_PROJECT, documents } from "./support/documents.ts";
 import { test } from "./support/fixtures.ts";
+import { TEXT_READ_WAIT_MS } from "./support/files.ts";
 import { signIn } from "./support/flows.ts";
 import { ask, dialog } from "./support/quick-search.ts";
 
@@ -51,7 +52,7 @@ test("doc_05 a word inside a pdf is found in search documents", async ({ page })
   await searchBox(page).fill(pdf.word);
   // The text of a file is read by a job, a moment after the upload.
   await expect(page.getByRole("link", { name: pdf.name, exact: true })).toBeVisible({
-    timeout: 60_000,
+    timeout: TEXT_READ_WAIT_MS,
   });
   await expect(page.getByText(t("documents.found-in-file"), { exact: true })).toBeVisible();
 });

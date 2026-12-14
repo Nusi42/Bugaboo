@@ -16,10 +16,6 @@ use crate::sample_issues::Judge;
 pub struct DocumentsPlan {
     /// The short name of the handbook, the project with most of the documents.
     pub handbook: String,
-    /// The short name of the project of the page that names issues and of the restricted folder.
-    pub project: String,
-    /// The name of the colleague who may not see one of the issues the page names.
-    pub colleague: String,
     /// The folders the administrator makes, each at the top of its project.
     pub folders: Vec<FolderPlan>,
     /// The pages, each with its one version.

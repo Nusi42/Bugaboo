@@ -14,6 +14,7 @@ import {
   openDocumentAt,
   plan,
   type Instance,
+  views,
 } from "./demo-m11-common.ts";
 import { startFakeModel, type FakeModel } from "./fake-model.ts";
 import { signIn } from "./flows.ts";
@@ -79,7 +80,7 @@ async function nothingOfTheRestrictedFolder(page: Page, model: FakeModel): Promi
   const said = "No document I can read holds that word.";
   const before = model.sent().length;
   model.will(
-    { tool: "search_documents", arguments: { words: plan.insideOnly, project: plan.project } },
+    { tool: "search_documents", arguments: { words: plan.insideOnly, project: views.project } },
     { text: said },
   );
   await ask(page, `Which document mentions the ${plan.insideOnly}?`);
@@ -94,12 +95,12 @@ async function leaHasTheAssistantWriteAPage(
   server: Instance,
   model: FakeModel,
 ): Promise<void> {
-  const folder = await documentOf(server, plan.project, null, plan.page.folder);
+  const folder = await documentOf(server, views.project, null, plan.page.folder);
   model.will(
     {
       tool: "create_page",
       arguments: {
-        project: plan.project,
+        project: views.project,
         folder,
         title: WRITTEN,
         text: "## New\n\nSigning in with a passkey comes first.\n",
@@ -117,8 +118,8 @@ async function leaHasTheAssistantWriteAPage(
   await good(page, "09-b-the-preview-of-the-page");
   await card.getByRole("button", { name: t("assistant.card.apply") }).click();
   await expect(card.getByText(t("assistant.card.saved"))).toBeVisible();
-  const id = await documentOf(server, plan.project, plan.page.folder, WRITTEN);
-  await openDocumentAt(page, plan.project, id, WRITTEN);
+  const id = await documentOf(server, views.project, plan.page.folder, WRITTEN);
+  await openDocumentAt(page, views.project, id, WRITTEN);
   await expect(page.getByText(t("written-by.assistant")).first()).toBeVisible();
   await good(page, "09-c-written-with-the-assistant");
 }

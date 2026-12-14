@@ -155,15 +155,15 @@ Every package gets a code review with the SSOT/DRY/ODR gate, with a fresh review
 
 As written in 04-milestones (M11), broken into steps, with the other features proved too. Each step is a test in `web/app/e2e/m11-exit-demo.spec.ts` titled by its number and a plain sentence, with pictures in the four themes on computer and phone (WP-19).
 
-1. **"Lea writes a page that mentions issues"**: in *Website › Documents › Specs* she makes *Login flow* from the ready-made page *Specification*, types WEB-142 and WEB-147 and sees them as chips with their status; she saves with a change note; WEB-142's page lists *Login flow* under *Documents*.
+1. **"Lea writes a page that mentions issues"**: in *Website › Documents › Specs* she makes *Password reset* from the ready-made page *Specification*, types WEB-142 and WEB-147 and sees them as chips with their status; she saves with a change note; WEB-142's page lists *Password reset* under *Documents*. *Login flow* of the sample, with its seven versions, is the page of steps 2 and 4.
 2. **"Ben sees no chip for an issue he may not see"**: on the same page the ID of an issue in a project Ben has *No access* on is plain text for him, and its issue shows him no link back.
-3. **"Ana and Lea edit one page"**: Ana starts typing; Lea sees *Ana is editing*, asks her to finish, and saves after her; a stale save gets *Compare and save*.
+3. **"Ben and Lea edit one page"**: Ben starts typing; Lea sees *Ben is editing*, asks him to finish, and saves after him; a stale save gets *Compare and save*. Ben, not Ana: in the sample Ana is a Contributor on *Website*, who sees documents but changes none (ADR-0051), and the demo follows what the sample can do.
 4. **"Lea compares two versions and restores one"**: she picks versions 5 and 7, sees the words that changed, and *Restore* makes version 8 from version 5; nothing is lost.
 5. **"Lea locks a file"**: she locks `wireframes.pdf`; Ana sees who locked it and since when and cannot upload a new version; Lea uploads hers and lets go.
 6. **"Ana finds text inside a PDF"**: *Search documents* finds a word that stands only inside a PDF; Ben does not find it, because its folder is restricted to the *Design* group.
 7. **"A file waits for its virus check"**: with the scanner of the tests a new file shows *Waiting for its check* and then its preview; a file with the test string is *Held back* and nobody can download it.
 8. **"The files live in S3-compatible storage"**: after `bugaboo files move`, the same pages, files and previews open from the fake store, and a backup holds them.
-9. **"The assistant answers from the handbook"**: Ana asks how a release is made; the answer names the page *Release checklist* it read; a page of a restricted folder is never given to it; an AI app makes a page with a preview, marked *Written with the assistant*.
+9. **"The assistant answers from the handbook"**: Ana asks how a release is made; the answer names the page *Release checklist* it read; a page of a restricted folder is never given to it; Lea has the assistant make a page, with a preview first, marked *Written with the assistant* (a Contributor such as Ana makes no page).
 10. **"A deleted folder comes back"**: Lea deletes *Old specs*, finds it in the trash with its pages and files, and restores it.
 11. **"Ana reaches her documents fast"**: she pins *Login flow*; it stands under *Pinned* and under *Recently opened* on *Home*, and Quick search finds it by its name.
 

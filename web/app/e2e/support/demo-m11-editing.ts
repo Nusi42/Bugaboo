@@ -2,14 +2,8 @@ import { t } from "@bugaboo/messages";
 import { type Browser, expect, type Page } from "@playwright/test";
 
 import { signInThroughApi } from "./accounts.ts";
-import {
-  letGo,
-  pressSave,
-  readDocument,
-  saveUnder,
-  takeLock,
-  versionsOf,
-} from "./crowd-documents.ts";
+import { letGo, pressSave, readDocument, saveUnder, takeLock } from "./crowd-documents.ts";
+import { saveAfterTakeOver } from "./crowd-pages.ts";
 import {
   ada,
   ben,
@@ -19,16 +13,16 @@ import {
   openDocumentAt,
   plan,
   type Instance,
+  views,
 } from "./demo-m11-common.ts";
 import { NEW_PAGE } from "./demo-m11-pages.ts";
-import { editButton, pageTextBox, showInfo } from "./documents.ts";
+import { editButton, pageTextBox } from "./documents.ts";
+import { HEARTBEAT_WAIT_MS } from "./files.ts";
 import { anotherBrowser, signIn } from "./flows.ts";
-import { setBox } from "./list-keys.ts";
 
-// Steps 3 and 4 of the exit demo of M11 (`m11-exit-demo.spec.ts`). Step 3 is Ben's and Lea's on the
-// page of step 1: Ben types, Lea sees that he is editing, asks him to finish and saves after him; and
-// a save of hers on a version that changed under her gets *Compare and save*. Step 4: Lea compares
-// versions 5 and 7 of *Login flow*, and *Restore* makes version 8 from version 5.
+// Step 3 of the exit demo of M11 (`m11-exit-demo.spec.ts`), Ben's and Lea's on the page of step 1:
+// Ben types, Lea sees that he is editing, asks him to finish and saves after him; and a save of hers
+// on a version that changed under her gets *Compare and save*.
 
 /** Types at the end of the text of the open page. */
 async function typeAtTheEnd(page: Page, name: string, text: string): Promise<void> {
@@ -41,7 +35,7 @@ async function typeAtTheEnd(page: Page, name: string, text: string): Promise<voi
 async function benStartsTyping(browser: Browser, server: Instance, id: string): Promise<Page> {
   const his = await anotherBrowser(browser, server);
   await signIn(his, ben());
-  await openDocumentAt(his, plan.project, id, NEW_PAGE);
+  await openDocumentAt(his, views.project, id, NEW_PAGE);
   await editButton(his).click();
   await typeAtTheEnd(his, NEW_PAGE, " Ben adds the steps.");
   return his;
@@ -65,10 +59,10 @@ export async function benAndLeaEditOnePage(
   browser: Browser,
   server: Instance,
 ): Promise<void> {
-  const id = await documentOf(server, plan.project, plan.page.folder, NEW_PAGE);
+  const id = await documentOf(server, views.project, plan.page.folder, NEW_PAGE);
   const his = await benStartsTyping(browser, server, id);
   await signIn(page, lea());
-  await openDocumentAt(page, plan.project, id, NEW_PAGE);
+  await openDocumentAt(page, views.project, id, NEW_PAGE);
   await editButton(page).click();
   const ask = page.getByRole("button", {
     name: t("editing.ask-to-finish", { name: ben().name }),
@@ -81,13 +75,13 @@ export async function benAndLeaEditOnePage(
   const asked = his.getByRole("status").filter({
     hasText: t("issues.asked-to-finish", { name: lea().name }),
   });
-  await expect(asked).toBeVisible({ timeout: 30_000 });
+  await expect(asked).toBeVisible({ timeout: HEARTBEAT_WAIT_MS });
   // He saves from the note that asks him.
   await asked.getByRole("button", { name: t("common.save"), exact: true }).click();
   await expect(pageTextBox(his, NEW_PAGE)).toBeHidden();
   await his.context().close();
   // Lea saves after him, on his version.
-  await openDocumentAt(page, plan.project, id, NEW_PAGE);
+  await openDocumentAt(page, views.project, id, NEW_PAGE);
   await expect(page.getByText("Ben adds the steps.")).toBeVisible();
   await editButton(page).click();
   await typeAtTheEnd(page, NEW_PAGE, " Lea checks the steps.");
@@ -97,62 +91,10 @@ export async function benAndLeaEditOnePage(
   await editButton(page).click();
   await typeAtTheEnd(page, NEW_PAGE, " Lea's last word.");
   await adaChangesItUnderLea(server, id);
-  const save = page.getByRole("button", { name: t("common.save"), exact: true }).first();
-  if (await save.isEnabled()) {
-    await pressSave(page, NEW_PAGE, "The last word");
-  }
+  await saveAfterTakeOver(page, () => pressSave(page, NEW_PAGE, "The last word"));
   await page.getByRole("button", { name: t("issues.compare-and-save"), exact: true }).click();
   await expect(page.getByText(t("issues.compare-intro"))).toBeVisible();
   await good(page, "03-b-compare-and-save");
   await page.getByRole("button", { name: t("issues.compare-save-mine"), exact: true }).click();
   await expect(page.getByText("Lea's last word.")).toBeVisible();
-}
-
-/** The two versions Lea compares, and the one she restores. */
-const OLDER = 5;
-const NEWER = 7;
-
-/** Step 4: Lea compares versions 5 and 7 of *Login flow*, and restores version 5 as version 8. */
-export async function leaComparesTwoVersionsAndRestoresOne(
-  page: Page,
-  server: Instance,
-): Promise<void> {
-  const flow = plan.page;
-  const id = await documentOf(server, flow.project, flow.folder, flow.name);
-  const session = await signInThroughApi(server, lea());
-  expect(await versionsOf(session, id)).toHaveLength(flow.lines.length);
-  await signIn(page, lea());
-  await openDocumentAt(page, flow.project, id, flow.name);
-  await showInfo(page);
-  const list = page.getByRole("list", { name: t("documents.versions.title") });
-  const pick = (number: number) =>
-    list.getByRole("checkbox", { name: t("documents.versions.pick", { number }) });
-  await setBox(pick(OLDER), true);
-  await setBox(pick(NEWER), true);
-  await good(page, "04-a-two-versions-picked");
-  await page.getByRole("button", { name: t("documents.versions.compare"), exact: true }).click();
-  const window = page.getByRole("dialog", {
-    name: t("documents.compare.title", { older: OLDER, newer: NEWER }),
-  });
-  await expect(window.locator("mark")).not.toHaveCount(0);
-  await good(page, "04-b-the-words-that-changed");
-  await window
-    .getByRole("button", { name: t("documents.versions.restore-named", { number: OLDER }) })
-    .click();
-  await expect(window).toBeHidden();
-  await expect(list.getByRole("listitem").first()).toContainText(
-    t("documents.restored-from", { number: OLDER }),
-  );
-  await good(page, "04-c-restored-as-a-new-version");
-  // Nothing is lost: the eight versions are there, and the newest holds the text of version 5.
-  const versions = await versionsOf(session, id);
-  expect(versions).toHaveLength(flow.lines.length + 1);
-  const { text } = await readDocument(session, id);
-  for (const line of flow.lines.slice(1, OLDER)) {
-    expect(text).toContain(line);
-  }
-  for (const line of flow.lines.slice(OLDER)) {
-    expect(text).not.toContain(line);
-  }
-  await session.dispose();
 }

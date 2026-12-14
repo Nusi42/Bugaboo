@@ -11,6 +11,10 @@ import { textStartOf } from "./windows.ts";
 
 /** How long a preview may take: the job runs every two seconds, and a picture is made at once. */
 export const PREVIEW_WAIT_MS = 30_000;
+/** How long a note about an edit lock may take: the editor sends a heartbeat every 15 seconds. */
+export const HEARTBEAT_WAIT_MS = 30_000;
+/** How long the text of a file may take to be found: a job reads it a moment after the upload. */
+export const TEXT_READ_WAIT_MS = 60_000;
 
 /** The block of the files of the issue that is open. */
 export function filesBlock(page: Page): Locator {
@@ -237,10 +241,7 @@ export async function breakSecondPartOnce(page: Page, arrives: boolean): Promise
   });
 }
 
-/**
- * Chooses files with the button of a place (*Upload*), as a person does with the window of their
- * device.
- */
+/** Chooses files with the button of a place (*Upload*), as a person does with the window of their device. */
 export async function chooseFiles(
   page: Page,
   button: Locator,

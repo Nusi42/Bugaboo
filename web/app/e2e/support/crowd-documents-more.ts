@@ -9,6 +9,7 @@ import {
   draftOf,
   pressSave,
   readDocument,
+  versionsOf,
 } from "./crowd-documents.ts";
 import { signedInPage, type ScreenLook } from "./crowd-pages.ts";
 import { answerOf, signedIn } from "./crowd-plan.ts";
@@ -84,11 +85,7 @@ export async function twoPeopleLockOneFile(
   );
   expect(await uploadThePlan(holderSession, `The plan of ${holder.name}.`)).toBe("kept");
   expect(await uploadThePlan(otherSession, `The plan of ${other.name}.`)).toBe("kept");
-  const versions = await holderSession.client.GET(
-    "/api/v1/projects/{project}/documents/{document}/versions",
-    { params: { path: { project: DOCUMENTS_PROJECT, document: crowdDocumentIds.plan } } },
-  );
-  expect(versions.data?.items).toHaveLength(3);
+  expect(await versionsOf(holderSession, crowdDocumentIds.plan)).toHaveLength(3);
   await Promise.all([benSession.dispose(), cleoSession.dispose(), page.context().close()]);
 }
 

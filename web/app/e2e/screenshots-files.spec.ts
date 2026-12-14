@@ -11,6 +11,7 @@ import {
   limitOf,
   megabytes,
   overTheLimit,
+  PREVIEW_WAIT_MS,
   type Pictured,
   report,
   screenshot,
@@ -31,9 +32,6 @@ test.describe.configure({ mode: "serial" });
 
 const MILESTONE = "M4";
 const ISSUE = "WEB-1";
-
-/** How long the previews may take: the job runs every two seconds. */
-const PREVIEW_WAIT_MS = 30_000;
 
 function filesBlock(page: Page) {
   return page.getByRole("region", { name: t("files.title"), exact: true });

@@ -9,6 +9,7 @@ import {
   pdf,
   prepareHits,
   searchBox,
+  TEXT_READ_WAIT_MS,
 } from "./support/documents-reach-scene.ts";
 import { documents } from "./support/documents.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -66,7 +67,7 @@ test("Search documents with a folder path, a file, Show more and no hit", async 
   await inFourThemes(page, "search-documents-path", MILESTONE);
   await searchBox(page).fill(pdf.word);
   await expect(page.getByRole("link", { name: pdf.name, exact: true })).toBeVisible({
-    timeout: 60_000,
+    timeout: TEXT_READ_WAIT_MS,
   });
   await inFourThemes(page, "search-documents-file", MILESTONE);
   await searchBox(page).fill("nothing-like-this");

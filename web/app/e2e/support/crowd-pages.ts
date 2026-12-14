@@ -95,14 +95,15 @@ export function lostEditNotice(page: Page) {
  * Saves a text whose editing somebody took over, and waits for the note that says it was not saved.
  * The page of the one who lost the lock is told on its next heartbeat (every few seconds) or when
  * it saves, whichever comes first: when the heartbeat came first, *Save* is off already and the
- * note is there, which is what the test is about.
+ * note is there, which is what the test is about. `press` is how the page saves: a page of documents
+ * asks for a change note first.
  */
-export async function saveAfterTakeOver(page: Page): Promise<void> {
-  const save = saveButton(page);
+export async function saveAfterTakeOver(page: Page, press?: () => Promise<void>): Promise<void> {
+  const save = saveButton(page).first();
   const note = lostEditNotice(page);
   await expect(async () => {
     if (await save.isEnabled()) {
-      await save.click({ timeout: RETRY_MS });
+      await (press === undefined ? save.click({ timeout: RETRY_MS }) : press());
     }
     await expect(note).toBeVisible({ timeout: RETRY_MS });
   }).toPass({ timeout: SETTLE_MS });

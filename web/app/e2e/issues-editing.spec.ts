@@ -5,7 +5,14 @@ import { expectGoodInEveryLook, expectGoodInEveryTheme } from "./support/checks.
 import { expect, test } from "./support/fixtures.ts";
 import { descriptionBox, openEditing, startEditing } from "./support/description.ts";
 import { anotherBrowser, openIssueWithDetails, signIn } from "./support/flows.ts";
-import { issueOf, prepareWeb, savedNote, conflictNote, versionOf } from "./support/issues.ts";
+import {
+  HEARTBEAT_WAIT_MS,
+  issueOf,
+  prepareWeb,
+  savedNote,
+  conflictNote,
+  versionOf,
+} from "./support/issues.ts";
 import { holdBackLocks } from "./support/slow.ts";
 import { issueAddress } from "../src/shared/paths.ts";
 
@@ -99,7 +106,7 @@ test("iss_17 Ben asks Ana to finish and Ana is told at her next heartbeat", asyn
     .click();
   // Ana's page sends a heartbeat every 15 seconds and shows the note that comes back.
   await expect(ana.getByText(t("issues.asked-to-finish", { name: ada.name }))).toBeVisible({
-    timeout: 30_000,
+    timeout: HEARTBEAT_WAIT_MS,
   });
 });
 

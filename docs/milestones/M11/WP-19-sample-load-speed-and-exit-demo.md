@@ -32,7 +32,7 @@ The sample organization has documents in every project and most in *Handbook*: f
 - `doc_01_the_sample_has_documents_with_versions_a_restricted_folder_and_a_locked_file` (TEST-SAMPLE-DATA).
 - The TEST-CONCURRENT cases above in `web/app/e2e/concurrent/documents.spec.ts` and their `bb-load-check` counterparts: `doc_07_ten_people_on_pages_lose_no_text`, `doc_02_a_restore_while_somebody_edits_asks_compare_and_save`, `doc_07_two_people_locking_one_file_get_one_lock`, `doc_08_a_folder_deleted_while_a_page_in_it_is_edited_keeps_the_text_as_a_draft`, `doc_03_a_restriction_set_under_load_leaks_nothing`.
 - The PERF-BENCH scenarios above.
-- Each step of the exit demo as a test of `m11-exit-demo.spec.ts`: *"1. Lea writes a page that mentions issues"*, *"2. Ben sees no chip for an issue he may not see"*, *"3. Ana and Lea edit one page"*, *"4. Lea compares two versions and restores one"*, *"5. Lea locks a file"*, *"6. Ana finds text inside a PDF"*, *"7. A file waits for its virus check"*, *"8. The files live in S3-compatible storage"*, *"9. The assistant answers from the handbook"*, *"10. A deleted folder comes back"*, *"11. Ana reaches her documents fast"*.
+- Each step of the exit demo as a test of `m11-exit-demo.spec.ts`: *"1. Lea writes a page that mentions issues"*, *"2. Ben sees no chip for an issue he may not see"*, *"3. Ben and Lea edit one page"*, *"4. Lea compares two versions and restores one"*, *"5. Lea locks a file"*, *"6. Ana finds text inside a PDF"*, *"7. A file waits for its virus check"*, *"8. The files live in S3-compatible storage"*, *"9. The assistant answers from the handbook"*, *"10. A deleted folder comes back"*, *"11. Ana reaches her documents fast"*.
 
 ## Checks
 

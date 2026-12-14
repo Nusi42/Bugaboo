@@ -1,9 +1,6 @@
 import { theAssistantAnswersFromTheHandbook } from "./support/demo-m11-assistant.ts";
 import { putTheTimersAway, STEP_TIMEOUT_MS } from "./support/demo-m11-common.ts";
-import {
-  benAndLeaEditOnePage,
-  leaComparesTwoVersionsAndRestoresOne,
-} from "./support/demo-m11-editing.ts";
+import { benAndLeaEditOnePage } from "./support/demo-m11-editing.ts";
 import {
   aFileWaitsForItsVirusCheck,
   anaFindsTextInsideAPdf,
@@ -15,6 +12,7 @@ import {
   leaWritesAPageThatMentionsIssues,
 } from "./support/demo-m11-pages.ts";
 import { aDeletedFolderComesBack, anaReachesHerDocumentsFast } from "./support/demo-m11-reach.ts";
+import { leaComparesTwoVersionsAndRestoresOne } from "./support/demo-m11-versions.ts";
 import { test } from "./support/fixtures.ts";
 
 // The exit demo of M11 (docs/04-milestones.md, broken into steps in docs/milestones/M11/README.md) on
@@ -25,11 +23,10 @@ import { test } from "./support/fixtures.ts";
 // and on a computer, and with `BB_SCREENSHOT_DIR` set the same run takes the pictures
 // (`<folder>/M11/exit-demo/<step>-<phone|computer>-<theme>.png`).
 //
-// Step 3 is Ben's and Lea's, not Ana's as the plan of the milestone wrote: in the sample Ana is a
-// Contributor on *Website* through the group *External*, who sees documents but changes none, and the
-// earlier demos rely on that role; for the same reason Lea, not Ana, has the assistant write the page
-// of step 9. Step 1 writes a page of its own (*Password reset*): *Login flow* of the sample is the
-// page with seven versions that steps 2 and 4 need. The sample left the wireframes locked by Lea, so
+// The steps follow what the sample can do: Ana is a Contributor on *Website* through the group
+// *External*, who sees documents but changes none (ADR-0051), so step 3 is Ben's and Lea's and Lea has
+// the assistant write the page of step 9. Step 1 writes a page of its own (*Password reset*): *Login
+// flow* of the sample is the page with seven versions that steps 2 and 4 need. The sample left the wireframes locked by Lea, so
 // in step 5 she lets go and locks them again. The server of the browser tests has no scanner and keeps
 // its files on this computer: steps 7 and 8 show what the server answers with the scanner of the tests
 // and on S3-compatible storage, which `exit_demo_m11.rs` and `exit_demo_m11_store.rs` of `bb-server`
@@ -47,7 +44,7 @@ test("2. Ben sees no chip for an issue he may not see", async ({ page, server })
   await benSeesNoChipForAHiddenIssue(page, server);
 });
 
-test("3. Ana and Lea edit one page", async ({ page, browser, server }) => {
+test("3. Ben and Lea edit one page", async ({ page, browser, server }) => {
   await benAndLeaEditOnePage(page, browser, server);
 });
 

@@ -3,7 +3,7 @@ import { expect, type Page } from "@playwright/test";
 
 import { addressInProject, issueAddress, paths } from "../../src/shared/paths.ts";
 import { signInThroughApi } from "./accounts.ts";
-import { pressSave, readDocument } from "./crowd-documents.ts";
+import { pressSave } from "./crowd-documents.ts";
 import {
   ada,
   ben,
@@ -15,9 +15,11 @@ import {
   openDocumentAt,
   plan,
   type Instance,
+  views,
 } from "./demo-m11-common.ts";
 import { chooseInRow, editButton, pageTextBox } from "./documents.ts";
 import { signIn } from "./flows.ts";
+import { readDocument } from "./page-edits.ts";
 
 // Steps 1 and 2 of the exit demo of M11 (`m11-exit-demo.spec.ts`): Lea writes a page from the
 // ready-made page *Specification* that names two issues, which show as chips with their status, and
@@ -47,7 +49,7 @@ function documentsOfIssue(page: Page) {
 export async function leaWritesAPageThatMentionsIssues(page: Page): Promise<void> {
   const folder = plan.page.folder;
   await signIn(page, lea());
-  await page.goto(addressInProject(paths.projectDocuments, plan.project));
+  await page.goto(addressInProject(paths.projectDocuments, views.project));
   await chooseInRow(page, folder, t("documents.new-page-here"));
   const window = page.getByRole("dialog", { name: t("documents.new-page-in", { folder }) });
   await window.getByRole("textbox", { name: t("documents.name") }).fill(NEW_PAGE);

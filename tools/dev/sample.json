@@ -435,10 +435,8 @@
         }
       },
       "documents": {
-        "$comment": "Documents (M11, part 10). Each project has documents, most of them in 'handbook'. 'folders' are made by the administrator at the top of their project. 'pages' and 'files' are made by 'by' (the administrator when it is left out) in their folder; a file is a PDF of its 'lines'. 'page' is the page of 'project' that names issues: each '{number}' of its first line is the Issue ID of the issue of the chain of part 9 with that counting number, and '{hidden}' that of the issue of part 9 that 'colleague' may not see; version n holds the first n lines, saved in turn by 'writers', each with its change note. 'readyMade' is made from the ready-made page of the same name. 'restricted' is a folder restricted to 'group' (made with its 'members'), kept from the assistant. 'locked' is a file locked by its person. 'trashed' is a page deleted into the trash. 'insideOnly' stands in the text of one file and nowhere else.",
+        "$comment": "Documents (M11, part 10). Each project has documents, most of them in 'handbook'. 'folders' are made by the administrator at the top of their project. 'pages' and 'files' are made by 'by' (the administrator when it is left out) in their folder; a file is a PDF of its 'lines'. 'page' is the page of the 'project' of part 9 ('views') that names issues: each '{number}' of its first line is the Issue ID of the issue of the chain of part 9 with that counting number, and '{hidden}' that of the issue of part 9 that the 'colleague' of part 9 ('views') may not see; version n holds the first n lines, saved in turn by 'writers', each with its change note. 'readyMade' is made from the ready-made page of the same name. 'restricted' is a folder restricted to 'group' (made with its 'members'), kept from the assistant. 'locked' is a file locked by its person. 'trashed' is a page deleted into the trash. 'insideOnly' stands in the text of one file and nowhere else.",
         "handbook": "DOC",
-        "project": "WEB",
-        "colleague": "Ben Hale",
         "folders": [
           { "project": "DOC", "name": "Specs" },
           { "project": "DOC", "name": "Runbooks" },

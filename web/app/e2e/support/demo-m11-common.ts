@@ -5,16 +5,17 @@ import layout from "../../../../tools/dev/sample.json" with { type: "json" };
 import { documentAddress } from "../../src/shared/document-address.ts";
 import { signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { goodWindowInFourThemes } from "./demo.ts";
+import { ada, views } from "./demo-sample.ts";
 import { withoutATimer } from "./demo-m8-common.ts";
 import { sampleNamed, type SamplePerson } from "./sample.ts";
 
 export type { Instance } from "./accounts.ts";
 
+/** What the demos on the sample share, defined once in `demo-sample.ts`; the documents are in the project of part 9. */
+export { ada, chainKey, STEP_TIMEOUT_MS, views } from "./demo-sample.ts";
+
 // What the steps of the exit demo of M11 share (`m11-exit-demo.spec.ts`): the pictures, the people and
 // the part of the sample about documents (part 10).
-
-/** How long a step of the demo may take: a step signs in, works and takes its pictures in four themes. */
-export const STEP_TIMEOUT_MS = 300_000;
 
 /** The pictures of the demo, in the folder of the screenshots. */
 const DEMO_M11 = "M11/exit-demo";
@@ -27,29 +28,19 @@ export function good(page: Page, step: string): Promise<void> {
   return goodWindowInFourThemes(page, step, DEMO_M11);
 }
 
-/** Ada Brandt, the first Administrator of the sample. */
-export function ada(): SamplePerson {
-  return sampleNamed("Ada Brandt");
-}
-
 /** Ana Moreno, a Contributor on *Website* and in the group *Design*. */
 export function ana(): SamplePerson {
-  return sampleNamed(layout.issues.work.views.person);
+  return sampleNamed(views.person);
 }
 
 /** Ben Hale, who has *No access* on a sub-project of *Website* and is not in the group *Design*. */
 export function ben(): SamplePerson {
-  return sampleNamed(plan.colleague);
+  return sampleNamed(views.colleague);
 }
 
 /** Lea Fischer, who writes *Login flow* and holds the lock of the wireframes. */
 export function lea(): SamplePerson {
   return sampleNamed(plan.locked.by);
-}
-
-/** The Issue ID of the issue of the chain with this counting number (part 9). */
-export function chainKey(number: number): string {
-  return `${plan.project}-${String(number)}`;
 }
 
 /** The address of the folder, page or file of a project with this name, in a folder or at the top. */

@@ -4,6 +4,7 @@ import { type Page } from "@playwright/test";
 import layout from "../../../../tools/dev/sample.json" with { type: "json" };
 import { signInThroughApi, type ApiSession, type Instance } from "./accounts.ts";
 import { goodWindowInFourThemes } from "./demo.ts";
+import { ada, views } from "./demo-sample.ts";
 import { daysOf, regionOfSession } from "./person-day.ts";
 import { sampleNamed, type SamplePerson } from "./sample.ts";
 import { changeIssue } from "./timeline.ts";
@@ -13,17 +14,14 @@ export type { Instance } from "./accounts.ts";
 // What the steps of the exit demo of M10 share (`m10-exit-demo.spec.ts`): the pictures, the people and
 // the part of the sample about releases, boards and dashboards (part 9).
 
+/** What the demos on the sample share, defined once in `demo-sample.ts`. */
+export { ada, chainKey, STEP_TIMEOUT_MS, views } from "./demo-sample.ts";
+
 /** The timers the sample left running are put away before a step that is not about them. */
 export { withoutATimer } from "./demo-m8-common.ts";
 
-/** How long a step of the demo may take: a step signs in, works and takes its pictures in four themes. */
-export const STEP_TIMEOUT_MS = 300_000;
-
 /** The pictures of the demo, in the folder of the screenshots. */
 const DEMO_M10 = "M10/exit-demo";
-
-/** The part of the sample about releases, boards and dashboards (part 9). */
-export const views = layout.issues.work.views;
 
 /** The plan of the goal *Mobile app 2.0* (part 7). */
 export const timelinePlan = layout.issues.work.timeline;
@@ -31,11 +29,6 @@ export const timelinePlan = layout.issues.work.timeline;
 /** The screen is good in the four themes and is in the pictures of this demo, as the window shows it. */
 export function good(page: Page, step: string): Promise<void> {
   return goodWindowInFourThemes(page, step, DEMO_M10);
-}
-
-/** Ada Brandt, the first Administrator of the sample. */
-export function ada(): SamplePerson {
-  return sampleNamed("Ada Brandt");
 }
 
 /** Ana Moreno, who makes the board, the calendar and the dashboard and pins them. */
@@ -56,11 +49,6 @@ export function lea(): SamplePerson {
 /** Ada, signed in at the other end of the API. */
 export function adaThroughApi(server: Instance): Promise<ApiSession> {
   return signInThroughApi(server, ada());
-}
-
-/** The Issue ID of the issue of the chain with this counting number in the project of part 9. */
-export function chainKey(number: number): string {
-  return `${views.project}-${String(number)}`;
 }
 
 /**

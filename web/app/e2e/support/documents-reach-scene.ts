@@ -7,6 +7,9 @@ import { addToGroup, createGroup } from "./access.ts";
 import { createDocument, DOCUMENTS_PROJECT, prepareDocuments } from "./documents.ts";
 import { textPdf, uploadDocumentFile } from "./documents-pdf.ts";
 
+// The wait for the text of a file, defined once beside the other waits in `files.ts`.
+export { TEXT_READ_WAIT_MS } from "./files.ts";
+
 // The scene of finding and reaching documents: the documents of the tests with a page of words and a restricted folder
 // with a page that a person outside its group is not to find.
 
