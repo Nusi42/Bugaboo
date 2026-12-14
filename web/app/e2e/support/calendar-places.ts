@@ -17,18 +17,21 @@ export function weekDays(): {
   readonly today: string;
   readonly crowded: string;
   readonly other: string;
+  /** A third day of the week, neither today nor the crowded day nor `other`: where issues are put out of the way. */
+  readonly spare: string;
   /** The day next to today inside the same week, and the arrow key that carries an issue to it. */
   readonly next: string;
   readonly arrow: string;
 } {
   const today = dayFromToday(0);
   const days = weekDaysOf(weekFirstOf(today, regionOf().firstDay));
-  const [crowded = today, other = today] = days.filter((day) => day !== today);
+  const [crowded = today, other = today, spare = today] = days.filter((day) => day !== today);
   const last = days.at(-1) === today;
   return {
     today,
     crowded,
     other,
+    spare,
     next: addDays(today, last ? -1 : 1),
     arrow: last ? "ArrowLeft" : "ArrowRight",
   };

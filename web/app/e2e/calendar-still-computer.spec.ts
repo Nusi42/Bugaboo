@@ -67,11 +67,11 @@ test("plan_09_a_day_of_three_lines_that_gets_a_fourth_moves_nothing_but_the_issu
   page,
   server,
 }) => {
-  const { crowded, other, next } = weekDays();
+  const { crowded, other, spare } = weekDays();
   const admin = await signInThroughApi(server, ada);
   // The crowded day keeps WEB-1 to WEB-3, the issue that will join them (it sorts after them) stands alone on another.
   await inOrder([
-    ...scene.crowd.slice(3).map((key) => () => changeIssue(admin, key, { due_date: next })),
+    ...scene.crowd.slice(3).map((key) => () => changeIssue(admin, key, { due_date: spare })),
     () => changeIssue(admin, scene.dragged, { due_date: other }),
   ]);
   await admin.dispose();

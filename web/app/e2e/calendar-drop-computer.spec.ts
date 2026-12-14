@@ -77,11 +77,11 @@ test("plan_09_a_pointer_drop_on_a_day_of_three_lines_moves_nothing_but_the_issue
   page,
   server,
 }) => {
-  const { crowded, other, next } = weekDays();
+  const { crowded, other, spare } = weekDays();
   const admin = await signInThroughApi(server, ada);
   // The crowded day keeps WEB-1 to WEB-3; the issue that joins them (it sorts after them) stands alone on another.
   await Promise.all([
-    ...scene.crowd.slice(3).map((key) => changeIssue(admin, key, { due_date: next })),
+    ...scene.crowd.slice(3).map((key) => changeIssue(admin, key, { due_date: spare })),
     changeIssue(admin, scene.dragged, { due_date: other }),
   ]);
   await admin.dispose();
