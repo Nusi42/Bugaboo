@@ -45,8 +45,7 @@ function useChangedLine(item: DocumentShown): { readonly line: string; readonly 
 }
 
 /**
- * The line over the name: the folders the document is in, then its newest version and who changed it and when, and how
- * a page made with AI was written. It
+ * The line over the name: the folders the document is in, then its newest version and who changed it and when. It
  * waits in the hold of the head until the folders and the versions have come, so its words never move once seen
  * (UX §6.4).
  */
@@ -63,8 +62,6 @@ function HeadLine({ item }: { readonly item: DocumentShown }) {
         </span>
       ))}
       <span>{changed.line}</span>
-      {/* A page made with AI says so wherever it is read (COMP-08), as a description and a comment do. */}
-      <WrittenBy mark={item.written_by} />
     </p>
   );
 }
@@ -81,6 +78,9 @@ export function DocumentHead({ item, actions, pinnable = true }: DocumentHeadPro
       <ReadingHold>
         <HeadLine item={item} />
       </ReadingHold>
+      {/* A page made with AI says so on a line of its own, wherever it is read (COMP-08), as a description and a
+          comment do; the line above ends in an ellipsis and would cut it. */}
+      <WrittenBy mark={item.written_by} />
       <div {...partOf(part.documentHeadTitle)}>
         <h1 {...partOf(part.documentHeadName, { variants: [phone && "phone"] })}>{item.name}</h1>
         {/* *Pin to sidebar* stands before the actions: when they change (*Edit* turns into *Save*), it stays put. */}
