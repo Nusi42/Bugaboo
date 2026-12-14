@@ -524,7 +524,7 @@ mod tests {
 
     #[test]
     fn in_groups_keeps_the_order_of_more_items_than_cores() {
-        let items: Vec<usize> = (0..crate::runner::workers() * 3 + 1).collect();
+        let items: Vec<usize> = (0..=(crate::runner::workers() * 3)).collect();
         let results = in_groups(&items, |&number| Ok(number * 2)).unwrap();
         assert_eq!(
             results,
