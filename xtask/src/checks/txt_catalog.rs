@@ -23,6 +23,7 @@ use crate::generate::messages::{
 use crate::generate::messages_rust::{constant_name, function_name};
 use crate::rust_source::{strip_comments, without_tests};
 use crate::source::read_text;
+use crate::tools::in_groups;
 use crate::web_code::strip_comments as strip_web_comments;
 
 const MESSAGES_FOLDER: &str = "messages/";
@@ -43,10 +44,12 @@ impl Check for TxtCatalog {
 
     fn run(&self, context: &Context<'_>) -> anyhow::Result<Vec<Finding>> {
         // Whatever changed, the whole repository is read: one unused key depends on all code.
+        // Thousands of files are read and cut, so side by side (META-SPEED).
+        let paths = context.everything().selected(self.id())?;
+        let texts = in_groups(&paths, |path| read_text(context.repo, path))?;
         let mut locales = Vec::new();
         let mut sources = Vec::new();
-        for path in context.everything().selected(self.id())? {
-            let text = read_text(context.repo, &path)?;
+        for (path, text) in paths.into_iter().zip(texts) {
             if path.starts_with(MESSAGES_FOLDER) {
                 if has_extension(&path, "json") {
                     locales.push((path, text));
@@ -55,11 +58,15 @@ impl Check for TxtCatalog {
                 sources.push(Source { path, text });
             }
         }
-        Ok(evaluate(&locales, &sources, &made_keys()))
+        evaluate(&locales, &sources, &made_keys())
     }
 }
 
-fn evaluate(locales: &[(String, String)], sources: &[Source], made: &[Made]) -> Vec<Finding> {
+fn evaluate(
+    locales: &[(String, String)],
+    sources: &[Source],
+    made: &[Made],
+) -> anyhow::Result<Vec<Finding>> {
     let mut findings = Vec::new();
     let mut catalogs: Vec<(&str, BTreeMap<String, Placeholders>)> = Vec::new();
     for (path, text) in locales {
@@ -79,7 +86,7 @@ fn evaluate(locales: &[(String, String)], sources: &[Source], made: &[Made]) -> 
             SOURCE_LOCALE_PATH,
             "The source catalog is missing.",
         ));
-        return findings;
+        return Ok(findings);
     };
     for (path, other) in &catalogs {
         if *path != SOURCE_LOCALE_PATH {
@@ -87,13 +94,11 @@ fn evaluate(locales: &[(String, String)], sources: &[Source], made: &[Made]) -> 
         }
     }
     // Every file of code is cut into its code and its strings once, for both readings below.
-    let cut: Vec<Option<PartFile<'_>>> = sources
-        .iter()
-        .map(|file| PartFile::of(&file.path, &file.text))
-        .collect();
-    check_usage(source, sources, &cut, made, &mut findings);
+    let cut: Vec<Option<PartFile<'_>>> =
+        in_groups(sources, |file| Ok(PartFile::of(&file.path, &file.text)))?;
+    check_usage(source, sources, &cut, made, &mut findings)?;
     check_parts(source, sources, &cut, made, &mut findings);
-    findings
+    Ok(findings)
 }
 
 /// The browser catalog is split into parts (PERF-04, ADR-0009): the first page loads `shared`, and
@@ -293,7 +298,7 @@ fn check_usage(
     cut: &[Option<PartFile<'_>>],
     made: &[Made],
     findings: &mut Vec<Finding>,
-) {
+) -> anyhow::Result<()> {
     let mut used: HashSet<&str> = HashSet::new();
     for made in made {
         match source.get_key_value(made.key.as_str()) {
@@ -318,49 +323,14 @@ fn check_usage(
             keys_by_name.entry(name).or_default().push(key.as_str());
         }
     }
-    for (file, cut) in sources.iter().zip(cut) {
-        if is_rust(&file.path) {
-            // A Rust test names no key that ships, and `t()` is the call of the browser.
-            if is_test_or_generated(&file.path) {
-                continue;
-            }
-            let text = product_code(&file.text);
-            for literal in string_literals(&text, Quotes::Double) {
-                if let Some((key, _)) = source.get_key_value(literal.as_str()) {
-                    used.insert(key.as_str());
-                }
-            }
-            for name in identifiers(&text) {
-                if let Some(keys) = keys_by_name.get(name) {
-                    used.extend(keys.iter().copied());
-                }
-            }
-            continue;
-        }
-        // The code of the browser, cut once for the parts too; a test is cut here.
-        let tested;
-        let text = if let Some(cut) = cut {
-            for literal in &cut.literals {
-                if let Some((key, _)) = source.get_key_value(literal.as_str()) {
-                    used.insert(key.as_str());
-                }
-            }
-            cut.code.as_str()
-        } else {
-            tested = strip_web_comments(&file.text);
-            tested.as_str()
-        };
-        if is_generated_catalog(&file.path) {
-            continue;
-        }
-        for key in called_keys(text) {
-            if !source.contains_key(&key) {
-                findings.push(Finding::at(
-                    &file.path,
-                    format!("`t(\"{key}\")` uses a key that is not in {SOURCE_LOCALE_PATH}."),
-                ));
-            }
-        }
+    // Each file on its own, side by side: the keys it uses and the unknown keys it calls.
+    let files: Vec<(&Source, &Option<PartFile<'_>>)> = sources.iter().zip(cut).collect();
+    let read = in_groups(&files, |(file, cut)| {
+        Ok(file_usage(source, &keys_by_name, file, cut.as_ref()))
+    })?;
+    for (keys, mut problems) in read {
+        used.extend(keys);
+        findings.append(&mut problems);
     }
     for key in source.keys().filter(|key| !used.contains(key.as_str())) {
         findings.push(Finding::at(
@@ -368,6 +338,62 @@ fn check_usage(
             format!("`{key}` is never used. Use it in the code or delete it."),
         ));
     }
+    Ok(())
+}
+
+/// The keys of the catalog one file of code uses, and a finding for every `t()` call of it with a
+/// key that is not in the catalog.
+fn file_usage<'k>(
+    source: &'k BTreeMap<String, Placeholders>,
+    keys_by_name: &HashMap<String, Vec<&'k str>>,
+    file: &Source,
+    cut: Option<&PartFile<'_>>,
+) -> (Vec<&'k str>, Vec<Finding>) {
+    let mut used = Vec::new();
+    let mut findings = Vec::new();
+    if is_rust(&file.path) {
+        // A Rust test names no key that ships, and `t()` is the call of the browser.
+        if is_test_or_generated(&file.path) {
+            return (used, findings);
+        }
+        let text = product_code(&file.text);
+        for literal in string_literals(&text, Quotes::Double) {
+            if let Some((key, _)) = source.get_key_value(literal.as_str()) {
+                used.push(key.as_str());
+            }
+        }
+        for name in identifiers(&text) {
+            if let Some(keys) = keys_by_name.get(name) {
+                used.extend(keys.iter().copied());
+            }
+        }
+        return (used, findings);
+    }
+    // The code of the browser, cut once for the parts too; a test is cut here.
+    let tested;
+    let text = if let Some(cut) = cut {
+        for literal in &cut.literals {
+            if let Some((key, _)) = source.get_key_value(literal.as_str()) {
+                used.push(key.as_str());
+            }
+        }
+        cut.code.as_str()
+    } else {
+        tested = strip_web_comments(&file.text);
+        tested.as_str()
+    };
+    if is_generated_catalog(&file.path) {
+        return (used, findings);
+    }
+    for key in called_keys(text) {
+        if !source.contains_key(&key) {
+            findings.push(Finding::at(
+                &file.path,
+                format!("`t(\"{key}\")` uses a key that is not in {SOURCE_LOCALE_PATH}."),
+            ));
+        }
+    }
+    (used, findings)
 }
 
 fn is_rust(path: &str) -> bool {
@@ -412,6 +438,11 @@ mod tests {
     use bb_core::ErrorCode;
 
     use super::*;
+
+    /// The findings of the check, which cannot fail on these examples.
+    fn evaluate(locales: &[(String, String)], sources: &[Source], made: &[Made]) -> Vec<Finding> {
+        super::evaluate(locales, sources, made).unwrap()
+    }
 
     fn source(path: &str, text: &str) -> Source {
         Source {

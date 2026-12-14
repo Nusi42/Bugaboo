@@ -223,6 +223,22 @@ pub(crate) fn side_by_side<T: Sync, R: Send>(
     }
 }
 
+/// Runs `work` for every item, the items cut into as many groups as the computer has cores and the
+/// groups side by side, and returns the results in the order of the items. For many small pieces
+/// of work, such as reading every file of the code, where a thread for each would cost more than
+/// the work. The first error (in that order) is the result when any run fails.
+pub(crate) fn in_groups<'a, T: Sync, R: Send>(
+    items: &'a [T],
+    work: impl Fn(&'a T) -> anyhow::Result<R> + Sync,
+) -> anyhow::Result<Vec<R>> {
+    let size = items.len().div_ceil(crate::runner::workers()).max(1);
+    let groups: Vec<&'a [T]> = items.chunks(size).collect();
+    let done = side_by_side(&groups, |group| {
+        group.iter().map(&work).collect::<anyhow::Result<Vec<R>>>()
+    })?;
+    Ok(done.into_iter().flatten().collect())
+}
+
 /// How long a program gets to stop after being asked to, before it is killed.
 const STOP_GRACE: Duration = Duration::from_secs(5);
 
@@ -504,6 +520,32 @@ mod tests {
         })
         .unwrap();
         assert_eq!(results, [30, 10, 0]);
+    }
+
+    #[test]
+    fn in_groups_keeps_the_order_of_more_items_than_cores() {
+        let items: Vec<usize> = (0..crate::runner::workers() * 3 + 1).collect();
+        let results = in_groups(&items, |&number| Ok(number * 2)).unwrap();
+        assert_eq!(
+            results,
+            items.iter().map(|number| number * 2).collect::<Vec<_>>()
+        );
+        assert!(
+            in_groups(&[] as &[u8], |&number| Ok(number))
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn bad_example_in_groups_fails_when_one_item_fails() {
+        let items: Vec<usize> = (0..100).collect();
+        let error = in_groups(&items, |&number| {
+            anyhow::ensure!(number != 57, "number {number} failed");
+            Ok(number)
+        })
+        .unwrap_err();
+        assert!(format!("{error:#}").contains("number 57 failed"));
     }
 
     #[test]

@@ -22,6 +22,7 @@ use crate::rust_registry::declared_keys;
 use crate::rust_source::strip_comments;
 use crate::rust_source::without_tests;
 use crate::source::{Kind, Source};
+use crate::tools::in_groups;
 
 /// The only place settings are declared.
 pub(crate) const REGISTRY_FOLDER: &str = "crates/bb-core/src/settings/";
@@ -66,7 +67,7 @@ impl Check for ArchSettings {
                 .into_iter()
                 .filter(|(path, _)| !is_test_or_generated(path)),
         );
-        Ok(evaluate(&sources))
+        evaluate(&sources)
     }
 }
 
@@ -119,7 +120,7 @@ fn storage_findings(sources: &[Source]) -> Vec<Finding> {
     findings
 }
 
-fn evaluate(sources: &[Source]) -> Vec<Finding> {
+fn evaluate(sources: &[Source]) -> anyhow::Result<Vec<Finding>> {
     let mut findings = storage_findings(sources);
     let mut keys = BTreeSet::new();
     for (path, text) in sources
@@ -143,35 +144,47 @@ fn evaluate(sources: &[Source]) -> Vec<Finding> {
             )),
         }
     }
-    for (path, text) in sources.iter().filter(|(path, _)| {
-        !path.starts_with(REGISTRY_FOLDER)
-            && !path.starts_with(MIGRATIONS_FOLDER)
-            && !path.contains("generated.")
-            && !crate::generate::messages_rust::is_generated_part(path)
-    }) {
-        let code = strip_comments(&without_tests(text));
-        for (index, line) in code.lines().enumerate() {
-            let place = format!("{path}:{}", index + 1);
-            if declares(line) {
+    // Every file on its own, side by side: thousands of files are read line by line (META-SPEED).
+    let code: Vec<&Source> = sources
+        .iter()
+        .filter(|(path, _)| {
+            !path.starts_with(REGISTRY_FOLDER)
+                && !path.starts_with(MIGRATIONS_FOLDER)
+                && !path.contains("generated.")
+                && !crate::generate::messages_rust::is_generated_part(path)
+        })
+        .collect();
+    for mut found in in_groups(&code, |(path, text)| Ok(code_findings(path, text, &keys)))? {
+        findings.append(&mut found);
+    }
+    Ok(findings)
+}
+
+/// The settings one file of code declares outside the registry, and the keys it writes as text.
+fn code_findings(path: &str, text: &str, keys: &BTreeSet<String>) -> Vec<Finding> {
+    let mut findings = Vec::new();
+    let code = strip_comments(&without_tests(text));
+    for (index, line) in code.lines().enumerate() {
+        let place = format!("{path}:{}", index + 1);
+        if declares(line) {
+            findings.push(Finding::at(
+                &place,
+                format!("Settings are declared only in {REGISTRY_FOLDER}; add this one there."),
+            ));
+        }
+        // A key written as a string stands alone between two quotes, so only the pieces
+        // between quotes can be one: looking for every key in every line took most of the
+        // time of the check (META-SPEED).
+        let named: BTreeSet<&str> = line
+            .split(['"', '\x27', '`'])
+            .filter(|piece| keys.contains(*piece))
+            .collect();
+        for key in named {
+            if has_key_literal(line, key) {
                 findings.push(Finding::at(
                     &place,
-                    format!("Settings are declared only in {REGISTRY_FOLDER}; add this one there."),
+                    format!("The key of the setting `{key}` is written as text. Read it through its handle in `bb_core::settings`."),
                 ));
-            }
-            // A key written as a string stands alone between two quotes, so only the pieces
-            // between quotes can be one: looking for every key in every line took most of the
-            // time of the check (META-SPEED).
-            let named: BTreeSet<&str> = line
-                .split(['"', '\x27', '`'])
-                .filter(|piece| keys.contains(*piece))
-                .collect();
-            for key in named {
-                if has_key_literal(line, key) {
-                    findings.push(Finding::at(
-                        &place,
-                        format!("The key of the setting `{key}` is written as text. Read it through its handle in `bb_core::settings`."),
-                    ));
-                }
             }
         }
     }
@@ -193,6 +206,7 @@ mod tests {
 
     fn found(sources: &[Source]) -> String {
         evaluate(sources)
+            .unwrap()
             .into_iter()
             .map(|f| f.message)
             .collect::<Vec<_>>()

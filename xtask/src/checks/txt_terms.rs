@@ -48,6 +48,7 @@ use super::{Check, Context, Finding};
 use super::{api_spec, exemptions};
 use crate::repo::Repo;
 use crate::source::read_text;
+use crate::tools::in_groups;
 
 mod code_names;
 mod places;
@@ -330,23 +331,34 @@ fn code_sources(repo: &Repo, files: &[String]) -> anyhow::Result<Vec<Source>> {
     for (path, declared) in code_names::path_names(files) {
         named(&path, declared.what, declared.name);
     }
-    for path in files.iter().filter(|path| code_names::is_read(path)) {
-        let extension = Path::new(path)
-            .extension()
-            .and_then(|extension| extension.to_str())
-            .unwrap_or_default()
-            .to_ascii_lowercase();
-        let declared = match extension.as_str() {
-            "rs" => code_names::rust_names(&read_text(repo, path)?)
-                .with_context(|| format!("{path} cannot be read for its names"))?,
-            "ts" | "tsx" => code_names::web_names(&read_text(repo, path)?),
-            _ => continue,
-        };
+    // Parsing every file of the code takes seconds on one thread (a commit that changes the
+    // glossary reads all of them), so the files are parsed side by side.
+    let read: Vec<&String> = files
+        .iter()
+        .filter(|path| code_names::is_read(path))
+        .collect();
+    let declared = in_groups(&read, |path| Ok((*path, declared_in(repo, path)?)))?;
+    for (path, declared) in declared {
         for declared in declared {
             named(path, declared.what, declared.name);
         }
     }
     Ok(sources)
+}
+
+/// The names one file of the code declares; none for a file of another kind.
+fn declared_in(repo: &Repo, path: &str) -> anyhow::Result<Vec<code_names::Declared>> {
+    let extension = Path::new(path)
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .unwrap_or_default()
+        .to_ascii_lowercase();
+    Ok(match extension.as_str() {
+        "rs" => code_names::rust_names(&read_text(repo, path)?)
+            .with_context(|| format!("{path} cannot be read for its names"))?,
+        "ts" | "tsx" => code_names::web_names(&read_text(repo, path)?),
+        _ => Vec::new(),
+    })
 }
 
 /// Every cell of the *Don't say* column of every table, with what to say instead (the first column
@@ -629,69 +641,12 @@ fn evaluate_with(
         .collect::<anyhow::Result<Vec<_>>>()?;
     let mut used: BTreeSet<(usize, usize)> = BTreeSet::new();
     let mut findings = exemptions::reason_findings(EXEMPTIONS_PATH, &exemptions.allow);
-    for source in sources {
-        let text = if source.kind == Kind::Text {
-            source.text.clone()
-        } else {
-            name_words(&source.text)
-        };
-        let cut = CutText::of(&text, source.kind);
-        for term in terms {
-            let reads = if source.kind == Kind::Code {
-                term.code
-            } else {
-                term.people
-            };
-            let right_here = term.right.iter().any(|kind| kind.holds(&source.place.key));
-            if !reads || right_here {
-                continue;
-            }
-            let Some(at) = find_in(&cut, term, source.kind) else {
-                continue;
-            };
-            // The entries of the word that name this place. One with phrases is used when it
-            // blanks something out, and covers the word when nothing of it is left.
-            let mut covered = false;
-            for (number, allow) in exemptions.allow.iter().enumerate() {
-                if !allow.term.eq_ignore_ascii_case(&term.written) {
-                    continue;
-                }
-                let Some(pattern) = allowed[number]
-                    .iter()
-                    .position(|matcher| matcher.is_match(&source.place.key))
-                else {
-                    continue;
-                };
-                if allow.phrases.is_empty() {
-                    used.insert((number, pattern));
-                    covered = true;
-                    break;
-                }
-                let rest = without_phrases(&text, &allow.phrases);
-                if rest != text {
-                    used.insert((number, pattern));
-                }
-                if find(&rest, term, source.kind).is_none() {
-                    covered = true;
-                    break;
-                }
-            }
-            if covered {
-                continue;
-            }
-            let shown = if source.kind == Kind::Text && !source.place.key.contains('#') {
-                format!("{}:{}", source.place.shown, line_of(&text, at))
-            } else {
-                source.place.shown.clone()
-            };
-            findings.push(Finding::at(
-                shown,
-                format!(
-                    "\"{}\" is on the Don't say list of the glossary. Say \"{}\" instead. If the word is right in this place in another sense, name the place in {EXEMPTIONS_PATH} with the reason.",
-                    term.written, term.say
-                ),
-            ));
-        }
+    // Tens of thousands of places, each read on its own, side by side (META-SPEED).
+    for (matched, mut found) in in_groups(sources, |source| {
+        Ok(source_findings(terms, source, exemptions, &allowed))
+    })? {
+        used.extend(matched);
+        findings.append(&mut found);
     }
     for (number, allow) in exemptions.allow.iter().enumerate() {
         for (pattern, text) in allow.at.iter().enumerate() {
@@ -709,6 +664,80 @@ fn evaluate_with(
         }
     }
     Ok(findings)
+}
+
+/// The banned words in one place, and the exemptions (by number and pattern) that matched there.
+fn source_findings(
+    terms: &[Term],
+    source: &Source,
+    exemptions: &Exemptions,
+    allowed: &[Vec<GlobMatcher>],
+) -> (Vec<(usize, usize)>, Vec<Finding>) {
+    let mut used = Vec::new();
+    let mut findings = Vec::new();
+    let text = if source.kind == Kind::Text {
+        source.text.clone()
+    } else {
+        name_words(&source.text)
+    };
+    let cut = CutText::of(&text, source.kind);
+    for term in terms {
+        let reads = if source.kind == Kind::Code {
+            term.code
+        } else {
+            term.people
+        };
+        let right_here = term.right.iter().any(|kind| kind.holds(&source.place.key));
+        if !reads || right_here {
+            continue;
+        }
+        let Some(at) = find_in(&cut, term, source.kind) else {
+            continue;
+        };
+        // The entries of the word that name this place. One with phrases is used when it
+        // blanks something out, and covers the word when nothing of it is left.
+        let mut covered = false;
+        for (number, allow) in exemptions.allow.iter().enumerate() {
+            if !allow.term.eq_ignore_ascii_case(&term.written) {
+                continue;
+            }
+            let Some(pattern) = allowed[number]
+                .iter()
+                .position(|matcher| matcher.is_match(&source.place.key))
+            else {
+                continue;
+            };
+            if allow.phrases.is_empty() {
+                used.push((number, pattern));
+                covered = true;
+                break;
+            }
+            let rest = without_phrases(&text, &allow.phrases);
+            if rest != text {
+                used.push((number, pattern));
+            }
+            if find(&rest, term, source.kind).is_none() {
+                covered = true;
+                break;
+            }
+        }
+        if covered {
+            continue;
+        }
+        let shown = if source.kind == Kind::Text && !source.place.key.contains('#') {
+            format!("{}:{}", source.place.shown, line_of(&text, at))
+        } else {
+            source.place.shown.clone()
+        };
+        findings.push(Finding::at(
+            shown,
+            format!(
+                "\"{}\" is on the Don't say list of the glossary. Say \"{}\" instead. If the word is right in this place in another sense, name the place in {EXEMPTIONS_PATH} with the reason.",
+                term.written, term.say
+            ),
+        ));
+    }
+    (used, findings)
 }
 
 #[cfg(test)]
