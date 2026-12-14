@@ -552,3 +552,6 @@ async fn att_05_a_change_of_the_virus_check_made_on_an_old_version_is_refused() 
     })
     .await
 }
+
+#[path = "../exit_demo_m11.rs"]
+mod exit_demo_m11;

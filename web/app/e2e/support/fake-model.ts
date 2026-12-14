@@ -13,6 +13,8 @@ export interface FakeModel {
   readonly will: (...said: readonly Said[]) => void;
   /** The text of every turn of the person that the model was given, one list for each call. */
   readonly given: () => readonly (readonly string[])[];
+  /** The whole body of every call, as the model was sent it: what the tools gave it too. */
+  readonly sent: () => readonly string[];
   readonly close: () => Promise<void>;
 }
 
@@ -77,8 +79,10 @@ async function textOf(request: Chunks): Promise<string> {
 export async function startFakeModel(): Promise<FakeModel> {
   const script: Said[] = [];
   const calls: (readonly string[])[] = [];
+  const bodies: string[] = [];
   const server = createServer((request: Chunks, response: Answerer) => {
     void textOf(request).then((text) => {
+      bodies.push(text);
       calls.push(personTurns(JSON.parse(text) as unknown));
       response.setHeader("content-type", "application/json");
       response.end(JSON.stringify(answerFor(script.shift() ?? NOTHING_SCRIPTED)));
@@ -97,6 +101,7 @@ export async function startFakeModel(): Promise<FakeModel> {
       script.push(...said);
     },
     given: () => calls,
+    sent: () => bodies,
     close: async () => {
       server.closeAllConnections();
       await new Promise<void>((done) => {

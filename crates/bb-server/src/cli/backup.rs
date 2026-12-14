@@ -340,3 +340,7 @@ mod tests;
 #[cfg(test)]
 #[path = "../tests/exit_demo_m9.rs"]
 mod exit_demo_m9;
+
+#[cfg(test)]
+#[path = "../tests/exit_demo_m11_store.rs"]
+mod exit_demo_m11_store;

@@ -37,9 +37,9 @@ pub(crate) enum FilesCommand {
 #[derive(Args)]
 pub(crate) struct MoveArgs {
     #[command(flatten)]
-    store: StoreArgs,
+    pub(super) store: StoreArgs,
     #[arg(long, help = text(message::CLI_HELP_FILES_TO), value_parser = store_kind)]
-    to: FileStoreKind,
+    pub(super) to: FileStoreKind,
 }
 
 fn store_kind(word: &str) -> Result<FileStoreKind, String> {
