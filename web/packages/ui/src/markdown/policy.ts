@@ -54,6 +54,15 @@ function trustedHtml(html: string): string {
 }
 
 /**
+ * The name the box of an item of a checklist gets: whether the item is done. Outside the root of the app there are no
+ * words, and the box gets no name rather than an empty one.
+ */
+export function checklistLabel(checked: boolean, words: ChecklistWords): string | undefined {
+  const label = checked ? words.done : words.notDone;
+  return label === "" ? undefined : label;
+}
+
+/**
  * The element to put HTML in: its content is the HTML, set through the policy. This is the one
  * place in the app that sets HTML from a string (SEC-RICHTEXT); only `MarkdownView` uses it.
  */
@@ -66,7 +75,10 @@ export function useHtml(safe: SafeHtml): RefObject<HTMLDivElement | null> {
       box.current.innerHTML = trustedHtml(html);
       // The box of an item of a checklist says whether the item is done; `bb-markdown` has no words of its own.
       for (const item of box.current.querySelectorAll<HTMLInputElement>("input[type=checkbox]")) {
-        item.setAttribute("aria-label", item.checked ? words.done : words.notDone);
+        const label = checklistLabel(item.checked, words);
+        if (label !== undefined) {
+          item.setAttribute("aria-label", label);
+        }
       }
       // A code block that is wider than the text scrolls sideways: the keyboard has to reach it.
       for (const block of box.current.querySelectorAll("pre")) {
