@@ -276,17 +276,27 @@ fn every_version_has_its_file(book: &Book, facts: &DocumentsFacts) -> Vec<String
     found
 }
 
-/// Nobody outside the groups of a restricted folder read anything inside it after the restriction.
+/// Nobody outside the groups of a restricted folder read anything inside it after the restriction,
+/// and the people in its groups still read all of it.
 fn a_restriction_leaks_nothing(book: &Book) -> Vec<String> {
     let restricted: BTreeSet<&str> = book.restricted.iter().map(String::as_str).collect();
     book.documents_read
         .iter()
-        .filter(|read| read.kept_out)
         .flat_map(|read| {
-            read.saw
-                .iter()
-                .filter(|seen| restricted.contains(seen.as_str()))
-                .map(move |seen| format!("{} saw {seen} after it was restricted", read.person))
+            let saw: BTreeSet<&str> = read.saw.iter().map(String::as_str).collect();
+            restricted.iter().filter_map(move |inside| {
+                match (read.kept_out, saw.contains(inside)) {
+                    (true, true) => Some(format!(
+                        "{} saw {inside} after it was restricted",
+                        read.person
+                    )),
+                    (false, false) => Some(format!(
+                        "{} of its groups did not see {inside} after it was restricted",
+                        read.person
+                    )),
+                    _ => None,
+                }
+            })
         })
         .collect()
 }
@@ -585,8 +595,18 @@ mod tests {
         assert_eq!(rules(&book, &facts, NOW), Vec::<String>::new());
         let leaked = Book {
             documents_read: vec![read(ADA, false), read(BEN, true)],
-            ..book
+            restricted: book.restricted.clone(),
+            ..Book::default()
         };
         assert_eq!(rules(&leaked, &facts, NOW).len(), 1);
+        // A person of its groups who no longer reads inside it is found as well.
+        let lost = Book {
+            documents_read: vec![DocumentsRead {
+                saw: vec!["open".to_owned()],
+                ..read(ADA, false)
+            }],
+            ..book
+        };
+        assert_eq!(rules(&lost, &facts, NOW).len(), 1);
     }
 }
