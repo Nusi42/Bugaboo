@@ -1,8 +1,8 @@
-import { once } from "node:events";
 import { createServer, type Server } from "node:http";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { listenOnFreePort } from "../app/e2e/support/listening.ts";
 import {
   closePool,
   CookieJar,
@@ -34,13 +34,7 @@ async function counting(): Promise<{ origin: string; connections: () => number }
     connections += 1;
   });
   running.push(server);
-  server.listen(0, "127.0.0.1");
-  await once(server, "listening");
-  const address = server.address();
-  if (address === null || typeof address === "string") {
-    throw new Error("The server has no port.");
-  }
-  const origin = `http://127.0.0.1:${String(address.port)}`;
+  const origin = `http://127.0.0.1:${String(await listenOnFreePort(server))}`;
   origins.push(origin);
   return { origin, connections: () => connections };
 }

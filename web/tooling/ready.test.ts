@@ -4,6 +4,7 @@ import { setTimeout as sleep } from "node:timers/promises";
 
 import { afterEach, describe, expect, it } from "vitest";
 
+import { listenOnFreePort } from "../app/e2e/support/listening.ts";
 import { askLive, LIVE_PATH, waitUntilReady, type Ask } from "../app/e2e/support/ready.ts";
 import { closePool, exchange } from "../app/e2e/support/session-transport.ts";
 
@@ -24,15 +25,10 @@ afterEach(() => {
 /** A port nobody listens on right now. */
 async function freePort(): Promise<number> {
   const probe = createServer();
-  probe.listen(0, "127.0.0.1");
-  await once(probe, "listening");
-  const address = probe.address();
+  const port = await listenOnFreePort(probe);
   probe.close();
   await once(probe, "close");
-  if (address === null || typeof address === "string") {
-    throw new Error("The probe has no port.");
-  }
-  return address.port;
+  return port;
 }
 
 /** A server that starts to answer `late` milliseconds from now; counts the connections it gets. */

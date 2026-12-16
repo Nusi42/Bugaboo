@@ -99,7 +99,7 @@ export default defineConfig({
       testMatch: webkitPhoneFiles,
       // WebKit on Windows opens a connection for about every request and closes it again, where
       // Chromium keeps one (measured, M4 WP-03: about 70 connections left in TIME_WAIT for each
-      // test, against 3), so these four files alone made most of the connections of a run. Two at
+      // test, against 3), so the files of this project alone made most of the connections of a run. Two at
       // a time halves what the computer has to hold at once.
       workers: WEBKIT_WORKERS,
       use: { browserName: "webkit", viewport: viewports.phone, hasTouch: true },

@@ -42,6 +42,17 @@ const WITH_A_LAST_WORD = `
   speaker.once("message", () => process.exit());
 `;
 
+/** Starts a program that stays, ends it, says so, and has nothing left to do. */
+const A_CALLER = `
+  const { launch } = await import(${JSON.stringify(new URL("server.ts", import.meta.url).href)});
+  const started = launch(process.execPath, ["-e", "setTimeout(() => {}, ${String(HOLDER_LIVES_MS)})"], {});
+  await started.end();
+  console.log("ended");
+`;
+
+/** How long a caller may stay after the end: far less than the five seconds before the end by force. */
+const CALLER_STAYS_MS = 2000;
+
 describe("the end of a started program", () => {
   it("comes in time when a program it started still holds its output", async () => {
     const started = program(WITH_A_HOLDER);
@@ -63,4 +74,13 @@ describe("the end of a started program", () => {
     await started.end();
     expect(started.output()).toContain("the last line");
   });
+
+  it("does not hold the program that asked for it", async () => {
+    const caller = program(A_CALLER);
+    await until(() => /ended|Error/u.test(caller.output()));
+    const ended = performance.now();
+    await until(caller.exited);
+    expect(performance.now() - ended).toBeLessThan(CALLER_STAYS_MS);
+    expect(caller.output()).toBe("ended\n");
+  }, 30_000);
 });
