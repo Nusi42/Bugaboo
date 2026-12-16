@@ -5,6 +5,7 @@ import { settingKeys } from "@bugaboo/api-client";
 import { expect } from "@playwright/test";
 
 import { type ApiSession } from "./api.ts";
+import { listenOnFreePort } from "./listening.ts";
 import { inOrder } from "./sequence.ts";
 
 /** One e-mail the mail server of a test took. */
@@ -163,17 +164,7 @@ async function listening(): Promise<{
 }> {
   const listener = createServer();
   listener.unref();
-  const port = await new Promise<number>((done, failed) => {
-    listener.once("error", failed);
-    listener.listen(0, "127.0.0.1", () => {
-      const address = listener.address();
-      if (address === null || typeof address === "string") {
-        failed(new Error("the mail server has no port"));
-      } else {
-        done(address.port);
-      }
-    });
-  });
+  const port = await listenOnFreePort(listener);
   return { port, connections: on(listener, "connection") };
 }
 

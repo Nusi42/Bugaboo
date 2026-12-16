@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { defineConfig } from "@playwright/test";
 
 import visual from "../app/e2e/visual/settings.json" with { type: "json" };
+import { chromiumStart } from "./chromium.ts";
 import { readPorts, repoRoot } from "./ports.ts";
 import { browserLocale, viewports } from "./viewports.ts";
 
@@ -29,17 +30,8 @@ const visualFiles = "**/visual/*.spec.ts";
 /** How many WebKit tests run at the same time (see the project). */
 const WEBKIT_WORKERS = 2;
 
-/**
- * Chromium as every project but the WebKit one uses it. The servers of the tests make their own
- * certificate, which no browser trusts: told only per context to ignore that (`ignoreHTTPSErrors`),
- * Chromium refuses the first connection of every context and opens a second one (measured: two
- * connections a context, against one with the switch), and each refused one stays in TIME_WAIT on
- * the server for two minutes. With the switch at the start of the browser it opens one.
- */
-const chromium = {
-  browserName: "chromium" as const,
-  launchOptions: { args: ["--ignore-certificate-errors"] },
-};
+/** Chromium as every project but the WebKit one uses it. */
+const chromium = { browserName: "chromium" as const, launchOptions: chromiumStart };
 
 /** What runs in the WebKit phone project. */
 const webkitPhoneFiles = [

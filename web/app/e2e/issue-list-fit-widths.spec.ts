@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
 
+import { chromiumStart } from "../../tooling/chromium.ts";
 import { projectIssuesAddress } from "../src/shared/paths.ts";
 import { signInThroughApi } from "./support/accounts.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -15,7 +16,10 @@ import { sampleAdministrator } from "./support/sample.ts";
 // scroll in is wider inside than outside. The browser draws its scroll bars as a computer with a
 // mouse does (Playwright hides them by default): the bar of the rows takes room from the columns.
 
-test.use({ sample: true, launchOptions: { ignoreDefaultArgs: ["--hide-scrollbars"] } });
+test.use({
+  sample: true,
+  launchOptions: { ...chromiumStart, ignoreDefaultArgs: ["--hide-scrollbars"] },
+});
 
 /** How far each box of the list scrolls sideways: its frame, and the box its rows scroll in. */
 function sideways(page: Page): Promise<number[]> {

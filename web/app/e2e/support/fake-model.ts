@@ -1,5 +1,7 @@
 import { createServer } from "node:http";
 
+import { listenOnFreePort } from "./listening.ts";
+
 /** What the fake model says next: some text, or a call of a tool of the assistant. */
 export type Said =
   | { readonly text: string }
@@ -88,13 +90,7 @@ export async function startFakeModel(): Promise<FakeModel> {
       response.end(JSON.stringify(answerFor(script.shift() ?? NOTHING_SCRIPTED)));
     });
   });
-  const port = await new Promise<number>((done, failed) => {
-    server.once("error", failed);
-    server.listen(0, "127.0.0.1", () => {
-      const where = server.address();
-      done(where !== null && typeof where === "object" ? where.port : 0);
-    });
-  });
+  const port = await listenOnFreePort(server);
   return {
     address: `http://127.0.0.1:${String(port)}/v1`,
     will: (...said) => {
