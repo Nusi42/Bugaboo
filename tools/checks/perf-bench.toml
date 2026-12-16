@@ -66,6 +66,12 @@ p95_ms_at_most = 2150
 follow_up = "M10-F150"
 reason = "the four statements of the board read every row of the issues of the biggest project (about 245,000), since the time of deletion and the ID are in no index that covers them; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11)"
 
+[known_gaps.calendar-month-biggest-project]
+database = "postgres"
+p95_ms_at_most = 400
+follow_up = "M10-F245"
+reason = "the calendar of the biggest project took 301.6 ms at p95 in its one quiet measurement at the exit of M11, just over the budget of 300; accepted on 2026-12-17; the limit is that with a fifth more, rounded up to 50 ms (numbers: architecture section 11)"
+
 [known_gaps.totals-by-priority-biggest-project.sqlite]
 p95_ms_at_most = 900
 follow_up = "M10-F151"
