@@ -100,15 +100,27 @@ describe("test_01 the wait for a server does not storm it with connections (M4 W
     const times: number[] = [];
     const never: Ask = () => {
       times.push(Date.now());
-      return Promise.resolve(false);
+      return Promise.resolve("refused");
     };
     await expect(waitUntilReady(never, alive, 3500)).rejects.toThrow(/did not answer/u);
     expect(Math.max(...gapsOf(times))).toBeGreaterThanOrEqual(900);
     expect(times.length).toBeLessThanOrEqual(10);
   });
+});
+
+describe("what the wait for a server says when it gives up", () => {
+  it("gives up with the error of the last question, and says when the program was silent", async () => {
+    const port = await freePort();
+    const waiting = waitUntilReady(askLive(port, false), alive, 200);
+    await expect(waiting).rejects.toThrow(
+      /last question: .*ECONNREFUSED.*\. The program said nothing yet\./u,
+    );
+  });
 
   it("gives up with what the program said when it ends while starting", async () => {
     const ended = { exited: () => true, output: () => "port busy" };
-    await expect(waitUntilReady(() => Promise.resolve(false), ended)).rejects.toThrow(/port busy/u);
+    await expect(waitUntilReady(() => Promise.resolve("refused"), ended)).rejects.toThrow(
+      /port busy/u,
+    );
   });
 });

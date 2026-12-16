@@ -16,8 +16,22 @@ export interface Waited {
   readonly output: () => string;
 }
 
-/** One question to the server: `true` when it answered that it is alive. */
-export type Ask = () => Promise<boolean>;
+/** One question to the server: nothing when it answered that it is alive, else what came instead. */
+export type Ask = () => Promise<string | undefined>;
+
+/**
+ * What an error says. A name with two addresses (`localhost`) fails with one error for each, and
+ * the error around them says nothing itself.
+ */
+function wordsOf(error: unknown): string {
+  if (error instanceof AggregateError) {
+    return error.errors.map(wordsOf).join("; ");
+  }
+  if (error instanceof Error) {
+    return error.cause === undefined ? error.message : wordsOf(error.cause);
+  }
+  return String(error);
+}
 
 /**
  * Asks the server over HTTPS whether it is alive, with the certificate it made itself. The question
@@ -31,15 +45,16 @@ export function askLive(port: number, https = true): Ask {
   const origin = `${https ? "https" : "http"}://localhost:${String(port)}`;
   return () =>
     exchange({ url: `${origin}${LIVE_PATH}`, method: "GET", headers: {}, body: "" }, origin).then(
-      (answer) => answer.status === 200,
-      () => false,
+      (answer) => (answer.status === 200 ? undefined : `status ${String(answer.status)}`),
+      wordsOf,
     );
 }
 
 /**
  * Waits until the server answers, with a longer pause after each question that is not answered
  * (never a question every few milliseconds, which would use up the ports of the computer, WP-03 of
- * M4). Gives up when the program ends, or when it takes longer than `limitMs`.
+ * M4). Gives up when the program ends, or when it takes longer than `limitMs`; then it says what
+ * came of the last question, so that a computer without free ports is told from a slow start.
  */
 export async function waitUntilReady(
   ask: Ask,
@@ -47,15 +62,22 @@ export async function waitUntilReady(
   limitMs = START_LIMIT_MS,
   started = Date.now(),
   pause = FIRST_PAUSE_MS,
+  last = "there was none",
 ): Promise<void> {
   if (server.exited()) {
     throw new Error(`The server stopped while starting:\n${server.output()}`);
   }
   if (Date.now() - started > limitMs) {
-    throw new Error(`The server did not answer within ${String(limitMs)} ms:\n${server.output()}`);
+    const said = server.output();
+    throw new Error(
+      `The server did not answer within ${String(limitMs)} ms. The last question: ${last}. ` +
+        (said === "" ? "The program said nothing yet." : `The program said:\n${said}`),
+    );
   }
-  if (!(await ask())) {
+  const instead = await ask();
+  if (instead !== undefined) {
     await sleep(pause);
-    await waitUntilReady(ask, server, limitMs, started, Math.min(pause * 2, LONGEST_PAUSE_MS));
+    const longer = Math.min(pause * 2, LONGEST_PAUSE_MS);
+    await waitUntilReady(ask, server, limitMs, started, longer, instead);
   }
 }
