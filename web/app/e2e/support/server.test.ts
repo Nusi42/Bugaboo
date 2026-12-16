@@ -1,0 +1,58 @@
+import { setTimeout as sleep } from "node:timers/promises";
+import { describe, expect, it } from "vitest";
+
+import { launch } from "./server.ts";
+
+/** Starts a Node program given as text, the way the server is started. */
+const program = (text: string) => launch(process.execPath, ["-e", text], {});
+
+/** Waits until `met` holds. */
+async function until(met: () => boolean): Promise<void> {
+  if (!met()) {
+    await sleep(20);
+    await until(met);
+  }
+}
+
+/** How long the program that holds the pipe lives, far longer than anybody may wait for it. */
+const HOLDER_LIVES_MS = 12_000;
+
+/** Starts a program that inherits the output and stays, says its process ID, and stays too. */
+const WITH_A_HOLDER = `
+  const { spawn } = require("node:child_process");
+  const stay = "setTimeout(() => {}, ${String(HOLDER_LIVES_MS)})";
+  const stdio = ["ignore", "inherit", "inherit"];
+  const holder = spawn(process.execPath, ["-e", stay], { stdio, detached: true });
+  console.log("holder " + holder.pid);
+  setTimeout(() => {}, ${String(HOLDER_LIVES_MS)});
+`;
+
+/** Ends at once; the last line comes a moment after its end, through the pipe it leaves behind. */
+const WITH_A_LAST_WORD = `
+  const { spawn } = require("node:child_process");
+  const late = "setTimeout(() => console.log('the last line'), 300)";
+  const stdio = ["ignore", "inherit", "inherit"];
+  spawn(process.execPath, ["-e", late], { stdio, detached: true }).unref();
+`;
+
+describe("the end of a started program", () => {
+  it("comes in time when a program it started still holds its output", async () => {
+    const started = program(WITH_A_HOLDER);
+    await until(() => /holder \d+\n/u.test(started.output()));
+    const holder = Number(/holder (\d+)/u.exec(started.output())?.[1]);
+    const before = performance.now();
+    try {
+      await started.end();
+      expect(performance.now() - before).toBeLessThan(HOLDER_LIVES_MS / 2);
+    } finally {
+      process.kill(holder);
+    }
+  }, 30_000);
+
+  it("leaves nothing out of what is said last", async () => {
+    const started = program(WITH_A_LAST_WORD);
+    await until(started.exited);
+    await started.end();
+    expect(started.output()).toContain("the last line");
+  });
+});

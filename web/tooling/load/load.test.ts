@@ -1,11 +1,33 @@
-import { describe, expect, it } from "vitest";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, describe, expect, it, vi } from "vitest";
 
 import { newBook } from "./book.ts";
+import { keepBackup } from "./leaving.ts";
 import { parseOptions, QUIET_SECONDS } from "./options.ts";
 import { pick, randomFrom } from "./random.ts";
+import { stopAndKeepLog } from "./server-log.ts";
 
-/** Where the run puts its data and its book, which every run must say. */
-const where = ["--data-dir", "data", "--book", "book.json"];
+/** Where the run puts what is read after it, which every run must say. */
+const where = [
+  "--data-dir",
+  "data",
+  "--book",
+  "book.json",
+  "--backup-copy",
+  "middle.backup",
+  "--server-log",
+  "server.log",
+];
+
+/** The same places, as the options name them. */
+const places = {
+  dataDir: "data",
+  bookFile: "book.json",
+  backupCopy: "middle.backup",
+  serverLog: "server.log",
+};
 
 describe("test_concurrent the driver of the load run reads its options", () => {
   it("runs ten people for two minutes on SQLite unless told otherwise", () => {
@@ -14,8 +36,7 @@ describe("test_concurrent the driver of the load run reads its options", () => {
       seconds: 120,
       database: "sqlite",
       seed: 42,
-      dataDir: "data",
-      bookFile: "book.json",
+      ...places,
     });
     expect(
       parseOptions(["--people", "4", "--seconds", "200", "--database", "postgres", ...where]),
@@ -24,8 +45,7 @@ describe("test_concurrent the driver of the load run reads its options", () => {
       seconds: 200,
       database: "postgres",
       seed: 42,
-      dataDir: "data",
-      bookFile: "book.json",
+      ...places,
     });
   });
 
@@ -35,9 +55,56 @@ describe("test_concurrent the driver of the load run reads its options", () => {
     expect(() => parseOptions(["--people", "0", ...where])).toThrow(/whole number/u);
   });
 
-  it("refuses a run that does not say where its data and its book go", () => {
+  it("refuses a run that does not say where what is read after it goes", () => {
     expect(() => parseOptions([])).toThrow(/--data-dir needs a value/u);
     expect(() => parseOptions(["--data-dir", "data"])).toThrow(/--book needs a value/u);
+    expect(() => parseOptions(where.slice(0, 4))).toThrow(/--backup-copy needs a value/u);
+    expect(() => parseOptions(where.slice(0, 6))).toThrow(/--server-log needs a value/u);
+  });
+});
+
+describe("test_concurrent the run keeps its own copy of the backup made at its middle", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bugaboo-load-test-"));
+
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it("still has the backup after the daily round deleted it", async () => {
+    const made = join(folder, "data", "made");
+    const copy = join(folder, "middle.backup");
+    mkdirSync(made, { recursive: true });
+    writeFileSync(join(made, "a.backup"), "what the backup holds");
+    await keepBackup(join(folder, "data"), "a.backup", copy);
+    rmSync(join(made, "a.backup"));
+    expect(readFileSync(copy, "utf8")).toBe("what the backup holds");
+  });
+});
+
+/** A server that said something and stops as it should, or does not. */
+const speaking = { output: () => "what the server said", stop: () => Promise.resolve() };
+const stuck = { ...speaking, stop: () => Promise.reject(new Error("it does not stop")) };
+
+describe("test_concurrent the log of the server is kept whatever happened", () => {
+  const folder = mkdtempSync(join(tmpdir(), "bugaboo-load-log-"));
+  const log = join(folder, "server.log");
+
+  afterAll(() => {
+    rmSync(folder, { recursive: true, force: true });
+  });
+
+  it("is written when the server does not stop, and the failure is told", async () => {
+    await expect(stopAndKeepLog(stuck, log)).rejects.toThrow("it does not stop");
+    expect(readFileSync(log, "utf8")).toBe("what the server said");
+  });
+
+  it("fails nothing when it cannot be written", async () => {
+    const told = vi.spyOn(process.stderr, "write").mockReturnValue(true);
+    await expect(
+      stopAndKeepLog(speaking, join(folder, "missing", "server.log")),
+    ).resolves.toBeUndefined();
+    expect(told).toHaveBeenCalledOnce();
+    told.mockRestore();
   });
 });
 

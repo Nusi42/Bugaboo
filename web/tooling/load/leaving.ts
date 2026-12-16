@@ -1,4 +1,5 @@
 import { ApiError, dataOf } from "@bugaboo/api-client";
+import { copyFile } from "node:fs/promises";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { giveRole, roleName } from "../../app/e2e/support/access.ts";
@@ -6,7 +7,7 @@ import { ada, createPerson, ownId } from "../../app/e2e/support/accounts.ts";
 import { type ApiSession } from "../../app/e2e/support/api.ts";
 import { backUp } from "../../app/e2e/support/operations-scene.ts";
 import { removeByApi, switchOffByApi } from "../../app/e2e/support/privacy.ts";
-import { type Instance } from "../../app/e2e/support/server.ts";
+import { backupIn, type Instance } from "../../app/e2e/support/server.ts";
 import { type BookWriter, type Work } from "./book.ts";
 
 // While the people work (architecture §11, "The long run"; PRIV-04, OPS-07): an administrator
@@ -27,6 +28,9 @@ interface Leavers {
 
 /** What the steps need: the administrator, the book, and when the run started and ends. */
 interface Steps {
+  readonly dataDir: string;
+  /** The file the backup of the run is copied to. */
+  readonly backupCopy: string;
   readonly admin: ApiSession;
   readonly book: BookWriter;
   readonly started: number;
@@ -141,10 +145,21 @@ async function removeWhileTheyWork(steps: Steps, person: ApiSession, work: Work)
   steps.book.left({ person: id, removed: true, refused_at_next_save: refused });
 }
 
+/**
+ * Copies the backup of that name out of the data folder as soon as it is made: the daily round of
+ * backups deletes it when it makes a newer one on the same day (ADR-0046, decision 3), and a long
+ * run may go past the hour of that round.
+ */
+export async function keepBackup(dataDir: string, name: string, copy: string): Promise<void> {
+  await copyFile(backupIn(dataDir, name), copy);
+}
+
 /** A backup through the route, as *Make a backup now* asks for one; the book notes what came before. */
 async function backUpWhileTheyWork(steps: Steps): Promise<void> {
   const before = steps.book.counts().kept;
-  steps.book.backedUp({ name: await backUp(steps.admin), kept_before: before });
+  const name = await backUp(steps.admin);
+  await keepBackup(steps.dataDir, name, steps.backupCopy);
+  steps.book.backedUp({ name, kept_before: before });
 }
 
 /**
@@ -170,6 +185,7 @@ export async function prepareLeaving(
   admin: ApiSession,
   issues: readonly Work[],
   book: BookWriter,
+  backupCopy: string,
 ): Promise<(started: number, deadline: number) => Promise<void>> {
   const [work] = issues;
   if (work === undefined) {
@@ -177,5 +193,9 @@ export async function prepareLeaving(
   }
   const leavers = await prepareLeavers(server, admin, work, book);
   return (started, deadline) =>
-    leaveWhileTheyWork({ admin, book, started, deadline }, leavers, work);
+    leaveWhileTheyWork(
+      { dataDir: server.dataDir, backupCopy, admin, book, started, deadline },
+      leavers,
+      work,
+    );
 }

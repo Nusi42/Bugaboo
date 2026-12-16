@@ -2,11 +2,13 @@ import { readPorts } from "../ports.ts";
 import { startServer } from "../../app/e2e/support/server.ts";
 import { DATABASE_URL_VARIABLE, type LoadOptions, parseOptions } from "./options.ts";
 import { run } from "./run.ts";
+import { stopAndKeepLog } from "./server-log.ts";
 import { runDriver } from "../driver.ts";
 
 // `cargo xtask load --people 10` (architecture §11, TEST-CONCURRENT): starts the server of the
 // load test on the database of the run and lets the people work. It writes the book of the run to
-// a file and leaves the data folder in place; xtask then runs `bb-load-check`, which judges the
+// a file, with a copy of the backup of the run and the end of what the server said beside it, and
+// leaves the data folder in place; xtask then runs `bb-load-check`, which judges the
 // database against the book. xtask passes the address of the PostgreSQL database in the variable
 // named in `options.ts`.
 
@@ -37,7 +39,7 @@ async function main(): Promise<void> {
     process.stdout.write(`${await run(server, options)}
 `);
   } finally {
-    await server.stop();
+    await stopAndKeepLog(server, options.serverLog);
   }
 }
 

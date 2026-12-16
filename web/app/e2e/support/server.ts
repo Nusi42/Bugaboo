@@ -1,7 +1,7 @@
 import { execFile, spawn } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { basename, join, resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { repoRoot } from "../../../tooling/ports.ts";
@@ -28,6 +28,8 @@ export interface Instance {
    * same data and port. Resolves to what the command said; fails when it failed.
    */
   readonly restore: (backup: string) => Promise<string>;
+  /** The end of what the server said since its last start. */
+  readonly output: () => string;
   /** Stops the server and deletes its data (unless the data folder was given to `startServer`). */
   readonly stop: () => Promise<void>;
 }
@@ -65,6 +67,13 @@ function appFolder(): string {
 /** How much of what a started program said is kept, from its end: enough to tell why it stopped. */
 const KEPT_OUTPUT_CHARS = 1_000_000;
 
+/**
+ * How long the output of a program that has ended is waited for. What it said last is there in
+ * milliseconds; only a program it had started, which holds the same pipe, can keep the pipe open
+ * for longer, and nobody waits for that one.
+ */
+const LAST_OUTPUT_WITHIN_MS = 2000;
+
 /** A started program: whether it has ended, what it said, and a way to end it. */
 interface Launched {
   readonly exited: () => boolean;
@@ -73,7 +82,7 @@ interface Launched {
 }
 
 /** Starts the program with its output collected. */
-function launch(executable: string, args: readonly string[], env: Settings): Launched {
+export function launch(executable: string, args: readonly string[], env: Settings): Launched {
   const child = spawn(executable, [...args], {
     env: { ...process.env, ...env },
     stdio: ["ignore", "pipe", "pipe"],
@@ -90,6 +99,12 @@ function launch(executable: string, args: readonly string[], env: Settings): Lau
       done();
     });
   });
+  // Everything the program said is read: later than its end, when the pipe is closed.
+  const allSaid = new Promise<void>((done) => {
+    child.once("close", () => {
+      done();
+    });
+  });
   return {
     exited: () => child.exitCode !== null,
     output: () => said,
@@ -97,6 +112,10 @@ function launch(executable: string, args: readonly string[], env: Settings): Lau
       child.kill();
       await Promise.race([ended, sleep(5000).then(() => child.kill("SIGKILL"))]);
       await ended;
+      await Promise.race([allSaid, sleep(LAST_OUTPUT_WITHIN_MS, undefined, { ref: false })]);
+      // A pipe that is still held would keep this program running.
+      child.stdout.destroy();
+      child.stderr.destroy();
     },
   };
 }
@@ -130,13 +149,14 @@ function command(executable: string, args: readonly string[], env: Settings = {}
 
 /** Where the backup of that name lies in a data folder: the folder of the backups is the program's to name. */
 export function backupIn(dataDir: string, backup: string): string {
-  const found = readdirSync(dataDir, { recursive: true, encoding: "utf8" }).find(
-    (path) => basename(path) === backup,
-  );
+  // The folders of the data folder only, not all that is in them: a server may be writing there.
+  const found = readdirSync(dataDir)
+    .map((folder) => join(dataDir, folder, backup))
+    .find((path) => existsSync(path));
   if (found === undefined) {
     throw new Error(`The data folder holds no backup ${backup}.`);
   }
-  return join(dataDir, found);
+  return found;
 }
 
 /** What `bugaboo security-log verify` prints for a data folder; it fails when the log is broken. */
@@ -152,6 +172,8 @@ interface Serving {
   readonly end: () => Promise<void>;
   /** Runs a command of the program on the data folder while the server is stopped, and starts it again. */
   readonly whileStopped: (args: readonly string[]) => Promise<string>;
+  /** The end of what the program said since its last start. */
+  readonly output: () => string;
 }
 
 /** Starts the program on the data folder and keeps the one that runs. */
@@ -175,6 +197,7 @@ function serving(executable: string, port: number, folder: string, env: Settings
       await ready();
       return said;
     },
+    output: () => server.output(),
   };
 }
 
@@ -227,6 +250,7 @@ export async function startServer(
       closePool(origin);
       return server.whileStopped(["restore", backupIn(folder, backup), "--data-dir", folder]);
     },
+    output: server.output,
     stop,
   };
 }

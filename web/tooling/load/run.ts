@@ -42,7 +42,7 @@ export async function run(server: Instance, options: LoadOptions): Promise<strin
     throw new TypeError("A run needs an administrator.");
   }
   const agents = await prepareAgents(server, admin, sessions.slice(1, guestAt), book);
-  const leaving = await prepareLeaving(server, admin, issues, book);
+  const leaving = await prepareLeaving(server, admin, issues, book, options.backupCopy);
   const started = Date.now();
   const deadline = started + options.seconds * msPerSecond;
   // Nobody starts to edit under a lock once the lease could outlast the run.

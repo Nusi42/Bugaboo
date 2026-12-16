@@ -28,6 +28,10 @@ export interface LoadOptions {
   readonly dataDir: string;
   /** The file the book of the run is written to. */
   readonly bookFile: string;
+  /** The file the backup made at the middle of the run is copied to, for the restore after the run. */
+  readonly backupCopy: string;
+  /** The file the end of what the server said is written to when it has stopped. */
+  readonly serverLog: string;
 }
 
 /** The name of the variable that carries the address of the PostgreSQL database (tools/dev/load.json). */
@@ -60,7 +64,7 @@ function requiredOf(flags: readonly string[], name: string): string {
 
 /**
  * The options from the arguments `cargo xtask load` passes: `--people`, `--seconds`, `--database`,
- * `--seed`, `--data-dir` and `--book`.
+ * `--seed`, `--data-dir`, `--book`, `--backup-copy` and `--server-log`.
  */
 export function parseOptions(flags: readonly string[]): LoadOptions {
   const database = valueOf(flags, "--database") ?? "sqlite";
@@ -80,5 +84,7 @@ export function parseOptions(flags: readonly string[]): LoadOptions {
     seed: numberOf(flags, "--seed", 42),
     dataDir: requiredOf(flags, "--data-dir"),
     bookFile: requiredOf(flags, "--book"),
+    backupCopy: requiredOf(flags, "--backup-copy"),
+    serverLog: requiredOf(flags, "--server-log"),
   };
 }

@@ -10,7 +10,9 @@
 //! the run: the invariants are written there once, as they are for the test of the server. Then it
 //! restores the backup the administrator made at the middle of the run into a second database with
 //! `bugaboo restore` and runs `bb-load-check --restored` on that copy (architecture §11, "The long
-//! run"). Without `--database` the run is made on both.
+//! run"). It restores the copy of that backup the driver made at once, because the daily round of
+//! backups may delete the backup itself before the run ends. Without `--database` the run is made
+//! on both.
 
 mod layout;
 
@@ -18,8 +20,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use anyhow::Context as _;
-use bb_core::data_folder::{BACKUPS_FOLDER, KEYS_FOLDER, PRIVACY_FOLDER};
+use bb_core::data_folder::{KEYS_FOLDER, PRIVACY_FOLDER};
 use bb_dev_words::database::{DatabaseKind, parse as parse_database};
+use jiff::Timestamp;
 
 use crate::db::{self, SERVER_DATABASE_VARIABLE};
 use crate::output;
@@ -100,42 +103,80 @@ fn parse_length(text: &str) -> Result<Length, String> {
         .ok_or_else(|| format!("{text} is no length: write it like 2h, 90m or 90"))
 }
 
-/// The folder of one run: the data folder of the server and the book of the people. It goes away
-/// with the run.
-struct RunFolder(PathBuf);
+/// The folder of one run: the data folder of the server, the book of the people, the copy of the
+/// backup of the run and the log of the server. It goes away with the run, but for a long run that
+/// failed ([`Self::keep_after`]). On PostgreSQL the database of the run is not in it: it stays in
+/// the throwaway cluster of `cargo xtask db` until the next run makes it again.
+struct RunFolder {
+    path: PathBuf,
+    kept: bool,
+}
 
 impl RunFolder {
     fn create(database: DatabaseKind) -> anyhow::Result<Self> {
-        let folder = std::env::temp_dir().join(format!(
-            "bugaboo-load-{}-{}",
-            database.code(),
-            std::process::id()
-        ));
-        // A folder of an earlier run that stopped half way must not be read as this run's.
-        let _ = fs::remove_dir_all(&folder);
-        fs::create_dir_all(&folder)
-            .with_context(|| format!("could not make {}", folder.display()))?;
-        Ok(Self(folder))
+        let name = Self::name(database, Timestamp::now(), std::process::id());
+        let folder = std::env::temp_dir().join(name);
+        // Fails when the folder is there: a folder that was kept is never deleted or read here.
+        fs::create_dir(&folder).with_context(|| format!("could not make {}", folder.display()))?;
+        Ok(Self::at(folder))
+    }
+
+    /// The name of the folder of a run: the start is in it, because the system gives the number of
+    /// a process to another one later.
+    fn name(database: DatabaseKind, started: Timestamp, process: u32) -> String {
+        let started = started.strftime("%Y%m%dT%H%M%SZ");
+        format!("bugaboo-load-{}-{started}-{process}", database.code())
+    }
+
+    /// The folder of a run at `path`, which goes away with the run.
+    const fn at(path: PathBuf) -> Self {
+        Self { path, kept: false }
+    }
+
+    /// Keeps the folder of a long run that did not hold, and says where it is: a failure of two
+    /// hours cannot be looked into without the data folder, the backups and the log of the server. A
+    /// short run is made again in minutes, so its folder always goes.
+    fn keep_after(&mut self, long: bool, ended: &anyhow::Result<bool>) {
+        self.kept = long && !matches!(ended, Ok(true));
+        if self.kept {
+            output::info(&format!(
+                "the folder of the failed run stays, delete it when it is no longer needed: {}",
+                self.path.display()
+            ));
+        }
     }
 
     fn data(&self) -> PathBuf {
-        self.0.join("data")
+        self.path.join("data")
     }
 
     fn book(&self) -> PathBuf {
-        self.0.join("book.json")
+        self.path.join("book.json")
+    }
+
+    /// The copy of the backup made at the middle of the run, outside the data folder.
+    fn backup_copy(&self) -> PathBuf {
+        self.path.join("middle.backup")
+    }
+
+    /// The end of what the server of the run said.
+    fn server_log(&self) -> PathBuf {
+        self.path.join("server.log")
     }
 
     /// The data folder the backup of the run is restored into.
     fn restored(&self) -> PathBuf {
-        self.0.join("restored")
+        self.path.join("restored")
     }
 }
 
 impl Drop for RunFolder {
     fn drop(&mut self) {
+        if self.kept {
+            return;
+        }
         // The folder is a leftover at worst; a failure to remove it must not hide how the run went.
-        let _ = fs::remove_dir_all(&self.0);
+        let _ = fs::remove_dir_all(&self.path);
     }
 }
 
@@ -164,6 +205,10 @@ fn driver_arguments(
         folder.data().display().to_string(),
         "--book".to_owned(),
         folder.book().display().to_string(),
+        "--backup-copy".to_owned(),
+        folder.backup_copy().display().to_string(),
+        "--server-log".to_owned(),
+        folder.server_log().display().to_string(),
     ];
     if let Some(seed) = request.seed {
         arguments.push("--seed".to_owned());
@@ -230,14 +275,15 @@ fn run_check(
         .success())
 }
 
-/// The name of the backup the book says was made at the middle of the run.
-fn backup_of(folder: &RunFolder) -> anyhow::Result<String> {
-    let book: serde_json::Value = serde_json::from_str(&fs::read_to_string(folder.book())?)
-        .context("the book of the run is not valid")?;
-    book["backup"]["name"]
-        .as_str()
-        .map(str::to_owned)
-        .context("the book of the run names no backup made while the people worked")
+/// The backup to restore: the copy the driver made as soon as the backup of the run was there.
+fn backup_to_restore(folder: &RunFolder) -> anyhow::Result<PathBuf> {
+    let copy = folder.backup_copy();
+    anyhow::ensure!(
+        copy.is_file(),
+        "the run left no copy of a backup made while the people worked: {}",
+        copy.display()
+    );
+    Ok(copy)
 }
 
 /// Copies the files of a folder of the data folder of the run (not its sub-folders) into the
@@ -268,7 +314,7 @@ fn restore(
     server: &Path,
     url: Option<&str>,
 ) -> anyhow::Result<bool> {
-    let name = backup_of(folder)?;
+    let backup = backup_to_restore(folder)?;
     let second = folder.restored();
     // A copy of the installation of the run, as the one an administrator restores onto: its files
     // (the built-in database among them), the keys and the replay list, and its other folders
@@ -290,7 +336,7 @@ fn restore(
     let mut command = crate::tools::command(server);
     command
         .arg("restore")
-        .arg(folder.data().join(BACKUPS_FOLDER).join(name))
+        .arg(backup)
         .arg("--data-dir")
         .arg(&second)
         .current_dir(root)
@@ -325,7 +371,7 @@ fn run_on(
     programs: &Programs,
 ) -> anyhow::Result<bool> {
     output::info(&format!("load: {} ...", database.code()));
-    let folder = RunFolder::create(database)?;
+    let mut folder = RunFolder::create(database)?;
     let arguments = driver_arguments(layout, request, database, &folder);
     let root = repo.root();
     // The run is judged, then its backup is restored into the second database and judged there.
@@ -342,7 +388,7 @@ fn run_on(
         Ok(restore(root, &folder, &programs.server, restored)?
             && run_check(root, &folder, &programs.checker, restored, Judged::Restored)?)
     };
-    match database {
+    let ended = match database {
         DatabaseKind::Sqlite => judge(None, &|| Ok(None)),
         DatabaseKind::Postgres => db::with_postgres(repo, |postgres| {
             let url = postgres.empty_database(&layout.database_name)?;
@@ -352,7 +398,9 @@ fn run_on(
                     .map(Some)
             })
         }),
-    }
+    };
+    folder.keep_after(request.long.is_some(), &ended);
+    ended
 }
 
 /// Builds what the run needs, then runs on every database asked for; true when all of them held.
@@ -391,6 +439,8 @@ pub(crate) fn run(repo: &Repo, request: &Request) -> anyhow::Result<bool> {
 
 #[cfg(test)]
 mod tests {
+    use bb_core::data_folder::BACKUPS_FOLDER;
+
     use super::*;
 
     fn layout() -> Layout {
@@ -402,7 +452,7 @@ mod tests {
 
     fn folder() -> RunFolder {
         // Not made on disk: the test only reads the names. The drop of a missing folder is harmless.
-        RunFolder(PathBuf::from("a-run-folder-that-is-never-made"))
+        RunFolder::at(PathBuf::from("a-run-folder-that-is-never-made"))
     }
 
     fn request(people: Option<u32>, minutes: Option<u32>) -> Request {
@@ -415,13 +465,18 @@ mod tests {
         }
     }
 
-    /// The part of the arguments that says where the data and the book go.
-    fn places() -> [String; 4] {
+    /// The part of the arguments that says where the data, the book, the copy of the backup and the
+    /// log of the server go.
+    fn places() -> [String; 8] {
         [
             "--data-dir".to_owned(),
             folder().data().display().to_string(),
             "--book".to_owned(),
             folder().book().display().to_string(),
+            "--backup-copy".to_owned(),
+            folder().backup_copy().display().to_string(),
+            "--server-log".to_owned(),
+            folder().server_log().display().to_string(),
         ]
     }
 
@@ -456,8 +511,51 @@ mod tests {
         assert_eq!(arguments[2], "4");
         assert_eq!(arguments[4], "1800");
         assert_eq!(arguments[6], "postgres");
-        assert_eq!(arguments[7..11], places());
-        assert_eq!(arguments[11..], ["--seed", "7"]);
+        assert_eq!(arguments[7..15], places());
+        assert_eq!(arguments[15..], ["--seed", "7"]);
+    }
+
+    #[test]
+    fn ops_07_the_run_restores_its_own_copy_of_a_backup_the_daily_round_deleted() {
+        let root = tempfile::tempdir().unwrap();
+        let folder = RunFolder::at(root.path().join("run"));
+        // The backups folder is empty: the daily round deleted the backup of the run.
+        fs::create_dir_all(folder.data().join(BACKUPS_FOLDER)).unwrap();
+        let refused = backup_to_restore(&folder).unwrap_err().to_string();
+        assert!(refused.contains("left no copy"), "{refused}");
+        fs::write(folder.backup_copy(), "a backup").unwrap();
+        let backup = backup_to_restore(&folder).unwrap();
+        assert_eq!(fs::read_to_string(backup).unwrap(), "a backup");
+    }
+
+    #[test]
+    fn a_later_run_with_the_same_process_number_gets_a_folder_of_its_own() {
+        let name = |second| {
+            let started = Timestamp::from_second(second).unwrap();
+            RunFolder::name(DatabaseKind::Sqlite, started, 42)
+        };
+        assert_eq!(
+            name(1_767_571_200),
+            "bugaboo-load-sqlite-20260105T000000Z-42"
+        );
+        assert_ne!(name(1_767_571_200), name(1_767_571_201));
+    }
+
+    #[test]
+    fn only_the_folder_of_a_long_run_that_failed_stays() {
+        let root = tempfile::tempdir().unwrap();
+        let stays = |long: bool, ended: &anyhow::Result<bool>| {
+            let path = root.path().join("run");
+            fs::create_dir_all(&path).unwrap();
+            let mut folder = RunFolder::at(path.clone());
+            folder.keep_after(long, ended);
+            drop(folder);
+            path.exists()
+        };
+        assert!(!stays(true, &Ok(true)));
+        assert!(!stays(false, &Ok(false)));
+        assert!(stays(true, &Ok(false)));
+        assert!(stays(true, &Err(anyhow::anyhow!("no database"))));
     }
 
     #[test]
