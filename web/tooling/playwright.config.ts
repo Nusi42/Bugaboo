@@ -27,6 +27,12 @@ const speedFiles = "**/perf-*.spec.ts";
  */
 const visualFiles = "**/visual/*.spec.ts";
 
+/**
+ * How long an expectation waits. Playwright takes the `expect` of a project in place of the one for
+ * all projects, so a project with its own names this again.
+ */
+const EXPECT_WAITS_MS = 10_000;
+
 /** How many WebKit tests run at the same time (see the project). */
 const WEBKIT_WORKERS = 2;
 
@@ -60,7 +66,7 @@ export default defineConfig({
   reporter: [["list"], ["./connection-guard.ts"]],
   workers: Math.min(portsForWorkers, Math.max(1, Math.floor(cpus().length / 2))),
   timeout: 90_000,
-  expect: { timeout: 10_000 },
+  expect: { timeout: EXPECT_WAITS_MS },
   // The servers use the certificate they made themselves.
   use: { ignoreHTTPSErrors: true, trace: "retain-on-failure", locale: browserLocale },
   projects: [
@@ -114,6 +120,7 @@ export default defineConfig({
       outputDir: resolve(repoRoot, ".work", "visual"),
       snapshotPathTemplate: resolve(repoRoot, visual.pictures, "{arg}{ext}"),
       expect: {
+        timeout: EXPECT_WAITS_MS,
         toHaveScreenshot: {
           maxDiffPixelRatio: visual.allowedShare,
           animations: "disabled",
