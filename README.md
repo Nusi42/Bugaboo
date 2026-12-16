@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0--or--later-5b3fd9" alt="License: AGPL-3.0-or-later"></a>
-  <a href="docs/adr/0040-version-numbers.md"><img src="https://img.shields.io/badge/version-0.6.1-5b3fd9" alt="Version 0.6.1"></a>
+  <a href="docs/adr/0040-version-numbers.md"><img src="https://img.shields.io/badge/version-0.7.0-5b3fd9" alt="Version 0.7.0"></a>
   <a href="#where-it-stands"><img src="https://img.shields.io/badge/status-pre--1.0-orange" alt="Status: before version 1.0"></a>
   <a href="web/packages/api-client/LICENSE"><img src="https://img.shields.io/badge/API%20client-MIT-2ea44f" alt="The API client is under the MIT license"></a>
 </p>
@@ -21,7 +21,7 @@
 
 <sub>The pictures on this page show **Quillmoor Cycle Works, a made-up bicycle workshop**, with made-up people. Its repairs, frames, orders and open day are only the example. The top picture shows its list in the four themes of the app. The picture of the timeline shows the plan of a mobile app in the sample organization that comes with Bugaboo, also made up.</sub>
 
-> **Before version 1.0.** Version 0.6.1 is a free public preview: what you see below works and is tested. Documents are built and come with the next version.
+> **Before version 1.0.** Version 0.7.0 is a free public preview: what you see below works and is tested. Teams and connections to other tools are the part being built next.
 
 ## Who it is for
 
@@ -30,7 +30,7 @@ Bugaboo is for a team that wants to keep track of its work in one place it owns:
 - **One program to install.** The server and the app in the browser are one program, with its database built in. No cloud account, no outside service.
 - **Plain words for everyone.** The screens are written for people who are not experts, with the same words everywhere ([glossary](docs/glossary.md)). It works with a keyboard and a screen reader, and on phones, tablets and computers alike.
 - **Privacy by design.** No tracking, no outside scripts or fonts, only the cookies it needs. It is built for teams in Germany and elsewhere in the EU, with the GDPR in mind ([more below](#privacy)).
-- **Project management, step by step.** Built today: projects and sub-projects, each with its own roles, fields and workflows; lists that you filter, group by status, person or any field, and keep as saved searches to share; and time on issues with a timer or by hand, with the working hours of each day as German law asks; the assistant, AI apps and agents; the timeline with Gantt charts, dependencies, work times and plan warnings; the privacy tools, backups, upgrades and signed releases; and boards, calendars, a map of how issues relate, releases, dashboards and searches by e-mail. Coming with the next version: documents ([what comes next](#what-comes-next)).
+- **Project management, step by step.** Built today: projects and sub-projects, each with its own roles, fields and workflows; lists that you filter, group by status, person or any field, and keep as saved searches to share; and time on issues with a timer or by hand, with the working hours of each day as German law asks; the assistant, AI apps and agents; the timeline with Gantt charts, dependencies, work times and plan warnings; the privacy tools, backups, upgrades and signed releases; boards, calendars, a map of how issues relate, releases, dashboards and searches by e-mail; and documents: folders, pages and files with versions, locks and search. Planned: teams and connections to other tools ([what comes next](#what-comes-next)).
 - **One team of people and AI agents.** Everything about a piece of work stays on its issue, so whoever picks it up next, a person or an agent, starts from what the last one knew. Agents and AI apps work on issues through MCP, with at most the rights of their person ([more below](#ai-agents-and-bugaboo-as-shared-memory)).
 
 ## A short tour
@@ -142,18 +142,18 @@ The details are in the [decision record about agents](docs/adr/0029-ai-agents.md
 
 In the order of the [roadmap](docs/04-milestones.md):
 
-1. **Documents:** the documents of each project, as first-class as issues. They are built and come with version 0.7.0.
-2. **Then:** teams and connections to other tools, tools for administrators, and live updates.
+1. **Teams and connections to other tools:** company sign-in, automation hooks and the rest of the assistant.
+2. **Then:** tools for administrators, and live updates.
 
 Every planned feature is in the [feature list](docs/01-feature-list.md).
 
 ## Where it stands
 
 <p align="center">
-  <img src="docs/media/roadmap.svg" alt="The 16 milestones M0 to M15 as tiles with their number of features: M0 to M10 are done, M11 (documents) is next" width="100%">
+  <img src="docs/media/roadmap.svg" alt="The 16 milestones M0 to M15 as tiles with their number of features: M0 to M11 are done, M12 (teams, integrations and AI 1.0) is next" width="100%">
 </p>
 
-Eleven of the 16 milestones are done, and releases are out ([releases](https://github.com/Nusi42/Bugaboo/releases)). The version number counts toward the plan ([how](docs/adr/0040-version-numbers.md)): today it is **0.6.1**, **0.9.0** will mean that every planned feature is built, and **1.0.0** comes after the last milestone.
+Twelve of the 16 milestones are done, and releases are out ([releases](https://github.com/Nusi42/Bugaboo/releases)). The version number counts toward the plan ([how](docs/adr/0040-version-numbers.md)): today it is **0.7.0**, **0.9.0** will mean that every planned feature is built, and **1.0.0** comes after the last milestone.
 
 ## Try it
 

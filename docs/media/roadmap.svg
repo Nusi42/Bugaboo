@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" data-total="225" data-done="167" viewBox="0 0 1280 210" width="1280" height="210" role="img" aria-labelledby="title desc">
+<svg xmlns="http://www.w3.org/2000/svg" data-total="225" data-done="178" viewBox="0 0 1280 210" width="1280" height="210" role="img" aria-labelledby="title desc">
   <title id="title">Roadmap</title>
-  <desc id="desc">The sixteen milestones from M0 to M15. M0 to M10 are done, M11 is next. Version 0.9.0 means every feature is built, version 1.0.0 follows the last milestone.</desc>
+  <desc id="desc">The sixteen milestones from M0 to M15. M0 to M11 are done, M12 is next. Version 0.9.0 means every feature is built, version 1.0.0 follows the last milestone.</desc>
   <style>
     /* The colors are the values of the tokens of the default themes (Daylight and Dusk) in design/theme.kdl,
        under the names of the tokens; a test (web/tooling/roadmap.test.ts) keeps them the same, and keeps
@@ -115,13 +115,13 @@
     <text class="code" x="833.5" y="98" text-anchor="middle">M10</text>
     <text class="count" x="833.5" y="121" text-anchor="middle">10</text>
   </g>
-  <g class="next" data-milestone="M11" data-features="11">
+  <g class="done" data-milestone="M11" data-features="11">
     <title>M11: Documents, 11 features</title>
     <rect class="tile" x="877" y="70" width="71" height="64" rx="12"/>
     <text class="code" x="912.5" y="98" text-anchor="middle">M11</text>
     <text class="count" x="912.5" y="121" text-anchor="middle">11</text>
   </g>
-  <g class="later" data-milestone="M12" data-features="16">
+  <g class="next" data-milestone="M12" data-features="16">
     <title>M12: Teams, integrations and AI 1.0, 16 features</title>
     <rect class="tile" x="956" y="70" width="71" height="64" rx="12"/>
     <text class="code" x="991.5" y="98" text-anchor="middle">M12</text>
@@ -145,12 +145,12 @@
     <text class="code" x="1228.5" y="98" text-anchor="middle">M15</text>
     <text class="count" x="1228.5" y="121" text-anchor="middle">2</text>
   </g>
-  <line class="flag-line" x1="873" y1="48" x2="873" y2="68"/>
-  <text class="flag" x="873" y="38" text-anchor="middle">Now: 0.6.1</text>
+  <line class="flag-line" x1="952" y1="48" x2="952" y2="68"/>
+  <text class="flag" x="952" y="38" text-anchor="middle">Now: 0.7.0</text>
   <line class="flag-line" x1="1193" y1="48" x2="1193" y2="68"/>
-  <text class="flag" x="1193" y="38" text-anchor="end">0.9.0: every feature is built</text>
+  <text class="flag" x="1272" y="38" text-anchor="end">0.9.0: every feature is built</text>
   <rect class="track" x="4" y="152" width="1272" height="14" rx="7"/>
-  <rect class="bar" x="4" y="152" width="944.1" height="14" rx="7"/>
+  <rect class="bar" x="4" y="152" width="1006.3" height="14" rx="7"/>
   <text class="legend" x="8" y="196">Tiles: milestones with the number of features each brings. Filled: done. Outlined: next.</text>
   <text class="legend" x="1272" y="196" text-anchor="end">1.0.0 follows M15</text>
 </svg>
