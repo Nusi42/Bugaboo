@@ -21,7 +21,7 @@
 
 <sub>The pictures on this page show **Quillmoor Cycle Works, a made-up bicycle workshop**, with made-up people. Its repairs, frames, orders and open day are only the example. The top picture shows its list in the four themes of the app. The picture of the timeline shows the plan of a mobile app in the sample organization that comes with Bugaboo, also made up.</sub>
 
-> **Before version 1.0.** Version 0.6.1 is a free public preview: what you see below works and is tested. Documents are the part being built next.
+> **Before version 1.0.** Version 0.6.1 is a free public preview: what you see below works and is tested. Documents are built and come with the next version.
 
 ## Who it is for
 
@@ -30,7 +30,7 @@ Bugaboo is for a team that wants to keep track of its work in one place it owns:
 - **One program to install.** The server and the app in the browser are one program, with its database built in. No cloud account, no outside service.
 - **Plain words for everyone.** The screens are written for people who are not experts, with the same words everywhere ([glossary](docs/glossary.md)). It works with a keyboard and a screen reader, and on phones, tablets and computers alike.
 - **Privacy by design.** No tracking, no outside scripts or fonts, only the cookies it needs. It is built for teams in Germany and elsewhere in the EU, with the GDPR in mind ([more below](#privacy)).
-- **Project management, step by step.** Built today: projects and sub-projects, each with its own roles, fields and workflows; lists that you filter, group by status, person or any field, and keep as saved searches to share; and time on issues with a timer or by hand, with the working hours of each day as German law asks; the assistant, AI apps and agents; the timeline with Gantt charts, dependencies, work times and plan warnings; the privacy tools, backups, upgrades and signed releases; and boards, calendars, a map of how issues relate, releases, dashboards and searches by e-mail. Planned: documents ([what comes next](#what-comes-next)).
+- **Project management, step by step.** Built today: projects and sub-projects, each with its own roles, fields and workflows; lists that you filter, group by status, person or any field, and keep as saved searches to share; and time on issues with a timer or by hand, with the working hours of each day as German law asks; the assistant, AI apps and agents; the timeline with Gantt charts, dependencies, work times and plan warnings; the privacy tools, backups, upgrades and signed releases; and boards, calendars, a map of how issues relate, releases, dashboards and searches by e-mail. Coming with the next version: documents ([what comes next](#what-comes-next)).
 - **One team of people and AI agents.** Everything about a piece of work stays on its issue, so whoever picks it up next, a person or an agent, starts from what the last one knew. Agents and AI apps work on issues through MCP, with at most the rights of their person ([more below](#ai-agents-and-bugaboo-as-shared-memory)).
 
 ## A short tour
@@ -142,7 +142,7 @@ The details are in the [decision record about agents](docs/adr/0029-ai-agents.md
 
 In the order of the [roadmap](docs/04-milestones.md):
 
-1. **Documents:** the documents of each project, as first-class as issues.
+1. **Documents:** the documents of each project, as first-class as issues. They are built and come with version 0.7.0.
 2. **Then:** teams and connections to other tools, tools for administrators, and live updates.
 
 Every planned feature is in the [feature list](docs/01-feature-list.md).
