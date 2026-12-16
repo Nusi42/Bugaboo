@@ -119,7 +119,7 @@ reason = "the box adds up or groups the issues of its search over the biggest pr
 [known_gaps.dashboard-box-open-bugs-by-priority.sqlite]
 p95_ms_at_most = 2250
 follow_up = "M10-F151"
-reason = "the box adds up or groups the issues of its search over the biggest project and reads every row of it, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11). On SQLite with 1 M issues the box Open bugs by priority of the biggest project often does not load: its search takes about two seconds and is then stopped by the time limit (search.too-slow); in the one quiet measurement (2026-12-16) all three were stopped. Its p95 is the time until the stop, not the time of an answer."
+reason = "the box adds up or groups the issues of its search over the biggest project and reads every row of it, the same cause as M10-F150; accepted on 2026-11-28, to be cut in M11 (numbers: architecture section 11). At the exit of M11 it often did not load, so a p95 near this limit is the time until the search is stopped, not the time of an answer (the same section)."
 
 [known_gaps.dashboard-box-progress-of-a-release.sqlite]
 p95_ms_at_most = 1250
