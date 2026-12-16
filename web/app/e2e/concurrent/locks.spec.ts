@@ -21,13 +21,16 @@ import {
   typeUnderLock,
 } from "../support/description.ts";
 import { expect, test } from "../support/fixtures.ts";
-import { type Instance } from "../support/server.ts";
+import { type Instance, onFirstAddressOfLocalhost } from "../support/server.ts";
 import { issueOf, savedNote } from "../support/issues.ts";
 
 // Ten people at the same time, the screens (architecture §11, M3 WP-10, TEST-CONCURRENT and
 // TEST-EDIT-LOCKS): the people look at the pages, and the tests read what the pages tell them.
 
-test.use({ preparation: { run: prepareCrowd } });
+test.use({
+  preparation: { run: prepareCrowd },
+  serverSettings: await onFirstAddressOfLocalhost(),
+});
 test.describe.configure({ mode: "serial" });
 
 /**

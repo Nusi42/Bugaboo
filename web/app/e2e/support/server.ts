@@ -1,4 +1,5 @@
 import { execFile, spawn } from "node:child_process";
+import { lookup } from "node:dns/promises";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -48,6 +49,19 @@ const generousLimits: Settings = {
   BUGABOO_SIGN_IN_ATTEMPTS_PER_MINUTE: "100000",
   BUGABOO_SIGN_IN_FAILURES_PER_MINUTE: "100000",
 };
+
+/**
+ * Lets the server of a file listen on the address that `localhost` names first: `::1` where the
+ * computer has IPv6, in place of `127.0.0.1`. WebKit on Windows tries IPv6 first and waits 200 ms
+ * before each connection to `127.0.0.1`, and it opens a connection for about every request, so each
+ * page takes it about ten seconds (measured, architecture §11). Only for a file in which several
+ * people act in WebKit at once: all the WebKit tests at that speed leave more connections behind
+ * than `MOST_LEFTOVER_CONNECTIONS` allows.
+ */
+export async function onFirstAddressOfLocalhost(): Promise<Settings> {
+  const { address } = await lookup("localhost");
+  return { BUGABOO_ADDRESS: address };
+}
 
 /** The program that `cargo build` made (`BB_SERVER_BIN` names another one). */
 function program(): string {
