@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 
 import { issueAddress, paths } from "../src/shared/paths.ts";
-import { ada } from "./support/accounts.ts";
+import { ada, bob } from "./support/accounts.ts";
 import {
   ask,
   assistantButton,
@@ -25,6 +25,7 @@ import { prepareWeb } from "./support/issues.ts";
 import { screenshotFolder, shoot } from "./support/screenshots.ts";
 
 // The assistant and setting up AI in the four themes, computer and phone, for the review of M7 (WP-10).
+// One person may ask ten questions in a minute (SEC-14), so two people ask, each of them fewer.
 // They are only taken when `BB_SCREENSHOT_DIR` names the folder they go to.
 test.skip(screenshotFolder === undefined, "Set BB_SCREENSHOT_DIR to take the screenshots.");
 test.use({ preparation: { run: prepareWeb } });
@@ -127,10 +128,7 @@ test("the issue page with AI on and the button", async ({ page, server }) => {
   await model.close();
 });
 
-test("the panel: empty, with an answer, with a card, after Apply, and the close question", async ({
-  page,
-  server,
-}) => {
+test("the panel: empty, with an answer, and with a card", async ({ page, server }) => {
   const model = await startFakeModel();
   await setUpAssistant(server, model);
   await signIn(page, ada);
@@ -153,6 +151,13 @@ test("the panel: empty, with an answer, with a card, after Apply, and the close 
     await ask(page, "Raise the priority of WEB-1.");
     await expect(card(page)).toBeVisible();
   });
+  await model.close();
+});
+
+test("the panel: the close question, and the card after Apply", async ({ page, server }) => {
+  const model = await startFakeModel();
+  await setUpAssistant(server, model);
+  await signIn(page, bob);
   await inFourChosenThemes(page, "panel-close-question", MILESTONE, paths.appearance, async () => {
     model.will({ text: "An answer." });
     await page.goto(issueAddress("WEB-1"));
@@ -197,7 +202,7 @@ test("the documents the assistant read, under its answer", async ({ page, server
   const model = await startFakeModel();
   await setUpAssistant(server, model);
   await willReadAPage(server, model);
-  await signIn(page, ada);
+  await signIn(page, bob);
   await page.goto(issueAddress("WEB-1"));
   const panel = await openAssistant(page);
   await ask(page, "How is a release made?");

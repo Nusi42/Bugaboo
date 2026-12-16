@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 
 import { issueAddress } from "../src/shared/paths.ts";
-import { ada } from "./support/accounts.ts";
+import { ada, bob } from "./support/accounts.ts";
 import {
   ask,
   assistantButton,
@@ -24,6 +24,8 @@ import { prepareWeb } from "./support/issues.ts";
 // The assistant panel (AI-10, AI-05, COMP-08, M7 WP-10): it opens from the top bar, says what it looks
 // at and where its answers come from, labels every answer, and shows a proposed change as a card that
 // saves nothing until Apply. The model is a fake on this computer that says what each test scripts.
+// One person may ask ten questions in a minute (SEC-14), and the tests of this file ask more than
+// that in less: so two people ask, each of them fewer than ten.
 
 test.use({ preparation: { run: prepareWeb } });
 test.describe.configure({ mode: "serial" });
@@ -193,7 +195,7 @@ test("ai_10 closing the panel with a conversation asks first", async ({ page, se
   const model = await startFakeModel();
   await setUpAssistant(server, model);
   model.will({ text: "An answer." });
-  await signIn(page, ada);
+  await signIn(page, bob);
   await page.goto(issueAddress("WEB-1"));
   const panel = await openAssistant(page);
   // Nothing to lose yet: the panel closes at once.
@@ -249,7 +251,7 @@ test("doc_09 the answer names the pages the assistant read, each a link to its p
   const model = await startFakeModel();
   await setUpAssistant(server, model);
   const checklist = await willReadAPage(server, model);
-  await signIn(page, ada);
+  await signIn(page, bob);
   await page.goto(issueAddress("WEB-1"));
   const panel = await openAssistant(page);
   await ask(page, "How is a release made?");
