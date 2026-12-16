@@ -60,24 +60,24 @@ export async function waitUntilReady(
   ask: Ask,
   server: Waited,
   limitMs = START_LIMIT_MS,
-  started = Date.now(),
-  pause = FIRST_PAUSE_MS,
-  last = "there was none",
 ): Promise<void> {
-  if (server.exited()) {
-    throw new Error(`The server stopped while starting:\n${server.output()}`);
-  }
-  if (Date.now() - started > limitMs) {
-    const said = server.output();
-    throw new Error(
-      `The server did not answer within ${String(limitMs)} ms. The last question: ${last}. ` +
-        (said === "" ? "The program said nothing yet." : `The program said:\n${said}`),
-    );
-  }
-  const instead = await ask();
-  if (instead !== undefined) {
-    await sleep(pause);
-    const longer = Math.min(pause * 2, LONGEST_PAUSE_MS);
-    await waitUntilReady(ask, server, limitMs, started, longer, instead);
-  }
+  const started = Date.now();
+  const askAgain = async (pause: number, last: string): Promise<void> => {
+    if (server.exited()) {
+      throw new Error(`The server stopped while starting:\n${server.output()}`);
+    }
+    if (Date.now() - started > limitMs) {
+      const said = server.output();
+      throw new Error(
+        `The server did not answer within ${String(limitMs)} ms. The last question: ${last}. ` +
+          (said === "" ? "The program said nothing yet." : `The program said:\n${said}`),
+      );
+    }
+    const instead = await ask();
+    if (instead !== undefined) {
+      await sleep(pause);
+      await askAgain(Math.min(pause * 2, LONGEST_PAUSE_MS), instead);
+    }
+  };
+  await askAgain(FIRST_PAUSE_MS, "there was none");
 }

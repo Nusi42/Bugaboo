@@ -24,22 +24,31 @@ function answerOf(thing: unknown, name: string, given: readonly unknown[]): unkn
   return typeof method === "function" ? Reflect.apply(method, thing, given) : undefined;
 }
 
+/** What is said when the way to the switches of Playwright is gone. */
+const NO_WAY_ANY_MORE =
+  "This version of Playwright does not tell the switches it starts Chromium with: " +
+  "find the new way in web/tooling/chromium.ts.";
+
+/** What the part of Playwright that starts the browser `type` answers for its switches. */
+async function askedOf(type: object): Promise<unknown> {
+  const starter = answerOf(Reflect.get(type, "_connection"), "toImpl", [type]);
+  return await answerOf(starter, "defaultArgs", [{ args: [] }, false, ""]);
+}
+
 /**
  * The switches that Playwright itself starts Chromium with. Playwright has no public way to ask for
  * them, so they are asked of the part of it that starts the browser: a copy of its list here would
  * be out of date after an update without anybody seeing it. When an update takes this way away, the
  * browser tests do not start and the error says so.
  */
-async function switchesOfPlaywright(): Promise<readonly string[]> {
-  const starter = answerOf(Reflect.get(chromium, "_connection"), "toImpl", [chromium]);
-  const switches = await answerOf(starter, "defaultArgs", [{ args: [] }, false, ""]);
-  if (Array.isArray(switches)) {
-    return switches.map(String);
+export async function switchesOfPlaywright(type: object = chromium): Promise<readonly string[]> {
+  const switches = await askedOf(type).catch((cause: unknown) => {
+    throw new Error(NO_WAY_ANY_MORE, { cause });
+  });
+  if (!Array.isArray(switches)) {
+    throw new TypeError(NO_WAY_ANY_MORE);
   }
-  throw new Error(
-    "This version of Playwright does not tell the switches it starts Chromium with: " +
-      "find the new way in web/tooling/chromium.ts.",
-  );
+  return switches.map(String);
 }
 
 /** The switch of Playwright that names features to leave out, with one more feature in it. */

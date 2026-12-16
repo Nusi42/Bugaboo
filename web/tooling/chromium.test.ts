@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { chromiumStart, withoutFeature } from "./chromium.ts";
+import { chromiumStart, switchesOfPlaywright, withoutFeature } from "./chromium.ts";
 import { repoRoot } from "./ports.ts";
 
 describe("the start of Chromium", () => {
@@ -41,5 +41,22 @@ describe("the start of Chromium", () => {
     for (const start of starts) {
       expect(start).toContain("...chromiumStart");
     }
+  });
+});
+
+describe("the way to the switches of Playwright", () => {
+  it("is missed with words that say where to look", async () => {
+    await expect(switchesOfPlaywright({})).rejects.toThrow("find the new way");
+  });
+
+  it("gives the same words and the cause when it fails", async () => {
+    const cause = new TypeError("the options are of another shape");
+    const toImpl = () => {
+      throw cause;
+    };
+    const type = { _connection: { toImpl } };
+    const asked = switchesOfPlaywright(type);
+    await expect(asked).rejects.toThrow("find the new way");
+    await expect(asked).rejects.toHaveProperty("cause", cause);
   });
 });
