@@ -27,12 +27,19 @@ const WITH_A_HOLDER = `
   setTimeout(() => {}, ${String(HOLDER_LIVES_MS)});
 `;
 
-/** Ends at once; the last line comes a moment after its end, through the pipe it leaves behind. */
+/**
+ * Ends once the program it started runs and has said so; that one says the last line a moment
+ * after the end, through the pipe that is left behind.
+ */
 const WITH_A_LAST_WORD = `
   const { spawn } = require("node:child_process");
-  const late = "setTimeout(() => console.log('the last line'), 300)";
-  const stdio = ["ignore", "inherit", "inherit"];
-  spawn(process.execPath, ["-e", late], { stdio, detached: true }).unref();
+  const late = \`
+    process.once("disconnect", () => setTimeout(() => console.log("the last line"), 300));
+    process.send("running");
+  \`;
+  const stdio = ["ignore", "inherit", "inherit", "ipc"];
+  const speaker = spawn(process.execPath, ["-e", late], { stdio, detached: true });
+  speaker.once("message", () => process.exit());
 `;
 
 describe("the end of a started program", () => {
@@ -44,6 +51,7 @@ describe("the end of a started program", () => {
     try {
       await started.end();
       expect(performance.now() - before).toBeLessThan(HOLDER_LIVES_MS / 2);
+      expect(started.exited()).toBe(true);
     } finally {
       process.kill(holder);
     }

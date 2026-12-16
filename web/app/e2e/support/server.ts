@@ -74,6 +74,9 @@ const KEPT_OUTPUT_CHARS = 1_000_000;
  */
 const LAST_OUTPUT_WITHIN_MS = 2000;
 
+/** How long a program that was asked to end may take before it is ended by force. */
+const ENDS_WITHIN_MS = 5000;
+
 /** A started program: whether it has ended, what it said, and a way to end it. */
 interface Launched {
   readonly exited: () => boolean;
@@ -106,12 +109,17 @@ export function launch(executable: string, args: readonly string[], env: Setting
     });
   });
   return {
-    exited: () => child.exitCode !== null,
+    // A program that a signal ended has no exit code.
+    exited: () => child.exitCode !== null || child.signalCode !== null,
     output: () => said,
     end: async () => {
       child.kill();
-      await Promise.race([ended, sleep(5000).then(() => child.kill("SIGKILL"))]);
+      const byForce = setTimeout(() => {
+        child.kill("SIGKILL");
+      }, ENDS_WITHIN_MS);
       await ended;
+      // A timer that is left would keep this program running.
+      clearTimeout(byForce);
       await Promise.race([allSaid, sleep(LAST_OUTPUT_WITHIN_MS, undefined, { ref: false })]);
       // A pipe that is still held would keep this program running.
       child.stdout.destroy();
