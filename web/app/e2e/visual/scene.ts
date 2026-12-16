@@ -1,8 +1,8 @@
-import { gridColumns } from "@bugaboo/api-client";
+import { dataOf, gridColumns } from "@bugaboo/api-client";
 
 import { filled, paths, routeParam } from "../../src/shared/paths.ts";
 import { viewports } from "../../../tooling/viewports.ts";
-import { signInThroughApi } from "../support/accounts.ts";
+import { signInThroughApi, type ApiSession } from "../support/accounts.ts";
 import { readyMadeBox } from "../support/dashboard-issues.ts";
 import { createDashboard, type AskedBox } from "../support/dashboards.ts";
 import { sampleAdministrator } from "../support/sample.ts";
@@ -58,14 +58,48 @@ function placed(asked: readonly AskedBox[]): AskedBox[] {
   });
 }
 
-/** Creates the dashboard with the four ready-made boxes, as its administrator. */
-export async function createDashboardOfPictures(server: Instance): Promise<void> {
+/** The setting that says how many days the server keeps a notification. */
+const KEPT_DAYS = "keeping.notification-days";
+
+/** Lets the server keep notifications for the longest time the setting takes, which the server names. */
+async function keepNotifications(admin: ApiSession): Promise<void> {
+  const { settings } = dataOf(await admin.client.GET("/api/v1/settings"));
+  const longest = settings.find(({ key }: { readonly key: string }) => key === KEPT_DAYS)?.bounds
+    ?.most;
+  if (longest === undefined) {
+    throw new RangeError(`The server names no longest time for the setting ${KEPT_DAYS}.`);
+  }
+  dataOf(
+    await admin.client.PUT("/api/v1/settings/{key}", {
+      params: { path: { key: KEPT_DAYS } },
+      body: { value: longest },
+    }),
+  );
+}
+
+/**
+ * Prepares the server of the pictures as the administrator of the fixed sample. The sample ends at a fixed moment and
+ * the server deletes old notifications by the real date, so with the usual 90 days the number of unread notifications
+ * would fall from one day to the next: they are kept for as long as the setting allows.
+ */
+export async function prepareForPictures(
+  server: Instance,
+  prepare: (admin: ApiSession) => Promise<void>,
+): Promise<void> {
   const admin = await signInThroughApi(server, sampleAdministrator("fixed"));
   try {
-    const asked = await Promise.all(boxes.map((which) => readyMadeBox(admin, which)));
-    const made = await createDashboard(admin, "Pictures", placed(asked));
-    dashboard = filled(paths.dashboard, routeParam.dashboard, made.id);
+    await keepNotifications(admin);
+    await prepare(admin);
   } finally {
     await admin.dispose();
   }
+}
+
+/** Creates the dashboard with the four ready-made boxes, as its administrator. */
+export async function createDashboardOfPictures(server: Instance): Promise<void> {
+  await prepareForPictures(server, async (admin) => {
+    const asked = await Promise.all(boxes.map((which) => readyMadeBox(admin, which)));
+    const made = await createDashboard(admin, "Pictures", placed(asked));
+    dashboard = filled(paths.dashboard, routeParam.dashboard, made.id);
+  });
 }

@@ -1,12 +1,12 @@
 import { dataOf } from "@bugaboo/api-client";
 import { type Page } from "@playwright/test";
 
-import { signInThroughApi, type ApiSession, type Instance } from "../support/accounts.ts";
+import { type ApiSession, type Instance } from "../support/accounts.ts";
 import { createDocument, DOCUMENTS_PROJECT } from "../support/documents.ts";
 import { createIssue } from "../support/issues.ts";
 import { deleteDocument, savePage, textFile, uploadFile } from "../support/document-files-scene.ts";
-import { sampleAdministrator } from "../support/sample.ts";
 import { picturedAt } from "./clock.ts";
+import { prepareForPictures } from "./scene.ts";
 
 // What the pictures of the document screens are taken of (architecture §11, *Visual tests*): a few folders, pages and a
 // file of the project Website of the fixed sample, made through the API with invented people's work only, a page with
@@ -82,8 +82,7 @@ async function createPages(admin: ApiSession): Promise<string> {
 
 /** Makes the documents of the pictures as the administrator of the fixed sample. */
 export async function createDocumentsOfPictures(server: Instance): Promise<void> {
-  const admin = await signInThroughApi(server, sampleAdministrator("fixed"));
-  try {
+  await prepareForPictures(server, async (admin) => {
     const howTos = await createPages(admin);
     made.file = await uploadFile(admin, textFile(named.file, "Wireframes of the sign-in screen."), {
       folder: howTos,
@@ -102,9 +101,7 @@ export async function createDocumentsOfPictures(server: Instance): Promise<void>
       text: "Nothing of this is used any more.\n",
     });
     await deleteDocument(admin, notes);
-  } finally {
-    await admin.dispose();
-  }
+  });
 }
 
 const MS_PER_HOUR = 3_600_000;
