@@ -477,7 +477,7 @@ reason = "The files of the build are at most as many as the kinds of file the co
 route = "GET /api/v1/admin/backups"
 property = "files"
 whole_value = true
-reason = "The backup files of the folder: the rotation keeps the newest of `backups.keep-daily` days and `backups.keep-weekly` weeks and deletes the rest every night (ADR-0046, decision 3), so the list stays small by its own rule, and the page lists all of them at once (M9-F15)."
+reason = "The backup files of the folder: the rotation keeps the newest of `backups.keep-daily` days and `backups.keep-weekly` weeks, keeps each backup made by hand for `backups.keep-daily` days, and deletes the rest every night (ADR-0046, decision 3), so the list stays small by its own rule, and the page lists all of them at once (M9-F15)."
 
 [[exempt]]
 route = "GET /api/v1/admin/backups"

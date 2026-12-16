@@ -146,9 +146,8 @@ async function removeWhileTheyWork(steps: Steps, person: ApiSession, work: Work)
 }
 
 /**
- * Copies the backup of that name out of the data folder as soon as it is made: the daily round of
- * backups deletes it when it makes a newer one on the same day (ADR-0046, decision 3), and a long
- * run may go past the hour of that round.
+ * Copies the backup of that name out of the data folder as soon as it is made, so the run
+ * does not depend on what becomes of the backup before its end.
  */
 export async function keepBackup(dataDir: string, name: string, copy: string): Promise<void> {
   await copyFile(backupIn(dataDir, name), copy);

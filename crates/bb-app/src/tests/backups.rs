@@ -146,6 +146,8 @@ async fn ops_07_a_backup_now_is_recorded_with_its_line_in_the_security_log() -> 
     assert_eq!(list.runs.len(), 1);
     assert_eq!(list.runs[0].event, BackupEvent::Made);
     assert_eq!(list.runs[0].maker, BackupMaker::Person);
+    // Its name says that it was made by hand, also when a restore takes the record away.
+    assert_eq!(list.files[0].name.purpose, Purpose::ByHand);
     assert_eq!(list.runs[0].person, Some(world.admin.person.id));
     // The person who pressed the button is named once, the way *Who sees people* shows them.
     assert_eq!(list.people.len(), 1);
@@ -244,6 +246,7 @@ async fn ops_07_the_schedule_keeps_seven_daily_and_four_weekly_backups() -> Outc
         world.clock.advance(DAY);
     }
     let kept = names(&world.backups);
+    assert!(kept.iter().all(|name| name.purpose == Purpose::Regular));
     // The newest of each of seven days, and of each week before them up to four weeks.
     assert!((8..=10).contains(&kept.len()), "{kept:?}");
     let newest = kept
@@ -259,6 +262,31 @@ async fn ops_07_the_schedule_keeps_seven_daily_and_four_weekly_backups() -> Outc
         assert!(days.contains(&day), "day {day} is kept: {days:?}");
     }
     assert!(days.iter().all(|day| *day < 28), "{days:?}");
+    Ok(())
+}
+
+#[tokio::test]
+async fn ops_07_a_backup_made_by_hand_stays_its_days_through_the_rounds() -> Outcome {
+    let world = World::new().await?;
+    backed_up(&world).await?;
+    let by_hand = |world: &World| {
+        names(&world.backups)
+            .iter()
+            .any(|name| name.purpose == Purpose::ByHand)
+    };
+    // Ten minutes later a round makes the backup of the same day: the daily one, or the one a few
+    // minutes after a start of the server.
+    world.clock.advance(600);
+    world.ctx().backup_round(None).await?;
+    assert_eq!(names(&world.backups).len(), 2);
+    for day in 1..=6 {
+        world.clock.advance(DAY);
+        world.ctx().backup_round(None).await?;
+        assert!(by_hand(&world), "day {day}");
+    }
+    world.clock.advance(DAY);
+    world.ctx().backup_round(None).await?;
+    assert!(!by_hand(&world), "it goes after its seven days");
     Ok(())
 }
 

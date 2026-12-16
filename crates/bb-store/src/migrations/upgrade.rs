@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use bb_core::backup::name::Purpose;
+use bb_core::backup::run::BackupMaker;
 use jiff::Timestamp;
 
 use super::{ALL, Definition, check, lacks_some, record_table};
@@ -131,7 +131,7 @@ impl Database {
                 .map_err(UpgradeError::NotStarted),
             Due::Some => {
                 let backup = self
-                    .create_backup(places, Purpose::BeforeUpgrade, now)
+                    .create_backup(places, BackupMaker::Upgrade.purpose(), now)
                     .await
                     .map_err(UpgradeError::BackupFailed)?;
                 tracing::info!("backup created before the upgrade");

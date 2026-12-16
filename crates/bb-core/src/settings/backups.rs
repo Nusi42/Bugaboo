@@ -20,7 +20,8 @@ settings! {
         lockable: false,
     }
 
-    /// How many days keep their newest backup.
+    /// How many days keep their newest backup, and for how many days each backup made by hand is
+    /// kept.
     BACKUPS_KEEP_DAILY: Integer = {
         key: "backups.keep-daily",
         name: message::SETTING_BACKUPS_KEEP_DAILY_NAME,

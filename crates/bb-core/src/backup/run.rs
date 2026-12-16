@@ -5,7 +5,7 @@
 
 use jiff::Timestamp;
 
-use super::name::BackupName;
+use super::name::{BackupName, Purpose};
 use crate::event::{Actor, Channel, DomainEvent, EntityKind, EntityRef, FieldChange, InvalidKind};
 use crate::id::{BackupId, EntityId, EventId, UserId};
 use crate::personal::{Entity, NotPersonal};
@@ -67,6 +67,19 @@ words! {
         Person => "person",
         /// A new program, before it changed the database of an older one (ADR-0046, decision 5).
         Upgrade => "upgrade",
+    }
+}
+
+impl BackupMaker {
+    /// What a backup of this maker is made for, as its name says. Only the backup a restore makes
+    /// of the present first has a purpose of its own ([`Purpose::BeforeRestore`]).
+    #[must_use]
+    pub const fn purpose(self) -> Purpose {
+        match self {
+            Self::Schedule => Purpose::Regular,
+            Self::CommandLine | Self::Person => Purpose::ByHand,
+            Self::Upgrade => Purpose::BeforeUpgrade,
+        }
     }
 }
 

@@ -4739,7 +4739,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "keep-kind.why.backups",
-        "Getting everything back after a loss; the newest backups of the days and weeks the settings of backups say are kept whatever their age, and a backup created before a restore is kept as long as the security log",
+        "Getting everything back after a loss; the newest backups of the days and weeks the settings of backups say are kept whatever their age, a backup created by hand is kept for at least as many days as daily backups, and a backup created before a restore is kept as long as the security log",
     ),
     (
         "keep-kind.why.data-exports",
@@ -9808,7 +9808,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "setting.backups.keep-daily.help",
-        "How many days keep their newest backup. Older ones are deleted when the next backup is created.",
+        "How many days keep their newest backup. A backup created by hand is kept for at least as many days. Older ones are deleted when the next backup is created.",
     ),
     ("setting.backups.keep-daily.name", "Daily backups to keep"),
     (

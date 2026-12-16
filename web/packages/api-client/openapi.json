@@ -27226,7 +27226,7 @@
           },
           "name": {
             "type": "string",
-            "description": "The name of the file, such as `bugaboo-20261118T031500Z-0.6.0.backup`."
+            "description": "The name of the file, such as `bugaboo-20261118T031500Z-0.6.0.backup`, or\n`bugaboo-by-hand-20261118T031500Z-0.7.0.backup` for one a person made."
           },
           "size": {
             "type": "integer",

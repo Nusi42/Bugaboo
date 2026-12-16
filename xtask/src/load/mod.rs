@@ -10,8 +10,8 @@
 //! the run: the invariants are written there once, as they are for the test of the server. Then it
 //! restores the backup the administrator made at the middle of the run into a second database with
 //! `bugaboo restore` and runs `bb-load-check --restored` on that copy (architecture §11, "The long
-//! run"). It restores the copy of that backup the driver made at once, because the daily round of
-//! backups may delete the backup itself before the run ends. Without `--database` the run is made
+//! run"). It restores the copy of that backup the driver made at once, so it does not depend on
+//! what becomes of the backup itself before the run ends. Without `--database` the run is made
 //! on both.
 
 mod layout;
@@ -516,10 +516,10 @@ mod tests {
     }
 
     #[test]
-    fn ops_07_the_run_restores_its_own_copy_of_a_backup_the_daily_round_deleted() {
+    fn ops_07_the_run_restores_its_own_copy_of_a_backup_that_was_deleted() {
         let root = tempfile::tempdir().unwrap();
         let folder = RunFolder::at(root.path().join("run"));
-        // The backups folder is empty: the daily round deleted the backup of the run.
+        // The backups folder is empty: the backup of the run was deleted.
         fs::create_dir_all(folder.data().join(BACKUPS_FOLDER)).unwrap();
         let refused = backup_to_restore(&folder).unwrap_err().to_string();
         assert!(refused.contains("left no copy"), "{refused}");

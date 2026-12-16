@@ -970,7 +970,7 @@ export const messages = {
   "keep-kind.why.security-log": "Finding and explaining security problems",
   "keep-kind.name.backups": "Backups",
   "keep-kind.why.backups":
-    "Getting everything back after a loss; the newest backups of the days and weeks the settings of backups say are kept whatever their age, and a backup created before a restore is kept as long as the security log",
+    "Getting everything back after a loss; the newest backups of the days and weeks the settings of backups say are kept whatever their age, a backup created by hand is kept for at least as many days as daily backups, and a backup created before a restore is kept as long as the security log",
   "keep-kind.name.data-exports": "Data exports",
   "keep-kind.why.data-exports":
     "Giving a person the file of Download my data; the record of the file goes with it",

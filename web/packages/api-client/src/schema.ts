@@ -7737,7 +7737,10 @@ export interface components {
       before_restore: boolean;
       /** @description The moment of the copy: every change saved before it is in the backup. */
       moment: string;
-      /** @description The name of the file, such as `bugaboo-20261118T031500Z-0.6.0.backup`. */
+      /**
+       * @description The name of the file, such as `bugaboo-20261118T031500Z-0.6.0.backup`, or
+       *     `bugaboo-by-hand-20261118T031500Z-0.7.0.backup` for one a person made.
+       */
       name: string;
       /**
        * Format: int64

@@ -105,8 +105,9 @@ pub enum Period {
     Fixed(Length),
     /// The rotation of backups (ADR-0046, decision 3): it keeps the newest backup of each of the
     /// days and weeks the settings say, counted among the days and weeks that have a backup, and
-    /// deletes nothing by its age. The length is how far back they reach while a backup is made
-    /// every day; a record has no fixed last day ([`KeptUntil::NoFixedEnd`]).
+    /// deletes none of them by its age; one made by hand also stays for as many days as the setting
+    /// says, never longer than the length here. The length is how far back they reach while a
+    /// backup is made every day; a record has no fixed last day ([`KeptUntil::NoFixedEnd`]).
     Rotation {
         /// The setting that changes the period; its lower bound is the floor of the row.
         setting: &'static Setting<Integer>,

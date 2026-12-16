@@ -85,7 +85,7 @@ Besides the tests of the plan and the texts, the services are installed, started
 bugaboo.db   the built-in database (made by the store)
 files/       files of attachments and documents (with `files_store = "disk"`; with `s3` only uploads/ and previews/work/ stay here): uploads/ (files on their way), content/ (finished files, by the SHA-256 of the content), previews/ (the small pictures; previews/work/ is the working folder of the preview child)
 keys/        the master key and other secrets
-backups/     backups (`bugaboo-<moment>-<version>.backup`, `bugaboo-before-restore-…` and `bugaboo-before-upgrade-…`: a tar archive with `manifest.json`, the copy of the database, the files it points to and a copy of the replay list; no keys)
+backups/     backups (`bugaboo-<moment>-<version>.backup`, `bugaboo-by-hand-…`, `bugaboo-before-restore-…` and `bugaboo-before-upgrade-…`: a tar archive with `manifest.json`, the copy of the database, the files it points to and a copy of the replay list; no keys)
 tls/         the generated certificate and its key
 privacy/     replay.list, what a restore must not undo (ADR-0044, decision 8)
 server.lock  held by the running server, so a restore can tell that it runs

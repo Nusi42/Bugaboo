@@ -86,3 +86,15 @@ Enforced by: `ops_07_a_backup_now_answers_at_once_and_the_list_says_while_it_run
 ## Amendment (2026-12-04, files in S3-compatible storage)
 
 The maintainer took the recommendation of M11-Q12 of [the M11 plan](../milestones/M11/README.md); [ADR-0052](0052-virus-checks-and-s3-compatible-storage.md), decision 12 says why. A backup holds every file the database names, the files of documents and their versions included, whichever store holds them: they are read through the port and checked against their hash on the way, so a backup never holds bytes that are not what was stored. A restore writes them into the store the settings name, so a restore needs neither the old store nor the old data folder. Held-back content is in the backup with its state, so a restore keeps it held back. The length of a backup of a big store is written down beside the other lengths. Enforced by: ARCH-DB-PARITY (the backup and restore tests on both databases, with files in the fake S3-compatible store), TEST-UPLOADS, PERF-BENCH.
+
+## Amendment (2026-12-17, a backup made by hand is kept for its days)
+
+A long run of ten people showed what decision 3 means for a backup made by hand: an administrator makes one at 02:50 before a risky change, the daily round makes one at 03:00, after the change, and deletes the first, because only the newest backup of a day is kept. The round five minutes after a start of the server does the same. Decisions 1 and 3 are refined:
+
+- **The name says it.** A backup made with the button or with `bugaboo backup` is `bugaboo-by-hand-<moment>-<version>.backup`, with the moment and the version as in decision 1. The name says it and not only the record, because a restore of an older database takes the records away. Who makes a backup decides its name in one place (`BackupMaker::purpose`).
+- **The rotation adds to what it kept before.** Backups of the schedule and those made by hand go through the rule of the days and weeks together, as before; besides, each one made by hand stays for `backups.keep-daily` days from its moment. So nothing is deleted earlier than before: where the schedule is switched off, the newest backups of the days and weeks stay whatever their age, also when all were made by hand.
+- **Older files** keep their name and the rule of decision 3. A program older than this amendment does not read the new name: its rotation never deletes such a file. It refuses to restore it when the backup holds a migration it does not know (decision 4), which is so for every released version before this one.
+
+Kept as it was: a backup that went elsewhere with `--to` is outside the rotation.
+
+Enforced by: `ops_07_a_backup_made_by_hand_outlives_the_daily_one_of_the_same_day`, `ops_07_two_backups_made_by_hand_on_one_day_both_stay_their_days`, `ops_07_by_hand_alone_the_newest_of_the_days_and_weeks_stay_whatever_their_age` and `ops_07_a_backup_made_by_hand_changes_nothing_for_the_others` (`bb-core`); `ops_07_a_backup_made_by_hand_stays_its_days_through_the_rounds` and `ops_07_a_backup_now_is_recorded_with_its_line_in_the_security_log` (`bb-app`); `ops_07_the_commands_back_up_list_and_restore_an_installation` (`bb-server`).

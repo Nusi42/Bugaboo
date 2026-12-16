@@ -70,7 +70,7 @@ describe("test_concurrent the run keeps its own copy of the backup made at its m
     rmSync(folder, { recursive: true, force: true });
   });
 
-  it("still has the backup after the daily round deleted it", async () => {
+  it("still has the backup after it was deleted from the data folder", async () => {
     const made = join(folder, "data", "made");
     const copy = join(folder, "middle.backup");
     mkdirSync(made, { recursive: true });

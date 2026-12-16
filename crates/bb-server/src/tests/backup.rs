@@ -8,6 +8,7 @@ use super::super::files::tests::{add_file, installation_in_s3, objects_in, opene
 use super::super::secrets::tests::installation;
 use super::super::secrets::{export_keys, import_keys};
 use bb_app::files::FileStore as _;
+use bb_core::backup::name::Purpose;
 use bb_core::files::FileStoreKind;
 use bb_testing::s3::FakeS3;
 
@@ -29,6 +30,7 @@ async fn ops_07_the_commands_back_up_list_and_restore_an_installation() -> TestR
     backup(&backup_args(&store)).await?;
     let found = backups_in(&data.backups())?;
     assert_eq!(found.len(), 1);
+    assert_eq!(found[0].0.purpose, Purpose::ByHand);
     backup(&BackupArgs {
         command: Some(BackupCommand::List),
         ..backup_args(&store)

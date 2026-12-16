@@ -1,8 +1,11 @@
 //! The name of a backup file (ADR-0046, decision 1): `bugaboo-<moment>-<version>.backup`, the
-//! moment in UTC to the second (`20261118T031500Z`). The backup a restore makes of the present
-//! first is `bugaboo-before-restore-<moment>-<version>.backup`: the schedule's rotation does not
-//! delete it, only the keep period of the security log does (decision 4). The backup a new program
-//! makes before it migrates the database is `bugaboo-before-upgrade-<moment>-<version>.backup`, the
+//! moment in UTC to the second (`20261118T031500Z`). One made by hand, with the button or the
+//! command, is `bugaboo-by-hand-<moment>-<version>.backup`: the rotation keeps it longer (decision
+//! 3), and the name says so because a restore of an older database takes its record away. The
+//! backup a restore makes of the present first is
+//! `bugaboo-before-restore-<moment>-<version>.backup`: the schedule's rotation does not delete it,
+//! only the keep period of the security log does (decision 4). The backup a new program makes
+//! before it migrates the database is `bugaboo-before-upgrade-<moment>-<version>.backup`, the
 //! version being the new program's: the rotation keeps the newest few (decision 5). A name this
 //! module does not read (a file somebody put there) is never deleted by the rotation.
 
@@ -14,6 +17,8 @@ use jiff::tz::Offset;
 
 /// The start of every backup's name.
 const PREFIX: &str = "bugaboo-";
+/// What the name of a backup made by hand has after the prefix.
+const BY_HAND: &str = "by-hand-";
 /// What the name of a backup made before a restore has after the prefix.
 const BEFORE_RESTORE: &str = "before-restore-";
 /// What the name of a backup made before an upgrade has after the prefix.
@@ -26,8 +31,12 @@ const MOMENT: &str = "%Y%m%dT%H%M%SZ";
 /// What a backup was made for, as its name says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Purpose {
-    /// Made by the schedule, the command or the button: the rotation keeps or deletes it.
+    /// Made by the schedule, or by hand before the name told the two apart: the rotation keeps
+    /// the newest of the days and weeks.
     Regular,
+    /// Made by a person, with the button or the command: the rotation also keeps it for as many
+    /// days as it keeps daily backups.
+    ByHand,
     /// Made by a restore of what was there before: kept for the keep period of the security log.
     BeforeRestore,
     /// Made by a new program before it migrated the database: the newest few are kept.
@@ -39,6 +48,7 @@ impl Purpose {
     const fn word(self) -> &'static str {
         match self {
             Self::Regular => "",
+            Self::ByHand => BY_HAND,
             Self::BeforeRestore => BEFORE_RESTORE,
             Self::BeforeUpgrade => BEFORE_UPGRADE,
         }
@@ -71,10 +81,14 @@ impl BackupName {
     #[must_use]
     pub fn parse(file_name: &str) -> Option<Self> {
         let rest = file_name.strip_prefix(PREFIX)?.strip_suffix(EXTENSION)?;
-        let (purpose, rest) = [Purpose::BeforeRestore, Purpose::BeforeUpgrade]
-            .into_iter()
-            .find_map(|purpose| Some((purpose, rest.strip_prefix(purpose.word())?)))
-            .unwrap_or((Purpose::Regular, rest));
+        let (purpose, rest) = [
+            Purpose::ByHand,
+            Purpose::BeforeRestore,
+            Purpose::BeforeUpgrade,
+        ]
+        .into_iter()
+        .find_map(|purpose| Some((purpose, rest.strip_prefix(purpose.word())?)))
+        .unwrap_or((Purpose::Regular, rest));
         let (moment, version) = rest.split_once('-')?;
         if !is_version(version) {
             return None;
@@ -126,6 +140,12 @@ mod tests {
             "bugaboo-20261118T031500Z-0.6.0-rc.1.backup"
         );
         assert_eq!(BackupName::parse(&name.to_string()), Some(name));
+        let by_hand = BackupName::new(Purpose::ByHand, moment, "0.6.0");
+        assert_eq!(
+            by_hand.to_string(),
+            "bugaboo-by-hand-20261118T031500Z-0.6.0.backup"
+        );
+        assert_eq!(BackupName::parse(&by_hand.to_string()), Some(by_hand));
         let before = BackupName::new(Purpose::BeforeRestore, moment, "0.6.0");
         assert_eq!(
             before.to_string(),
@@ -144,6 +164,7 @@ mod tests {
     fn other_names_are_not_read_as_backups() {
         for name in [
             "bugaboo-before-0.6.0.backup",
+            "bugaboo-by-hand-0.6.0.backup",
             "bugaboo-20261118T031500Z-.backup",
             "bugaboo-20261118T031500Z-0.6.0.zip",
             "bugaboo-2026-11-18-0.6.0.backup",

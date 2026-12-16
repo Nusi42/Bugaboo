@@ -1,8 +1,9 @@
 //! The schedule of backups (`backups.daily`, ADR-0046 decision 3): every day at the quiet hour of
 //! the organization a backup, while the setting is on; then the backups the rotation no longer
-//! keeps are deleted (the newest of `backups.keep-daily` days and `backups.keep-weekly` weeks; a
-//! backup made before a restore after the keep period of the security log; of the backups made
-//! before an upgrade the newest `backups.keep-before-upgrade`; a name Bugaboo does not read never).
+//! keeps are deleted (the newest of `backups.keep-daily` days and `backups.keep-weekly` weeks, and
+//! one made by hand for `backups.keep-daily` days; a backup made before a restore after the keep
+//! period of the security log; of the backups made before an upgrade the newest
+//! `backups.keep-before-upgrade`; a name Bugaboo does not read never).
 
 use bb_core::backup::name::Purpose;
 use bb_core::backup::rotation::{Keep, to_delete};

@@ -9,7 +9,6 @@ use anyhow::anyhow;
 use bb_app::backups::record_backup_run;
 use bb_app::context::SystemIds;
 use bb_core::backup::manifest::BackupProblem;
-use bb_core::backup::name::Purpose;
 use bb_core::backup::run::{BackupEvent, BackupMaker, BackupRun, CreatedFile};
 use bb_core::event::{Actor, Channel};
 use bb_core::id::{BackupId, EventId};
@@ -113,18 +112,19 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
         return Ok(());
     }
     let now = Timestamp::now();
+    let maker = BackupMaker::CommandLine;
     let files = open_files(&settings, &data, &store.database, &store.keys).await?;
     let created = store
         .database
         .create_backup(
             &places(&data, folder, Arc::clone(&store.keys), files),
-            Purpose::Regular,
+            maker.purpose(),
             now,
         )
         .await
         .map_err(|error| anyhow!(message::backups_failed(error).render()))?;
     let storage = AuthStorage::new(store.database, store.keys, store.seal);
-    record_made(&storage, &created.file, BackupMaker::CommandLine, now).await?;
+    record_made(&storage, &created.file, maker, now).await?;
     output::line(
         &message::backups_created(message::BackupsCreated {
             name: &created.file.name.to_string(),

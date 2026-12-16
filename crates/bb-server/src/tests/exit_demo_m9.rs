@@ -86,7 +86,7 @@ async fn m9_exit_demo_4_a_backup_made_while_people_work_is_restored_with_everyth
     let found = backups_in(&data.backups())?;
     let made = found
         .iter()
-        .find(|(name, _, _)| name.purpose == Purpose::Regular)
+        .find(|(name, _, _)| name.purpose == Purpose::ByHand)
         .ok_or("the backup of the command is not there")?;
     restore(&RestoreArgs {
         store: store.clone(),

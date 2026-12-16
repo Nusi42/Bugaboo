@@ -1,7 +1,7 @@
 //! Backups as the use cases see them (OPS-07, ADR-0046 decisions 3 and 6): the list of the
 //! backups, *Create a backup now*, and the schedule that creates one every day at the quiet hour
-//! and keeps the newest of seven days and four weeks. Restoring is a command of the server, with
-//! the server stopped; no use case restores.
+//! and keeps the newest of seven days and four weeks, and each one made by hand for seven days.
+//! Restoring is a command of the server, with the server stopped; no use case restores.
 //!
 //! *Create a backup now* only asks: the job `backups.now` of the long lane makes the backup
 //! (ADR-0017), because a copy of a large organization takes far longer than a request may. The
@@ -16,7 +16,7 @@ mod schedule;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use bb_core::backup::name::{BackupName, Purpose};
+use bb_core::backup::name::BackupName;
 use bb_core::backup::run::{
     AskedBackupState, BackupEvent, BackupMaker, BackupRun, asked_changes, entity_of,
 };
@@ -398,7 +398,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         let created = self
             .services
             .backups
-            .create(folder, Purpose::Regular, now, keep)
+            .create(folder, maker.purpose(), now, keep)
             .await
             .map_err(|error| AppError::Internal(error.to_string()))?;
         let run = BackupRun::new(id, BackupEvent::Made, &created, maker, person, now);
