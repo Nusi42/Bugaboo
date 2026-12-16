@@ -103,6 +103,8 @@ export async function openMap(page: Page, key: string, query = ""): Promise<void
   await expect(
     page.getByRole("heading", { name: t("relation-map.title", { key }), level: 1 }),
   ).toBeVisible();
+  // The heading stands before the answer of the server; the cards or the rows come all at once with it.
+  await expect(cardOf(page, key).or(mapList(page)).first()).toBeVisible();
 }
 
 /** The card of an issue on the picture. */
@@ -115,6 +117,11 @@ export function cardKeys(page: Page): Promise<string[]> {
   return page
     .locator('[data-part="map-card"]')
     .evaluateAll((all: readonly HTMLElement[]) => all.map((card) => card.dataset["issue"] ?? ""));
+}
+
+/** Waits until the picture holds the cards of exactly these issues, in the order of the page. */
+export async function expectCards(page: Page, keys: readonly string[]): Promise<void> {
+  await expect.poll(() => cardKeys(page)).toStrictEqual(keys);
 }
 
 /** The side panel with the chain of the chosen issue. */

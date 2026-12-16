@@ -14,6 +14,7 @@ import {
   chainPanel,
   chainLead,
   chainSentence,
+  expectCards,
   kindWords,
   mapList,
   mapped,
@@ -157,7 +158,7 @@ test("iss_16_kinds_shown_and_steps_away_narrow_the_map", async ({ page }) => {
   await expect(cardOf(page, mapped.related)).toBeVisible();
   await toggleKind(page, kindWords.related);
   await expect(cardOf(page, mapped.related)).toHaveCount(0);
-  expect(await cardKeys(page)).toStrictEqual([mapped.start, mapped.reset]);
+  await expectCards(page, [mapped.start, mapped.reset]);
   await expect(page).toHaveURL(/hide=/u);
 });
 
@@ -237,7 +238,7 @@ test("iss_16_the_screen_draws_nothing_the_answer_does_not_hold", async ({ page }
   // holds WEB-8 alone, with no line, no gap and no word of another issue.
   await signIn(page, ana);
   await openMap(page, mapped.beforeHidden);
-  expect(await cardKeys(page)).toStrictEqual([mapped.beforeHidden]);
+  await expectCards(page, [mapped.beforeHidden]);
   await expect(page.locator('[data-part="map-lines"] [data-part="map-line"]')).toHaveCount(0);
   await expect(page.locator('[data-part="map-label"]')).toHaveCount(0);
   await expect(

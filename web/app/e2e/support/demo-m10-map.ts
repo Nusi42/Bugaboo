@@ -16,11 +16,11 @@ import {
 import { signIn } from "./flows.ts";
 import { layoutOf } from "./layout.ts";
 import {
-  cardKeys,
   cardOf,
   chainPanel,
   chainLead,
   chainSentence,
+  expectCards,
   kindWords,
   mapList,
   openMap,
@@ -134,8 +134,7 @@ export async function bensMapShowsNoHiddenChain(page: Page, server: Instance): P
       .getByRole("button", { name: t("relation-map.show-as-picture"), exact: true })
       .click();
   }
-  await expect(cardOf(page, before)).toBeVisible();
-  expect(await cardKeys(page)).toStrictEqual([before]);
+  await expectCards(page, [before]);
   await expect(page.locator('[data-part="map-lines"] [data-part="map-line"]')).toHaveCount(0);
   await expect(page.locator('[data-part="map-label"]')).toHaveCount(0);
   await expect(page.getByText(t("relation-map.nothing", { key: before }))).toBeVisible();
