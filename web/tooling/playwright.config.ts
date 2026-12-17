@@ -58,6 +58,8 @@ export default defineConfig({
   // Playwright's default also takes `*.test.ts`, which are Vitest files; only specs are run here.
   testMatch: "**/*.spec.ts",
   outputDir: resolve(repoRoot, "test-results"),
+  // The first start of the program, which the servers of the workers then start on a copy of.
+  globalSetup: resolve(import.meta.dirname, "first-start.ts"),
   // The tests of a file go one after the other, on one server; files run side by side.
   fullyParallel: false,
   forbidOnly: true,

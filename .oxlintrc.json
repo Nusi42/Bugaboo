@@ -103,8 +103,13 @@
     },
     {
       // Vite, Vitest, Playwright, stylelint and html-validate read the default export of their config;
-      // Playwright reads the default export of a reporter the same way.
-      "files": ["**/*.config.ts", "**/*.config.mjs", "web/tooling/connection-guard.ts"],
+      // Playwright reads the default export of a reporter and of what runs before the tests the same way.
+      "files": [
+        "**/*.config.ts",
+        "**/*.config.mjs",
+        "web/tooling/connection-guard.ts",
+        "web/tooling/first-start.ts"
+      ],
       "rules": { "import/no-default-export": "off" }
     }
   ],

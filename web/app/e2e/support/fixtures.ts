@@ -159,8 +159,8 @@ interface Options {
   /** Start-up settings of the server of a file (`test.use({ serverSettings: … })`). */
   serverSettings: Settings;
   /**
-   * Whether the server of a file starts on a fresh copy of the sample organization instead of an
-   * empty data folder (`test.use({ sample: true })`), or on the small one that ends at a fixed
+   * Whether the server of a file starts on a fresh copy of the sample organization instead of the
+   * data of a first start (`test.use({ sample: true })`), or on the small one that ends at a fixed
    * moment (`test.use({ sample: "fixed" })`, the pictures of the views). The people and their
    * passwords are in `samplePeople()`.
    */
@@ -179,8 +179,8 @@ interface Options {
 }
 
 /**
- * The tests of Bugaboo. A file of tests gets a real Bugaboo server with an empty data folder
- * (`server`), which stays the same for all the tests of the file; they run one after the other.
+ * The tests of Bugaboo. A file of tests gets a real Bugaboo server on which nobody is set
+ * up yet (`server`), which stays the same for all the tests of the file; they run one after the other.
  * Pages open at its address.
  */
 export const test = base.extend<

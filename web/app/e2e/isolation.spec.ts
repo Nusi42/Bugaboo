@@ -6,8 +6,8 @@ import { createProjectWithIssue } from "./support/issues.ts";
 import { nothing } from "./support/layout.ts";
 
 // A worker runs the spec files one after the other on one port (M4 WP-03). Whatever a spec made
-// must be gone for the next one: the next spec starts a server on an empty data folder, so it
-// can set the organization up again and finds no project and no issue.
+// must be gone for the next one: the next spec starts a server on fresh data, so it can set the
+// organization up again and finds no project and no issue.
 
 const ANOTHER_SPEC = "another-spec.spec.ts";
 

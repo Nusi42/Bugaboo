@@ -6,9 +6,9 @@ import { join, resolve } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 
 import { repoRoot } from "../../../tooling/ports.ts";
+import { copyStartingDataInto, type StartingData } from "./first-start.ts";
 import { askLive, waitUntilReady } from "./ready.ts";
 import { closePool } from "./session-transport.ts";
-import { copySampleInto, type Sample } from "./sample.ts";
 
 /** A Bugaboo server started for one group of tests, with a data folder of its own. */
 export interface Instance {
@@ -143,7 +143,7 @@ export function launch(executable: string, args: readonly string[], env: Setting
 }
 
 /** Deletes a folder; Windows may keep a file busy for a moment after a program ended. */
-async function remove(folder: string, triesLeft = 20): Promise<void> {
+export async function remove(folder: string, triesLeft = 20): Promise<void> {
   try {
     rmSync(folder, { recursive: true, force: true });
   } catch (error) {
@@ -224,18 +224,19 @@ function serving(executable: string, port: number, folder: string, env: Settings
 }
 
 /**
- * Starts the real program on `port` with an empty data folder, or with a fresh copy of the sample
- * organization (`sample`: the full one or the one at a fixed moment, see `Sample`), and waits until it answers. The
- * program is the one `cargo build` made and the app is the one `npm run build` made: the tests
- * drive what people get (ADR-0023). `label` names the data folder, to tell leftovers apart. A
- * `dataDir` that is given is used as it is and left in place when the server stops: the load run
- * reads its database afterwards (`cargo xtask load`).
+ * Starts the real program on `port` on a fresh copy of what a first start leaves behind
+ * (`copyStartingDataInto`), or of the sample organization (`sample`: the full one or the one at a
+ * fixed moment, see `Sample`), and waits until it answers. The program is the one `cargo build`
+ * made and the app is the one `npm run build` made: the tests drive what people get (ADR-0023).
+ * `label` names the data folder, to tell leftovers apart. A `dataDir` that is given is used as it
+ * is and left in place when the server stops: the load run reads its database afterwards
+ * (`cargo xtask load`).
  */
 export async function startServer(
   port: number,
   label: string,
   settings: Settings = {},
-  sample: Sample | false = false,
+  sample: StartingData = false,
   dataDir?: string,
 ): Promise<Instance> {
   const executable = program();
@@ -247,8 +248,8 @@ export async function startServer(
   }
   const given = dataDir !== undefined;
   const folder = dataDir ?? mkdtempSync(join(tmpdir(), `bugaboo-e2e-${label}-`));
-  if (sample !== false) {
-    copySampleInto(folder, sample);
+  if (!given) {
+    copyStartingDataInto(folder, sample);
   }
   const server = serving(executable, port, folder, { ...generousLimits, ...settings });
   const origin = `https://localhost:${String(port)}`;
