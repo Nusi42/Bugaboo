@@ -142,6 +142,9 @@ export async function anOwnThemeThatIsHardToReadIsFixed(
   await expect(upsideDownLine(page)).toHaveCount(0);
   await expect(readabilityLine(page)).not.toHaveAttribute("data-state");
   await page.getByRole("button", { name: t("theme-editor.save"), exact: true }).click();
-  await expect.poll(async () => (await onlyThemeOf(server, ada)).theme.saved).toBe(true);
+  // The page says it once the editor has started again from what was saved. WebKit keeps the colors of
+  // the theme before in a group that is drawn while the page changes its theme.
+  await expect(page.getByText(t("save.saved"), { exact: true })).toBeVisible();
+  expect((await onlyThemeOf(server, ada)).theme.saved).toBe(true);
   await good(page, "06-b-the-theme-is-fixed-and-saved");
 }
