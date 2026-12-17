@@ -583,6 +583,27 @@ async fn sqlite_runs_in_wal_mode_with_foreign_keys_and_full_sync() -> TestResult
     .await
 }
 
+/// Built with `SQLITE_DQS=0` (`.cargo/config.toml`), a connection that knew a table before a
+/// migration reads it again instead of taking the name of a new column for a text.
+#[tokio::test]
+async fn sqlite_is_built_without_texts_in_double_quotes() -> TestResult {
+    each_database(
+        "sqlite_is_built_without_texts_in_double_quotes",
+        async |db| {
+            if db.sqlite_pool().is_some() {
+                let database = Database::connect(db.url()).await?;
+                let options = database.sqlite_compile_options().await?;
+                assert!(
+                    options.iter().any(|option| option == "DQS=0"),
+                    "{options:?}"
+                );
+            }
+            Ok(())
+        },
+    )
+    .await
+}
+
 /// The number that tools compare their index marker with is the migration that changed the rule.
 #[test]
 fn the_rule_migration_of_the_text_index_is_a_migration_that_exists() {

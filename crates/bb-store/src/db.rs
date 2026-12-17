@@ -668,6 +668,16 @@ impl Database {
         Ok((mode, keys, sync))
     }
 
+    /// The options the SQLite of a connection was built with, for the tests.
+    pub(crate) async fn sqlite_compile_options(&self) -> Result<Vec<String>, StoreError> {
+        let Pool::Sqlite(pool) = &self.pool else {
+            return Err(StoreError::UnsupportedDatabase);
+        };
+        Ok(sqlx::query_scalar::<_, String>("PRAGMA compile_options")
+            .fetch_all(pool)
+            .await?)
+    }
+
     /// The most connections the pool holds, for the tests that use them all at once.
     pub(crate) fn most_connections(&self) -> usize {
         let most = match &self.pool {

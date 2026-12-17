@@ -13,4 +13,6 @@ rustflags = ["-C", "target-feature=+crt-static"]
 # A connection that still knew a table as it was before a migration then read the name of a new
 # column as a text, and its answer had no column of that name. Built so, it reads the table again.
 [env]
-LIBSQLITE3_FLAGS = "-DSQLITE_DQS=0"
+# Forced, so a LIBSQLITE3_FLAGS of the environment cannot drop the flag without notice; a test
+# reads it back from the compile options of the store's pool.
+LIBSQLITE3_FLAGS = { value = "-DSQLITE_DQS=0", force = true }
