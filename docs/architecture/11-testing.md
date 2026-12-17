@@ -655,6 +655,7 @@ A test that is right on a quiet computer can lose a race in the full run, where 
 - **Before a second window reads**, it waits until the first window shows that the change is stored, not only that the text is on screen (`concurrent/locks.spec.ts`: the watcher reloads only after *Save mine* is saved).
 - **Before it changes something behind the back of the page**, it waits until the page can no longer hear of it by itself: a page that still loads may read the same thing twice (`changeWorkUnderTheAnswer` in `support/agent-work-changed.ts` changes the work while the answer is on its way).
 - **Before it reads the page again after a change**, it waits for *Saved*: a switch turns at once, and a reload before the answer of the server cuts the save (`operations-backups.spec.ts`).
+- **Before it leaves a page it has just come to**, it waits until the page has read what it shows (`expectAllRead`): another address cuts the reads that are still on their way, and WebKit tells of them as errors of the page (`issues-new.spec.ts`). An idle network does not say so, it is idle between two reads, too (`support/change-row.ts`).
 
 No retry and no longer timeout is added to hide a race; the fix is the missing wait.
 

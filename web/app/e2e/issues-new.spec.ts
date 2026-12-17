@@ -1,7 +1,7 @@
 import { t } from "@bugaboo/messages";
 
 import { ada } from "./support/accounts.ts";
-import { expectGoodInEveryLook } from "./support/checks.ts";
+import { expectAllRead, expectGoodInEveryLook } from "./support/checks.ts";
 import { descriptionBox } from "./support/description.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
@@ -251,6 +251,8 @@ test("iss_11 a half-filled dialog keeps its draft, and the draft is gone after C
     .getByRole("button", { name: t("issues.create"), exact: true })
     .click();
   await expect(page.getByRole("heading", { name: /Half written/u })).toBeVisible();
+  // The page of the new issue is read: an address opened before that would cut its reads.
+  await expectAllRead(page);
   await page.goto(projectIssuesAddress("WEB"));
   await openDialog(page);
   await expect(
