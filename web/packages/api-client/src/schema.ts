@@ -9,10 +9,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The version, the license and the parts of the program, and where to download its parts list
-     *     and third-party notices. Needs a signed-in person, nothing more.
-     */
+    /** The version, the license and the parts of the program, and where to download its parts list and third-party notices. Needs a signed-in person, nothing more. */
     get: operations["getAbout"];
     put?: never;
     post?: never;
@@ -29,10 +26,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One file of the build: the parts list as `CycloneDX` (`cyclonedx`) or SPDX (`spdx`) JSON, or the
-     *     third-party notices (`notices`). Needs a signed-in person, nothing more.
-     */
+    /** One file of the build: the parts list as `CycloneDX` (`cyclonedx`) or SPDX (`spdx`) JSON, or the third-party notices (`notices`). Needs a signed-in person, nothing more. */
     get: operations["downloadAboutFile"];
     put?: never;
     post?: never;
@@ -84,10 +78,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The projects the person may limit a key to: those they know about, by short name, a page at a
-     *     time.
-     */
+    /** The projects the person may limit a key to: those they know about, by short name, a page at a time. */
     get: operations["listProjectChoices"];
     put?: never;
     post?: never;
@@ -141,11 +132,7 @@ export interface paths {
     /** The backups and their records. Needs *Change organization settings*, from a session. */
     get: operations["listBackups"];
     put?: never;
-    /**
-     * Asks for a backup now, which is made in the background while people go on working; the answer
-     *     comes at once. The list of backups says while it runs (`asked`), and shows the backup when it is
-     *     made, or that it failed. Needs *Change organization settings*, from a session.
-     */
+    /** Asks for a backup now, which is made in the background while people go on working; the answer comes at once. The list of backups says while it runs (`asked`), and shows the backup when it is made, or that it failed. Needs *Change organization settings*, from a session. */
     post: operations["createBackup"];
     delete?: never;
     options?: never;
@@ -162,11 +149,8 @@ export interface paths {
     };
     get?: never;
     /**
-     * Switches the encryption of backups on or off; backups made before stay as they are. It is
-     *     switched on only when the newest master key was exported (`backup.keys-not-exported`) and
-     *     `export_kept_elsewhere` confirms that the export is kept somewhere else
-     *     (`backup.export-not-confirmed`). A change made on another version than the one read is refused
-     *     (`edit.version-changed`). Needs *Change organization settings*, from a session.
+     * Switches the encryption of backups on or off; backups made before stay as they are. It is switched on only when the newest master key was exported (`backup.keys-not-exported`) and
+     *     `export_kept_elsewhere` confirms that the export is kept somewhere else (`backup.export-not-confirmed`). A change made on another version than the one read is refused (`edit.version-changed`). Needs *Change organization settings*, from a session.
      */
     put: operations["changeBackupEncryption"];
     post?: never;
@@ -183,11 +167,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Where the certificate the server created itself is (*Connect an AI app*). Needs *Change
-     *     organization settings*; *not found* when the server uses a certificate of its operator, a proxy
-     *     or plain HTTP.
-     */
+    /** Where the certificate the server created itself is (*Connect an AI app*). Needs *Change organization settings*; *not found* when the server uses a certificate of its operator, a proxy or plain HTTP. */
     get: operations["getOwnCertificate"];
     put?: never;
     post?: never;
@@ -204,10 +184,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The certificate the server created itself, as a file for the computers of the AI apps: the
-     *     public certificate only, never its key. Needs *Change organization settings*.
-     */
+    /** The certificate the server created itself, as a file for the computers of the AI apps: the public certificate only, never its key. Needs *Change organization settings*. */
     get: operations["downloadOwnCertificate"];
     put?: never;
     post?: never;
@@ -294,11 +271,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * *Delete them*: deletes the records of a kind an administrator deletes that are past the keep
-     *     period, of everybody or of one person, with everything that tells about them. Every deletion is
-     *     in the security log.
-     */
+    /** *Delete them*: deletes the records of a kind an administrator deletes that are past the keep period, of everybody or of one person, with everything that tells about them. Every deletion is in the security log. */
     post: operations["deletePastKeepPeriod"];
     delete?: never;
     options?: never;
@@ -313,10 +286,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How many records of a kind an administrator deletes are past the keep period, for each person
-     *     and in total, counted now.
-     */
+    /** How many records of a kind an administrator deletes are past the keep period, for each person and in total, counted now. */
     get: operations["countPastKeepPeriod"];
     put?: never;
     post?: never;
@@ -333,11 +303,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How many records a changed keep period would delete (a kind Bugaboo deletes by itself, within a
-     *     day) or leave past it (a kind an administrator deletes), counted now with the same cutoff as the
-     *     deleting. Changes nothing. Only a kind whose period is one setting has an answer.
-     */
+    /** How many records a changed keep period would delete (a kind Bugaboo deletes by itself, within a day) or leave past it (a kind an administrator deletes), counted now with the same cutoff as the deleting. Changes nothing. Only a kind whose period is one setting has an answer. */
     get: operations["countWouldDelete"];
     put?: never;
     post?: never;
@@ -354,10 +320,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How the server is doing: version, uptime, database, certificate and the check of the security
-     *     log. Needs the permission *See how the server is doing*.
-     */
+    /** How the server is doing: version, uptime, database, certificate and the check of the security log. Needs the permission *See how the server is doing*. */
     get: operations["getServerStatus"];
     put?: never;
     post?: never;
@@ -376,12 +339,7 @@ export interface paths {
     };
     /** The virus check of the organization: the address of its scanner and the files that wait. */
     get: operations["getVirusCheck"];
-    /**
-     * Switches the virus check on with the address of its scanner, changes the address, or switches
-     *     it off. A new address is saved only when the scanner there answered; switching off while files
-     *     wait needs their number in `let_through` (else `virus-check.files-waiting`), and a change made
-     *     on another version than the one read is refused (`edit.version-changed`).
-     */
+    /** Switches the virus check on with the address of its scanner, changes the address, or switches it off. A new address is saved only when the scanner there answered; switching off while files wait needs their number in `let_through` (else `virus-check.files-waiting`), and a change made on another version than the one read is refused (`edit.version-changed`). */
     put: operations["changeVirusCheck"];
     post?: never;
     delete?: never;
@@ -467,10 +425,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * The review of a result: *Accept* ends the hand-over, *Send back* starts another attempt with
-     *     the note in the brief.
-     */
+    /** The review of a result: *Accept* ends the hand-over, *Send back* starts another attempt with the note in the brief. */
     post: operations["reviewAgentWork"];
     delete?: never;
     options?: never;
@@ -522,10 +477,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Approves requests for agents with the password once: every agent of them is made in one change,
-     *     and their keys wait for the program that asked. When one cannot be made, none is.
-     */
+    /** Approves requests for agents with the password once: every agent of them is made in one change, and their keys wait for the program that asked. When one cannot be made, none is. */
     post: operations["approveAgentRequests"];
     delete?: never;
     options?: never;
@@ -559,10 +511,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Makes several agents, each with one key, after the password once. When one row cannot be made,
-     *     none is, and the answer names the row (`agents/<row>/name` or `agents/<row>/expires_at`).
-     */
+    /** Makes several agents, each with one key, after the password once. When one row cannot be made, none is, and the answer names the row (`agents/<row>/name` or `agents/<row>/expires_at`). */
     post: operations["createSeveralAgents"];
     delete?: never;
     options?: never;
@@ -584,10 +533,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any
-     *     agent.
-     */
+    /** Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any agent. */
     patch: operations["changeAgent"];
     trace?: never;
   };
@@ -633,10 +579,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The history of an agent: its hand-overs to its person's other agents and its undos, newest
-     *     first, a page at a time.
-     */
+    /** The history of an agent: its hand-overs to its person's other agents and its undos, newest first, a page at a time. */
     get: operations["listAgentHistory"];
     put?: never;
     post?: never;
@@ -689,10 +632,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Renews a key of an agent: a new key with the name of the old one, which is taken back in the same
-     *     change. The new key is shown once.
-     */
+    /** Renews a key of an agent: a new key with the name of the old one, which is taken back in the same change. The new key is shown once. */
     post: operations["renewAgentKey"];
     delete?: never;
     options?: never;
@@ -726,11 +666,7 @@ export interface paths {
     };
     /** The setup of AI of the organization: the settings and whether a key is stored, never the key. */
     get: operations["getAiSetup"];
-    /**
-     * Changes the settings of AI of the organization. AI is off until it is switched on here. An
-     *     outside provider needs the agreement first, and changing the provider or the address needs the
-     *     password again.
-     */
+    /** Changes the settings of AI of the organization. AI is off until it is switched on here. An outside provider needs the agreement first, and changing the provider or the address needs the password again. */
     put: operations["changeAiSetup"];
     post?: never;
     delete?: never;
@@ -748,10 +684,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Confirms that a data processing agreement with the provider is in place. It is kept with who
-     *     confirmed it and when; a change of the provider asks again.
-     */
+    /** Confirms that a data processing agreement with the provider is in place. It is kept with who confirmed it and when; a change of the provider asks again. */
     post: operations["confirmAiAgreement"];
     delete?: never;
     options?: never;
@@ -767,10 +700,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Enters, changes or removes the key of the provider. It is stored encrypted like other secrets and
-     *     never sent back. Needs the password again.
-     */
+    /** Enters, changes or removes the key of the provider. It is stored encrypted like other secrets and never sent back. Needs the password again. */
     put: operations["setAiKey"];
     post?: never;
     delete?: never;
@@ -788,10 +718,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Tries the provider with one short call that holds no data of the organization. It works while AI
-     *     is still off, but never before the agreement of an outside provider is confirmed.
-     */
+    /** Tries the provider with one short call that holds no data of the organization. It works while AI is still off, but never before the agreement of an outside provider is confirmed. */
     post: operations["tryAiProvider"];
     delete?: never;
     options?: never;
@@ -823,11 +750,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people, groups or roles that the form of a row for the whole organization offers, by
-     *     name, a page at a time. Needs the permission *Decide who has which role* for the whole
-     *     organization. Names only, never e-mail addresses.
-     */
+    /** The people, groups or roles that the form of a row for the whole organization offers, by name, a page at a time. Needs the permission *Decide who has which role* for the whole organization. Names only, never e-mail addresses. */
     get: operations["listAssignmentChoices"];
     put?: never;
     post?: never;
@@ -844,17 +767,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The rows of *Who has which role* for the whole organization, a page at a time. Needs the
-     *     permission *Decide who has which role* for the whole organization.
-     */
+    /** The rows of *Who has which role* for the whole organization, a page at a time. Needs the permission *Decide who has which role* for the whole organization. */
     get: operations["listAssignments"];
     put?: never;
-    /**
-     * Gives a role to a person or a group for the whole organization. Needs the permission *Decide
-     *     who has which role* for the whole organization; nobody gives a role with more than they hold
-     *     themselves.
-     */
+    /** Gives a role to a person or a group for the whole organization. Needs the permission *Decide who has which role* for the whole organization; nobody gives a role with more than they hold themselves. */
     post: operations["createAssignment"];
     delete?: never;
     options?: never;
@@ -872,10 +788,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /**
-     * Takes a row of *Who has which role* away. Needs the permission *Decide who has which role*
-     *     where the row is; nothing that would leave nobody who can manage roles.
-     */
+    /** Takes a row of *Who has which role* away. Needs the permission *Decide who has which role* where the row is; nothing that would leave nobody who can manage roles. */
     delete: operations["removeAssignment"];
     options?: never;
     head?: never;
@@ -889,10 +802,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Whether the assistant is there for the person at a place. It reads the settings and sends
-     *     nothing; a project the person may not see, or that is kept from AI, answers *not found*.
-     */
+    /** Whether the assistant is there for the person at a place. It reads the settings and sends nothing; a project the person may not see, or that is kept from AI, answers *not found*. */
     get: operations["getAssistantStatus"];
     put?: never;
     post?: never;
@@ -911,11 +821,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Saves a change the assistant proposed, exactly as it was shown, as the person and with the
-     *     mark that the assistant wrote it. A version that moved on is refused with the newer value, as for
-     *     a person.
-     */
+    /** Saves a change the assistant proposed, exactly as it was shown, as the person and with the mark that the assistant wrote it. A version that moved on is refused with the newer value, as for a person. */
     post: operations["applyAssistantProposal"];
     delete?: never;
     options?: never;
@@ -932,11 +838,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Asks the assistant a question about what the person looks at. It reads as the person, may
-     *     propose changes, and saves nothing. While AI does not count at the place it answers *AI is off*
-     *     and sends nothing.
-     */
+    /** Asks the assistant a question about what the person looks at. It reads as the person, may propose changes, and saves nothing. While AI does not count at the place it answers *AI is off* and sends nothing. */
     post: operations["askAssistant"];
     delete?: never;
     options?: never;
@@ -954,10 +856,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /**
-     * Puts a file into the trash (*Undo* takes it out again). The person who added it may, and whoever
-     *     may change issues.
-     */
+    /** Puts a file into the trash (*Undo* takes it out again). The person who added it may, and whoever may change issues. */
     delete: operations["deleteAttachment"];
     options?: never;
     head?: never;
@@ -990,11 +889,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Opens the link to a new e-mail address: from now on it is the address of the account, and the
-     *     old address is told. It is a `POST` so the secret is in the body, not in an address that logs
-     *     and browser history keep.
-     */
+    /** Opens the link to a new e-mail address: from now on it is the address of the account, and the old address is told. It is a `POST` so the secret is in the body, not in an address that logs and browser history keep. */
     post: operations["confirmEmailChange"];
     delete?: never;
     options?: never;
@@ -1046,10 +941,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Shows which address an invitation is for. It is a `POST` so the secret is in the body, not in
-     *     an address that logs and browser history keep.
-     */
+    /** Shows which address an invitation is for. It is a `POST` so the secret is in the body, not in an address that logs and browser history keep. */
     post: operations["lookUpInvitation"];
     delete?: never;
     options?: never;
@@ -1151,10 +1043,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Starts adding a passkey. The password is typed again, so a stolen session cannot add a way
-     *     to sign in.
-     */
+    /** Starts adding a passkey. The password is typed again, so a stolen session cannot add a way to sign in. */
     post: operations["startAddPasskey"];
     delete?: never;
     options?: never;
@@ -1291,10 +1180,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Creates the first administrator with the setup code, and signs them in. Setup is closed for
-     *     good afterwards.
-     */
+    /** Creates the first administrator with the setup code, and signs them in. Setup is closed for good afterwards. */
     post: operations["completeSetup"];
     delete?: never;
     options?: never;
@@ -1311,10 +1197,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Signs in with e-mail address and password. An unknown address and a wrong password get the
-     *     same answer. When the person has a second step, the session can only finish it.
-     */
+    /** Signs in with e-mail address and password. An unknown address and a wrong password get the same answer. When the person has a second step, the session can only finish it. */
     post: operations["signIn"];
     delete?: never;
     options?: never;
@@ -1348,11 +1231,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Asks for an account without an invitation, when an administrator allows it and e-mail is on.
-     *     Nothing is made yet: the answer is `202` for every address, and a link goes to the address
-     *     (24 hours, once) that opens the invitation page.
-     */
+    /** Asks for an account without an invitation, when an administrator allows it and e-mail is on. Nothing is made yet: the answer is `202` for every address, and a link goes to the address (24 hours, once) that opens the invitation page. */
     post: operations["signUp"];
     delete?: never;
     options?: never;
@@ -1438,10 +1317,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Starts setting up the code app. It is not asked for until the first code is confirmed. The
-     *     password is typed again, so a stolen session cannot add a way to sign in.
-     */
+    /** Starts setting up the code app. It is not asked for until the first code is confirmed. The password is typed again, so a stolen session cannot add a way to sign in. */
     post: operations["startCodeApp"];
     delete?: never;
     options?: never;
@@ -1497,10 +1373,7 @@ export interface paths {
     delete: operations["removeAwayTime"];
     options?: never;
     head?: never;
-    /**
-     * Changes the days of an away time: the person's own, or another person's with *Enter work times
-     *     for others*, who never reads or writes the note, which stays as it is.
-     */
+    /** Changes the days of an away time: the person's own, or another person's with *Enter work times for others*, who never reads or writes the note, which stays as it is. */
     patch: operations["changeAwayTime"];
     trace?: never;
   };
@@ -1513,15 +1386,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * A board of a search: a column for each status (statuses of the same name merged across the
-     *     workflows of the issues found), status group or choice, with how many issues the reader sees in
-     *     each and its card limit (`over` when the count is above it, nothing refused); the rows; and the
-     *     first cards of each cell, in the order of the search, each with the fields of its layout *Card*
-     *     and where it may go (`moves`, from what its own workflow allows the reader). Restricted issues
-     *     are in no column and no count. With `more`, the next cards of one cell. It reads and counts
-     *     against the searches of the person; an access key reads it as its person may.
-     */
+    /** A board of a search: a column for each status (statuses of the same name merged across the workflows of the issues found), status group or choice, with how many issues the reader sees in each and its card limit (`over` when the count is above it, nothing refused); the rows; and the first cards of each cell, in the order of the search, each with the fields of its layout *Card* and where it may go (`moves`, from what its own workflow allows the reader). Restricted issues are in no column and no count. With `more`, the next cards of one cell. It reads and counts against the searches of the person; an access key reads it as its person may. */
     post: operations["getBoard"];
     delete?: never;
     options?: never;
@@ -1540,10 +1405,7 @@ export interface paths {
     put?: never;
     /**
      * The issues of a search whose date field (*Dates from*: *Due date* unless the options name
-     *     *Start date* or an own date field) lies in a window of at most six weeks, each on its day, at
-     *     most 200 (`more` says when there are more), and the due dates of their goals as marks. Restricted
-     *     issues and dates the reader may not read are on no day. It reads and counts against the
-     *     searches of the person; an access key reads it as its person may.
+     *     *Start date* or an own date field) lies in a window of at most six weeks, each on its day, at most 200 (`more` says when there are more), and the due dates of their goals as marks. Restricted issues and dates the reader may not read are on no day. It reads and counts against the searches of the person; an access key reads it as its person may.
      */
     post: operations["getCalendar"];
     delete?: never;
@@ -1559,11 +1421,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people to choose from for *Check access*, a page at a time, by name. A person who cannot
-     *     see names there is listed nobody. Needs the permission *Check what other people can do, and
-     *     why* in the place.
-     */
+    /** The people to choose from for *Check access*, a page at a time, by name. A person who cannot see names there is listed nobody. Needs the permission *Check what other people can do, and why* in the place. */
     get: operations["listPeopleToCheck"];
     put?: never;
     post?: never;
@@ -1580,13 +1438,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What a person can do in a project, or in the whole organization when no project is named:
-     *     every permission with *yes* or *no*, every field with its level and how the person sees
-     *     people, each with the reasons. With an issue type, the field levels are those for issues of that
-     *     type; `differs_by_type` says whether they differ by type at all. Needs the permission *Check what other people can do, and why*
-     *     in the place.
-     */
+    /** What a person can do in a project, or in the whole organization when no project is named: every permission with *yes* or *no*, every field with its level and how the person sees people, each with the reasons. With an issue type, the field levels are those for issues of that type; `differs_by_type` says whether they differ by type at all. Needs the permission *Check what other people can do, and why* in the place. */
     get: operations["checkAccess"];
     put?: never;
     post?: never;
@@ -1604,17 +1456,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Saves the new text of a comment. Only the author changes a text. The editor holds the lock on
-     *     the text (`edit-locks`, the part `text`) and sends its token and the version it started from;
-     *     every earlier text is kept.
-     */
+    /** Saves the new text of a comment. Only the author changes a text. The editor holds the lock on the text (`edit-locks`, the part `text`) and sends its token and the version it started from; every earlier text is kept. */
     put: operations["saveComment"];
     post?: never;
-    /**
-     * Puts a comment into the trash (*Undo* takes it out again). The author may, and whoever may
-     *     change issues.
-     */
+    /** Puts a comment into the trash (*Undo* takes it out again). The author may, and whoever may change issues. */
     delete: operations["deleteComment"];
     options?: never;
     head?: never;
@@ -1645,10 +1490,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Every text a comment had, the current one last, a page at a time. Whoever may see the comment
-     *     may see its earlier texts.
-     */
+    /** Every text a comment had, the current one last, a page at a time. Whoever may see the comment may see its earlier texts. */
     get: operations["listCommentVersions"];
     put?: never;
     post?: never;
@@ -1665,11 +1507,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The hosts that images in text may come from (the setting `content.image-hosts`), for the preview
-     *     of the editor. Every signed-in person may read them: they are in the content security policy
-     *     that every page carries. The list is split here once; the browser never splits it again.
-     */
+    /** The hosts that images in text may come from (the setting `content.image-hosts`), for the preview of the editor. Every signed-in person may read them: they are in the content security policy that every page carries. The list is split here once; the browser never splits it again. */
     get: operations["getImageHosts"];
     put?: never;
     post?: never;
@@ -1686,10 +1524,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The dashboards the person made (not *Home*), or the ones shared with them, a page at a time,
-     *     oldest first.
-     */
+    /** The dashboards the person made (not *Home*), or the ones shared with them, a page at a time, oldest first. */
     get: operations["listDashboards"];
     put?: never;
     /** Creates a dashboard. It is private and the person's own; every box must check for them. */
@@ -1724,11 +1559,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The person's *Home*: their own dashboard, made at first use from the blocks *Home* showed
-     *     before ("My timer", "My open issues", "Due soon"; on a computer without "My timer"). Nobody
-     *     else reaches it.
-     */
+    /** The person's *Home*: their own dashboard, made at first use from the blocks *Home* showed before ("My timer", "My open issues", "Due soon"; on a computer without "My timer"). Nobody else reaches it. */
     get: operations["getHome"];
     put?: never;
     post?: never;
@@ -1745,10 +1576,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The ready-made boxes *Add box* offers, in order, each with what it asks and the box it adds;
-     *     a box whose questions are all answered by `project` and `release` reads them in its search.
-     */
+    /** The ready-made boxes *Add box* offers, in order, each with what it asks and the box it adds; a box whose questions are all answered by `project` and `release` reads them in its search. */
     get: operations["listReadyMadeBoxes"];
     put?: never;
     post?: never;
@@ -1765,10 +1593,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The groups or the projects the person may share a dashboard with, by name, a page at a time:
-     *     what the *Share* window of a dashboard lists.
-     */
+    /** The groups or the projects the person may share a dashboard with, by name, a page at a time: what the *Share* window of a dashboard lists. */
     get: operations["listDashboardShareChoices"];
     put?: never;
     post?: never;
@@ -1785,11 +1610,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Opens a dashboard: the person's own, or one shared with them, with the boxes that check for
-     *     them, packed upwards. For anybody else, and for one that does not exist or is in the trash, the
-     *     answer is `not found`.
-     */
+    /** Opens a dashboard: the person's own, or one shared with them, with the boxes that check for them, packed upwards. For anybody else, and for one that does not exist or is in the trash, the answer is `not found`. */
     get: operations["getDashboard"];
     put?: never;
     post?: never;
@@ -1800,10 +1621,7 @@ export interface paths {
     delete: operations["deleteDashboard"];
     options?: never;
     head?: never;
-    /**
-     * Changes the name or the boxes of a dashboard (*Change*, on *Home* *Customize*). Only its maker
-     *     does; a change made on an older version is refused with the newer one.
-     */
+    /** Changes the name or the boxes of a dashboard (*Change*, on *Home* *Customize*). Only its maker does; a change made on an older version is refused with the newer one. */
     patch: operations["changeDashboard"];
     trace?: never;
   };
@@ -1814,10 +1632,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What one box of a dashboard answers for the person who looks at it, through the read of its
-     *     kind, run as them. A box that does not check for them is not found, as one that does not exist.
-     */
+    /** What one box of a dashboard answers for the person who looks at it, through the read of its kind, run as them. A box that does not check for them is not found, as one that does not exist. */
     get: operations["getDashboardBox"];
     put?: never;
     post?: never;
@@ -1870,10 +1685,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Shares a dashboard with a group or a project: *Share dashboards* in the project; for a group,
-     *     being in it with *Share dashboards* for the organization, or *Manage groups*.
-     */
+    /** Shares a dashboard with a group or a project: *Share dashboards* in the project; for a group, being in it with *Share dashboards* for the organization, or *Manage groups*. */
     post: operations["shareDashboard"];
     delete?: never;
     options?: never;
@@ -1905,10 +1717,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Downloads the file of an export through its signed address. The download is written into the
-     *     security log; the file is sent as an attachment with `nosniff` and a policy that allows nothing.
-     */
+    /** Downloads the file of an export through its signed address. The download is written into the security log; the file is sent as an attachment with `nosniff` and a policy that allows nothing. */
     get: operations["downloadDataExport"];
     put?: never;
     post?: never;
@@ -1927,9 +1736,7 @@ export interface paths {
     };
     /**
      * The people whose data the viewer may ask for, by name, a page at a time, to choose one from in
-     *     *Download someone's data*. Needs that permission, not *Manage people*; people are named as *Who
-     *     sees people* lets the viewer see them on a management screen, and one the viewer may not name is
-     *     not offered.
+     *     *Download someone's data*. Needs that permission, not *Manage people*; people are named as *Who sees people* lets the viewer see them on a management screen, and one the viewer may not name is not offered.
      */
     get: operations["listPeopleOfDataExports"];
     put?: never;
@@ -1964,12 +1771,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Downloads a file of the documents, or shows its preview, through a signed link: one made for
-     *     this person, good for five minutes. The use case judges again that the person sees the
-     *     documents of the project and that the document is not in the trash, so a link kept after access
-     *     ended opens nothing. Sent as the downloads of attachments are.
-     */
+    /** Downloads a file of the documents, or shows its preview, through a signed link: one made for this person, good for five minutes. The use case judges again that the person sees the documents of the project and that the document is not in the trash, so a link kept after access ended opens nothing. Sent as the downloads of attachments are. */
     get: operations["downloadDocumentFile"];
     put?: never;
     post?: never;
@@ -1988,11 +1790,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Finishes an upload of the documents: the whole file is read once and judged, and it becomes a
-     *     new file in its folder or a new version of its file. Needs *See documents* and *Change
-     *     documents*.
-     */
+    /** Finishes an upload of the documents: the whole file is read once and judged, and it becomes a new file in its folder or a new version of its file. Needs *See documents* and *Change documents*. */
     post: operations["finishDocumentUpload"];
     delete?: never;
     options?: never;
@@ -2009,10 +1807,7 @@ export interface paths {
     };
     /** The draft of the person for a target: theirs, and nobody else's. */
     get: operations["getDraft"];
-    /**
-     * Keeps a text as the draft of the person, in place of the older one for the same target. Only the
-     *     person can read it, until it is saved, thrown away, or 30 days old.
-     */
+    /** Keeps a text as the draft of the person, in place of the older one for the same target. Only the person can read it, until it is saved, thrown away, or 30 days old. */
     put: operations["saveDraft"];
     post?: never;
     delete?: never;
@@ -2045,16 +1840,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Says whether somebody is editing a long text, and who, without taking the lock: the box asks
-     *     when it opens, so a person who comes second is told before the first key.
-     */
+    /** Says whether somebody is editing a long text, and who, without taking the lock: the box asks when it opens, so a person who comes second is told before the first key. */
     get: operations["getEditLock"];
     put?: never;
-    /**
-     * Takes the lock on a long text, on the first keystroke, or says who is editing it. The lock is a
-     *     lease of a minute that the heartbeat renews; closing the page lets it run out.
-     */
+    /** Takes the lock on a long text, on the first keystroke, or says who is editing it. The lock is a lease of a minute that the heartbeat renews; closing the page lets it run out. */
     post: operations["takeEditLock"];
     delete?: never;
     options?: never;
@@ -2071,10 +1860,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Asks the person who is editing to finish (*Ask … to finish*). They read it at their next
-     *     heartbeat.
-     */
+    /** Asks the person who is editing to finish (*Ask … to finish*). They read it at their next heartbeat. */
     post: operations["askToFinish"];
     delete?: never;
     options?: never;
@@ -2091,11 +1877,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Takes the editing over (*Edit anyway*). Needs the permission *Take over text somebody else is
-     *     editing*. The person who was editing keeps their text as their draft and reads at their next
-     *     heartbeat that it was taken over.
-     */
+    /** Takes the editing over (*Edit anyway*). Needs the permission *Take over text somebody else is editing*. The person who was editing keeps their text as their draft and reads at their next heartbeat that it was taken over. */
     post: operations["editAnyway"];
     delete?: never;
     options?: never;
@@ -2129,10 +1911,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Releases a lock that is stuck, whoever holds it. Needs the permission *Take over text somebody
-     *     else is editing*; it is written to the security log.
-     */
+    /** Releases a lock that is stuck, whoever holds it. Needs the permission *Take over text somebody else is editing*; it is written to the security log. */
     post: operations["letGoOfStuckEditLock"];
     delete?: never;
     options?: never;
@@ -2149,11 +1928,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Renews the lease of a lock, keeps the text so far as the draft of the person (also when the lock
-     *     is gone), and hands over what others did since the last heartbeat: somebody asked to finish, or
-     *     took the editing over.
-     */
+    /** Renews the lease of a lock, keeps the text so far as the draft of the person (also when the lock is gone), and hands over what others did since the last heartbeat: somebody asked to finish, or took the editing over. */
     post: operations["renewEditLock"];
     delete?: never;
     options?: never;
@@ -2168,11 +1943,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Which level every role has for every field, for the whole organization or for one project,
-     *     and where each level was set. Needs the permission *Decide which fields and which people
-     *     information each role sees*.
-     */
+    /** Which level every role has for every field, for the whole organization or for one project, and where each level was set. Needs the permission *Decide which fields and which people information each role sees*. */
     get: operations["getFieldPermissions"];
     put?: never;
     post?: never;
@@ -2190,12 +1961,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Sets the level of a field for a role, for the whole organization (the role's own level) or for
-     *     one project and its sub-projects; `null` takes a project's setting away. A level above the
-     *     person's own is refused. Needs the permission *Decide which fields and which people
-     *     information each role sees* in the place.
-     */
+    /** Sets the level of a field for a role, for the whole organization (the role's own level) or for one project and its sub-projects; `null` takes a project's setting away. A level above the person's own is refused. Needs the permission *Decide which fields and which people information each role sees* in the place. */
     put: operations["changeFieldPermission"];
     post?: never;
     delete?: never;
@@ -2253,10 +2019,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes an own field, or retires it (or offers it again). Needs the permission *Manage
-     *     fields*.
-     */
+    /** Changes an own field, or retires it (or offers it again). Needs the permission *Manage fields*. */
     patch: operations["changeField"];
     trace?: never;
   };
@@ -2307,10 +2070,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes the name, number, color or icon of a choice, or retires it. Needs the permission *Manage
-     *     fields*.
-     */
+    /** Changes the name, number, color or icon of a choice, or retires it. Needs the permission *Manage fields*. */
     patch: operations["changeChoice"];
     trace?: never;
   };
@@ -2323,11 +2083,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Moves every value of a choice to another choice and retires the first (*Combine with another
-     *     choice*). Every item it touches gets a record in its history. Needs the permission *Manage
-     *     fields*.
-     */
+    /** Moves every value of a choice to another choice and retires the first (*Combine with another choice*). Every item it touches gets a record in its history. Needs the permission *Manage fields*. */
     post: operations["combineChoices"];
     delete?: never;
     options?: never;
@@ -2359,12 +2115,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Downloads a file, or shows its preview, through a signed link: one made for this person, good
-     *     for five minutes. The use case judges again that the person sees the issue and the comment, so
-     *     a link that is passed on or kept after access ended opens nothing. The file is sent as an
-     *     attachment with `nosniff` and a policy that allows nothing; SVG and HTML are only downloaded.
-     */
+    /** Downloads a file, or shows its preview, through a signed link: one made for this person, good for five minutes. The use case judges again that the person sees the issue and the comment, so a link that is passed on or kept after access ended opens nothing. The file is sent as an attachment with `nosniff` and a policy that allows nothing; SVG and HTML are only downloaded. */
     get: operations["downloadFile"];
     put?: never;
     post?: never;
@@ -2381,10 +2132,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The groups, by name, a page at a time. Needs the permission *Create, rename and delete groups
-     *     and change who is in them*.
-     */
+    /** The groups, by name, a page at a time. Needs the permission *Create, rename and delete groups and change who is in them*. */
     get: operations["listGroups"];
     put?: never;
     /** Creates a group. Needs the permission *Create, rename and delete groups and change who is in them*. */
@@ -2402,25 +2150,18 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One group, with what it is used for. Needs the permission *Create, rename and delete groups and
-     *     change who is in them*.
-     */
+    /** One group, with what it is used for. Needs the permission *Create, rename and delete groups and change who is in them*. */
     get: operations["getGroup"];
     put?: never;
     post?: never;
     /**
      * Deletes a group, with its members and the rows that give it a role. Needs the permission
-     *     *Create, rename and delete groups and change who is in them*, and, where the group has *No
-     *     access*, *Decide who has which role* there.
+     *     *Create, rename and delete groups and change who is in them*, and, where the group has *No access*, *Decide who has which role* there.
      */
     delete: operations["deleteGroup"];
     options?: never;
     head?: never;
-    /**
-     * Renames a group. Needs the permission *Create, rename and delete groups and change who is in
-     *     them*.
-     */
+    /** Renames a group. Needs the permission *Create, rename and delete groups and change who is in them*. */
     patch: operations["changeGroup"];
     trace?: never;
   };
@@ -2431,11 +2172,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people that can be put into a group, by name, a page at a time; those who are in it
-     *     already say so. Needs the permission *Create, rename and delete groups and change who is in
-     *     them*. Names only, never e-mail addresses.
-     */
+    /** The people that can be put into a group, by name, a page at a time; those who are in it already say so. Needs the permission *Create, rename and delete groups and change who is in them*. Names only, never e-mail addresses. */
     get: operations["listMemberChoices"];
     put?: never;
     post?: never;
@@ -2452,10 +2189,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people in a group, a page at a time. Needs the permission *Create, rename and delete groups
-     *     and change who is in them*.
-     */
+    /** The people in a group, a page at a time. Needs the permission *Create, rename and delete groups and change who is in them*. */
     get: operations["listGroupMembers"];
     put?: never;
     post?: never;
@@ -2473,17 +2207,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Puts a person into a group. Needs the permission *Create, rename and delete groups and change
-     *     who is in them*; nobody puts somebody into a group that has a role with more than they hold
-     *     themselves.
-     */
+    /** Puts a person into a group. Needs the permission *Create, rename and delete groups and change who is in them*; nobody puts somebody into a group that has a role with more than they hold themselves. */
     put: operations["addGroupMember"];
     post?: never;
-    /**
-     * Takes a person out of a group. Needs the permission *Create, rename and delete groups and change
-     *     who is in them*, and, where the group has *No access*, *Decide who has which role* there.
-     */
+    /** Takes a person out of a group. Needs the permission *Create, rename and delete groups and change who is in them*, and, where the group has *No access*, *Decide who has which role* there. */
     delete: operations["removeGroupMember"];
     options?: never;
     head?: never;
@@ -2499,11 +2226,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Hands one or several issues over to one of the person's agents. The person needs *Change
-     *     issues* (or *Change the issues they reported*) on each issue and *Create agents that work for
-     *     you* in its project.
-     */
+    /** Hands one or several issues over to one of the person's agents. The person needs *Change issues* (or *Change the issues they reported*) on each issue and *Create agents that work for you* in its project. */
     post: operations["handOver"];
     delete?: never;
     options?: never;
@@ -2518,10 +2241,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The guide to AI for everybody (`userDocs/ai/literacy.md`), rendered as safe HTML. Every signed-in
-     *     person may read it: it holds no data of the organization.
-     */
+    /** The guide to AI for everybody (`userDocs/ai/literacy.md`), rendered as safe HTML. Every signed-in person may read it: it holds no data of the organization. */
     get: operations["getAiGuide"];
     put?: never;
     post?: never;
@@ -2538,16 +2258,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The issue types in the order they are offered in, a page at a time, retired ones too. Open to
-     *     everybody who is signed in. With `project`, each type can say whether that project offers it.
-     */
+    /** The issue types in the order they are offered in, a page at a time, retired ones too. Open to everybody who is signed in. With `project`, each type can say whether that project offers it. */
     get: operations["listIssueTypes"];
     put?: never;
-    /**
-     * Creates an issue type for the whole organization or in a project. Needs the permission *Manage
-     *     issue types, kinds of relation and layouts* where it is made.
-     */
+    /** Creates an issue type for the whole organization or in a project. Needs the permission *Manage issue types, kinds of relation and layouts* where it is made. */
     post: operations["createIssueType"];
     delete?: never;
     options?: never;
@@ -2568,10 +2282,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes the name or the icon of an issue type, or retires it (or offers it again). Needs the
-     *     permission *Manage issue types, kinds of relation and layouts* where the type was made.
-     */
+    /** Changes the name or the icon of an issue type, or retires it (or offers it again). Needs the permission *Manage issue types, kinds of relation and layouts* where the type was made. */
     patch: operations["changeIssueType"];
     trace?: never;
   };
@@ -2582,15 +2293,9 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Where an issue type is offered: the rows that say so, a page at a time. Open to everybody who is
-     *     signed in.
-     */
+    /** Where an issue type is offered: the rows that say so, a page at a time. Open to everybody who is signed in. */
     get: operations["listIssueTypeOffers"];
-    /**
-     * Changes where an issue type is offered: all the places together or none. Each place is judged on
-     *     its own: it needs the permission *Manage issue types, kinds of relation and layouts* there.
-     */
+    /** Changes where an issue type is offered: all the places together or none. Each place is judged on its own: it needs the permission *Manage issue types, kinds of relation and layouts* there. */
     put: operations["changeIssueTypeOffers"];
     post?: never;
     delete?: never;
@@ -2608,11 +2313,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Moves the dates of several issues in one run. Every issue is judged as a single change first (a
-     *     date field the person may not change, a start date after the due date, a version that is not the
-     *     one stored): when any is refused nothing is written. The run it makes is undone in one step.
-     */
+    /** Moves the dates of several issues in one run. Every issue is judged as a single change first (a date field the person may not change, a start date after the due date, a version that is not the one stored): when any is refused nothing is written. The run it makes is undone in one step. */
     post: operations["moveDates"];
     delete?: never;
     options?: never;
@@ -2627,26 +2328,15 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One issue by its readable ID (an old one too; the answer holds the current one) or its
-     *     internal ID, with what the person may do with it. Needs the permission *See every issue of the
-     *     project*, or the issue is one the person reported.
-     */
+    /** One issue by its readable ID (an old one too; the answer holds the current one) or its internal ID, with what the person may do with it. Needs the permission *See every issue of the project*, or the issue is one the person reported. */
     get: operations["getIssue"];
     put?: never;
     post?: never;
-    /**
-     * Puts an issue into the trash. Needs the permission *Delete issues into the trash*. *Undo*
-     *     takes it out again.
-     */
+    /** Puts an issue into the trash. Needs the permission *Delete issues into the trash*. *Undo* takes it out again. */
     delete: operations["deleteIssue"];
     options?: never;
     head?: never;
-    /**
-     * Changes the fields of an issue. Needs the permission *Change anybody's issues*, or *Change the
-     *     issues they reported* on an issue the person reported; each field must be one the person may
-     *     change.
-     */
+    /** Changes the fields of an issue. Needs the permission *Change anybody's issues*, or *Change the issues they reported* on an issue the person reported; each field must be one the person may change. */
     patch: operations["changeIssue"];
     trace?: never;
   };
@@ -2657,10 +2347,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The agent work on an issue: who works on it, the brief, the attempts, the questions, the
-     *     reviews and the proposals that wait for a person.
-     */
+    /** The agent work on an issue: who works on it, the brief, the attempts, the questions, the reviews and the proposals that wait for a person. */
     get: operations["getIssueAgentWork"];
     put?: never;
     post?: never;
@@ -2695,13 +2382,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Saves the description of an issue under the edit lock the person holds, on the version they
-     *     started from. A refused save (the lock is gone, somebody took the editing over, the issue
-     *     changed) keeps the text as the draft of the person. Needs the permission *Change anybody's
-     *     issues*, or *Change the issues they reported* on an issue the person reported, and the right
-     *     to change the description.
-     */
+    /** Saves the description of an issue under the edit lock the person holds, on the version they started from. A refused save (the lock is gone, somebody took the editing over, the issue changed) keeps the text as the draft of the person. Needs the permission *Change anybody's issues*, or *Change the issues they reported* on an issue the person reported, and the right to change the description. */
     put: operations["saveIssueDescription"];
     post?: never;
     delete?: never;
@@ -2717,11 +2398,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The documents the issue is linked to (its *Documents*): the pages that name it and the
-     *     documents linked by hand, each only when the reader may see it and it is not in the trash,
-     *     newest first, a page at a time. Needs sight of the issue.
-     */
+    /** The documents the issue is linked to (its *Documents*): the pages that name it and the documents linked by hand, each only when the reader may see it and it is not in the trash, newest first, a page at a time. Needs sight of the issue. */
     get: operations["listIssueDocuments"];
     put?: never;
     post?: never;
@@ -2739,11 +2416,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Saves the long text of an own field of an issue, under the edit lock of the person. Needs the
-     *     right to change the issue and the field; a lock that ran out, a take-over or a change made
-     *     meanwhile keeps the text as the person's draft.
-     */
+    /** Saves the long text of an own field of an issue, under the edit lock of the person. Needs the right to change the issue and the field; a lock that ran out, a take-over or a change made meanwhile keeps the text as the person's draft. */
     put: operations["saveIssueFieldText"];
     post?: never;
     delete?: never;
@@ -2776,10 +2449,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The files of an issue and of the comments under it, oldest first. Each has the signed links of
-     *     the file and of its preview for the reader.
-     */
+    /** The files of an issue and of the comments under it, oldest first. Each has the signed links of the file and of its preview for the reader. */
     get: operations["listIssueFiles"];
     put?: never;
     post?: never;
@@ -2832,11 +2502,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The history of an issue, newest first, a page at a time: the comments and the changes, in three
-     *     tabs. A change to a field the person may not see is not in it. A row's changes stay together, so
-     *     a page may hold a few items more than `limit`.
-     */
+    /** The history of an issue, newest first, a page at a time: the comments and the changes, in three tabs. A change to a field the person may not see is not in it. A row's changes stay together, so a page may hold a few items more than `limit`. */
     get: operations["listIssueHistory"];
     put?: never;
     post?: never;
@@ -2855,10 +2521,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Puts a label on an issue. In a *Pick one* group the label takes the place of the one the issue
-     *     has from that group.
-     */
+    /** Puts a label on an issue. In a *Pick one* group the label takes the place of the one the issue has from that group. */
     post: operations["addLabel"];
     delete?: never;
     options?: never;
@@ -2907,12 +2570,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The map of an issue: every issue connected to it through the kinds shown, up to the steps
-     *     chosen and at most the issues a map holds (`MAP_ISSUES_MOST`), walked only through issues the
-     *     person sees. Loops of
-     *     dependencies among them are named.
-     */
+    /** The map of an issue: every issue connected to it through the kinds shown, up to the steps chosen and at most the issues a map holds (`MAP_ISSUES_MOST`), walked only through issues the person sees. Loops of dependencies among them are named. */
     get: operations["getIssueMap"];
     put?: never;
     post?: never;
@@ -2929,11 +2587,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What the writer of a comment under this issue may name after `@`: people and groups for someone
-     *     who sees names, groups and roles for someone who sees roles only, nobody for someone who sees no
-     *     people. Needs the permission *Comment*.
-     */
+    /** What the writer of a comment under this issue may name after `@`: people and groups for someone who sees names, groups and roles for someone who sees roles only, nobody for someone who sees no people. Needs the permission *Comment*. */
     get: operations["listMentionChoices"];
     put?: never;
     post?: never;
@@ -2952,12 +2606,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Moves an issue into another project, on the version the person looked at. The issue gets a
-     *     readable ID of that project and the old one keeps working. It moves only where the project
-     *     offers its issue type, uses every own field it has a value in and allows its tags. Needs the
-     *     permission *Move issues* in both projects.
-     */
+    /** Moves an issue into another project, on the version the person looked at. The issue gets a readable ID of that project and the old one keeps working. It moves only where the project offers its issue type, uses every own field it has a value in and allows its tags. Needs the permission *Move issues* in both projects. */
     post: operations["moveIssue"];
     delete?: never;
     options?: never;
@@ -2973,10 +2622,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Puts an issue under another one, or takes it out from under its parent. Needs the right to
-     *     change both issues. No issue sits under itself or under one of its own sub-issues.
-     */
+    /** Puts an issue under another one, or takes it out from under its parent. Needs the right to change both issues. No issue sits under itself or under one of its own sub-issues. */
     put: operations["setIssueParent"];
     post?: never;
     delete?: never;
@@ -2992,10 +2638,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The issues related to an issue, whose other end the person may see, a page at a time, by kind
-     *     and then oldest first. Each relation reads in the words of this issue's end.
-     */
+    /** The issues related to an issue, whose other end the person may see, a page at a time, by kind and then oldest first. Each relation reads in the words of this issue's end. */
     get: operations["listRelatedIssues"];
     put?: never;
     post?: never;
@@ -3012,16 +2655,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How an issue stands among the others: the issue it sits under and the progress of its
-     *     sub-issues. The lists are `sub-issues` and `related-issues`.
-     */
+    /** How an issue stands among the others: the issue it sits under and the progress of its sub-issues. The lists are `sub-issues` and `related-issues`. */
     get: operations["getIssueRelations"];
     put?: never;
-    /**
-     * Adds a relation between this issue and another. Needs the right to change this issue and to see
-     *     the other. The relation shows on both issues, each in its own words.
-     */
+    /** Adds a relation between this issue and another. Needs the right to change this issue and to see the other. The relation shows on both issues, each in its own words. */
     post: operations["addRelation"];
     delete?: never;
     options?: never;
@@ -3038,10 +2675,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Takes an issue out of the trash (*Undo*). Needs the permission *Delete issues into the
-     *     trash*.
-     */
+    /** Takes an issue out of the trash (*Undo*). Needs the permission *Delete issues into the trash*. */
     post: operations["restoreIssue"];
     delete?: never;
     options?: never;
@@ -3056,10 +2690,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * *Try it*: the status changes a person would get on an issue, and why not the others. Needs the
-     *     permission *Manage workflows* in the project of the issue.
-     */
+    /** *Try it*: the status changes a person would get on an issue, and why not the others. Needs the permission *Manage workflows* in the project of the issue. */
     get: operations["tryWorkflow"];
     put?: never;
     post?: never;
@@ -3076,10 +2707,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The sub-issues of an issue that the person may see, a page at a time, in the order they were
-     *     put there.
-     */
+    /** The sub-issues of an issue that the person may see, a page at a time, in the order they were put there. */
     get: operations["listSubIssues"];
     put?: never;
     post?: never;
@@ -3098,10 +2726,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Puts a tag on an issue by its name. A name nobody used makes the tag. Needs the right to change
-     *     the issue and its field *Tags*.
-     */
+    /** Puts a tag on an issue by its name. A name nobody used makes the tag. Needs the right to change the issue and its field *Tags*. */
     post: operations["addTag"];
     delete?: never;
     options?: never;
@@ -3133,10 +2758,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The time of an issue the reader sees: its *Estimated time*, *Time left* and *Time spent*, and
-     *     the totals with its sub-issues at every level below it, over the issues the reader sees.
-     */
+    /** The time of an issue the reader sees: its *Estimated time*, *Time left* and *Time spent*, and the totals with its sub-issues at every level below it, over the issues the reader sees. */
     get: operations["getIssueTime"];
     put?: never;
     post?: never;
@@ -3154,8 +2776,7 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * The time entries on an issue the reader sees, newest first: each person as *Who sees people*
-     *     allows for the kind *Time entries*; the lengths and the notes only for a reader who may read
+     * The time entries on an issue the reader sees, newest first: each person as *Who sees people* allows for the kind *Time entries*; the lengths and the notes only for a reader who may read
      *     *Time spent*.
      */
     get: operations["listIssueTimeEntries"];
@@ -3174,11 +2795,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What a new time entry on an issue starts with: whether *Billable* is offered and the defaults of
-     *     the own fields of time entries. The screens that book time show these; the server fills in the
-     *     same defaults for a field a request leaves out. Needs *Book time*.
-     */
+    /** What a new time entry on an issue starts with: whether *Billable* is offered and the defaults of the own fields of time entries. The screens that book time show these; the server fills in the same defaults for a field a request leaves out. Needs *Book time*. */
     get: operations["getTimeEntryDefaults"];
     put?: never;
     post?: never;
@@ -3197,12 +2814,7 @@ export interface paths {
     };
     /** The time factor of an issue the person may see. */
     get: operations["getTimeFactor"];
-    /**
-     * Sets the time factor of an issue: the person on the bar always may, anybody else needs to be
-     *     allowed to change the issue and the field *Time factor*. The change is a change of the issue
-     *     (its version counts up, the history shows it), and the person on the bar is told when somebody
-     *     else made it. It goes back to ×1 by itself when the first assigned person changes.
-     */
+    /** Sets the time factor of an issue: the person on the bar always may, anybody else needs to be allowed to change the issue and the field *Time factor*. The change is a change of the issue (its version counts up, the history shows it), and the person on the bar is told when somebody else made it. It goes back to ×1 by itself when the first assigned person changes. */
     put: operations["setTimeFactor"];
     post?: never;
     delete?: never;
@@ -3220,12 +2832,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Starts an upload of a file to an issue, or to a comment under it. Needs the right to change the
-     *     issue (a Guest: an issue they reported), or, for a comment, to have written it. A file that is
-     *     too big for the project or of a type the organization never accepts is refused here, before
-     *     any part is sent.
-     */
+    /** Starts an upload of a file to an issue, or to a comment under it. Needs the right to change the issue (a Guest: an issue they reported), or, for a comment, to have written it. A file that is too big for the project or of a type the organization never accepts is refused here, before any part is sent. */
     post: operations["startUpload"];
     delete?: never;
     options?: never;
@@ -3240,17 +2847,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The groups of labels of the organization the person may know, a page at a time. Open to
-     *     everybody who is signed in. With `project`, only the groups that can reach that project, each
-     *     saying whether that project offers it.
-     */
+    /** The groups of labels of the organization the person may know, a page at a time. Open to everybody who is signed in. With `project`, only the groups that can reach that project, each saying whether that project offers it. */
     get: operations["listLabelGroups"];
     put?: never;
-    /**
-     * Creates a group of labels for the whole organization or in a project. Needs *Manage labels and
-     *     tags* where it is made.
-     */
+    /** Creates a group of labels for the whole organization or in a project. Needs *Manage labels and tags* where it is made. */
     post: operations["createLabelGroup"];
     delete?: never;
     options?: never;
@@ -3282,15 +2882,9 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Where a group of labels is offered: the rows that say so, a page at a time. Open to everybody who
-     *     is signed in.
-     */
+    /** Where a group of labels is offered: the rows that say so, a page at a time. Open to everybody who is signed in. */
     get: operations["listLabelGroupOffers"];
-    /**
-     * Changes where a group of labels is offered: all the places together or none. Each place is
-     *     judged on its own: it needs the permission *Manage labels and tags* there.
-     */
+    /** Changes where a group of labels is offered: all the places together or none. Each place is judged on its own: it needs the permission *Manage labels and tags* there. */
     put: operations["changeLabelGroupOffers"];
     post?: never;
     delete?: never;
@@ -3306,11 +2900,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The labels of the organization, a page at a time: those in a group the person may know and
-     *     those in no group. Open to everybody who is signed in: the people who put labels on issues
-     *     choose from them. With `project`, only the labels of groups that can reach that project.
-     */
+    /** The labels of the organization, a page at a time: those in a group the person may know and those in no group. Open to everybody who is signed in: the people who put labels on issues choose from them. With `project`, only the labels of groups that can reach that project. */
     get: operations["listLabels"];
     put?: never;
     /** Creates a label. Needs *Manage labels and tags*. */
@@ -3334,10 +2924,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes a label: its name (every issue that has it records the new name), color, group and
-     *     whether it is retired. Needs *Manage labels and tags*.
-     */
+    /** Changes a label: its name (every issue that has it records the new name), color, group and whether it is retired. Needs *Manage labels and tags*. */
     patch: operations["changeLabel"];
     trace?: never;
   };
@@ -3350,10 +2937,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Moves every issue from this label to another one, then takes this label away. Needs *Manage
-     *     labels and tags*.
-     */
+    /** Moves every issue from this label to another one, then takes this label away. Needs *Manage labels and tags*. */
     post: operations["combineLabels"];
     delete?: never;
     options?: never;
@@ -3370,10 +2954,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * What renaming a label, or combining it with another, would do to the issues the person sees.
-     *     Needs *Manage labels and tags*.
-     */
+    /** What renaming a label, or combining it with another, would do to the issues the person sees. Needs *Manage labels and tags*. */
     post: operations["previewLabelChange"];
     delete?: never;
     options?: never;
@@ -3390,10 +2971,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Creates the layout of a place as a copy of the one that counts there (*Customize this form*).
-     *     Needs the permission *Manage issue types, kinds of relation and layouts*.
-     */
+    /** Creates the layout of a place as a copy of the one that counts there (*Customize this form*). Needs the permission *Manage issue types, kinds of relation and layouts*. */
     post: operations["createLayout"];
     delete?: never;
     options?: never;
@@ -3408,10 +2986,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The layout of a place for somebody who may change it. Needs the permission *Manage issue
-     *     types, kinds of relation and layouts*.
-     */
+    /** The layout of a place for somebody who may change it. Needs the permission *Manage issue types, kinds of relation and layouts*. */
     get: operations["getLayoutEditor"];
     put?: never;
     post?: never;
@@ -3428,10 +3003,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Which fields a form shows to the person who asks: the layout of the project and the issue type,
-     *     applied to the person's roles and to the levels of the fields.
-     */
+    /** Which fields a form shows to the person who asks: the layout of the project and the issue type, applied to the person's roles and to the levels of the fields. */
     get: operations["getFormLayout"];
     put?: never;
     post?: never;
@@ -3449,16 +3021,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Saves the sections and fields of a layout, under the edit lock the person holds. Needs the
-     *     permission *Manage issue types, kinds of relation and layouts*.
-     */
+    /** Saves the sections and fields of a layout, under the edit lock the person holds. Needs the permission *Manage issue types, kinds of relation and layouts*. */
     put: operations["saveLayout"];
     post?: never;
-    /**
-     * Takes the layout of a place away: the place uses the layout it inherits again. Needs the
-     *     permission *Manage issue types, kinds of relation and layouts*.
-     */
+    /** Takes the layout of a place away: the place uses the layout it inherits again. Needs the permission *Manage issue types, kinds of relation and layouts*. */
     delete: operations["deleteLayout"];
     options?: never;
     head?: never;
@@ -3472,10 +3038,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What the page of the mail server needs to know that the settings do not hold: whether a
-     *     password is entered, never what it is.
-     */
+    /** What the page of the mail server needs to know that the settings do not hold: whether a password is entered, never what it is. */
     get: operations["getMailServer"];
     put?: never;
     post?: never;
@@ -3493,10 +3056,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Enters, changes or removes the password of the mail server. It is stored encrypted like other
-     *     secrets and never sent back.
-     */
+    /** Enters, changes or removes the password of the mail server. It is stored encrypted like other secrets and never sent back. */
     put: operations["setMailPassword"];
     post?: never;
     delete?: never;
@@ -3514,10 +3074,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Sends a test e-mail to the person who asks, through the mail server as it is entered, even
-     *     while e-mail is still off.
-     */
+    /** Sends a test e-mail to the person who asks, through the mail server as it is entered, even while e-mail is still off. */
     post: operations["sendTestEmail"];
     delete?: never;
     options?: never;
@@ -3534,12 +3091,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Changes many issues at once, each on the version the preview read. Each issue is judged again,
-     *     and one that changed since the preview is named and left alone. More than 1,000 issues run in
-     *     the background: the answer holds the run, and `getManyChangeRun` says how far it is. A script with an
-     *     access key sends at most 1,000 issues at a time.
-     */
+    /** Changes many issues at once, each on the version the preview read. Each issue is judged again, and one that changed since the preview is named and left alone. More than 1,000 issues run in the background: the answer holds the run, and `getManyChangeRun` says how far it is. A script with an access key sends at most 1,000 issues at a time. */
     post: operations["applyManyChanges"];
     delete?: never;
     options?: never;
@@ -3556,10 +3108,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Says what a change to many issues would do to each issue: what will change, what is left alone
-     *     and why, and the version of each issue, which the change takes back. Nothing is changed.
-     */
+    /** Says what a change to many issues would do to each issue: what will change, what is left alone and why, and the version of each issue, which the change takes back. Nothing is changed. */
     post: operations["previewManyChanges"];
     delete?: never;
     options?: never;
@@ -3574,10 +3123,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How far a change to many issues that goes on in the background is. Only the person who asked
-     *     for it reads it.
-     */
+    /** How far a change to many issues that goes on in the background is. Only the person who asked for it reads it. */
     get: operations["getManyChangeRun"];
     put?: never;
     post?: never;
@@ -3597,8 +3143,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Stops a change to many issues that goes on in the background: what was changed so far stays and
-     *     the rest is left alone. The person who asked for it may stop it, and so may whoever holds
+     * Stops a change to many issues that goes on in the background: what was changed so far stays and the rest is left alone. The person who asked for it may stop it, and so may whoever holds
      *     *Manage people*. The answer holds the status only.
      */
     post: operations["stopManyChangeRun"];
@@ -3617,11 +3162,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * The map of a search: its results (at most the issues a map holds, `MAP_ISSUES_MOST`, in its
-     *     order), in a project and the projects inside it when one is named, and the relations between
-     *     them, with no walk beyond them. It reads and changes nothing.
-     */
+    /** The map of a search: its results (at most the issues a map holds, `MAP_ISSUES_MOST`, in its order), in a project and the projects inside it when one is named, and the relations between them, with no walk beyond them. It reads and changes nothing. */
     post: operations["getSearchMap"];
     delete?: never;
     options?: never;
@@ -3653,10 +3194,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The work of the person's own agents: what waits for the person, the work in progress, and the
-     *     work that was accepted by itself and nobody has looked at.
-     */
+    /** The work of the person's own agents: what waits for the person, the work in progress, and the work that was accepted by itself and nobody has looked at. */
     get: operations["listMyAgentWork"];
     put?: never;
     post?: never;
@@ -3693,10 +3231,7 @@ export interface paths {
     /** Where the newest file of the person's own data stands. */
     get: operations["getMyDataExport"];
     put?: never;
-    /**
-     * Asks for the file of the person's own data. A job creates it; the person is told when it is
-     *     ready. Only a session asks, never an access key.
-     */
+    /** Asks for the file of the person's own data. A job creates it; the person is told when it is ready. Only a session asks, never an access key. */
     post: operations["askForMyData"];
     delete?: never;
     options?: never;
@@ -3713,12 +3248,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Asks for a new e-mail address: a link goes to it (one hour, once). The answer is `202` for
-     *     every address, whether another account has it or not; the old address works until the link is
-     *     opened. While e-mail is off, the answer is `e-mail-change.mail-off`: an administrator changes
-     *     the address then.
-     */
+    /** Asks for a new e-mail address: a link goes to it (one hour, once). The answer is `202` for every address, whether another account has it or not; the old address works until the link is opened. While e-mail is off, the answer is `e-mail-change.mail-off`: an administrator changes the address then. */
     post: operations["askEmailChange"];
     delete?: never;
     options?: never;
@@ -3735,11 +3265,7 @@ export interface paths {
     };
     /** The handle of the person who asks. */
     get: operations["getMyHandle"];
-    /**
-     * Changes the handle of the person who asks, once in a while (`handle.changed-lately` otherwise).
-     *     The one they had stays theirs: nobody else can take it, and the texts written before still name
-     *     them, but a new text that uses it names nobody.
-     */
+    /** Changes the handle of the person who asks, once in a while (`handle.changed-lately` otherwise). The one they had stays theirs: nobody else can take it, and the texts written before still name them, but a new text that uses it names nobody. */
     put: operations["changeMyHandle"];
     post?: never;
     delete?: never;
@@ -3775,10 +3301,7 @@ export interface paths {
     /** The pins of the person that they may open, in their order. */
     get: operations["listPins"];
     put?: never;
-    /**
-     * Pins a project or a saved search that the person may open to the end of their pins. Pinning
-     *     what is pinned changes nothing.
-     */
+    /** Pins a project or a saved search that the person may open to the end of their pins. Pinning what is pinned changes nothing. */
     post: operations["createPin"];
     /** Takes a pin away. Taking away what is not pinned changes nothing. */
     delete: operations["deletePin"];
@@ -3811,10 +3334,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What the person may do in each of these projects that they see: their own permissions only, so
-     *     a screen that spans projects (the board of a saved search) knows what to offer.
-     */
+    /** What the person may do in each of these projects that they see: their own permissions only, so a screen that spans projects (the board of a saved search) knows what to offer. */
     get: operations["getOwnProjectPermissions"];
     put?: never;
     post?: never;
@@ -3833,10 +3353,7 @@ export interface paths {
     };
     /** What the person opened last and may still see, the newest first, at most ten. */
     get: operations["listRecentlyOpened"];
-    /**
-     * Records that the person opened an issue or a document they see. Opening it again moves it to the
-     *     front; what is not there or not seen is answered as not found and nothing is recorded.
-     */
+    /** Records that the person opened an issue or a document they see. Opening it again moves it to the front; what is not there or not seen is answered as not found and nothing is recorded. */
     put: operations["openRecently"];
     post?: never;
     delete?: never;
@@ -3873,10 +3390,7 @@ export interface paths {
     /** Changes a value of the person's own settings. */
     put: operations["changeMySetting"];
     post?: never;
-    /**
-     * *Reset to default* for the person: takes their own value away, so the value from above counts
-     *     again.
-     */
+    /** *Reset to default* for the person: takes their own value away, so the value from above counts again. */
     delete: operations["resetMySetting"];
     options?: never;
     head?: never;
@@ -3890,16 +3404,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The person's own time entries of some dates (a week of the timesheet), by date, then in the
-     *     order they were made.
-     */
+    /** The person's own time entries of some dates (a week of the timesheet), by date, then in the order they were made. */
     get: operations["listMyTimeEntries"];
     put?: never;
-    /**
-     * Books time on an issue by hand (*Add time*): a date and a length; the own fields left out take
-     *     the defaults of the issue, then of its projects. Needs *Book time*.
-     */
+    /** Books time on an issue by hand (*Add time*): a date and a length; the own fields left out take the defaults of the issue, then of its projects. Needs *Book time*. */
     post: operations["addTimeEntry"];
     delete?: never;
     options?: never;
@@ -3935,10 +3443,7 @@ export interface paths {
     /** The person's own timer: what it runs on and since when. */
     get: operations["getTimer"];
     put?: never;
-    /**
-     * Starts the person's timer on an issue they see. Needs *Book time*; a timer that runs already,
-     *     also on another device, is a conflict.
-     */
+    /** Starts the person's timer on an issue they see. Needs *Book time*; a timer that runs already, also on another device, is a conflict. */
     post: operations["startTimer"];
     delete?: never;
     options?: never;
@@ -3972,10 +3477,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Stops the timer and saves the time as an entry, in whole minutes; under a minute nothing is
-     *     saved. A timer that ran longer than one entry can be is refused until its start time changes.
-     */
+    /** Stops the timer and saves the time as an entry, in whole minutes; under a minute nothing is saved. A timer that ran longer than one entry can be is refused until its start time changes. */
     post: operations["stopTimer"];
     delete?: never;
     options?: never;
@@ -3992,11 +3494,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Saves the time so far with the defaults of its issue and starts the timer on another issue.
-     *     A required field without a default on the issue is refused at that field, so the screen asks
-     *     for it and switches again with the value.
-     */
+    /** Saves the time so far with the defaults of its issue and starts the timer on another issue. A required field without a default on the issue is refused at that field, so the screen asks for it and switches again with the value. */
     post: operations["switchTimer"];
     delete?: never;
     options?: never;
@@ -4045,10 +3543,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One's own week: the working hours, the time booked on issues and the difference of each day.
-     *     Only for the person themselves.
-     */
+    /** One's own week: the working hours, the time booked on issues and the difference of each day. Only for the person themselves. */
     get: operations["getMyBookedWeek"];
     put?: never;
     post?: never;
@@ -4119,8 +3614,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * *Start work day*: records the moment of the tap as the start of the person's day, or of a new
-     *     period of it. A day left open on another date is never ended here: the answer
+     * *Start work day*: records the moment of the tap as the start of the person's day, or of a new period of it. A day left open on another date is never ended here: the answer
      *     `working-hours.day-left-open` names it (`open_day`), and the person says when it ended first.
      */
     post: operations["startWorkDay"];
@@ -4143,10 +3637,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * New times of one's own work day, typed afterwards. A past day changes only with a reason, and
-     *     the history of the day keeps the old times.
-     */
+    /** New times of one's own work day, typed afterwards. A past day changes only with a reason, and the history of the day keeps the old times. */
     patch: operations["changeMyWorkDay"];
     trace?: never;
   };
@@ -4192,10 +3683,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * New usual work days and work hours for the person: the seven days, Monday first, each ticked or
-     *     not, with the work hours of each in minutes.
-     */
+    /** New usual work days and work hours for the person: the seven days, Monday first, each ticked or not, with the work hours of each in minutes. */
     put: operations["changeMyUsualDays"];
     post?: never;
     delete?: never;
@@ -4229,10 +3717,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Marks a built-in field *Never sent to AI*, or takes the mark away. Needs *Change organization
-     *     settings*.
-     */
+    /** Marks a built-in field *Never sent to AI*, or takes the mark away. Needs *Change organization settings*. */
     put: operations["setFieldNeverSentToAi"];
     post?: never;
     delete?: never;
@@ -4268,10 +3753,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The notifications of the person, newest first, a page at a time. A notification about an issue
-     *     the person cannot see any more is not in the list.
-     */
+    /** The notifications of the person, newest first, a page at a time. A notification about an issue the person cannot see any more is not in the list. */
     get: operations["listNotifications"];
     put?: never;
     post?: never;
@@ -4356,16 +3838,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What the consent step shows: the app, where it comes back to and what it asks. Only a session
-     *     opens it.
-     */
+    /** What the consent step shows: the app, where it comes back to and what it asks. Only a session opens it. */
     get: operations["getAuthorization"];
     put?: never;
-    /**
-     * *Allow* or *Cancel*: makes the grant and a code, or sends the app away. The answer is where the
-     *     browser goes next.
-     */
+    /** *Allow* or *Cancel*: makes the grant and a code, or sends the app away. The answer is where the browser goes next. */
     post: operations["decideAuthorization"];
     delete?: never;
     options?: never;
@@ -4380,10 +3856,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The address of the MCP server and whether AI apps may sign in: what the page that tells how to
-     *     connect an AI app shows. It holds no key and no token.
-     */
+    /** The address of the MCP server and whether AI apps may sign in: what the page that tells how to connect an AI app shows. It holds no key and no token. */
     get: operations["getAppConnection"];
     put?: never;
     post?: never;
@@ -4471,10 +3944,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Says what a change would take away from the person who is about to make it. A person who may
-     *     not make the change is told that it takes nothing. Nothing is changed.
-     */
+    /** Says what a change would take away from the person who is about to make it. A person who may not make the change is told that it takes nothing. Nothing is changed. */
     post: operations["checkOwnAccessChange"];
     delete?: never;
     options?: never;
@@ -4489,10 +3959,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people, by name, a page at a time. Needs the permission *See everybody's e-mail address
-     *     and correct their names*.
-     */
+    /** The people, by name, a page at a time. Needs the permission *See everybody's e-mail address and correct their names*. */
     get: operations["listPeople"];
     put?: never;
     post?: never;
@@ -4509,11 +3976,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How every role sees every kind of people information, for the whole organization or for one
-     *     project, and where each level was set. Needs the permission *Decide which fields and which
-     *     people information each role sees*.
-     */
+    /** How every role sees every kind of people information, for the whole organization or for one project, and where each level was set. Needs the permission *Decide which fields and which people information each role sees*. */
     get: operations["getPeopleVisibility"];
     put?: never;
     post?: never;
@@ -4531,12 +3994,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Sets how a role sees one kind of people information, for the whole organization (the role's
-     *     own level) or for one project and its sub-projects; `null` takes a project's setting away. A
-     *     level above the person's own is refused. Needs the permission *Decide which fields and which
-     *     people information each role sees* in the place.
-     */
+    /** Sets how a role sees one kind of people information, for the whole organization (the role's own level) or for one project and its sub-projects; `null` takes a project's setting away. A level above the person's own is refused. Needs the permission *Decide which fields and which people information each role sees* in the place. */
     put: operations["changePeopleVisibility"];
     post?: never;
     delete?: never;
@@ -4552,10 +4010,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One person with their e-mail address, groups and roles. Needs the permission *See everybody's
-     *     e-mail address and correct their names*.
-     */
+    /** One person with their e-mail address, groups and roles. Needs the permission *See everybody's e-mail address and correct their names*. */
     get: operations["getPerson"];
     put?: never;
     post?: never;
@@ -4574,10 +4029,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Enters an away time for another person. Needs *Enter work times for others*. The person is told;
-     *     the note is refused (only the person writes it), and nobody states a reason.
-     */
+    /** Enters an away time for another person. Needs *Enter work times for others*. The person is told; the note is refused (only the person writes it), and nobody states a reason. */
     post: operations["enterAwayTimeForPerson"];
     delete?: never;
     options?: never;
@@ -4594,10 +4046,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Asks, with *Download someone's data*, for the file of somebody else's data, always with a
-     *     reason. The person is told, and the security log records it.
-     */
+    /** Asks, with *Download someone's data*, for the file of somebody else's data, always with a reason. The person is told, and the security log records it. */
     post: operations["askForSomeonesData"];
     delete?: never;
     options?: never;
@@ -4613,11 +4062,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Corrects the e-mail address of a person, with a reason. It counts at once; both
-     *     addresses and the person are told, and the security log records who corrected whose address.
-     *     Needs *Manage people*.
-     */
+    /** Corrects the e-mail address of a person, with a reason. It counts at once; both addresses and the person are told, and the security log records who corrected whose address. Needs *Manage people*. */
     put: operations["correctEmail"];
     post?: never;
     delete?: never;
@@ -4634,10 +4079,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Corrects the name of a person, with a reason. Needs *Manage people*; the person is
-     *     told with the reason, and the security log records who corrected whose name.
-     */
+    /** Corrects the name of a person, with a reason. Needs *Manage people*; the person is told with the reason, and the security log records who corrected whose name. */
     put: operations["correctName"];
     post?: never;
     delete?: never;
@@ -4653,10 +4095,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What *Remove a person* would delete now, what stays shown as *Former user*, and what the law
-     *     keeps until when. Changes nothing. Needs *Remove people*.
-     */
+    /** What *Remove a person* would delete now, what stays shown as *Former user*, and what the law keeps until when. Changes nothing. Needs *Remove people*. */
     get: operations["getRemovalPlan"];
     put?: never;
     post?: never;
@@ -4675,11 +4114,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Removes a switched-off person for good: deletes the account and what only serves it, keeps
-     *     the records of the organization shown as *Former user*, and the work days by law. Cannot be
-     *     undone. Needs *Remove people*.
-     */
+    /** Removes a switched-off person for good: deletes the account and what only serves it, keeps the records of the organization shown as *Former user*, and the work days by law. Cannot be undone. Needs *Remove people*. */
     post: operations["removePerson"];
     delete?: never;
     options?: never;
@@ -4696,11 +4131,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Switches a person off at once: their sessions end, their access keys and the grants of AI apps
-     *     are taken back, their agents stop and the invitations they made are taken back. Their
-     *     assignments stay. Needs *Manage people*.
-     */
+    /** Switches a person off at once: their sessions end, their access keys and the grants of AI apps are taken back, their agents stop and the invitations they made are taken back. Their assignments stay. Needs *Manage people*. */
     post: operations["switchPersonOff"];
     delete?: never;
     options?: never;
@@ -4717,10 +4148,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Switches a switched-off person on again: they may sign in. What was taken back stays taken
-     *     back. Needs *Manage people*.
-     */
+    /** Switches a switched-off person on again: they may sign in. What was taken back stays taken back. Needs *Manage people*. */
     post: operations["switchPersonOn"];
     delete?: never;
     options?: never;
@@ -4761,10 +4189,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * New times of another person's work day, always with a reason. Needs *Change working hours of
-     *     others*; refused while *Totals only* is on. The person is told, with the reason.
-     */
+    /** New times of another person's work day, always with a reason. Needs *Change working hours of others*; refused while *Totals only* is on. The person is told, with the reason. */
     patch: operations["changeWorkDayOfPerson"];
     trace?: never;
   };
@@ -4795,11 +4220,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Another person's work times, as *Who sees people* allows for the kind *Work times*: an away time
-     *     shows only its days. A reader who is shown the person as *Hidden* gets the answer of a person
-     *     that does not exist. No access key reaches work times.
-     */
+    /** Another person's work times, as *Who sees people* allows for the kind *Work times*: an away time shows only its days. A reader who is shown the person as *Hidden* gets the answer of a person that does not exist. No access key reaches work times. */
     get: operations["getWorkTimesOfPerson"];
     put?: never;
     post?: never;
@@ -4817,10 +4238,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * New usual work days and work hours for another person. Needs *Enter work times for others*; the
-     *     person is told.
-     */
+    /** New usual work days and work hours for another person. Needs *Enter work times for others*; the person is told. */
     put: operations["changeUsualDaysOfPerson"];
     post?: never;
     delete?: never;
@@ -4836,10 +4254,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The permissions of the catalogue, topic by topic: what the role page lists. Needs the
-     *     permission *Create, change and delete roles*.
-     */
+    /** The permissions of the catalogue, topic by topic: what the role page lists. Needs the permission *Create, change and delete roles*. */
     get: operations["listPermissions"];
     put?: never;
     post?: never;
@@ -4856,11 +4271,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The projects the person sees, a page at a time: the top of the tree, the projects inside one,
-     *     or the projects that a search finds. Needs no permission of its own: it lists what the person
-     *     may see, which is nothing for a person without a role.
-     */
+    /** The projects the person sees, a page at a time: the top of the tree, the projects inside one, or the projects that a search finds. Needs no permission of its own: it lists what the person may see, which is nothing for a person without a role. */
     get: operations["listProjects"];
     put?: never;
     /** Creates a project at the top level. Needs the permission *Create projects at the top level*. */
@@ -4878,22 +4289,14 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One project by its address: its ID, or its short name (an old one too). Needs no permission of
-     *     its own: a project the person may not see is not found.
-     */
+    /** One project by its address: its ID, or its short name (an old one too). Needs no permission of its own: a project the person may not see is not found. */
     get: operations["getProject"];
     put?: never;
     post?: never;
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes the name or the short name of a project. A short name that is changed leaves the old
-     *     one with the project, so its old addresses keep working. Needs the permission *Change the
-     *     project's name, short name and settings*; a short name also needs the right to create projects
-     *     where the project sits.
-     */
+    /** Changes the name or the short name of a project. A short name that is changed leaves the old one with the project, so its old addresses keep working. Needs the permission *Change the project's name, short name and settings*; a short name also needs the right to create projects where the project sits. */
     patch: operations["changeProject"];
     trace?: never;
   };
@@ -4907,8 +4310,7 @@ export interface paths {
     /** The switch of AI of a project. Needs the permission *Change project settings* in the project. */
     get: operations["getProjectAi"];
     /**
-     * Switches AI on or off for a project, or lets it follow the project above again. AI works in a
-     *     project only when the organization and the project both have it on. Needs the permission
+     * Switches AI on or off for a project, or lets it follow the project above again. AI works in a project only when the organization and the project both have it on. Needs the permission
      *     *Change project settings* in the project.
      */
     put: operations["changeProjectAi"];
@@ -4926,14 +4328,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people an issue of the project can be assigned to, a page at a time, by name: those who
-     *     see the project and hold *See issues* there, and the person who asks. A person who cannot see
-     *     names for *Assigned to* and *Project members* is offered only themselves. Needs the right to
-     *     set *Assigned to*: *Change issues*, *Change own issues* or *Create issues*, and a field mask that
-     *     lets the person change that field. For an own field (`field`) the right to change that field
-     *     takes the place of the right to set *Assigned to*.
-     */
+    /** The people an issue of the project can be assigned to, a page at a time, by name: those who see the project and hold *See issues* there, and the person who asks. A person who cannot see names for *Assigned to* and *Project members* is offered only themselves. Needs the right to set *Assigned to*: *Change issues*, *Change own issues* or *Create issues*, and a field mask that lets the person change that field. For an own field (`field`) the right to change that field takes the place of the right to set *Assigned to*. */
     get: operations["listAssignablePeople"];
     put?: never;
     post?: never;
@@ -4950,11 +4345,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people, groups or roles that the form of a row on a project offers, by name, a page at a
-     *     time. Needs the permission *Decide who has which role* in the project. Names only, never
-     *     e-mail addresses.
-     */
+    /** The people, groups or roles that the form of a row on a project offers, by name, a page at a time. Needs the permission *Decide who has which role* in the project. Names only, never e-mail addresses. */
     get: operations["listProjectAssignmentChoices"];
     put?: never;
     post?: never;
@@ -4971,17 +4362,12 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The rows of *Who has which role* for a project, those on the project first and then those
-     *     that come from above, a page at a time. Needs the permission *Decide who has which role* in
-     *     the project.
-     */
+    /** The rows of *Who has which role* for a project, those on the project first and then those that come from above, a page at a time. Needs the permission *Decide who has which role* in the project. */
     get: operations["listProjectAssignments"];
     put?: never;
     /**
      * Gives a role, or *No access*, to a person or a group on a project. Needs the permission
-     *     *Decide who has which role* in the project; nobody gives a role with more than they hold
-     *     there themselves.
+     *     *Decide who has which role* in the project; nobody gives a role with more than they hold there themselves.
      */
     post: operations["createProjectAssignment"];
     delete?: never;
@@ -4997,16 +4383,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What a folder of a project holds, or the top of its documents: the folders first, then the
-     *     pages and files, each by name. Nothing in the trash, and no count. Needs *See documents*.
-     */
+    /** What a folder of a project holds, or the top of its documents: the folders first, then the pages and files, each by name. Nothing in the trash, and no count. Needs *See documents*. */
     get: operations["listDocuments"];
     put?: never;
-    /**
-     * Makes a folder or a page in a folder of the project or at its top. A page may start with a
-     *     text, its first version. Needs *See documents* and *Change documents*.
-     */
+    /** Makes a folder or a page in a folder of the project or at its top. A page may start with a text, its first version. Needs *See documents* and *Change documents*. */
     post: operations["createDocument"];
     delete?: never;
     options?: never;
@@ -5021,11 +4401,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The folders and documents in the trash of the project that the reader sees, the newest first,
-     *     each with who put it there and when. What went in with a folder is not listed: it comes back
-     *     with the folder. Needs *See documents*.
-     */
+    /** The folders and documents in the trash of the project that the reader sees, the newest first, each with who put it there and when. What went in with a folder is not listed: it comes back with the folder. Needs *See documents*. */
     get: operations["listDocumentsTrash"];
     put?: never;
     post?: never;
@@ -5045,9 +4421,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * Starts an upload of a new file into a folder of the project (or its top), or of a new version of
-     *     a file. The parts go to the routes every upload uses (`/api/v1/uploads/{upload}`). A file that
-     *     is too big for the project or of a type the organization never accepts is refused here. Needs
+     * Starts an upload of a new file into a folder of the project (or its top), or of a new version of a file. The parts go to the routes every upload uses (`/api/v1/uploads/{upload}`). A file that is too big for the project or of a type the organization never accepts is refused here. Needs
      *     *See documents* and *Change documents*.
      */
     post: operations["startDocumentUpload"];
@@ -5064,24 +4438,15 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One folder or document of the project, also one in the trash: a page with its Markdown and its
-     *     HTML, a file with the signed links of its file and its preview. Needs *See documents*.
-     */
+    /** One folder or document of the project, also one in the trash: a page with its Markdown and its HTML, a file with the signed links of its file and its preview. Needs *See documents*. */
     get: operations["getDocument"];
     put?: never;
     post?: never;
-    /**
-     * Puts a folder with everything in it, or a document, into the trash (*Undo* takes it back).
-     *     Needs *See documents* and *Delete documents*.
-     */
+    /** Puts a folder with everything in it, or a document, into the trash (*Undo* takes it back). Needs *See documents* and *Delete documents*. */
     delete: operations["deleteDocument"];
     options?: never;
     head?: never;
-    /**
-     * Renames a folder or a document, or moves it into another folder of the project or to its top.
-     *     Its address stays. Needs *See documents* and *Change documents*.
-     */
+    /** Renames a folder or a document, or moves it into another folder of the project or to its top. Its address stays. Needs *See documents* and *Change documents*. */
     patch: operations["changeDocument"];
     trace?: never;
   };
@@ -5092,11 +4457,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Two versions of a document side by side, by their numbers (*Compare*): the Markdown of each
-     *     version of a page, whose words the screen compares as *Show changes* does, and the file of each
-     *     version of a file with the signed links of the file and its preview. Needs *See documents*.
-     */
+    /** Two versions of a document side by side, by their numbers (*Compare*): the Markdown of each version of a page, whose words the screen compares as *Show changes* does, and the file of each version of a file with the signed links of the file and its preview. Needs *See documents*. */
     get: operations["compareDocumentVersions"];
     put?: never;
     post?: never;
@@ -5131,11 +4492,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The issues the document is linked to (*Related issues*): the issues its newest version names
-     *     and the ones linked by hand, each only when the reader sees it. A document in the trash shows
-     *     none. The list is read whole (it is capped) and cut into pages. Needs *See documents*.
-     */
+    /** The issues the document is linked to (*Related issues*): the issues its newest version names and the ones linked by hand, each only when the reader sees it. A document in the trash shows none. The list is read whole (it is capped) and cut into pages. Needs *See documents*. */
     get: operations["listDocumentIssues"];
     put?: never;
     post?: never;
@@ -5153,17 +4510,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Links the document and the issue by hand (*Link a document*, *Link an issue*). Needs sight of
-     *     both and *Change documents* on the document or the right to change the issue. A link that is
-     *     there already changes nothing.
-     */
+    /** Links the document and the issue by hand (*Link a document*, *Link an issue*). Needs sight of both and *Change documents* on the document or the right to change the issue. A link that is there already changes nothing. */
     put: operations["linkDocumentIssue"];
     post?: never;
-    /**
-     * Takes the link by hand between the document and the issue away. A page that names the issue
-     *     stays linked to it (*Mentioned in*). Needs what linking needs.
-     */
+    /** Takes the link by hand between the document and the issue away. A page that names the issue stays linked to it (*Mentioned in*). Needs what linking needs. */
     delete: operations["unlinkDocumentIssue"];
     options?: never;
     head?: never;
@@ -5179,17 +4529,9 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Locks a file for editing while the person works on it outside Bugaboo (*Lock for editing*):
-     *     only they upload a new version, rename, move or delete it until they unlock it, upload a new
-     *     version, or 7 days have passed. Needs *See documents* and *Change documents*.
-     */
+    /** Locks a file for editing while the person works on it outside Bugaboo (*Lock for editing*): only they upload a new version, rename, move or delete it until they unlock it, upload a new version, or 7 days have passed. Needs *See documents* and *Change documents*. */
     post: operations["lockDocumentFile"];
-    /**
-     * Ends the lock for editing of a file (*Unlock*): its holder may, and a person with *Delete
-     *     documents* may end somebody else's, who is then told; the security log records it. Needs *See
-     *     documents*.
-     */
+    /** Ends the lock for editing of a file (*Unlock*): its holder may, and a person with *Delete documents* may end somebody else's, who is then told; the security log records it. Needs *See documents*. */
     delete: operations["unlockDocumentFile"];
     options?: never;
     head?: never;
@@ -5205,10 +4547,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Asks the holder of a file's lock to finish (*Ask … to finish*): they are told. Needs *See
-     *     documents* and *Change documents*.
-     */
+    /** Asks the holder of a file's lock to finish (*Ask … to finish*): they are told. Needs *See documents* and *Change documents*. */
     post: operations["askToFinishDocumentFile"];
     delete?: never;
     options?: never;
@@ -5224,12 +4563,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Saves the text of a page under the edit lock the person holds, on the version they started
-     *     from: a new version with its change note. A refused save (the lock is gone, somebody took the
-     *     editing over, the text changed) keeps the text as the draft of the person. Needs *See
-     *     documents* and *Change documents*.
-     */
+    /** Saves the text of a page under the edit lock the person holds, on the version they started from: a new version with its change note. A refused save (the lock is gone, somebody took the editing over, the text changed) keeps the text as the draft of the person. Needs *See documents* and *Change documents*. */
     put: operations["savePage"];
     post?: never;
     delete?: never;
@@ -5247,10 +4581,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Takes a folder or a document that was deleted on its own out of the trash (*Undo*): a folder
-     *     comes back with what was deleted with it. Needs *See documents* and *Delete documents*.
-     */
+    /** Takes a folder or a document that was deleted on its own out of the trash (*Undo*): a folder comes back with what was deleted with it. Needs *See documents* and *Delete documents*. */
     post: operations["restoreDocument"];
     delete?: never;
     options?: never;
@@ -5266,12 +4597,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Restricts a folder or a document to chosen groups: only the people in one of them, among those
-     *     who see the project's documents, see it and what is inside. Inside a restricted folder only
-     *     groups of every restricted folder above may be chosen. No groups takes the restriction away.
-     *     Needs *See documents* and *Decide who has which role*, and sight of it.
-     */
+    /** Restricts a folder or a document to chosen groups: only the people in one of them, among those who see the project's documents, see it and what is inside. Inside a restricted folder only groups of every restricted folder above may be chosen. No groups takes the restriction away. Needs *See documents* and *Decide who has which role*, and sight of it. */
     put: operations["restrictDocument"];
     post?: never;
     delete?: never;
@@ -5311,9 +4637,7 @@ export interface paths {
     put?: never;
     post?: never;
     /**
-     * Deletes one older version of a document for good (*Delete this version*), with what it held in
-     *     the history of the document: never the newest, never one inside the keep period of the
-     *     project's documents. The security log names who and which document. Needs *See documents* and
+     * Deletes one older version of a document for good (*Delete this version*), with what it held in the history of the document: never the newest, never one inside the keep period of the project's documents. The security log names who and which document. Needs *See documents* and
      *     *Manage versions*.
      */
     delete: operations["deleteDocumentVersion"];
@@ -5331,11 +4655,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Makes a new version of a document from an old one, with the change note *Restored from version
-     *     5* (*Restore*): a page under its edit lock, as a save is; a file by the holder of its lock while
-     *     somebody holds one. Needs *See documents* and *Change documents*.
-     */
+    /** Makes a new version of a document from an old one, with the change note *Restored from version 5* (*Restore*): a page under its edit lock, as a save is; a file by the holder of its lock while somebody holds one. Needs *See documents* and *Change documents*. */
     post: operations["restoreDocumentVersion"];
     delete?: never;
     options?: never;
@@ -5350,18 +4670,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The issues of a project the person sees and of the projects below it that they see, newest first,
-     *     a page at a time. Without *See every issue of the project* the person sees the issues they
-     *     reported. Each issue carries the rights of its own project, so a `fields=` that names a field
-     *     which some issue of the page hides is `request.unknown-field`, which an empty page cannot say.
-     */
+    /** The issues of a project the person sees and of the projects below it that they see, newest first, a page at a time. Without *See every issue of the project* the person sees the issues they reported. Each issue carries the rights of its own project, so a `fields=` that names a field which some issue of the page hides is `request.unknown-field`, which an empty page cannot say. */
     get: operations["listIssues"];
     put?: never;
-    /**
-     * Creates an issue in a project. Needs the permission *Create issues*; the fields set must be ones
-     *     the person may change (the title always).
-     */
+    /** Creates an issue in a project. Needs the permission *Create issues*; the fields set must be ones the person may change (the title always). */
     post: operations["createIssue"];
     delete?: never;
     options?: never;
@@ -5381,10 +4693,7 @@ export interface paths {
      *     `null` and the client shows the built-in default list. Needs the right to see the project.
      */
     get: operations["getProjectList"];
-    /**
-     * Chooses the saved search a project shows as its list, or none. Needs *Change project settings*;
-     *     the search has to be shared with the project.
-     */
+    /** Chooses the saved search a project shows as its list, or none. Needs *Change project settings*; the search has to be shared with the project. */
     put: operations["setProjectList"];
     post?: never;
     delete?: never;
@@ -5402,13 +4711,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Moves a project, with everything in it, into another project or to the top level. It works
-     *     only with the `preview` of a preview that is still true: when the projects, who has which
-     *     role or the levels of the roles changed since, it answers `project.preview-changed`. A move
-     *     after which somebody could take away a *No access* that applies to them is refused. Needs the
-     *     permission *Move sub-projects into or out of the project* in the old and the new parent.
-     */
+    /** Moves a project, with everything in it, into another project or to the top level. It works only with the `preview` of a preview that is still true: when the projects, who has which role or the levels of the roles changed since, it answers `project.preview-changed`. A move after which somebody could take away a *No access* that applies to them is refused. Needs the permission *Move sub-projects into or out of the project* in the old and the new parent. */
     post: operations["moveProject"];
     delete?: never;
     options?: never;
@@ -5425,11 +4728,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * What a move of a project would do: who gains or loses access or changes role, which fields and
-     *     kinds of people information change for whom, and whether the move would be refused. Needs the
-     *     permission *Move sub-projects into or out of the project*.
-     */
+    /** What a move of a project would do: who gains or loses access or changes role, which fields and kinds of people information change for whom, and whether the move would be refused. Needs the permission *Move sub-projects into or out of the project*. */
     post: operations["previewProjectMove"];
     delete?: never;
     options?: never;
@@ -5444,11 +4743,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The releases offered in a project: those made in it and in the projects above it that the
-     *     person sees, retired ones too, by *Release date* (none last), then by name. Needs only seeing
-     *     the project.
-     */
+    /** The releases offered in a project: those made in it and in the projects above it that the person sees, retired ones too, by *Release date* (none last), then by name. Needs only seeing the project. */
     get: operations["listReleases"];
     put?: never;
     /** Makes a release in the project, in the state *Planned*. Needs *Manage releases* there. */
@@ -5469,11 +4764,7 @@ export interface paths {
     get?: never;
     put?: never;
     post?: never;
-    /**
-     * Puts a release that no issue names into the trash (*Undo* takes it back). A release that an
-     *     issue names is refused (`release.in-use`) and is retired instead; the refusal says nothing of
-     *     which issues or how many. Needs *Manage releases* in its project.
-     */
+    /** Puts a release that no issue names into the trash (*Undo* takes it back). A release that an issue names is refused (`release.in-use`) and is retired instead; the refusal says nothing of which issues or how many. Needs *Manage releases* in its project. */
     delete: operations["deleteRelease"];
     options?: never;
     head?: never;
@@ -5508,10 +4799,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The settings of one project, as they count there (a sub-project takes what the project above
-     *     sets). Needs the permission *Change project settings* in the project.
-     */
+    /** The settings of one project, as they count there (a sub-project takes what the project above sets). Needs the permission *Change project settings* in the project. */
     get: operations["listProjectSettings"];
     put?: never;
     post?: never;
@@ -5529,16 +4817,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Changes the value of a setting on a project. Needs the permission *Change project settings*
-     *     in the project.
-     */
+    /** Changes the value of a setting on a project. Needs the permission *Change project settings* in the project. */
     put: operations["changeProjectSetting"];
     post?: never;
-    /**
-     * *Reset to default* for a project: takes its value away, so the project above (or the
-     *     organization) counts again. Needs the permission *Change project settings* in the project.
-     */
+    /** *Reset to default* for a project: takes its value away, so the project above (or the organization) counts again. Needs the permission *Change project settings* in the project. */
     delete: operations["resetProjectSetting"];
     options?: never;
     head?: never;
@@ -5552,12 +4834,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people of a project with their shares there, by name, a page at a time. Every reader who
-     *     sees the project and is shown people of the kind *Work times* reads the shares; a reader who
-     *     decides who has which role there is also told whether a person's shares add up to more than 100
-     *     percent, with the other projects they may see named and a mark when there are ones they may not.
-     */
+    /** The people of a project with their shares there, by name, a page at a time. Every reader who sees the project and is shown people of the kind *Work times* reads the shares; a reader who decides who has which role there is also told whether a person's shares add up to more than 100 percent, with the other projects they may see named and a mark when there are ones they may not. */
     get: operations["listProjectShares"];
     put?: never;
     post?: never;
@@ -5575,10 +4852,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Sets the share of a person in a project. Needs *Decide who has which role* in the project. A
-     *     share counts as nothing while the person has no role there, and is kept.
-     */
+    /** Sets the share of a person in a project. Needs *Decide who has which role* in the project. A share counts as nothing while the person has no role there, and is kept. */
     put: operations["setShare"];
     post?: never;
     delete?: never;
@@ -5594,10 +4868,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The statuses the issues of a project can have, for choosing one for many issues at once. Each
-     *     issue is still judged by its own workflow. Needs the permission *See the project*.
-     */
+    /** The statuses the issues of a project can have, for choosing one for many issues at once. Each issue is still judged by its own workflow. Needs the permission *See the project*. */
     get: operations["getProjectStatuses"];
     put?: never;
     post?: never;
@@ -5616,10 +4887,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Creates a sub-project. Needs the permission *Create sub-projects inside the project* in the
-     *     project it goes into.
-     */
+    /** Creates a sub-project. Needs the permission *Create sub-projects inside the project* in the project it goes into. */
     post: operations["createSubProject"];
     delete?: never;
     options?: never;
@@ -5634,10 +4902,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The tags to offer while a person types a tag in a project. Only tags used in projects the
-     *     person sees are offered.
-     */
+    /** The tags to offer while a person types a tag in a project. Only tags used in projects the person sees are offered. */
     get: operations["listTagSuggestions"];
     put?: never;
     post?: never;
@@ -5654,10 +4919,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The totals of the time of a project: its issues and those of its sub-projects that the reader
-     *     sees, of the fields they may read in all of them.
-     */
+    /** The totals of the time of a project: its issues and those of its sub-projects that the reader sees, of the fields they may read in all of them. */
     get: operations["getProjectTime"];
     put?: never;
     post?: never;
@@ -5674,11 +4936,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Which roles may change a field in the issues of a project, as the reader may know them: only
-     *     roles somebody holds there are named, and a reader who is not shown the people of the project
-     *     by role is named none. Needs the permission *See issues*.
-     */
+    /** Which roles may change a field in the issues of a project, as the reader may know them: only roles somebody holds there are named, and a reader who is not shown the people of the project by role is named none. Needs the permission *See issues*. */
     get: operations["getWhoMayChange"];
     put?: never;
     post?: never;
@@ -5712,10 +4970,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The ready-made pages of the organization, in their order, each with its text, a page at a
-     *     time. Needs a session.
-     */
+    /** The ready-made pages of the organization, in their order, each with its text, a page at a time. Needs a session. */
     get: operations["listReadyMadePages"];
     put?: never;
     /** Adds a ready-made page at the end of the list. Needs *Change organization settings*. */
@@ -5737,10 +4992,7 @@ export interface paths {
     get: operations["getReadyMadePage"];
     put?: never;
     post?: never;
-    /**
-     * Removes a ready-made page; the pages made from it stay as they are. Needs *Change organization
-     *     settings*.
-     */
+    /** Removes a ready-made page; the pages made from it stay as they are. Needs *Change organization settings*. */
     delete: operations["deleteReadyMadePage"];
     options?: never;
     head?: never;
@@ -5775,16 +5027,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The kinds of relation in the order they are offered in, a page at a time, retired ones too.
-     *     Open to everybody who is signed in.
-     */
+    /** The kinds of relation in the order they are offered in, a page at a time, retired ones too. Open to everybody who is signed in. */
     get: operations["listRelationKinds"];
     put?: never;
-    /**
-     * Creates a kind of relation. Needs the permission *Manage issue types, kinds of relation and
-     *     layouts*.
-     */
+    /** Creates a kind of relation. Needs the permission *Manage issue types, kinds of relation and layouts*. */
     post: operations["createRelationKind"];
     delete?: never;
     options?: never;
@@ -5805,10 +5051,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes the names of a kind of relation, or retires it (or offers it again). Needs the
-     *     permission *Manage issue types, kinds of relation and layouts*.
-     */
+    /** Changes the names of a kind of relation, or retires it (or offers it again). Needs the permission *Manage issue types, kinds of relation and layouts*. */
     patch: operations["changeRelationKind"];
     trace?: never;
   };
@@ -5836,16 +5079,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The roles, in the order of roles, a page at a time. Needs the permission *Create, change and
-     *     delete roles*.
-     */
+    /** The roles, in the order of roles, a page at a time. Needs the permission *Create, change and delete roles*. */
     get: operations["listRoles"];
     put?: never;
-    /**
-     * Creates a role. Needs the permission *Create, change and delete roles*; nobody gives a role a
-     *     permission they do not hold themselves.
-     */
+    /** Creates a role. Needs the permission *Create, change and delete roles*; nobody gives a role a permission they do not hold themselves. */
     post: operations["createRole"];
     delete?: never;
     options?: never;
@@ -5860,25 +5097,15 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * One role, with its permissions and what it is used for. Needs the permission *Create, change and
-     *     delete roles*.
-     */
+    /** One role, with its permissions and what it is used for. Needs the permission *Create, change and delete roles*. */
     get: operations["getRole"];
     put?: never;
     post?: never;
-    /**
-     * Deletes a role. A role that somebody has is deleted only with a `replacement`, which takes its
-     *     place in every row that gave it. Needs the permission *Create, change and delete roles*.
-     */
+    /** Deletes a role. A role that somebody has is deleted only with a `replacement`, which takes its place in every row that gave it. Needs the permission *Create, change and delete roles*. */
     delete: operations["deleteRole"];
     options?: never;
     head?: never;
-    /**
-     * Changes a role: its name, its permissions, its two-step switch. Needs the permission *Create,
-     *     change and delete roles*; nobody adds a permission they do not hold themselves, and nothing
-     *     that would leave nobody who can manage roles.
-     */
+    /** Changes a role: its name, its permissions, its two-step switch. Needs the permission *Create, change and delete roles*; nobody adds a permission they do not hold themselves, and nothing that would leave nobody who can manage roles. */
     patch: operations["changeRole"];
     trace?: never;
   };
@@ -5891,11 +5118,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Creates a role from a copy of another: its permissions, its two-step switch and its levels.
-     *     Needs the permission *Create, change and delete roles*; nobody copies a role that holds more
-     *     than they hold themselves.
-     */
+    /** Creates a role from a copy of another: its permissions, its two-step switch and its levels. Needs the permission *Create, change and delete roles*; nobody copies a role that holds more than they hold themselves. */
     post: operations["copyRole"];
     delete?: never;
     options?: never;
@@ -5912,10 +5135,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Gives a starting role back the permissions and levels it had at the start (*Reset to the
-     *     starting permissions*). Needs the permission *Create, change and delete roles*.
-     */
+    /** Gives a starting role back the permissions and levels it had at the start (*Reset to the starting permissions*). Needs the permission *Create, change and delete roles*. */
     post: operations["resetRole"];
     delete?: never;
     options?: never;
@@ -5930,10 +5150,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How many people with a role still have to set up a second step. Needs the permission *Create,
-     *     change and delete roles*.
-     */
+    /** How many people with a role still have to set up a second step. Needs the permission *Create, change and delete roles*. */
     get: operations["getSecondStepGap"];
     put?: never;
     post?: never;
@@ -5950,10 +5167,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Shows a run: a session of an AI app, an attempt of an agent or a change to many issues. Only the
-     *     person it belongs to reads it.
-     */
+    /** Shows a run: a session of an AI app, an attempt of an agent or a change to many issues. Only the person it belongs to reads it. */
     get: operations["getRun"];
     put?: never;
     post?: never;
@@ -5970,10 +5184,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The changes of a run, oldest first, a page at a time: the issues the reader may see, and on them
-     *     the fields they may see.
-     */
+    /** The changes of a run, oldest first, a page at a time: the issues the reader may see, and on them the fields they may see. */
     get: operations["listRunChanges"];
     put?: never;
     post?: never;
@@ -5990,18 +5201,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * What undoing the run would do now: how many field changes go back and which stay, with the
-     *     version to apply with.
-     */
+    /** What undoing the run would do now: how many field changes go back and which stay, with the version to apply with. */
     get: operations["previewUndoRun"];
     put?: never;
-    /**
-     * Undoes the run in one step, as the person who undoes it: every change is judged again, and a
-     *     field somebody changed afterwards stays and is named. History is never deleted; new events put
-     *     the old values back. With a version that is no longer the current one nothing is written and
-     *     the newer preview comes back.
-     */
+    /** Undoes the run in one step, as the person who undoes it: every change is judged again, and a field somebody changed afterwards stays and is named. History is never deleted; new events put the old values back. With a version that is no longer the current one nothing is written and the newer preview comes back. */
     post: operations["undoRun"];
     delete?: never;
     options?: never;
@@ -6016,10 +5219,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The saved searches the person made, or the ones shared with them, a page at a time, oldest
-     *     first.
-     */
+    /** The saved searches the person made, or the ones shared with them, a page at a time, oldest first. */
     get: operations["listSavedSearches"];
     put?: never;
     /** Saves a search under a name. It is private and the person's own. */
@@ -6037,10 +5237,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The groups or the projects the person may share a saved search with, by name, a page at a
-     *     time: what a *Share* window lists.
-     */
+    /** The groups or the projects the person may share a saved search with, by name, a page at a time: what a *Share* window lists. */
     get: operations["listShareChoices"];
     put?: never;
     post?: never;
@@ -6057,17 +5254,11 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * Opens a saved search: the person's own, or one shared with them. For anybody else, and for one
-     *     that does not exist or is in the trash, the answer is `not found`.
-     */
+    /** Opens a saved search: the person's own, or one shared with them. For anybody else, and for one that does not exist or is in the trash, the answer is `not found`. */
     get: operations["getSavedSearch"];
     put?: never;
     post?: never;
-    /**
-     * Puts a saved search into the trash (*Undo* takes it out again). Its maker may, and so may
-     *     whoever may change organization settings.
-     */
+    /** Puts a saved search into the trash (*Undo* takes it out again). Its maker may, and so may whoever may change organization settings. */
     delete: operations["deleteSavedSearch"];
     options?: never;
     head?: never;
@@ -6084,10 +5275,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * *Save a copy*: a private saved search of the person with the text and the presentation of one
-     *     they may open.
-     */
+    /** *Save a copy*: a private saved search of the person with the text and the presentation of one they may open. */
     post: operations["copySavedSearch"];
     delete?: never;
     options?: never;
@@ -6103,10 +5291,7 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Gets a saved search by e-mail, or changes when it comes. An e-mailed search that sent nothing
-     *     because the person could no longer open the search sends again. Only to the person.
-     */
+    /** Gets a saved search by e-mail, or changes when it comes. An e-mailed search that sent nothing because the person could no longer open the search sends again. Only to the person. */
     put: operations["setSearchMail"];
     post?: never;
     /** Stops getting a saved search by e-mail. */
@@ -6142,11 +5327,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Shares a saved search with a group or a project. Only its maker does, with *Share searches* in
-     *     the project; for a group, by being in it and holding *Share searches* for the whole
-     *     organization, or with *Manage groups*. Sharing it again changes nothing.
-     */
+    /** Shares a saved search with a group or a project. Only its maker does, with *Share searches* in the project; for a group, by being in it and holding *Share searches* for the whole organization, or with *Manage groups*. Sharing it again changes nothing. */
     post: operations["shareSavedSearch"];
     delete?: never;
     options?: never;
@@ -6195,12 +5376,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The folders and documents whose names, newest pages or the text inside their newest files hold
-     *     every word, in one project or in every project whose documents the person sees: names that hold
-     *     the words first, then the newest change. Nothing in the trash, nothing the person may not see,
-     *     and no total. Counts as a search.
-     */
+    /** The folders and documents whose names, newest pages or the text inside their newest files hold every word, in one project or in every project whose documents the person sees: names that hold the words first, then the newest change. Nothing in the trash, nothing the person may not see, and no total. Counts as a search. */
     get: operations["searchDocuments"];
     put?: never;
     post?: never;
@@ -6217,10 +5393,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The fields the person may search by where a search looks, the same the checker of the server
-     *     gets, so the editor of the browser checks a search against the same fields.
-     */
+    /** The fields the person may search by where a search looks, the same the checker of the server gets, so the editor of the browser checks a search against the same fields. */
     get: operations["listSearchFields"];
     put?: never;
     post?: never;
@@ -6274,10 +5447,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * How many issues a search finds in each group of a field. A field the person may not read is
-     *     refused like a field that does not exist.
-     */
+    /** How many issues a search finds in each group of a field. A field the person may not read is refused like a field that does not exist. */
     get: operations["groupSearchedIssues"];
     put?: never;
     post?: never;
@@ -6294,11 +5464,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The names of people or groups that the person may use in a search and that start with some
-     *     words: what a suggestion offers. A person the searcher may not name is not in the list, as one
-     *     who does not exist; the rule is the one that accepts or refuses a search that names them.
-     */
+    /** The names of people or groups that the person may use in a search and that start with some words: what a suggestion offers. A person the searcher may not name is not in the list, as one who does not exist; the rule is the one that accepts or refuses a search that names them. */
     get: operations["listSearchNames"];
     put?: never;
     post?: never;
@@ -6317,11 +5483,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * The totals of a search: the count and the sums asked for, of each group of one field and of all
-     *     the issues together. A total counts only the issues the person may read and a value only where
-     *     they may read its field; people stand in the order of their names, never of their size.
-     */
+    /** The totals of a search: the count and the sums asked for, of each group of one field and of all the issues together. A total counts only the issues the person may read and a value only where they may read its field; people stand in the order of their names, never of their size. */
     post: operations["totalSearchedIssues"];
     delete?: never;
     options?: never;
@@ -6354,16 +5516,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Changes the organization's value of a setting. Needs the permission *Change organization
-     *     settings*.
-     */
+    /** Changes the organization's value of a setting. Needs the permission *Change organization settings*. */
     put: operations["changeOrganizationSetting"];
     post?: never;
-    /**
-     * *Reset to default* for the organization: takes its value away, so the default value counts
-     *     again. Needs the permission *Change organization settings*.
-     */
+    /** *Reset to default* for the organization: takes its value away, so the default value counts again. Needs the permission *Change organization settings*. */
     delete: operations["resetOrganizationSetting"];
     options?: never;
     head?: never;
@@ -6378,16 +5534,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Locks the organization's value of a setting, so nobody lower down can choose another. Needs
-     *     the permission *Change organization settings*.
-     */
+    /** Locks the organization's value of a setting, so nobody lower down can choose another. Needs the permission *Change organization settings*. */
     put: operations["lockOrganizationSetting"];
     post?: never;
-    /**
-     * Unlocks the organization's value of a setting. Needs the permission *Change organization
-     *     settings*.
-     */
+    /** Unlocks the organization's value of a setting. Needs the permission *Change organization settings*. */
     delete: operations["unlockOrganizationSetting"];
     options?: never;
     head?: never;
@@ -6475,10 +5625,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /**
-     * Changes a tag: its name (every issue that has it records the new name), its color and the
-     *     projects it is limited to. Needs *Manage labels and tags*.
-     */
+    /** Changes a tag: its name (every issue that has it records the new name), its color and the projects it is limited to. Needs *Manage labels and tags*. */
     patch: operations["changeTag"];
     trace?: never;
   };
@@ -6491,10 +5638,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Moves every issue from this tag to another one, then takes this tag away. Needs *Manage labels
-     *     and tags*.
-     */
+    /** Moves every issue from this tag to another one, then takes this tag away. Needs *Manage labels and tags*. */
     post: operations["combineTags"];
     delete?: never;
     options?: never;
@@ -6511,10 +5655,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * What renaming a tag, or combining it with another, would do to the issues the person sees.
-     *     Needs *Manage labels and tags*.
-     */
+    /** What renaming a tag, or combining it with another, would do to the issues the person sees. Needs *Manage labels and tags*. */
     post: operations["previewTagChange"];
     delete?: never;
     options?: never;
@@ -6532,10 +5673,7 @@ export interface paths {
     /** The own themes the person may use: those for everyone and their own personal ones. */
     get: operations["listThemes"];
     put?: never;
-    /**
-     * Makes a new own theme that extends a built-in theme. It cannot be chosen until its first save.
-     *     A theme for everyone needs *Change organization settings*.
-     */
+    /** Makes a new own theme that extends a built-in theme. It cannot be chosen until its first save. A theme for everyone needs *Change organization settings*. */
     post: operations["createTheme"];
     delete?: never;
     options?: never;
@@ -6552,10 +5690,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Makes an own theme from a file in the shape of a download (at most 64 KiB), checked like a
-     *     save and saved at once: a part or a value that is not allowed is refused with its name.
-     */
+    /** Makes an own theme from a file in the shape of a download (at most 64 KiB), checked like a save and saved at once: a part or a value that is not allowed is refused with its name. */
     post: operations["uploadTheme"];
     delete?: never;
     options?: never;
@@ -6572,11 +5707,7 @@ export interface paths {
     };
     /** One own theme with its values and the pairs that are hard to read. */
     get: operations["getTheme"];
-    /**
-     * Saves the name and the values of an own theme, under the edit lock the person holds. A theme
-     *     for everyone with a pair that is hard to read is refused (`theme.hard-to-read`, naming the
-     *     pairs); a personal one is saved, and the answer names them.
-     */
+    /** Saves the name and the values of an own theme, under the edit lock the person holds. A theme for everyone with a pair that is hard to read is refused (`theme.hard-to-read`, naming the pairs); a personal one is saved, and the answer names them. */
     put: operations["saveTheme"];
     post?: never;
     /** Takes an own theme away. A choice of it counts as the built-in theme it extended. */
@@ -6629,13 +5760,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * A page of the timeline of a search: the issues with a date the person may read, each with its
-     *     bar (its days, the done part, the person on the bar, the hatched days), the dependencies between
-     *     them, their plan warnings and the count of *Not scheduled yet* (whose issues the same route
-     *     answers with `part: not-scheduled`). Restricted issues are left out entirely. It reads and
-     *     changes nothing.
-     */
+    /** A page of the timeline of a search: the issues with a date the person may read, each with its bar (its days, the done part, the person on the bar, the hatched days), the dependencies between them, their plan warnings and the count of *Not scheduled yet* (whose issues the same route answers with `part: not-scheduled`). Restricted issues are left out entirely. It reads and changes nothing. */
     post: operations["getTimeline"];
     delete?: never;
     options?: never;
@@ -6652,11 +5777,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * *Keep and accept*: keeps the plan as it is and the warning of this kind on the issue, faded for
-     *     everybody who sees the issue, until the dates of the issue change. The person on the bar and
-     *     whoever may change the issue may accept it.
-     */
+    /** *Keep and accept*: keeps the plan as it is and the warning of this kind on the issue, faded for everybody who sees the issue, until the dates of the issue change. The person on the bar and whoever may change the issue may accept it. */
     post: operations["acceptWarning"];
     delete?: never;
     options?: never;
@@ -6674,9 +5795,7 @@ export interface paths {
     get?: never;
     put?: never;
     /**
-     * The preview of *Move it after*: the issue starts on the day after `after`, and the issues that
-     *     wait for it in turn each start on the day after the one before ends. It names every issue that
-     *     moves with its new dates and saves nothing; the move is one run of
+     * The preview of *Move it after*: the issue starts on the day after `after`, and the issues that wait for it in turn each start on the day after the one before ends. It names every issue that moves with its new dates and saves nothing; the move is one run of
      *     `POST /api/v1/issues/move-dates`, which *Undo the run* takes back in one step.
      */
     post: operations["previewMoveAfter"];
@@ -6698,10 +5817,7 @@ export interface paths {
      *     `offset`.
      */
     get: operations["getUpload"];
-    /**
-     * Sends the next part of an upload. The body is the bytes of the part, at most `part_bytes`; the
-     *     query says where the part starts, which must be the number of bytes the server has.
-     */
+    /** Sends the next part of an upload. The body is the bytes of the part, at most `part_bytes`; the query says where the part starts, which must be the number of bytes the server has. */
     put: operations["sendUploadPart"];
     post?: never;
     /** Throws an unfinished upload away. */
@@ -6720,10 +5836,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Finishes an upload: the whole file is checked, and it becomes an attachment of the issue or the
-     *     comment. A file that is stored already is not stored again.
-     */
+    /** Finishes an upload: the whole file is checked, and it becomes an attachment of the issue or the comment. A file that is stored already is not stored again. */
     post: operations["finishUpload"];
     delete?: never;
     options?: never;
@@ -6740,11 +5853,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * The versions of the records on the screen, in one small request: what the browser asks every 30
-     *     seconds and when it returns to a tab, to offer *Show changes* where somebody else changed
-     *     something.
-     */
+    /** The versions of the records on the screen, in one small request: what the browser asks every 30 seconds and when it returns to a tab, to offer *Show changes* where somebody else changed something. */
     post: operations["checkVersions"];
     delete?: never;
     options?: never;
@@ -6763,10 +5872,7 @@ export interface paths {
     get: operations["countOldWorkDays"];
     put?: never;
     post?: never;
-    /**
-     * *Delete them*: deletes the work days older than the keep period, of everybody or of one person,
-     *     with their breaks and the history of their changes. Every deletion is in the security log.
-     */
+    /** *Delete them*: deletes the work days older than the keep period, of everybody or of one person, with their breaks and the history of their changes. Every deletion is in the security log. */
     delete: operations["deleteOldWorkDays"];
     options?: never;
     head?: never;
@@ -6780,10 +5886,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The people whose working hours the reader may open, by name, a page at a time, to choose one
-     *     from. Needs *See working hours of others*. Names and IDs only: no hours, no counts.
-     */
+    /** The people whose working hours the reader may open, by name, a page at a time, to choose one from. Needs *See working hours of others*. Names and IDs only: no hours, no counts. */
     get: operations["listPeopleOfWorkDays"];
     put?: never;
     post?: never;
@@ -6800,17 +5903,10 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The workflows there are, by name, for choosing one for a place. Needs the permission *Manage
-     *     workflows* at the place. A page holds at most 100 workflows, and the list stops at 200: a 201st
-     *     workflow is not listed (an organization has a handful).
-     */
+    /** The workflows there are, by name, for choosing one for a place. Needs the permission *Manage workflows* at the place. A page holds at most 100 workflows, and the list stops at 200: a 201st workflow is not listed (an organization has a handful). */
     get: operations["listWorkflows"];
     put?: never;
-    /**
-     * Creates the workflow of a place as a copy of the one that counts there (*Customize*). Needs the
-     *     permission *Manage workflows* at the place.
-     */
+    /** Creates the workflow of a place as a copy of the one that counts there (*Customize*). Needs the permission *Manage workflows* at the place. */
     post: operations["createWorkflow"];
     delete?: never;
     options?: never;
@@ -6826,8 +5922,7 @@ export interface paths {
       cookie?: never;
     };
     /**
-     * The workflow that counts at a place, for somebody who may change it: its statuses, status
-     *     changes and rules, with the roles, groups and fields the rules can name. Needs the permission
+     * The workflow that counts at a place, for somebody who may change it: its statuses, status changes and rules, with the roles, groups and fields the rules can name. Needs the permission
      *     *Manage workflows* at the place.
      */
     get: operations["getWorkflowEditor"];
@@ -6867,19 +5962,10 @@ export interface paths {
       cookie?: never;
     };
     get?: never;
-    /**
-     * Publishes a workflow under the edit lock the person holds: the statuses, the status changes and
-     *     their rules are replaced by what is sent, on the version the person looked at. A status that is
-     *     dropped while issues are in it needs a place to move them to, and they are moved by a change to
-     *     many issues, with history. Needs the permission *Manage workflows* wherever the workflow is
-     *     used.
-     */
+    /** Publishes a workflow under the edit lock the person holds: the statuses, the status changes and their rules are replaced by what is sent, on the version the person looked at. A status that is dropped while issues are in it needs a place to move them to, and they are moved by a change to many issues, with history. Needs the permission *Manage workflows* wherever the workflow is used. */
     put: operations["publishWorkflow"];
     post?: never;
-    /**
-     * Takes a workflow away together with the places it was used at: those places follow their
-     *     parent again. Needs the permission *Manage workflows* wherever the workflow is used.
-     */
+    /** Takes a workflow away together with the places it was used at: those places follow their parent again. Needs the permission *Manage workflows* wherever the workflow is used. */
     delete: operations["deleteWorkflow"];
     options?: never;
     head?: never;
@@ -6895,11 +5981,7 @@ export interface paths {
     };
     get?: never;
     put?: never;
-    /**
-     * Says which statuses publishing a workflow would drop and which issues are in them, so the editor
-     *     can ask where those issues go. The issues the person sees are named; the others are only
-     *     counted. Needs the permission *Manage workflows* wherever the workflow is used.
-     */
+    /** Says which statuses publishing a workflow would drop and which issues are in them, so the editor can ask where those issues go. The issues the person sees are named; the others are only counted. Needs the permission *Manage workflows* wherever the workflow is used. */
     post: operations["previewPublishWorkflow"];
     delete?: never;
     options?: never;
@@ -6914,10 +5996,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The style sheet of a saved own theme: its variables under `data-own-theme`, for every person
-     *     who may use the theme.
-     */
+    /** The style sheet of a saved own theme: its variables under `data-own-theme`, for every person who may use the theme. */
     get: operations["getThemeSheet"];
     put?: never;
     post?: never;
@@ -6934,10 +6013,7 @@ export interface paths {
       path?: never;
       cookie?: never;
     };
-    /**
-     * The style sheet of the person's own draft of a theme, for the preview of the editor: served to
-     *     nobody else.
-     */
+    /** The style sheet of the person's own draft of a theme, for the preview of the editor: served to nobody else. */
     get: operations["getThemeDraftSheet"];
     put?: never;
     post?: never;
@@ -6992,10 +6068,7 @@ export interface components {
       issue: string;
       /** @description The kind of the warning. */
       kind: components["schemas"]["WarningKind"];
-      /**
-       * @description The options of the view the warning was shown in. Only a view of *Start date* and *Due
-       *     date* keeps an accepted warning, and only one the issue has in it now.
-       */
+      /** @description The options of the view the warning was shown in. Only a view of *Start date* and *Due date* keeps an accepted warning, and only one the issue has in it now. */
       timeline: components["schemas"]["TimelineOptionsBody"];
       /**
        * Format: int64
@@ -7044,10 +6117,7 @@ export interface components {
       /** @description The projects the key is limited to; empty for every project. */
       projects: components["schemas"]["ProjectLabelBody"][];
     };
-    /**
-     * @description An access key in a list: the fields that can be asked for. An answer holds only those that
-     *     were asked for.
-     */
+    /** @description An access key in a list: the fields that can be asked for. An answer holds only those that were asked for. */
     AccessKeyItem: {
       choice?: components["schemas"]["KeyChoice"] | null;
       /**
@@ -7090,10 +6160,7 @@ export interface components {
        * @description The most days a key can live.
        */
       longest_days: number;
-      /**
-       * @description The single permissions a key can be limited to under *More options*, in the order of the
-       *     catalogue.
-       */
+      /** @description The single permissions a key can be limited to under *More options*, in the order of the catalogue. */
       permissions: components["schemas"]["PermissionChoiceBody"][];
     };
     /** @description A choice to add. */
@@ -7146,10 +6213,7 @@ export interface components {
       at: string;
       /** @description What the entry is known by: the ID of the hand-over, or of the event of the undo. */
       id: string;
-      /**
-       * @description The issues: those a hand-over handed on, or the issue of the run that was undone; only
-       *     those the reader may see.
-       */
+      /** @description The issues: those a hand-over handed on, or the issue of the run that was undone; only those the reader may see. */
       issues: components["schemas"]["IssueRef"][];
       /** @description What the agent did. */
       kind: components["schemas"]["AgentDeedKind"];
@@ -7160,10 +6224,7 @@ export interface components {
        */
       went_back?: number | null;
     };
-    /**
-     * @description An agent in a list: the fields that can be asked for. An answer holds only those that were
-     *     asked for.
-     */
+    /** @description An agent in a list: the fields that can be asked for. An answer holds only those that were asked for. */
     AgentItem: {
       /**
        * Format: int64
@@ -7257,10 +6318,7 @@ export interface components {
       stands: components["schemas"]["RequestStands"];
       /** @description Until when it waits for an answer, or for its keys once approved. */
       waits_until: string;
-      /**
-       * @description The web address the app comes back to; none for a key and for an app on the person's
-       *     computer.
-       */
+      /** @description The web address the app comes back to; none for a key and for an app on the person's computer. */
       web_address?: string | null;
     };
     /** @description The requests for agents of a person, newest first. */
@@ -7307,10 +6365,7 @@ export interface components {
     };
     /** @description The confirmation of the agreement. */
     AgreementConfirmBody: {
-      /**
-       * @description Where the data goes, as the page showed it. A request for another destination than the
-       *     settings lead to now is refused, so a page that is out of date confirms nothing.
-       */
+      /** @description Where the data goes, as the page showed it. A request for another destination than the settings lead to now is refused, so a page that is out of date confirms nothing. */
       destination: components["schemas"]["Destination"];
     };
     /**
@@ -7324,10 +6379,7 @@ export interface components {
       address: string;
       /** @description Whether an administrator switched AI apps on for the organization. */
       apps_on: boolean;
-      /**
-       * @description Whether the server speaks HTTPS with a certificate it created itself, which apps must be told to
-       *     trust. Where its file is stays with the administrators (`getOwnCertificate`).
-       */
+      /** @description Whether the server speaks HTTPS with a certificate it created itself, which apps must be told to trust. Where its file is stays with the administrators (`getOwnCertificate`). */
       own_certificate: boolean;
     };
     /** @description The guide to AI. */
@@ -7337,10 +6389,7 @@ export interface components {
     };
     /** @description The key of the provider. */
     AiKeyBody: {
-      /**
-       * @description The key. Leave it out, or leave it empty, to remove it (a model that asks for none). It is
-       *     stored encrypted and never sent back.
-       */
+      /** @description The key. Leave it out, or leave it empty, to remove it (a model that asks for none). It is stored encrypted and never sent back. */
       key?: string | null;
       /** @description The password of the person who asks. */
       password: string;
@@ -7383,8 +6432,7 @@ export interface components {
       undo?: components["schemas"]["AppliedUndoBody"] | null;
       /**
        * Format: int64
-       * @description The version the issue is at after the change, as the write gave it back, when it is on an
-       *     issue. *Undo* of fields is made on this version.
+       * @description The version the issue is at after the change, as the write gave it back, when it is on an issue. *Undo* of fields is made on this version.
        */
       version?: number | null;
       /** @description The same fields in the words of the history. */
@@ -7398,8 +6446,7 @@ export interface components {
       kind: components["schemas"]["UndoKind"];
       /**
        * Format: int64
-       * @description The version it was made at, as the write gave it back: it is taken away only while it is
-       *     still at this version (the delete routes and the timer take it as `version`).
+       * @description The version it was made at, as the write gave it back: it is taken away only while it is still at this version (the delete routes and the timer take it as `version`).
        */
       version: number;
     };
@@ -7463,16 +6510,9 @@ export interface components {
        * @description When it was asked for.
        */
       asked_at: string;
-      /**
-       * @description The key of the message that says why it failed, when the person can do something about it
-       *     (`error.backup.no-room`); `null` while it runs, and for a failure only the log of the server
-       *     can explain.
-       */
+      /** @description The key of the message that says why it failed, when the person can do something about it (`error.backup.no-room`); `null` while it runs, and for a failure only the log of the server can explain. */
       failure_message_key?: string | null;
-      /**
-       * @description `running` while its job waits or works; `failed` when the job gave up and no backup was
-       *     made since.
-       */
+      /** @description `running` while its job waits or works; `failed` when the job gave up and no backup was made since. */
       status: components["schemas"]["AskedBackupStatus"];
     };
     /**
@@ -7491,10 +6531,7 @@ export interface components {
       group?: components["schemas"]["NamedRef"] | null;
       /** @description The ID of the row. */
       id?: string | null;
-      /**
-       * @description Whether the row comes from above the place that was asked for (a parent project, or the
-       *     whole organization).
-       */
+      /** @description Whether the row comes from above the place that was asked for (a parent project, or the whole organization). */
       inherited?: boolean | null;
       person?: components["schemas"]["PersonRef"] | null;
       place?: components["schemas"]["PlaceRef"] | null;
@@ -7502,17 +6539,11 @@ export interface components {
     };
     /** @description The answer of the assistant. */
     AssistantAnswerBody: {
-      /**
-       * @description The same, written by the one Markdown writer with the option for AI answers: no picture, and
-       *     every link with its full address.
-       */
+      /** @description The same, written by the one Markdown writer with the option for AI answers: no picture, and every link with its full address. */
       html: SafeHtml;
       /** @description The changes it proposes. */
       proposals: components["schemas"]["AssistantProposalBody"][];
-      /**
-       * @description The documents it read to answer, each a link the reader may open; left out when it read
-       *     none.
-       */
+      /** @description The documents it read to answer, each a link the reader may open; left out when it read none. */
       read?: components["schemas"]["AssistantReadBody"][];
       /** @description The answer in Markdown. */
       text: string;
@@ -7552,10 +6583,7 @@ export interface components {
       reference: string;
       /** @description The name of the tool. */
       tool: string;
-      /**
-       * @description The same fields in the words of the history: status by its name, people as the reader may
-       *     see them. Empty for a change that is on no issue yet.
-       */
+      /** @description The same fields in the words of the history: status by its name, people as the reader may see them. Empty for a change that is on no issue yet. */
       words: components["schemas"]["FieldChangeBody"][];
     };
     /** @description A document the assistant read to answer. */
@@ -7592,22 +6620,13 @@ export interface components {
       added_at: string;
       /** @description Who added it, as the reader may see people of the kind *Authors*. */
       added_by: components["schemas"]["PersonRef"];
-      /**
-       * @description Where the virus check of the file stands: a file that waits for it or is held back cannot
-       *     be downloaded, and its download link answers so.
-       */
+      /** @description Where the virus check of the file stands: a file that waits for it or is held back cannot be downloaded, and its download link answers so. */
       check: components["schemas"]["FileCheck"];
       /** @description The comment it was added to, if it was. */
       comment?: string | null;
-      /**
-       * @description The signed link that downloads the file: good for five minutes and for this reader only,
-       *     and judged again when it is used.
-       */
+      /** @description The signed link that downloads the file: good for five minutes and for this reader only, and judged again when it is used. */
       download_url: string;
-      /**
-       * @description Whether the file may be downloaded and previewed: the virus check found it clean, or it was
-       *     stored while the check was off.
-       */
+      /** @description Whether the file may be downloaded and previewed: the virus check found it clean, or it was stored while the check was off. */
       given: boolean;
       /** @description The ID of the attachment. */
       id: string;
@@ -7619,11 +6638,7 @@ export interface components {
       media_type: string;
       /** @description The name of the file. */
       name: string;
-      /**
-       * @description Where the preview of this attachment is: on its way (`pending`), `ready` or `without`. It is
-       *     the attachment's own state: a file that was stored before is `pending` as well, until its
-       *     own job has run.
-       */
+      /** @description Where the preview of this attachment is: on its way (`pending`), `ready` or `without`. It is the attachment's own state: a file that was stored before is `pending` as well, until its own job has run. */
       preview: components["schemas"]["PreviewStatus"];
       /** @description The signed link of the preview, once it is `ready` and the file may be given. */
       preview_url?: string | null;
@@ -7746,10 +6761,7 @@ export interface components {
       last: string;
       /** @description Away only in the morning of the last day. */
       last_morning_only?: boolean;
-      /**
-       * @description The note, which only the person reads: refused for another person's away time, at most 500
-       *     characters. Bugaboo stores no reason.
-       */
+      /** @description The note, which only the person reads: refused for another person's away time, at most 500 characters. Bugaboo stores no reason. */
       note?: string | null;
     };
     /** @description Backup codes, shown once. */
@@ -7763,9 +6775,7 @@ export interface components {
       encrypted: boolean;
       /**
        * Format: date-time
-       * @description When the newest master key was exported with `bugaboo keys export`; `null` while it never
-       *     was, also after a rotation made a new one. Without the keys nobody can restore an encrypted
-       *     backup.
+       * @description When the newest master key was exported with `bugaboo keys export`; `null` while it never was, also after a rotation made a new one. Without the keys nobody can restore an encrypted backup.
        */
       keys_exported_at: string | null;
       /**
@@ -7776,10 +6786,7 @@ export interface components {
     };
     /** @description A backup file in the folder of the backups. */
     BackupFileBody: {
-      /**
-       * @description Whether a restore created it of what was there before (kept for the keep period of the
-       *     security log).
-       */
+      /** @description Whether a restore created it of what was there before (kept for the keep period of the security log). */
       before_restore: boolean;
       /** @description The moment of the copy: every change saved before it is in the backup. */
       moment: string;
@@ -7870,8 +6877,7 @@ export interface components {
       estimate: number;
       /**
        * Format: int32
-       * @description How many of the person's work days the effort takes from the first day of the bar; `null`
-       *     unless the bars are planned by effort and the days the plan reads hold it.
+       * @description How many of the person's work days the effort takes from the first day of the bar; `null` unless the bars are planned by effort and the days the plan reads hold it.
        */
       work_days: number | null;
     };
@@ -7885,10 +6891,7 @@ export interface components {
        */
       percent: number;
     };
-    /**
-     * @description The time of the person on a bar, as its card says it: *"Mon–Fri, 8 hours a day · 100 % in
-     *     Mobile app"*.
-     */
+    /** @description The time of the person on a bar, as its card says it: *"Mon–Fri, 8 hours a day · 100 % in Mobile app"*. */
     BarWorkTimeBody: {
       /**
        * Format: int32
@@ -7907,10 +6910,7 @@ export interface components {
       more?: string | null;
       /** @description *Only this project*: `project is KEY` in place of `project within KEY`. */
       only_this_project?: boolean;
-      /**
-       * @description The project whose board it is, by ID or short name: `project within KEY` is written into
-       *     the text, the project and everything below it; left out, everywhere the person sees.
-       */
+      /** @description The project whose board it is, by ID or short name: `project within KEY` is written into the text, the project and everything below it; left out, everywhere the person sees. */
       project?: string | null;
       /** @description The saved search the board is a view of, by its ID; or else `search_text`. */
       saved_search?: string | null;
@@ -7919,10 +6919,7 @@ export interface components {
     };
     /** @description A card. */
     BoardCardBody: {
-      /**
-       * @description The fields the card shows, in order (the layout *Card* of its type, as the reader may read
-       *     it); the Issue ID and the title always show.
-       */
+      /** @description The fields the card shows, in order (the layout *Card* of its type, as the reader may read it); the Issue ID and the title always show. */
       fields: components["schemas"]["FieldKey"][];
       /** @description The issue, with what the reader may see of it in its project. */
       issue: components["schemas"]["IssueItem"];
@@ -7952,10 +6949,7 @@ export interface components {
        * @description How many issues the reader sees in it.
        */
       count: number;
-      /**
-       * @description What the column stands for as the search language writes it: the name of a status, the
-       *     word of a status group, the name of a choice; `null` for the issues without a value.
-       */
+      /** @description What the column stands for as the search language writes it: the name of a status, the word of a status group, the name of a choice; `null` for the issues without a value. */
       key: string | null;
       /**
        * Format: int32
@@ -7966,17 +6960,11 @@ export interface components {
       over: boolean;
       status_group: components["schemas"]["StatusGroup"] | null;
     };
-    /**
-     * @description The options of a board view (ADR-0034, amendment of 2026-11-24). Left out, a saved search keeps
-     *     a column for each status, no rows and no card limits.
-     */
+    /** @description The options of a board view (ADR-0034, amendment of 2026-11-24). Left out, a saved search keeps a column for each status, no rows and no card limits. */
     BoardOptionsBody: {
       /** @description The card limits of the columns that have one, each column once. */
       card_limits?: components["schemas"]["CardLimitBody"][];
-      /**
-       * @description The field the columns come from, by its search word: `status group` or an own field that
-       *     holds one choice; `null` for *Status*, statuses of the same name being one column.
-       */
+      /** @description The field the columns come from, by its search word: `status group` or an own field that holds one choice; `null` for *Status*, statuses of the same name being one column. */
       columns: string | null;
       /** @description *Only this project*: the board of a project leaves out its sub-projects. Left out, off. */
       only_this_project?: boolean;
@@ -8112,10 +7100,7 @@ export interface components {
      * @enum {string}
      */
     BoxAsks: "project" | "release";
-    /**
-     * @description A box as it is asked for: its kind, its place on the grid of 12 columns, its title, what it
-     *     reads and the options of its kind. There is no option that sorts by size or ranks people.
-     */
+    /** @description A box as it is asked for: its kind, its place on the grid of 12 columns, its title, what it reads and the options of its kind. There is no option that sorts by size or ranks people. */
     BoxBody: {
       /** @description For *Numbers and chart* as bars: the word of the field the totals are grouped by. */
       by?: string | null;
@@ -8177,10 +7162,7 @@ export interface components {
       row: number;
       /** @description The ID of the saved search it reads; null otherwise. */
       saved_search: string | null;
-      /**
-       * @description The search text it reads, in the spelling the person's language reads it; null for a box
-       *     that reads a saved search or no search.
-       */
+      /** @description The search text it reads, in the spelling the person's language reads it; null for a box that reads a saved search or no search. */
       search_text: string | null;
       shape: components["schemas"]["ChartShape"] | null;
       span: components["schemas"]["TimeSpan"] | null;
@@ -8224,10 +7206,7 @@ export interface components {
       last: string;
       /** @description *Only this project*: `project is KEY` in place of `project within KEY`. */
       only_this_project?: boolean;
-      /**
-       * @description The project whose calendar it is, by ID or short name: `project within KEY` is written into
-       *     the text; left out, everywhere the person sees.
-       */
+      /** @description The project whose calendar it is, by ID or short name: `project within KEY` is written into the text; left out, everywhere the person sees. */
       project?: string | null;
       /** @description The saved search the calendar is a view of, by its ID; or else `search_text`. */
       saved_search?: string | null;
@@ -8260,15 +7239,9 @@ export interface components {
       /** @description Its title; `null` when the reader may not read it. */
       title: string | null;
     };
-    /**
-     * @description The options of a calendar view (ADR-0034, amendment of 2026-11-24). Left out, a saved search
-     *     keeps *Due date* and a month.
-     */
+    /** @description The options of a calendar view (ADR-0034, amendment of 2026-11-24). Left out, a saved search keeps *Due date* and a month. */
     CalendarOptionsBody: {
-      /**
-       * @description The date field the issues stand on (*Dates from*), by its search word; `null` for *Due
-       *     date*.
-       */
+      /** @description The date field the issues stand on (*Dates from*), by its search word; `null` for *Due date*. */
       dates_field: string | null;
       /** @description What the calendar shows first. */
       span: components["schemas"]["CalendarSpan"];
@@ -8289,15 +7262,9 @@ export interface components {
      * @enum {string}
      */
     CalendarSpan: "month" | "week";
-    /**
-     * @description The soft limit of one column of a board: the column's title says "4 of 3" when more cards are in
-     *     it, and nothing is refused (ADR-0034, amendment of 2026-11-24).
-     */
+    /** @description The soft limit of one column of a board: the column's title says "4 of 3" when more cards are in it, and nothing is refused (ADR-0034, amendment of 2026-11-24). */
     CardLimitBody: {
-      /**
-       * @description The column, by the `key` of a column of the board: the name of a status or a choice, or the
-       *     word of a status group; `null` for the column of the issues without a value.
-       */
+      /** @description The column, by the `key` of a column of the board: the name of a status or a choice, or the word of a status group; `null` for the column of the issues without a value. */
       column: string | null;
       /** @description The card limit of the column, from 1 to 999: above it the column's title turns orange. */
       limit: number;
@@ -8309,10 +7276,7 @@ export interface components {
       /** @description The fields the change asks for first; empty when it needs none. */
       needs: components["schemas"]["FieldKey"][];
       refused: components["schemas"]["MoveRefusedBody"] | null;
-      /**
-       * @description The status the card enters there (the `to` of the status change); `null` for a column of
-       *     choices, whose move is the change of the field.
-       */
+      /** @description The status the card enters there (the `to` of the status change); `null` for a column of choices, whose move is the change of the field. */
       to: string | null;
     };
     /** @description The HTTPS certificate the server uses itself. */
@@ -8330,10 +7294,7 @@ export interface components {
       /** @description What the device is asked, to give to `navigator.credentials`. */
       options: Record<string, unknown>;
     };
-    /**
-     * @description What to do to an agent: give it another name, other limits or other switches, or pause, resume
-     *     or stop it. Exactly one of `name`, `limits`, `switches` and `action`.
-     */
+    /** @description What to do to an agent: give it another name, other limits or other switches, or pause, resume or stop it. Exactly one of `name`, `limits`, `switches` and `action`. */
     ChangeAgentBody: {
       action?: components["schemas"]["AgentActionBody"] | null;
       limits?: components["schemas"]["AgentLimitsBody"] | null;
@@ -8350,10 +7311,7 @@ export interface components {
     ChangeAiBody: {
       /** @description The address of an OpenAI-compatible model; empty takes it away. */
       address?: string | null;
-      /**
-       * @description Switch AI on or off for the organization. Switching on an outside provider needs the
-       *     agreement first.
-       */
+      /** @description Switch AI on or off for the organization. Switching on an outside provider needs the agreement first. */
       enabled?: boolean | null;
       /** @description The model. */
       model?: string | null;
@@ -8403,10 +7361,7 @@ export interface components {
     };
     /** @description Change a dashboard: what is left out stays as it is. */
     ChangeDashboardBody: {
-      /**
-       * @description All the boxes, in order: a box that is not named any more goes; a box named by its `id`
-       *     keeps it.
-       */
+      /** @description All the boxes, in order: a box that is not named any more goes; a box named by its `id` keeps it. */
       boxes?: components["schemas"]["BoxBody"][] | null;
       /** @description A new name. */
       name?: string | null;
@@ -8418,10 +7373,7 @@ export interface components {
     };
     /** @description What to change about a folder or a document: what is left out stays as it is. */
     ChangeDocumentBody: {
-      /**
-       * @description The values of own fields of a page or a file to set, by the key (ID) of the field; `null`
-       *     takes a value away. They are not versioned with a page.
-       */
+      /** @description The values of own fields of a page or a file to set, by the key (ID) of the field; `null` takes a value away. They are not versioned with a page. */
       fields?: {
         [key: string]: unknown;
       };
@@ -8477,17 +7429,13 @@ export interface components {
        */
       version: number;
     };
-    /**
-     * @description What to change about an issue: what is left out stays as it is. The description is not here: it
-     *     is saved under its edit lock (`saveIssueDescription`), and a body that names it is refused.
-     */
+    /** @description What to change about an issue: what is left out stays as it is. The description is not here: it is saved under its edit lock (`saveIssueDescription`), and a body that names it is refused. */
     ChangeIssueBody: {
       /** @description The IDs of the people it is assigned to from now on: all of them, not the ones to add. */
       assigned_to?: string[] | null;
       /**
        * Format: date
-       * @description A new *Due date* (`2026-11-14`); `null` takes it away. Refused when it is before the start
-       *     date the issue has then.
+       * @description A new *Due date* (`2026-11-14`); `null` takes it away. Refused when it is before the start date the issue has then.
        */
       due_date?: string | null;
       /**
@@ -8495,17 +7443,11 @@ export interface components {
        * @description A new *Estimated time*, in whole minutes; `null` takes it away.
        */
       estimated_time?: number | null;
-      /**
-       * @description The values of own fields to set, by the key (ID) of the field; `null` takes a value away.
-       *     A long text is saved on its own route, under its edit lock.
-       */
+      /** @description The values of own fields to set, by the key (ID) of the field; `null` takes a value away. A long text is saved on its own route, under its edit lock. */
       fields?: {
         [key: string]: unknown;
       };
-      /**
-       * @description The IDs of the releases it was *Found in* from now on: all of them, not the ones to add. A
-       *     release it names already stays; a new one has to be offered in its project and not retired.
-       */
+      /** @description The IDs of the releases it was *Found in* from now on: all of them, not the ones to add. A release it names already stays; a new one has to be offered in its project and not retired. */
       found_in_release?: string[] | null;
       /** @description A new issue type; a retired type is refused. */
       issue_type?: string | null;
@@ -8514,19 +7456,14 @@ export interface components {
       priority?: components["schemas"]["Priority"] | null;
       /**
        * Format: date
-       * @description A new *Start date* (`2026-11-14`); `null` takes it away. Refused when it is after the due
-       *     date the issue has then.
+       * @description A new *Start date* (`2026-11-14`); `null` takes it away. Refused when it is after the due date the issue has then.
        */
       start_date?: string | null;
-      /**
-       * @description The key of a new status: judged by the workflow of the issue. Entering the group *Done* sets
-       *     the closed date; leaving it clears it.
-       */
+      /** @description The key of a new status: judged by the workflow of the issue. Entering the group *Done* sets the closed date; leaving it clears it. */
       status?: string | null;
       /**
        * Format: int32
-       * @description A new *Time left*, in whole minutes, which counts until it is taken away; `null` takes it
-       *     away, and it is worked out from the estimate and the time spent again.
+       * @description A new *Time left*, in whole minutes, which counts until it is taken away; `null` takes it away, and it is worked out from the estimate and the time spent again.
        */
       time_left?: number | null;
       /** @description A new title. */
@@ -8711,10 +7648,7 @@ export interface components {
       color?: components["schemas"]["ChoiceColor"] | null;
       /** @description A new name. Every issue that has the tag records it. */
       name?: string | null;
-      /**
-       * @description The IDs of the projects the tag is limited to from now on; an empty list makes it a tag for
-       *     every project.
-       */
+      /** @description The IDs of the projects the tag is limited to from now on; an empty list makes it a tag for every project. */
       projects?: string[] | null;
       /**
        * Format: int64
@@ -8793,8 +7727,7 @@ export interface components {
       address?: string;
       /**
        * Format: int64
-       * @description When the check is switched off while files wait: how many the person agreed to let through
-       *     unchecked.
+       * @description When the check is switched off while files wait: how many the person agreed to let through unchecked.
        */
       let_through?: number | null;
       /**
@@ -8807,17 +7740,11 @@ export interface components {
     ChangeWorkDayBody: {
       /** @description The breaks. */
       breaks: components["schemas"]["SpanBody"][];
-      /**
-       * @description The time zone of the device (`Europe/Berlin`); it counts only for one's own date that has
-       *     no work day yet, and only when the person and the organization chose no zone.
-       */
+      /** @description The time zone of the device (`Europe/Berlin`); it counts only for one's own date that has no work day yet, and only when the person and the organization chose no zone. */
       device_zone?: string | null;
       /** @description The periods of work. */
       periods: components["schemas"]["SpanBody"][];
-      /**
-       * @description Why, in the person's own words: needed for another person's day and for one's own past
-       *     day, at most `REASON_CHARS_MAX` characters.
-       */
+      /** @description Why, in the person's own words: needed for another person's day and for one's own past day, at most `REASON_CHARS_MAX` characters. */
       reason?: string | null;
       /**
        * Format: int64
@@ -8855,18 +7782,12 @@ export interface components {
     ChatFrom: "person" | "assistant";
     /** @description What a person can do in a place, and why. */
     CheckAccessBody: {
-      /**
-       * @description Whether the field levels differ by issue type, so the screen asks which type is meant. A
-       *     person whose levels are the same for every type is asked nothing.
-       */
+      /** @description Whether the field levels differ by issue type, so the screen asks which type is meant. A person whose levels are the same for every type is asked nothing. */
       differs_by_type: boolean;
       /** @description Every field of the catalogue. */
       fields: components["schemas"]["FieldLevelAnswerBody"][];
       issue_type?: components["schemas"]["IssueTypeRef"] | null;
-      /**
-       * @description The issue types the question may ask about: those the place offers and that are not
-       *     retired. The screen lists exactly these. Only there when `differs_by_type` is true.
-       */
+      /** @description The issue types the question may ask about: those the place offers and that are not retired. The screen lists exactly these. Only there when `differs_by_type` is true. */
       issue_types?: components["schemas"]["IssueTypeRef"][];
       /** @description Every kind of people information. */
       kinds: components["schemas"]["PeopleLevelAnswerBody"][];
@@ -8878,10 +7799,7 @@ export interface components {
     };
     /** @description The address *Check now* tries. */
     CheckNowBody: {
-      /**
-       * @description The address of the scanner (`host:port`, or on Linux `unix:` and the path of its socket);
-       *     empty tries the one of the setting.
-       */
+      /** @description The address of the scanner (`host:port`, or on Linux `unix:` and the path of its socket); empty tries the one of the setting. */
       address?: string;
     };
     /**
@@ -9060,10 +7978,7 @@ export interface components {
        */
       version?: number | null;
     };
-    /**
-     * @description The answer to a change that found the record at another version, or to any other refused
-     *     change: the usual problem, and for `edit.version-changed` the `conflict` member.
-     */
+    /** @description The answer to a change that found the record at another version, or to any other refused change: the usual problem, and for `edit.version-changed` the `conflict` member. */
     ConflictProblem: components["schemas"]["Problem"] & {
       conflict?: components["schemas"]["ConflictBody"] | null;
       /**
@@ -9071,17 +7986,11 @@ export interface components {
        *     `relation-kind.date-effect-most`.
        */
       date_effect_kinds?: string[] | null;
-      /**
-       * @description One loop of dependencies, as the issue IDs on it in order; an issue the person may not see
-       *     is `null`, so the loop never names it. Only for `relation.dependency-loop`.
-       */
+      /** @description One loop of dependencies, as the issue IDs on it in order; an issue the person may not see is `null`, so the loop never names it. Only for `relation.dependency-loop`. */
       dependency_loop?: (string | null)[] | null;
       /** @description The pairs of colors that are *Hard to read*; only for `theme.hard-to-read`. */
       hard_to_read?: components["schemas"]["HardPairBody"][] | null;
-      /**
-       * @description The mistakes of the text of a search, each with the key of its message and the bytes it
-       *     stands on; only for `search.invalid`.
-       */
+      /** @description The mistakes of the text of a search, each with the key of its message and the bytes it stands on; only for `search.invalid`. */
       mistakes?: components["schemas"]["MistakeBody"][] | null;
       /**
        * @description The date of the person's own work day that was never ended (`2026-10-05`); only for
@@ -9147,8 +8056,7 @@ export interface components {
     CreateAgentKeyBody: {
       /**
        * Format: date-time
-       * @description When it stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the
-       *     default number of days from now. It cannot be later than the longest time.
+       * @description When it stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the default number of days from now. It cannot be later than the longest time.
        */
       expires_at?: string | null;
       /** @description What the key is called. */
@@ -9162,8 +8070,7 @@ export interface components {
       choice: components["schemas"]["KeyChoice"];
       /**
        * Format: date-time
-       * @description When it stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the
-       *     default number of days from now. It cannot be later than the longest time.
+       * @description When it stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the default number of days from now. It cannot be later than the longest time.
        */
       expires_at?: string | null;
       /** @description What the key is called. */
@@ -9172,10 +8079,7 @@ export interface components {
       password: string;
       /** @description The single permissions; only with the choice `permissions`, and then at least one. */
       permissions?: components["schemas"]["Permission"][];
-      /**
-       * @description The projects the key is limited to; leave empty for every project. The key counts in
-       *     them and in their sub-projects, and gives nothing for the whole organization.
-       */
+      /** @description The projects the key is limited to; leave empty for every project. The key counts in them and in their sub-projects, and gives nothing for the whole organization. */
       projects?: string[];
     };
     /** @description The agents to make, and the password of the person, asked again. */
@@ -9211,10 +8115,7 @@ export interface components {
     CreatedInvitationBody: {
       /** @description The invitation. */
       invitation: components["schemas"]["InvitationBody"];
-      /**
-       * @description The page the link opens, with the secret after the `#`. Put the address of this server
-       *     in front. The secret is not stored and cannot be shown again.
-       */
+      /** @description The page the link opens, with the secret after the `#`. Put the address of this server in front. The secret is not stored and cannot be shown again. */
       link_path: string;
     };
     /** @description A dashboard as the person sees it, with the boxes that check for them. */
@@ -9308,10 +8209,7 @@ export interface components {
      * @enum {string}
      */
     DataExportStatus: "waiting" | "ready" | "failed";
-    /**
-     * @description Which parts of the data folder other accounts on this computer can open. Bugaboo only looks;
-     *     a folder that somebody made or moved keeps its rights.
-     */
+    /** @description Which parts of the data folder other accounts on this computer can open. Bugaboo only looks; a folder that somebody made or moved keeps its rights. */
     DataFolderOpenBody: {
       /** @description The folder for backups. */
       backups: components["schemas"]["FolderAccess"];
@@ -9326,10 +8224,7 @@ export interface components {
     };
     /** @description The database. */
     DatabaseBody: {
-      /**
-       * @description Whether it is a PostgreSQL server reached over the network without checking its
-       *     certificate, so somebody in between could read or change what passes.
-       */
+      /** @description Whether it is a PostgreSQL server reached over the network without checking its certificate, so somebody in between could read or change what passes. */
       certificate_unchecked: boolean;
       /** @description Which one it is. The address is never shown: it can hold a password. */
       kind: components["schemas"]["DatabaseKind"];
@@ -9400,10 +8295,7 @@ export interface components {
        *     `auth.wrong-credentials`. *Cancel* needs none.
        */
       password?: string | null;
-      /**
-       * @description The projects the app is limited to; leave empty for every project the person can see. The
-       *     app counts in them and in their sub-projects.
-       */
+      /** @description The projects the app is limited to; leave empty for every project the person can see. The app counts in them and in their sub-projects. */
       projects?: string[];
       /** @description What the app asked. */
       request: components["schemas"]["AuthorizationParams"];
@@ -9451,29 +8343,17 @@ export interface components {
     };
     /** @description The file of a file document: its newest version. */
     DocumentFileBody: {
-      /**
-       * @description Where the virus check of the file stands: a file that waits for it or is held back cannot
-       *     be downloaded, and its download link answers so.
-       */
+      /** @description Where the virus check of the file stands: a file that waits for it or is held back cannot be downloaded, and its download link answers so. */
       check: components["schemas"]["FileCheck"];
-      /**
-       * @description The signed link that downloads the file: good for five minutes and for this reader only,
-       *     and judged again when it is used.
-       */
+      /** @description The signed link that downloads the file: good for five minutes and for this reader only, and judged again when it is used. */
       download_url: string;
-      /**
-       * @description Whether the file may be downloaded and previewed: the virus check found it clean, or it was
-       *     stored while the check was off.
-       */
+      /** @description Whether the file may be downloaded and previewed: the virus check found it clean, or it was stored while the check was off. */
       given: boolean;
       /** @description The real type, read from its content. */
       media_type: string;
       /** @description The name the file was uploaded with. */
       name: string;
-      /**
-       * @description Whether it is plain text: a file of no type its content tells, whose words the server has
-       *     read. A text file has its words compared like a page.
-       */
+      /** @description Whether it is plain text: a file of no type its content tells, whose words the server has read. A text file has its words compared like a page. */
       plain_text: boolean;
       /** @description Where the preview is: on its way (`pending`), `ready` or `without`. */
       preview: components["schemas"]["PreviewStatus"];
@@ -9525,10 +8405,7 @@ export interface components {
       folder?: string | null;
       /** @description Whether the reader follows the document; left out for a folder, which nobody follows. */
       following?: boolean | null;
-      /**
-       * @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move
-       *     keeps every link.
-       */
+      /** @description Its address: only this counts in `/p/<project>/docs/<id>/<name>`, so a rename or a move keeps every link. */
       id: string;
       /** @description Whether it is in the trash. */
       in_trash: boolean;
@@ -9543,18 +8420,12 @@ export interface components {
       name: string;
       /** @description The *Change note* of the newest version of a document, if it has one. */
       note?: string | null;
-      /**
-       * @description The values of the own fields of a page or a file, by the key (ID) of the field: only the
-       *     fields the reader may see.
-       */
+      /** @description The values of the own fields of a page or a file, by the key (ID) of the field: only the fields the reader may see. */
       own_fields: components["schemas"]["OwnValues"];
       page?: components["schemas"]["DocumentPageBody"] | null;
       /** @description The project. */
       project: components["schemas"]["ProjectRef"];
-      /**
-       * @description The ID of the folder or document as its edit lock and drafts name it, with the kind of
-       *     record `document_folder` or `document`.
-       */
+      /** @description The ID of the folder or document as its edit lock and drafts name it, with the kind of record `document_folder` or `document`. */
       record_id: string;
       /** @description What the reader is told of its restrictions. */
       restriction: components["schemas"]["DocumentRestrictionBody"];
@@ -9574,29 +8445,16 @@ export interface components {
     DocumentNews: "new-version" | "renamed" | "moved" | "mentioned";
     /** @description The text of a page. */
     DocumentPageBody: {
-      /**
-       * @description The text as safe HTML, made by the server with the renderer of the editor's preview (the
-       *     mark `x-safe-html`): an issue ID is a chip only where the reader sees the issue.
-       */
+      /** @description The text as safe HTML, made by the server with the renderer of the editor's preview (the mark `x-safe-html`): an issue ID is a chip only where the reader sees the issue. */
       html: SafeHtml;
-      /**
-       * @description The issues of the chips of the page, each the reader sees, with its status and title; an
-       *     issue the reader does not see is not here and stays text.
-       */
+      /** @description The issues of the chips of the page, each the reader sees, with its status and title; an issue the reader does not see is not here and stays text. */
       issues: components["schemas"]["IssueRef"][];
       /** @description The Markdown. */
       text: string;
     };
-    /**
-     * @description The restrictions of a folder or a document as the reader is told them: only the people in one of
-     *     the groups of every restriction, among those who see the project's documents, see it and what
-     *     is inside.
-     */
+    /** @description The restrictions of a folder or a document as the reader is told them: only the people in one of the groups of every restriction, among those who see the project's documents, see it and what is inside. */
     DocumentRestrictionBody: {
-      /**
-       * @description The groups it may be restricted to where a folder above is restricted: only those every restricted folder above
-       *     has. Left out when nothing above is restricted and for a reader who may not restrict it.
-       */
+      /** @description The groups it may be restricted to where a folder above is restricted: only those every restricted folder above has. Left out when nothing above is restricted and for a reader who may not restrict it. */
       allowed_groups?: components["schemas"]["NamedRef"][] | null;
       /** @description Whether the reader may restrict it (*Decide who has which role*). */
       may_restrict: boolean;
@@ -9688,15 +8546,9 @@ export interface components {
     };
     /** @description A status that publishing would drop, and the issues that are in it. */
     DroppedStatusBody: {
-      /**
-       * @description How many of the issues the person could not move: those they do not see, and those they may
-       *     not change. A publish that has to move them is refused.
-       */
+      /** @description How many of the issues the person could not move: those they do not see, and those they may not change. A publish that has to move them is refused. */
       blocked: number;
-      /**
-       * @description How many live issues the workflow governs that are in it, also the ones the person does not
-       *     see.
-       */
+      /** @description How many live issues the workflow governs that are in it, also the ones the person does not see. */
       issues: number;
       /** @description Some of the issues the person sees, as a list shows them. */
       named: components["schemas"]["IssueRef"][];
@@ -9732,17 +8584,11 @@ export interface components {
     EditorFieldBody: {
       /** @description The key of the field: the word of a built-in field or the ID of an own field. */
       field: string;
-      /**
-       * @description The IDs of the roles for which field permissions win: they may not see the field (on the
-       *     new-issue form: not change it), whatever the layout says.
-       */
+      /** @description The IDs of the roles for which field permissions win: they may not see the field (on the new-issue form: not change it), whatever the layout says. */
       limited_for: string[];
       /** @description The name of an own field; a built-in field is named by its word. */
       name?: string | null;
-      /**
-       * @description An own field that must be filled in: it stays on the new-issue form for everybody who can
-       *     fill it in.
-       */
+      /** @description An own field that must be filled in: it stays on the new-issue form for everybody who can fill it in. */
       required: boolean;
       /** @description The IDs of the roles the layout shows it to. */
       roles: string[];
@@ -9756,10 +8602,7 @@ export interface components {
       /** @description Its title; may be empty. */
       title: string;
     };
-    /**
-     * @description An e-mail address, in a request or an answer: where a sign-up link goes, whom to invite, whom an
-     *     invitation is for.
-     */
+    /** @description An e-mail address, in a request or an answer: where a sign-up link goes, whom to invite, whom an invitation is for. */
     EmailBody: {
       /** @description The e-mail address. */
       email: string;
@@ -9775,21 +8618,12 @@ export interface components {
     EntryDefaultsItem: {
       /** @description Whether the organization offers *Billable*. */
       billable_offered: boolean;
-      /**
-       * @description The values of its own fields the person may see, by the key (ID) of the field: the value on
-       *     the issue, else on its project, else on the projects above (the nearest wins).
-       */
+      /** @description The values of its own fields the person may see, by the key (ID) of the field: the value on the issue, else on its project, else on the projects above (the nearest wins). */
       own_fields: components["schemas"]["OwnValues"];
     };
-    /**
-     * @description What the person fills in for the entry that a stop or a switch saves; left out, the note is
-     *     empty, *Billable* is off and the own fields take the defaults of the issue.
-     */
+    /** @description What the person fills in for the entry that a stop or a switch saves; left out, the note is empty, *Billable* is off and the own fields take the defaults of the issue. */
     EntryDetailsBody: {
-      /**
-       * @description Whether the time can be charged to a customer; taken only while the organization offers
-       *     it.
-       */
+      /** @description Whether the time can be charged to a customer; taken only while the organization offers it. */
       billable?: boolean | null;
       /** @description The values of own fields of time entries, by the key (ID) of the field. */
       fields?: {
@@ -9803,10 +8637,7 @@ export interface components {
      * @enum {string}
      */
     EntryKind: "folder" | "page" | "file";
-    /**
-     * @description The lock for editing of a file as the list of a folder names it: who holds it and since when, and what the
-     *     reader may do, for the badge of the tree.
-     */
+    /** @description The lock for editing of a file as the list of a folder names it: who holds it and since when, and what the reader may do, for the badge of the tree. */
     EntryLockRef: {
       /** @description Who holds it, as the reader may see people of the kind *Last changed by*. */
       holder: components["schemas"]["PersonRef"];
@@ -10117,10 +8948,7 @@ export interface components {
     };
     /** @description The key of a field: the word of a built-in field, or the ID of an own field. */
     FieldKey: string;
-    /**
-     * @description A field of the move preview: a field of the catalogue is named by a message, an own field by
-     *     its name.
-     */
+    /** @description A field of the move preview: a field of the catalogue is named by a message, an own field by its name. */
     FieldKeyBody: {
       /** @description The key of the field: its word, or the ID of an own field. */
       code: string;
@@ -10339,10 +9167,7 @@ export interface components {
     FileStoreKind: "this-computer" | "s3";
     /** @description The end of an upload of the documents. */
     FinishDocumentUploadBody: {
-      /**
-       * @description For the holder of the file's lock: keep the lock after this new version (*Keep it locked*);
-       *     left out or `false` ends it.
-       */
+      /** @description For the holder of the file's lock: keep the lock after this new version (*Keep it locked*); left out or `false` ends it. */
       keep_locked?: boolean;
       /** @description The *Change note* of the version, at most 500 characters. */
       note?: string | null;
@@ -10372,10 +9197,7 @@ export interface components {
     };
     /** @description A section of a form as the person who asks sees it. */
     FormSectionBody: {
-      /**
-       * @description The fields the person sees (or fills in) here, in order, by their keys: the word of a
-       *     built-in field (`priority`) or the ID of an own field.
-       */
+      /** @description The fields the person sees (or fills in) here, in order, by their keys: the word of a built-in field (`priority`) or the ID of an own field. */
       fields: string[];
       /** @description The tab it is under; empty for none. */
       tab: string;
@@ -10408,10 +9230,7 @@ export interface components {
     GroupDetailBody: {
       /** @description The group. */
       group: components["schemas"]["GroupBody"];
-      /**
-       * @description The rows of *Who has which role* of the group in the places where the person who asks
-       *     decides who has which role, the whole organization first.
-       */
+      /** @description The rows of *Who has which role* of the group in the places where the person who asks decides who has which role, the whole organization first. */
       roles: components["schemas"]["RoleAtRef"][];
       /** @description The group has more rows than the page lists (at most 100): the first ones are listed. */
       truncated: boolean;
@@ -10427,8 +9246,7 @@ export interface components {
       members: number;
       /**
        * Format: int64
-       * @description In how many projects the person who asks can see that the group has a role or *No
-       *     access*. Projects they cannot see are left out, so this number never tells of them.
+       * @description In how many projects the person who asks can see that the group has a role or *No access*. Projects they cannot see are left out, so this number never tells of them.
        */
       projects: number;
       /** @description Whether the group has a role for the whole organization. */
@@ -10516,19 +9334,12 @@ export interface components {
       /** @description The ID of the work on the issue. */
       work: string;
     };
-    /**
-     * @description A handle: the one a person has, or the new one they ask for. Without the `@`: lower case or
-     *     ASCII letters `a`…`z`, digits, `.`, `-` and `_`, like `ana.brandt`. Nobody else has it, nobody had
-     *     it, and no group or role has it.
-     */
+    /** @description A handle: the one a person has, or the new one they ask for. Without the `@`: lower case or ASCII letters `a`…`z`, digits, `.`, `-` and `_`, like `ana.brandt`. Nobody else has it, nobody had it, and no group or role has it. */
     HandleBody: {
       /** @description The handle, without the `@`. */
       handle: string;
     };
-    /**
-     * @description A pair of colors of a theme that is *Hard to read*, by its tokens: the refusal of a theme for
-     *     everyone, and the warning of a personal one.
-     */
+    /** @description A pair of colors of a theme that is *Hard to read*, by its tokens: the refusal of a theme for everyone, and the warning of a personal one. */
     HardPairBody: {
       /** @description The first color: the text, the line or the state. */
       first: string;
@@ -10576,10 +9387,7 @@ export interface components {
     /** @description One item of the history of an issue. */
     HistoryEntryItem: {
       agent?: components["schemas"]["NamedRef"] | null;
-      /**
-       * @description The name of the AI app the person worked through, when an app made the change: the item
-       *     reads "Ada Brandt via Claude Code". The name is the app's own; Bugaboo cannot check it.
-       */
+      /** @description The name of the AI app the person worked through, when an app made the change: the item reads "Ada Brandt via Claude Code". The name is the app's own; Bugaboo cannot check it. */
       app?: string | null;
       /**
        * Format: date-time
@@ -10595,10 +9403,7 @@ export interface components {
        * @description Comments thrown away: how many.
        */
       count?: number | null;
-      /**
-       * @description Time: the date of the entry, given to every reader but the person who booked it; `at` is
-       *     then that date at midnight and never the moment the entry was saved.
-       */
+      /** @description Time: the date of the entry, given to every reader but the person who booked it; `at` is then that date at midnight and never the moment the entry was saved. */
       day?: string | null;
       direction?: components["schemas"]["Direction"] | null;
       /**
@@ -10622,9 +9427,7 @@ export interface components {
       may_edit?: boolean | null;
       /**
        * Format: int32
-       * @description Time: the length in whole minutes; left out for a reader who may not read *Time spent*. The
-       *     own fields of the entry (*Activity*, *Cost center*) that the reader may see follow as items
-       *     of the kind `change` of the same event.
+       * @description Time: the length in whole minutes; left out for a reader who may not read *Time spent*. The own fields of the entry (*Activity*, *Cost center*) that the reader may see follow as items of the kind `change` of the same event.
        */
       minutes?: number | null;
       relation_event?: components["schemas"]["RelationEvent"] | null;
@@ -10713,10 +9516,7 @@ export interface components {
      * @enum {string}
      */
     HomeStart: "with-timer" | "without-timer";
-    /**
-     * @description Whether other accounts on this computer can change the program or its settings, or read the
-     *     settings or the private key of the HTTPS certificate. Bugaboo only looks.
-     */
+    /** @description Whether other accounts on this computer can change the program or its settings, or read the settings or the private key of the HTTPS certificate. Bugaboo only looks. */
     HostOpenBody: {
       preview_child?: components["schemas"]["PreviewShutIn"] | null;
       /** @description The program, its folder and every folder above it. */
@@ -10759,10 +9559,7 @@ export interface components {
       /** @description The ID of the invitation. */
       id: string;
     };
-    /**
-     * @description An invitation in a list: the fields that can be asked for. An answer holds only those that
-     *     were asked for.
-     */
+    /** @description An invitation in a list: the fields that can be asked for. An answer holds only those that were asked for. */
     InvitationItem: {
       /**
        * Format: date-time
@@ -10779,10 +9576,7 @@ export interface components {
       /** @description The ID of the invitation. */
       id?: string | null;
     };
-    /**
-     * @description The answer of a change of an issue: the issue as it is now, its members at the top, and, when the
-     *     change set the people it is assigned to, its time factor.
-     */
+    /** @description The answer of a change of an issue: the issue as it is now, its members at the top, and, when the change set the people it is assigned to, its time factor. */
     IssueAfterChangeBody: components["schemas"]["IssueItem"] & {
       time_factor?: components["schemas"]["TimeFactorBody"] | null;
     };
@@ -10811,15 +9605,9 @@ export interface components {
     };
     /** @description One issue with what the person may do with it. */
     IssueDetailBody: {
-      /**
-       * @description The fields the person may change in this issue, built-in or own (by their keys); empty
-       *     when they may not change it.
-       */
+      /** @description The fields the person may change in this issue, built-in or own (by their keys); empty when they may not change it. */
       changeable: components["schemas"]["FieldKey"][];
-      /**
-       * @description The description as safe HTML, made by the server with the same renderer as the editor's
-       *     preview (the mark `x-safe-html`). Hidden with the description.
-       */
+      /** @description The description as safe HTML, made by the server with the same renderer as the editor's preview (the mark `x-safe-html`). Hidden with the description. */
       description_html?: SafeHtml;
       description_written_by?: components["schemas"]["WrittenByRef"] | null;
       /** @description The issue, with every field the person may see. */
@@ -10865,11 +9653,7 @@ export interface components {
       | "bookmark"
       | "hammer"
       | "flame";
-    /**
-     * @description An issue: the fields that can be asked for. An answer holds only those that were asked for (a
-     *     list holds a few by default; one issue holds all) and that the person may see: a field that is
-     *     hidden from them is left out, and asking for it fails like asking for one that does not exist.
-     */
+    /** @description An issue: the fields that can be asked for. An answer holds only those that were asked for (a list holds a few by default; one issue holds all) and that the person may see: a field that is hidden from them is left out, and asking for it fails like asking for one that does not exist. */
     IssueItem: {
       agent_work?: components["schemas"]["AgentMarkRefBody"] | null;
       /** @description Who works on it, as the viewer may see people of this kind. */
@@ -10893,10 +9677,7 @@ export interface components {
        * @description *Estimated time*, in whole minutes; left out while it has none.
        */
       estimated_time?: number | null;
-      /**
-       * @description *Found in release*: the releases it was found in, in the order given, those of projects
-       *     the reader sees.
-       */
+      /** @description *Found in release*: the releases it was found in, in the order given, those of projects the reader sees. */
       found_in_release?: components["schemas"]["ReleaseRefBody"][] | null;
       /** @description The internal ID, which never changes. */
       id?: string | null;
@@ -10916,27 +9697,18 @@ export interface components {
       /** @description *Start date* as a date (`2026-11-14`); left out while it has none. */
       start_date?: string | null;
       status?: components["schemas"]["StatusRef"] | null;
-      /**
-       * @description The status changes the person may make now, with the text of each button and the fields it
-       *     still needs. Empty when they may not change the issue. Hidden with the status.
-       */
+      /** @description The status changes the person may make now, with the text of each button and the fields it still needs. Empty when they may not change the issue. Hidden with the status. */
       status_changes?: components["schemas"]["StatusChangeRef"][] | null;
       /**
        * Format: int32
-       * @description *Time left* in whole minutes, typed or worked out from the estimate and the time spent;
-       *     left out without either. Worked out only in a list that asks for it: the answer of one issue
-       *     holds only a typed value, and one issue reads its worked-out one through `/time`.
+       * @description *Time left* in whole minutes, typed or worked out from the estimate and the time spent; left out without either. Worked out only in a list that asks for it: the answer of one issue holds only a typed value, and one issue reads its worked-out one through `/time`.
        */
       time_left?: number | null;
-      /**
-       * @description Whether *Time left* is worked out rather than typed (shown in the quiet style of a value
-       *     worked out); left out with it. Only in a list; one issue reads it through `/time`.
-       */
+      /** @description Whether *Time left* is worked out rather than typed (shown in the quiet style of a value worked out); left out with it. Only in a list; one issue reads it through `/time`. */
       time_left_worked_out?: boolean | null;
       /**
        * Format: int32
-       * @description *Time spent*: the total of the issue's time entries, in whole minutes. Only in a list that
-       *     asks for it; one issue reads it through `/time`.
+       * @description *Time spent*: the total of the issue's time entries, in whole minutes. Only in a list that asks for it; one issue reads it through `/time`.
        */
       time_spent?: number | null;
       /** @description What it is about. */
@@ -10952,10 +9724,7 @@ export interface components {
        */
       version?: number | null;
     };
-    /**
-     * @description The tags and labels of one issue, and what the person may do with them. A member that holds a
-     *     field of the catalogue is left out when the person's level for the field is *Hidden*.
-     */
+    /** @description The tags and labels of one issue, and what the person may do with them. A member that holds a field of the catalogue is left out when the person's level for the field is *Hidden*. */
     IssueLabelsAndTagsBody: {
       /** @description The internal ID of the issue. */
       issue: string;
@@ -10980,10 +9749,7 @@ export interface components {
        */
       version: number;
     };
-    /**
-     * @description An issue as a small reference: its readable ID and what the viewer may see of it in its own
-     *     project. A title or a status that the viewer's role hides there is left out.
-     */
+    /** @description An issue as a small reference: its readable ID and what the viewer may see of it in its own project. A title or a status that the viewer's role hides there is left out. */
     IssueRef: {
       /** @description The internal ID of the issue. */
       id: string;
@@ -11062,10 +9828,7 @@ export interface components {
        *     `project` and asks for the field.
        */
       offered_here?: boolean | null;
-      /**
-       * @description The row that says so at exactly that project; left out while the project follows the place
-       *     above it.
-       */
+      /** @description The row that says so at exactly that project; left out while the project follows the place above it. */
       own_offer?: boolean | null;
       /** @description Whether it is retired: old issues keep it, new ones cannot have it. */
       retired?: boolean | null;
@@ -11118,16 +9881,9 @@ export interface components {
       | "documents";
     /** @description One row of the rules. */
     KeepRuleBody: {
-      /**
-       * @description Whether what is past the period is counted and deleted one project at a time (the
-       *     documents): *Delete them* then names the project.
-       */
+      /** @description Whether what is past the period is counted and deleted one project at a time (the documents): *Delete them* then names the project. */
       by_project: boolean;
-      /**
-       * @description Whether a record goes when the period is over; false for backups, which the rotation keeps
-       *     whatever their age, so the period is only how far back they reach while a backup is
-       *     created every day.
-       */
+      /** @description Whether a record goes when the period is over; false for backups, which the rotation keeps whatever their age, so the period is only how far back they reach while a backup is created every day. */
       fixed_end: boolean;
       /**
        * Format: int64
@@ -11202,10 +9958,7 @@ export interface components {
     };
     /** @description A group of labels. */
     LabelGroupBody: {
-      /**
-       * @description Where it was made: the whole organization or a project. It is looked after where it was
-       *     made.
-       */
+      /** @description Where it was made: the whole organization or a project. It is looked after where it was made. */
       created_in: components["schemas"]["PlaceRef"];
       /** @description The ID of the group. */
       id: string;
@@ -11220,10 +9973,7 @@ export interface components {
        *     `project`.
        */
       offered_here?: boolean | null;
-      /**
-       * @description The row that says so at exactly that project; left out while the project follows the place
-       *     above it.
-       */
+      /** @description The row that says so at exactly that project; left out while the project follows the place above it. */
       own_offer?: boolean | null;
       /** @description Whether an issue has at most one label of the group. */
       pick_one: boolean;
@@ -11251,10 +10001,7 @@ export interface components {
        *     `project` and asks for the field.
        */
       offered_here?: boolean | null;
-      /**
-       * @description The row that says so at exactly that project; left out while the project follows the place
-       *     above it.
-       */
+      /** @description The row that says so at exactly that project; left out while the project follows the place above it. */
       own_offer?: boolean | null;
       /** @description Whether an issue has at most one label of the group. */
       pick_one?: boolean | null;
@@ -11298,11 +10045,7 @@ export interface components {
     LayoutEditorBody: {
       /** @description The fields that can be added: placeable here and not in a section yet. */
       available: components["schemas"]["EditorFieldBody"][];
-      /**
-       * @description The person may choose the roles of a field (*Decide what roles see* at the place). When
-       *     false, `roles` is empty, no field has a mark, and a save keeps the roles of the fields on
-       *     the layout.
-       */
+      /** @description The person may choose the roles of a field (*Decide what roles see* at the place). When false, `roles` is empty, no field has a mark, and a save keeps the roles of the fields on the layout. */
       choose_roles: boolean;
       inherited_from?: components["schemas"]["InheritedFromBody"] | null;
       issue_type?: components["schemas"]["IssueTypeRef"] | null;
@@ -11310,10 +10053,7 @@ export interface components {
       kind: components["schemas"]["LayoutKind"];
       layout?: components["schemas"]["SlotBody"] | null;
       project?: components["schemas"]["ProjectRef"] | null;
-      /**
-       * @description The roles that can be ticked, in the order of roles; none when the person may not choose
-       *     the roles of a field.
-       */
+      /** @description The roles that can be ticked, in the order of roles; none when the person may not choose the roles of a field. */
       roles: components["schemas"]["NamedRef"][];
       /** @description The sections, in order. */
       sections: components["schemas"]["EditorSectionBody"][];
@@ -11483,10 +10223,7 @@ export interface components {
     LookingAtKind: "issue" | "search" | "project";
     /** @description The password of the mail server. */
     MailPasswordBody: {
-      /**
-       * @description The password. Leave it out, or leave it empty, to remove it (a mail server that asks for
-       *     none). It is stored encrypted and never sent back.
-       */
+      /** @description The password. Leave it out, or leave it empty, to remove it (a mail server that asks for none). It is stored encrypted and never sent back. */
       password?: string | null;
     };
     /**
@@ -11503,11 +10240,7 @@ export interface components {
     MailServerStatusBody: {
       /** @description A password is stored. The password itself is never sent. */
       credential_set: boolean;
-      /**
-       * @description What the server judges of the mail server as entered: `ready`, `incomplete` (the host or
-       *     the sender is missing) or `insecure` (a secret would go without encryption to another
-       *     machine).
-       */
+      /** @description What the server judges of the mail server as entered: `ready`, `incomplete` (the host or the sender is missing) or `insecure` (a secret would go without encryption to another machine). */
       readiness: components["schemas"]["MailServerReadiness"];
     };
     /** @description What is done to every issue of the selection. */
@@ -11546,15 +10279,11 @@ export interface components {
         };
     /** @description What a person asks for in the fields of many issues: what is left out stays as it is. */
     ManyChangeBody: {
-      /**
-       * @description The IDs of the people the issues are assigned to from now on: all of them, not the ones to
-       *     add.
-       */
+      /** @description The IDs of the people the issues are assigned to from now on: all of them, not the ones to add. */
       assigned_to?: string[] | null;
       /**
        * Format: date
-       * @description A new *Due date* (`2026-11-14`); `null` takes it away. An issue that would then start after
-       *     its due date is left alone.
+       * @description A new *Due date* (`2026-11-14`); `null` takes it away. An issue that would then start after its due date is left alone.
        */
       due_date?: string | null;
       /**
@@ -11566,30 +10295,19 @@ export interface components {
       fields?: {
         [key: string]: unknown;
       };
-      /**
-       * @description The IDs of the releases the issues were *Found in* from now on: all of them, not the ones to
-       *     add. A release that is not offered where an issue is leaves that issue alone.
-       */
+      /** @description The IDs of the releases the issues were *Found in* from now on: all of them, not the ones to add. A release that is not offered where an issue is leaves that issue alone. */
       found_in_release?: string[] | null;
       /** @description The ID of the release the issues are *Planned for*; `null` takes it away. */
       planned_for_release?: string | null;
       priority?: components["schemas"]["Priority"] | null;
       /**
        * Format: date
-       * @description A new *Start date* (`2026-11-14`); `null` takes it away. An issue that would then start
-       *     after its due date is left alone.
+       * @description A new *Start date* (`2026-11-14`); `null` takes it away. An issue that would then start after its due date is left alone.
        */
       start_date?: string | null;
-      /**
-       * @description The key of a new status. Each issue is judged by its own workflow, and an issue whose
-       *     workflow does not allow the change is skipped.
-       */
+      /** @description The key of a new status. Each issue is judged by its own workflow, and an issue whose workflow does not allow the change is skipped. */
       status?: string | null;
-      /**
-       * @description The words of the status change that was chosen to get to `status` (*Start working*). An
-       *     issue whose workflow has no such change from its status is skipped, also when it has
-       *     another change to that status.
-       */
+      /** @description The words of the status change that was chosen to get to `status` (*Start working*). An issue whose workflow has no such change from its status is skipped, also when it has another change to that status. */
       status_button?: string | null;
       /**
        * Format: int32
@@ -11749,20 +10467,14 @@ export interface components {
       /** @description The internal ID of the issue that reads `backward`: the one that waits, or the parent. */
       to: string;
     };
-    /**
-     * @description The options of a map view (*Kinds shown*, ADR-0034, amendment of 2026-11-24). Left out, a saved
-     *     search keeps every kind shown and *part of*.
-     */
+    /** @description The options of a map view (*Kinds shown*, ADR-0034, amendment of 2026-11-24). Left out, a saved search keeps every kind shown and *part of*. */
     MapOptionsBody: {
       /** @description The IDs of the kinds of relation turned off; empty for every kind, also one made later. */
       hidden_kinds: string[];
       /** @description Whether sub-issues and their parents are shown (*part of*). */
       part_of: boolean;
     };
-    /**
-     * @description Who is signed in, and what they may do for the whole organization (the menus of the browser app
-     *     follow it; the server decides again at every request).
-     */
+    /** @description Who is signed in, and what they may do for the whole organization (the menus of the browser app follow it; the server decides again at every request). */
     MeBody: {
       /** @description The e-mail address used to sign in. */
       email: string;
@@ -11770,15 +10482,9 @@ export interface components {
       id: string;
       /** @description The name others see. */
       name: string;
-      /**
-       * @description What the person may do for the whole organization. Nothing while the person still has to
-       *     set up a second step.
-       */
+      /** @description What the person may do for the whole organization. Nothing while the person still has to set up a second step. */
       permissions: components["schemas"]["Permission"][];
-      /**
-       * @description The person has to set up a second step before they can do anything else (their role or
-       *     the organization asks for two-step sign-in and they have none).
-       */
+      /** @description The person has to set up a second step before they can do anything else (their role or the organization asks for two-step sign-in and they have none). */
       second_step_setup_required: boolean;
     };
     /** @description A person in a group: the fields that can be asked for. */
@@ -11792,21 +10498,11 @@ export interface components {
     };
     /** @description A person of a project with their share there. */
     MemberShareBody: {
-      /**
-       * @description The other projects the person has a share in, as the reader may name them; only for a reader
-       *     who decides who has which role.
-       */
+      /** @description The other projects the person has a share in, as the reader may name them; only for a reader who decides who has which role. */
       others?: components["schemas"]["ProjectLabelBody"][];
-      /**
-       * @description Whether the person has a share in another project that the reader may not see: it is never
-       *     named.
-       */
+      /** @description Whether the person has a share in another project that the reader may not see: it is never named. */
       others_hidden: boolean;
-      /**
-       * @description Whether the shares of the person that are in force add up to more than 100 percent; only for
-       *     a reader who decides who has which role in the project. Never the sum itself: it would tell
-       *     how much the projects the reader may not see hold.
-       */
+      /** @description Whether the shares of the person that are in force add up to more than 100 percent; only for a reader who decides who has which role in the project. Never the sum itself: it would tell how much the projects the reader may not see hold. */
       over_100?: boolean | null;
       /**
        * Format: int32
@@ -11830,10 +10526,7 @@ export interface components {
      * @enum {string}
      */
     MentionTarget: "person" | "group" | "role";
-    /**
-     * @description One mistake in the text of a search: what the browser needs to write the message in
-     *     the language of the person and to mark the word.
-     */
+    /** @description One mistake in the text of a search: what the browser needs to write the message in the language of the person and to mark the word. */
     MistakeBody: {
       /** @description The words for the placeholders of the message, by name. */
       args: {
@@ -11857,17 +10550,10 @@ export interface components {
       after: string;
       /** @description The issue the warning is on, by its readable ID or internal ID. */
       issue: string;
-      /**
-       * @description The options of the view the warning was shown in. Only a view of *Start date* and *Due
-       *     date* can move issues.
-       */
+      /** @description The options of the view the warning was shown in. Only a view of *Start date* and *Due date* can move issues. */
       timeline: components["schemas"]["TimelineOptionsBody"];
     };
-    /**
-     * @description One issue of the preview, with its new dates: a date field the reader may not read is left out,
-     *     for each issue in its own project and again by the field levels of the project of the issue the
-     *     preview is for.
-     */
+    /** @description One issue of the preview, with its new dates: a date field the reader may not read is left out, for each issue in its own project and again by the field levels of the project of the issue the preview is for. */
     MoveAfterIssueBody: {
       /**
        * Format: date
@@ -11930,10 +10616,7 @@ export interface components {
       lifts: components["schemas"]["LiftBody"][];
       /** @description Who gains or loses access or changes role, in the projects the person sees. */
       people: components["schemas"]["PersonChangeBody"][];
-      /**
-       * @description The version of this preview. The move asks for it, and works only while nothing it was made
-       *     from has changed.
-       */
+      /** @description The version of this preview. The move asks for it, and works only while nothing it was made from has changed. */
       preview: string;
       /** @description The project that would move. */
       project: components["schemas"]["ProjectRef"];
@@ -11971,10 +10654,7 @@ export interface components {
       offered: components["schemas"]["OfferedAgentBody"][];
       /** @description Whether the agents handed to the person were cut at the most an agent list holds. */
       offered_truncated: boolean;
-      /**
-       * @description The work, newest first: what has not ended, and what was accepted by itself and not looked
-       *     at yet.
-       */
+      /** @description The work, newest first: what has not ended, and what was accepted by itself and not looked at yet. */
       pieces: components["schemas"]["MyWorkBody"][];
       /** @description The standing rules of the person's agents that work. */
       rules: components["schemas"]["StandingRuleItem"][];
@@ -11997,19 +10677,12 @@ export interface components {
       /** @description The work, with its brief, attempts, questions and reviews. */
       work: components["schemas"]["WorkBody"];
     };
-    /**
-     * @description A name, in a request: the name of a copy of a role, of a new group, of a tag to put on an issue;
-     *     and a person's own name, in a request and its answer.
-     */
+    /** @description A name, in a request: the name of a copy of a role, of a new group, of a tag to put on an issue; and a person's own name, in a request and its answer. */
     NameBody: {
       /** @description The name. */
       name: string;
     };
-    /**
-     * @description A role, a group or a folder above a hit of a search named in an answer: its ID (a folder's
-     *     address) and what it is called (empty when it was deleted meanwhile). One schema for everything
-     *     that is only an ID and a name.
-     */
+    /** @description A role, a group or a folder above a hit of a search named in an answer: its ID (a folder's address) and what it is called (empty when it was deleted meanwhile). One schema for everything that is only an ID and a name. */
     NamedRef: {
       /** @description The ID. */
       id: string;
@@ -12095,10 +10768,7 @@ export interface components {
       name: string;
       /** @description The *Change note* of the first version of a page, at most 500 characters. */
       note?: string | null;
-      /**
-       * @description The ID of the ready-made page a new page starts from: its text is copied, and changing the
-       *     ready-made page later changes no page. Only for a page without a `text`.
-       */
+      /** @description The ID of the ready-made page a new page starts from: its text is copied, and changing the ready-made page later changes no page. Only for a page without a `text`. */
       ready_made?: string | null;
       /** @description The Markdown a new page starts with; left out for an empty page. Not for a folder. */
       text?: string | null;
@@ -12109,10 +10779,7 @@ export interface components {
       applies_to: components["schemas"]["FieldFor"];
       /** @description The choices of a *Pick one* or *Pick several* field. */
       choices?: components["schemas"]["NewFieldChoiceBody"][] | null;
-      /**
-       * @description The value a new item starts with, in the form of the type. A *Pick one* or *Pick several*
-       *     field gets its default after its choices exist.
-       */
+      /** @description The value a new item starts with, in the form of the type. A *Pick one* or *Pick several* field gets its default after its choices exist. */
       default_value?: unknown;
       /** @description Words that help people fill it in. */
       help?: string | null;
@@ -12135,10 +10802,7 @@ export interface components {
       /** @description Digits kept as typed (`0410` stays `0410`), unique within the field. A text that is not one to 9 digits is refused with `request.invalid`; a number another choice has, with `choice.number-taken`. */
       number?: string | null;
     };
-    /**
-     * @description The level to set, or `null` to take away what the project set for the role, so the level
-     *     from above counts again.
-     */
+    /** @description The level to set, or `null` to take away what the project set for the role, so the level from above counts again. */
     NewFieldLevelBody: {
       level?: components["schemas"]["FieldLevel"] | null;
     };
@@ -12166,10 +10830,7 @@ export interface components {
       found_in_release?: string[] | null;
       /** @description The ID of its issue type; a retired type takes no new issues. */
       issue_type: string;
-      /**
-       * @description The issue it is created under as a sub-issue (its ID as people write it), in the project of
-       *     that issue. An issue of its own when left out.
-       */
+      /** @description The issue it is created under as a sub-issue (its ID as people write it), in the project of that issue. An issue of its own when left out. */
       parent?: string | null;
       /** @description The ID of the release it is *Planned for*: offered in its project and not retired. */
       planned_for_release?: string | null;
@@ -12179,10 +10840,7 @@ export interface components {
        * @description Its *Start date* (`2026-11-14`). None when left out.
        */
       start_date?: string | null;
-      /**
-       * @description The key of the status it starts in. The first status of its workflow when left out; another
-       *     one is judged as a status change from the first.
-       */
+      /** @description The key of the status it starts in. The first status of its workflow when left out; another one is judged as a status change from the first. */
       status?: string | null;
       /** @description What it is about. */
       title: string;
@@ -12227,18 +10885,13 @@ export interface components {
       /** @description The project, by its ID or its short name; leave it out for the whole organization. */
       project?: string | null;
     };
-    /**
-     * @description A new value for a setting of the person's own. Settings are changed from several browsers at
-     *     a time (tabs, devices), so a change can say which version it was made from.
-     */
+    /** @description A new value for a setting of the person's own. Settings are changed from several browsers at a time (tabs, devices), so a change can say which version it was made from. */
     NewMyValueBody: {
       /** @description The value. It must be of the type of the setting and one it accepts. */
       value: components["schemas"]["ValueBody"];
       /**
        * Format: int64
-       * @description The version of the setting that was looked at (`version` of its answer, `0` while the person has no value of their
-       *     own). When the value was changed since, the change is refused with `edit.version-changed`
-       *     and the person's value stays. Left out, the last change wins.
+       * @description The version of the setting that was looked at (`version` of its answer, `0` while the person has no value of their own). When the value was changed since, the change is refused with `edit.version-changed` and the person's value stays. Left out, the last change wins.
        */
       version?: number | null;
     };
@@ -12249,10 +10902,7 @@ export interface components {
       /** @description Whom the row is for. */
       who: components["schemas"]["WhoBody"];
     };
-    /**
-     * @description The level to set, or `null` to take away what the project set for the role, so the level
-     *     from above counts again.
-     */
+    /** @description The level to set, or `null` to take away what the project set for the role, so the level from above counts again. */
     NewPeopleLevelBody: {
       level?: components["schemas"]["PeopleLevel"] | null;
     };
@@ -12260,21 +10910,12 @@ export interface components {
     NewProjectBody: {
       /** @description What it is called. */
       name: string;
-      /**
-       * @description The letters of its issue IDs and address: 2 to 10 capital letters or digits, starting with a
-       *     letter.
-       */
+      /** @description The letters of its issue IDs and address: 2 to 10 capital letters or digits, starting with a letter. */
       short_name: string;
     };
-    /**
-     * @description A row on a project to give: to a person or to a group, a role or *No access*, and where it
-     *     counts.
-     */
+    /** @description A row on a project to give: to a person or to a group, a role or *No access*, and where it counts. */
     NewProjectRowBody: {
-      /**
-       * @description Where it counts: only the project, or the project and its sub-projects. *No access* always
-       *     covers the project and its sub-projects.
-       */
+      /** @description Where it counts: only the project, or the project and its sub-projects. *No access* always covers the project and its sub-projects. */
       applies_to: components["schemas"]["AppliesTo"];
       /** @description The ID of the role; left out for *No access*. */
       role?: string | null;
@@ -12306,10 +10947,7 @@ export interface components {
     };
     /** @description A kind of relation to make. */
     NewRelationKindBody: {
-      /**
-       * @description What the other issue reads (*is blocked by*). The same words for a kind that reads alike
-       *     from both ends (*related to*).
-       */
+      /** @description What the other issue reads (*is blocked by*). The same words for a kind that reads alike from both ends (*related to*). */
       backward: string;
       /** @description What the issue it starts from reads (*blocks*). */
       forward: string;
@@ -12422,10 +11060,7 @@ export interface components {
       part?: string | null;
       /** @description Whether the person has read it. */
       read: boolean;
-      /**
-       * @description Why, in the words of whoever did it: why a work day was changed, or why an administrator
-       *     created a file of the person's data.
-       */
+      /** @description Why, in the words of whoever did it: why a work day was changed, or why an administrator created a file of the person's data. */
       reason?: string | null;
       /** @description The end of a run: the ID of the run. */
       run?: string | null;
@@ -12436,10 +11071,7 @@ export interface components {
       /** @description One of the person's work days that somebody else changed: its date (`2026-10-05`). */
       work_day?: string | null;
       work_times_event?: components["schemas"]["WorkTimesEvent"] | null;
-      /**
-       * @description The first day of the away time that was entered, changed or removed (`2026-10-26`); left out
-       *     for a change of the usual work days.
-       */
+      /** @description The first day of the away time that was entered, changed or removed (`2026-10-26`); left out for a change of the usual work days. */
       work_times_first?: string | null;
       /** @description The last day of that away time. */
       work_times_last?: string | null;
@@ -12492,10 +11124,7 @@ export interface components {
     };
     /** @description One place to change. */
     OfferChangeBody: {
-      /**
-       * @description `true` offers the subject there, `false` does not; left out takes the row away, so the place
-       *     follows the place above it again.
-       */
+      /** @description `true` offers the subject there, `false` does not; left out takes the row away, so the place follows the place above it again. */
       offered?: boolean | null;
       /** @description The ID or short name of the project; left out for the whole organization. */
       project?: string | null;
@@ -12534,10 +11163,7 @@ export interface components {
        * @description How many of their records.
        */
       count: number;
-      /**
-       * @description The ID of the person, for *Delete them* of one person; left out when the reader does not
-       *     see the person by name.
-       */
+      /** @description The ID of the person, for *Delete them* of one person; left out when the reader does not see the person by name. */
       id?: string | null;
       /** @description The person, as the reader sees people in the settings of the organization. */
       person: components["schemas"]["PersonRef"];
@@ -12626,11 +11252,7 @@ export interface components {
     OptionalDashboardBody: {
       dashboard: components["schemas"]["DashboardBody"] | null;
     };
-    /**
-     * @description A saved search that may be missing: the list a project shows (`null` for the built-in default
-     *     list) and what taking a search out of the trash answers (`null` for somebody who may only take
-     *     it out and may not open it, who is told nothing of its name or text).
-     */
+    /** @description A saved search that may be missing: the list a project shows (`null` for the built-in default list) and what taking a search out of the trash answers (`null` for somebody who may only take it out and may not open it, who is told nothing of its name or text). */
     OptionalSavedSearchBody: {
       search: components["schemas"]["SavedSearchItem"] | null;
     };
@@ -12694,18 +11316,12 @@ export interface components {
     OwnHtmlBody: {
       /** @description The key of the field. */
       field: components["schemas"]["FieldKey"];
-      /**
-       * @description The text as safe HTML, made by the server with the renderer of the editor's preview (the
-       *     mark `x-safe-html`).
-       */
+      /** @description The text as safe HTML, made by the server with the renderer of the editor's preview (the mark `x-safe-html`). */
       html: SafeHtml;
     };
     /** @description What the person would lose. */
     OwnLossBody: {
-      /**
-       * @description The permissions that manage roles and who has which role, held now and not after the
-       *     change; empty when the change takes nothing from the person.
-       */
+      /** @description The permissions that manage roles and who has which role, held now and not after the change; empty when the change takes nothing from the person. */
       loses: components["schemas"]["Permission"][];
     };
     /** @description What the person may do in each of the projects asked about that they see. */
@@ -12722,10 +11338,7 @@ export interface components {
     };
     /** @description The restriction of a folder or a document itself. */
     OwnRestrictionBody: {
-      /**
-       * @description Its groups, by name: only for a reader who may restrict it; left out for the others, who
-       *     are told only that it is restricted.
-       */
+      /** @description Its groups, by name: only for a reader who may restrict it; left out for the others, who are told only that it is restricted. */
       groups?: components["schemas"]["NamedRef"][] | null;
       /** @description Whether a restricted folder is also kept from AI. */
       kept_from_ai: boolean;
@@ -13072,10 +11685,7 @@ export interface components {
     };
     /** @description An issue to put under another one, or to take out. */
     ParentBody: {
-      /**
-       * @description The issue it goes under, by its readable or internal ID; `null` takes it out from under its
-       *     parent.
-       */
+      /** @description The issue it goes under, by its readable or internal ID; `null` takes it out from under its parent. */
       parent?: string | null;
       /**
        * Format: int64
@@ -13295,10 +11905,7 @@ export interface components {
       /** @description What it is about. */
       topic: components["schemas"]["Topic"];
     };
-    /**
-     * @description One permission a key can be limited to, with the topic it is listed under. The sentence is the
-     *     message `permission.<key>` and the name of the topic `permission-topic.<topic>`.
-     */
+    /** @description One permission a key can be limited to, with the topic it is listed under. The sentence is the message `permission.<key>` and the name of the topic `permission-topic.<topic>`. */
     PermissionChoiceBody: {
       /** @description The key of the permission. */
       key: components["schemas"]["Permission"];
@@ -13340,26 +11947,17 @@ export interface components {
       created_at: string;
       /** @description The person, with their e-mail address, groups and roles. */
       person: components["schemas"]["PersonItem"];
-      /**
-       * @description Whether Bugaboo still removes what was the person's: true from the removal until its job
-       *     has taken their name out of the history, false for everybody else.
-       */
+      /** @description Whether Bugaboo still removes what was the person's: true from the removal until its job has taken their name out of the history, false for everybody else. */
       removing: boolean;
     };
-    /**
-     * @description A person in a list, or on the page of one: the fields that can be asked for. An answer holds
-     *     only those that were asked for.
-     */
+    /** @description A person in a list, or on the page of one: the fields that can be asked for. An answer holds only those that were asked for. */
     PersonItem: {
       /** @description The e-mail address. Only people who manage people see it. */
       email?: string | null;
       /** @description The groups the person is in. Left out when the viewer may not see groups. */
       groups?: components["schemas"]["NamedRef"][] | null;
       person?: components["schemas"]["PersonRef"] | null;
-      /**
-       * @description The roles the person has through rows of their own, in the places where the viewer
-       *     decides who has which role.
-       */
+      /** @description The roles the person has through rows of their own, in the places where the viewer decides who has which role. */
       roles?: components["schemas"]["RoleAtRef"][] | null;
       standing?: components["schemas"]["Standing"] | null;
     };
@@ -13421,10 +12019,7 @@ export interface components {
       /** @description The pins. */
       items: components["schemas"]["PinItem"][];
     };
-    /**
-     * @description Where a row of *Who has which role* is: the whole organization, a project, or a project the
-     *     person cannot see (which is not named).
-     */
+    /** @description Where a row of *Who has which role* is: the whole organization, a project, or a project the person cannot see (which is not named). */
     PlaceRef:
       | {
           /** @enum {string} */
@@ -13469,15 +12064,12 @@ export interface components {
       accepted: components["schemas"]["PlanAcceptedBody"] | null;
       /**
        * Format: int32
-       * @description *Delay* of a goal that an away time of `person` causes: the away work days (Monday to
-       *     Friday) in the bar of the sub-issue; `null` for any other warning and for a reader who may
-       *     not know that person's away times.
+       * @description *Delay* of a goal that an away time of `person` causes: the away work days (Monday to Friday) in the bar of the sub-issue; `null` for any other warning and for a reader who may not know that person's away times.
        */
       away_days: number | null;
       /**
        * Format: int32
-       * @description The same away days as whole weeks, Monday to Friday, when they are whole weeks only; `null`
-       *     otherwise.
+       * @description The same away days as whole weeks, Monday to Friday, when they are whole weeks only; `null` otherwise.
        */
       away_weeks: number | null;
       /**
@@ -13485,10 +12077,7 @@ export interface components {
        * @description *Too much at once*: the minutes the person can work on that day in the project.
        */
       can_minutes: number | null;
-      /**
-       * @description What it comes from inside its kind: *Keep and accept* is kept for each cause, so it is sent
-       *     back with it.
-       */
+      /** @description What it comes from inside its kind: *Keep and accept* is kept for each cause, so it is sent back with it. */
       cause: components["schemas"]["WarningCause"];
       /** @description The days it is about; for *Days without work*, the days of the bar. */
       days: components["schemas"]["DaysBody"];
@@ -13508,8 +12097,7 @@ export interface components {
       kind: components["schemas"]["WarningKind"];
       /**
        * Format: int32
-       * @description *Delay*: how many days after the issue starts the one it waits for ends, or how many days
-       *     after the due date the sub-issue ends.
+       * @description *Delay*: how many days after the issue starts the one it waits for ends, or how many days after the due date the sub-issue ends.
        */
       late_days: number | null;
       /**
@@ -13529,24 +12117,16 @@ export interface components {
        * @description *Too much at once*: the minutes planned for the person on that day in the project.
        */
       planned_minutes: number | null;
-      /**
-       * @description *Delay* of a release: the release, by its ID (one of the page's `releases`), whose *Release
-       *     date* the issue ends after; `null` for any other warning.
-       */
+      /** @description *Delay* of a release: the release, by its ID (one of the page's `releases`), whose *Release date* the issue ends after; `null` for any other warning. */
       release: string | null;
       /** @description The key of its sentence in the messages; the screen fills it in with the members below. */
       sentence: string;
       /**
        * Format: date
-       * @description *Cannot fit*: the earliest day the issues it waits for can end; `null` for any other
-       *     warning.
+       * @description *Cannot fit*: the earliest day the issues it waits for can end; `null` for any other warning.
        */
       waits_until: string | null;
-      /**
-       * @description The ways out that fit it, in the order they are offered; only `keep-and-accept` for *Days
-       *     without work*. *Make it longer* of a release's *Delay* changes its *Release date*, and is
-       *     offered only to a person who may manage releases in its project.
-       */
+      /** @description The ways out that fit it, in the order they are offered; only `keep-and-accept` for *Days without work*. *Make it longer* of a release's *Delay* changes its *Release date*, and is offered only to a person who may manage releases in its project. */
       ways_out: components["schemas"]["WayOut"][];
       /**
        * Format: date
@@ -13564,8 +12144,7 @@ export interface components {
       title: string | null;
     };
     /**
-     * @description How the results of a saved search are shown. How close together the rows are is not part of
-     *     it: every list follows the person's setting `appearance.spacing` (ADR-0034, amendment), and a
+     * @description How the results of a saved search are shown. How close together the rows are is not part of it: every list follows the person's setting `appearance.spacing` (ADR-0034, amendment), and a
      *     `spacing` an older client still sends is not read.
      */
     PresentationRef: {
@@ -13625,26 +12204,16 @@ export interface components {
     /**
      * @description The body of an error answer, as plain data. The HTTP layer only sends it.
      *
-     *     Clients react to `code` and show the message for `message_key` and `params` in their own
-     *     language. `title` is the English text, only a fallback for clients that cannot do that. The
-     *     fields are private and the only way to make a `Problem` is from an `ErrorCode`, so no answer
-     *     carries a text or a status that does not belong to its code.
+     *     Clients react to `code` and show the message for `message_key` and `params` in their own language. `title` is the English text, only a fallback for clients that cannot do that. The fields are private and the only way to make a `Problem` is from an `ErrorCode`, so no answer carries a text or a status that does not belong to its code.
      */
     Problem: {
       /** @description What went wrong. */
       code: components["schemas"]["ErrorCode"];
-      /**
-       * @description The field a `field.*` refusal is about: the word of a built-in field or the ID of an own
-       *     field, as the client sent it. Only a field the person may fill in is named, so it reveals
-       *     nothing.
-       */
+      /** @description The field a `field.*` refusal is about: the word of a built-in field or the ID of an own field, as the client sent it. Only a field the person may fill in is named, so it reveals nothing. */
       field?: string | null;
       /** @description The key of the message to show, in the message catalog. */
       message_key: string;
-      /**
-       * @description Values for the placeholders of the message: the limits it names (`ErrorCode::arguments`);
-       *     most messages have none.
-       */
+      /** @description Values for the placeholders of the message: the limits it names (`ErrorCode::arguments`); most messages have none. */
       params: {
         [key: string]: unknown;
       };
@@ -13684,10 +12253,7 @@ export interface components {
     };
     /** @description The switch of a project. */
     ProjectAiChangeBody: {
-      /**
-       * @description The project's own switch. Leave it out (or send null) to let the project follow the one
-       *     above again.
-       */
+      /** @description The project's own switch. Leave it out (or send null) to let the project follow the one above again. */
       enabled?: boolean | null;
     };
     /** @description A project after it was made, changed or moved. */
@@ -13736,15 +12302,9 @@ export interface components {
     ProjectDetailBody: {
       /** @description The own fields the person may change in this project, by their keys. */
       changeable_fields: components["schemas"]["FieldKey"][];
-      /**
-       * @description The defaults of the fields of time entries that a project above sets and this project does
-       *     not, by the key (ID) of the field: only the fields the person may see.
-       */
+      /** @description The defaults of the fields of time entries that a project above sets and this project does not, by the key (ID) of the field: only the fields the person may see. */
       inherited_fields: components["schemas"]["OwnValues"];
-      /**
-       * @description Where each inherited default comes from, by the key of the field: the project, or `null`
-       *     when the person cannot see it.
-       */
+      /** @description Where each inherited default comes from, by the key of the field: the project, or `null` when the person cannot see it. */
       inherited_from: {
         [key: string]: components["schemas"]["InheritedDefaultFromBody"];
       };
@@ -13752,27 +12312,18 @@ export interface components {
       may_change_short_name: boolean;
       /** @description Where the person may move the project to. */
       may_move: components["schemas"]["MoveRightKind"];
-      /**
-       * @description The values of the own fields of the project, by the key (ID) of the field: only the fields
-       *     the person may see.
-       */
+      /** @description The values of the own fields of the project, by the key (ID) of the field: only the fields the person may see. */
       own_fields: components["schemas"]["OwnValues"];
       /** @description What the person may do here. */
       permissions: components["schemas"]["Permission"][];
       /** @description The project. Its `short_name` is the one it has now, also when the address named an old one. */
       project: components["schemas"]["ProjectBody"];
-      /**
-       * @description *Where you are*: the projects above it that the person sees, from the top down. It stops at
-       *     the first one they cannot see.
-       */
+      /** @description *Where you are*: the projects above it that the person sees, from the top down. It stops at the first one they cannot see. */
       trail: components["schemas"]["ProjectRef"][];
       /** @description The trail was cut. */
       truncated: boolean;
     };
-    /**
-     * @description A project in a list: the fields that can be asked for. An answer holds only those that were
-     *     asked for.
-     */
+    /** @description A project in a list: the fields that can be asked for. An answer holds only those that were asked for. */
     ProjectItem: {
       /** @description Whether it holds sub-projects the person sees. A yes or no, never a number. */
       has_sub_projects?: boolean | null;
@@ -13784,10 +12335,7 @@ export interface components {
       /** @description The letters of its issue IDs and address. */
       short_name?: string | null;
     };
-    /**
-     * @description A project a key is limited to, as its owner may see it: a reference by ID, and the names only
-     *     of a project the owner may know about (*a project you can't see* otherwise).
-     */
+    /** @description A project a key is limited to, as its owner may see it: a reference by ID, and the names only of a project the owner may know about (*a project you can't see* otherwise). */
     ProjectLabelBody: {
       /** @description The ID of the project. Only for a visible one. */
       id?: string | null;
@@ -13832,15 +12380,9 @@ export interface components {
       /** @description The status it ends in. */
       to: components["schemas"]["StatusRef"];
     };
-    /**
-     * @description The status changes the issues of a project can have: one list for all issue types, each status
-     *     change once by its words.
-     */
+    /** @description The status changes the issues of a project can have: one list for all issue types, each status change once by its words. */
     ProjectStatusesBody: {
-      /**
-       * @description The status changes by their words, once for the same status and text, in the order the
-       *     workflows list them: what a choice of a status change for many issues offers.
-       */
+      /** @description The status changes by their words, once for the same status and text, in the order the workflows list them: what a choice of a status change for many issues offers. */
       changes: components["schemas"]["ProjectStatusChangeBody"][];
     };
     /** @description A change a standing rule proposes. */
@@ -13849,10 +12391,7 @@ export interface components {
       after: Record<string, unknown>;
       /** @description The agent. */
       agent: string;
-      /**
-       * @description The name of the agent; none when the agent went with the removal of its person, and the
-       *     screen says it came from the agent of a *Former user*.
-       */
+      /** @description The name of the agent; none when the agent went with the removal of its person, and the screen says it came from the agent of a *Former user*. */
       agent_name?: string | null;
       /** @description The value now. */
       before: Record<string, unknown>;
@@ -13900,10 +12439,7 @@ export interface components {
       dropped: components["schemas"]["DroppedStatusBody"][];
       /** @description The most issues one publish moves; a publish that would move more is refused. */
       limit: number;
-      /**
-       * @description There are more issues than that in the statuses that would go. They are then not judged or
-       *     named, and the counts are not complete.
-       */
+      /** @description There are more issues than that in the statuses that would go. They are then not judged or named, and the counts are not complete. */
       too_many: boolean;
     };
     /** @description What to preview: the workflow as *Publish* would send it. */
@@ -13919,10 +12455,7 @@ export interface components {
       changes: components["schemas"]["ChangeDraftBody"][];
       /** @description The token the edit lock was taken with. */
       lock_token: string;
-      /**
-       * @description Where the issues of a dropped status go. Needed for each dropped status that issues are
-       *     still in; nothing is published without it.
-       */
+      /** @description Where the issues of a dropped status go. Needed for each dropped status that issues are still in; nothing is published without it. */
       moves?: components["schemas"]["StatusMoveBody"][];
       /** @description What the workflow is called. */
       name: string;
@@ -13963,16 +12496,10 @@ export interface components {
     ReadNotificationsBody: {
       /** @description The IDs of the notifications, at most 100; or leave it out and set `up_to`. */
       ids?: string[];
-      /**
-       * @description Mark every unread notification as read up to and including this one, the newest the person
-       *     has seen: ones that came after it stay unread.
-       */
+      /** @description Mark every unread notification as read up to and including this one, the newest the person has seen: ones that came after it stay unread. */
       up_to?: string | null;
     };
-    /**
-     * @description How many pairs of colors of a theme are *Easy*, *OK* and *Hard to read*; a pair counts once, at
-     *     its worst rating.
-     */
+    /** @description How many pairs of colors of a theme are *Easy*, *OK* and *Hard to read*; a pair counts once, at its worst rating. */
     ReadabilityBody: {
       /**
        * Format: int32
@@ -14018,10 +12545,7 @@ export interface components {
     /** @description A ready-made box: which one, and the box it adds. */
     ReadyMadeItem: {
       asks?: components["schemas"]["BoxAsks"] | null;
-      /**
-       * @description The box it adds, at the top left, with its title in the words of the catalog, and the
-       *     answers in its search when everything it asks was answered.
-       */
+      /** @description The box it adds, at the top left, with its title in the words of the catalog, and the answers in its search when everything it asks was answered. */
       box: components["schemas"]["BoxItem"];
       /** @description Which one; its title is the message `ready-made-box.<which>`. */
       which: components["schemas"]["ReadyMade"];
@@ -14030,10 +12554,7 @@ export interface components {
     ReadyMadePageItem: {
       /** @description Its ID: *New page* names it as `ready_made`. */
       id: string;
-      /**
-       * @description Whether the reader may change, add and remove ready-made pages (*Change organization
-       *     settings*).
-       */
+      /** @description Whether the reader may change, add and remove ready-made pages (*Change organization settings*). */
       may_change: boolean;
       /** @description What it is called. */
       name: string;
@@ -14206,8 +12727,7 @@ export interface components {
       record: components["schemas"]["RecordRefBody"];
       /**
        * Format: int64
-       * @description Its version now; nothing when it is gone or the person may not know about it (the two look
-       *     the same).
+       * @description Its version now; nothing when it is gone or the person may not know about it (the two look the same).
        */
       version?: number | null;
     };
@@ -14216,15 +12736,9 @@ export interface components {
      * @enum {string}
      */
     RefusalReason: "no-such-change" | "not-for-you" | "not-named" | "only-if" | "cannot-fill";
-    /**
-     * @description A value of an own theme that is refused, by the token (or the part of the file) it is stored
-     *     under.
-     */
+    /** @description A value of an own theme that is refused, by the token (or the part of the file) it is stored under. */
     RefusedValueBody: {
-      /**
-       * @description The name of the value: of the token it sets, or of the part of the file that is not one an
-       *     own theme has.
-       */
+      /** @description The name of the value: of the token it sets, or of the part of the file that is not one an own theme has. */
       name: string;
       /** @description Why it is refused. */
       reason: components["schemas"]["ValueProblemKind"];
@@ -14266,10 +12780,7 @@ export interface components {
     };
     /** @description The relation map as the person may see it. */
     RelationMapBody: {
-      /**
-       * @description The issues: by steps away, then by the kind of the relation that reached each, then by
-       *     Issue ID; on the map of a search, in the order of the search.
-       */
+      /** @description The issues: by steps away, then by the kind of the relation that reached each, then by Issue ID; on the map of a search, in the order of the search. */
       issues: components["schemas"]["MapIssueBody"][];
       /** @description The lines between them, of the kinds shown. */
       lines: components["schemas"]["MapLineBody"][];
@@ -14277,10 +12788,7 @@ export interface components {
       loops: string[][];
       /** @description The internal ID of the issue the map starts from; left out for the map of a search. */
       start?: string | null;
-      /**
-       * @description Whether more issues are connected, or found, than the map holds: the map was cut at its
-       *     cap.
-       */
+      /** @description Whether more issues are connected, or found, than the map holds: the map was cut at its cap. */
       truncated: boolean;
     };
     /** @description A release: the fields that can be asked for. */
@@ -14309,10 +12817,7 @@ export interface components {
       id: string;
       /** @description What it is called. */
       name: string;
-      /**
-       * @description Whether it is offered where the issue is now: `false` for an issue that moved out of the
-       *     tree of the release's project, which keeps it.
-       */
+      /** @description Whether it is offered where the issue is now: `false` for an issue that moved out of the tree of the release's project, which keeps it. */
       offered: boolean;
       /** @description *Release date* (`2026-11-14`); left out while it has none. */
       release_date?: string | null;
@@ -14334,10 +12839,7 @@ export interface components {
       kept_as_former_user: components["schemas"]["PlanKindBody"][];
       /** @description Kept for their keep period, and until when. */
       kept_by_law: components["schemas"]["KeptByLawBody"][];
-      /**
-       * @description What stays of a record the removal deletes: the decided proposals of the person's standing
-       *     rules, which stay as the history of their issues.
-       */
+      /** @description What stays of a record the removal deletes: the decided proposals of the person's standing rules, which stay as the history of their issues. */
       kept_of_deleted: components["schemas"]["PlanKindBody"][];
       /** @description The person, as the viewer sees them. */
       person: components["schemas"]["PersonRef"];
@@ -14345,10 +12847,7 @@ export interface components {
     /** @description What *Remove a person* does with the person's comments. */
     RemoveBody: {
       comments?: components["schemas"]["RemovedTexts"] | null;
-      /**
-       * @description The password of the person who removes, typed again: without it the removal is refused
-       *     with `auth.wrong-credentials`.
-       */
+      /** @description The password of the person who removes, typed again: without it the removal is refused with `auth.wrong-credentials`. */
       password?: string | null;
     };
     /**
@@ -14398,11 +12897,7 @@ export interface components {
      * @enum {string}
      */
     RequestStands: "waiting" | "approved" | "declined" | "collected" | "ran-out";
-    /**
-     * @description A change that needs nothing but the version of the record it is made on: giving a role its
-     *     starting permissions back, throwing the timer away. One schema for all of them; its name is the
-     *     one the API was frozen with.
-     */
+    /** @description A change that needs nothing but the version of the record it is made on: giving a role its starting permissions back, throwing the timer away. One schema for all of them; its name is the one the API was frozen with. */
     ResetRoleBody: {
       /**
        * Format: int64
@@ -14412,10 +12907,7 @@ export interface components {
     };
     /** @description A version to restore: a new version is made from it. */
     RestoreVersionBody: {
-      /**
-       * @description For the holder of a file's lock: keep the lock after the new version (*Keep it locked*);
-       *     left out or `false` ends it, as an upload does.
-       */
+      /** @description For the holder of a file's lock: keep the lock after the new version (*Keep it locked*); left out or `false` ends it, as an upload does. */
       keep_locked?: boolean;
       /** @description For a page: the token its edit lock was taken with, as for a save. */
       lock_token?: string | null;
@@ -14484,10 +12976,7 @@ export interface components {
        */
       version: number;
     };
-    /**
-     * @description A role (or *No access*) that somebody has, and where: what a sentence like "Team member in
-     *     Website" needs.
-     */
+    /** @description A role (or *No access*) that somebody has, and where: what a sentence like "Team member in Website" needs. */
     RoleAtRef: {
       /** @description Where it counts. */
       applies_to: components["schemas"]["AppliesTo"];
@@ -14559,14 +13048,12 @@ export interface components {
       groups: number;
       /**
        * Format: int64
-       * @description How many people have the role through a row of their own, in the places the person who
-       *     asks can see.
+       * @description How many people have the role through a row of their own, in the places the person who asks can see.
        */
       people: number;
       /**
        * Format: int64
-       * @description In how many projects the person who asks can see that somebody has the role. Projects
-       *     they cannot see are left out, so this number never tells of them.
+       * @description In how many projects the person who asks can see that somebody has the role. Projects they cannot see are left out, so this number never tells of them.
        */
       projects: number;
       /** @description Whether somebody has the role for the whole organization. */
@@ -14584,10 +13071,7 @@ export interface components {
     RuleField: "labels" | "tags" | "type" | "duplicate-of" | "found-in-release";
     /** @description A field a rule can name. */
     RuleFieldBody: {
-      /**
-       * @description Whether a rule may ask for the field in the small form of a status change; the description
-       *     can only be required to be filled in.
-       */
+      /** @description Whether a rule may ask for the field in the small form of a status change; the description can only be required to be filled in. */
       askable: boolean;
       /** @description The key of the field: the word of a built-in field or the ID of an own field. */
       field: string;
@@ -14616,9 +13100,7 @@ export interface components {
       max_length?: number | null;
       /**
        * Format: int64
-       * @description The lowest number, day, moment or length of time, in the unit the value is stored in
-       *     (millionths for a decimal, days for a date, microseconds for a moment, seconds for a
-       *     duration).
+       * @description The lowest number, day, moment or length of time, in the unit the value is stored in (millionths for a decimal, days for a date, microseconds for a moment, seconds for a duration).
        */
       min?: number | null;
       /**
@@ -14747,10 +13229,7 @@ export interface components {
        */
       version: number;
     };
-    /**
-     * @description A long text to save under the edit lock the person holds: the description of an issue, a comment
-     *     or the long text of an own field.
-     */
+    /** @description A long text to save under the edit lock the person holds: the description of an issue, a comment or the long text of an own field. */
     SaveTextBody: {
       /** @description The token the edit lock was taken with. */
       lock_token: string;
@@ -14813,10 +13292,7 @@ export interface components {
     ScopeInput: {
       /** @description The IDs of the issue types the field is limited to; empty for all. */
       issue_types?: string[];
-      /**
-       * @description The IDs of the projects the field is limited to, with their sub-projects; empty for the
-       *     whole organization.
-       */
+      /** @description The IDs of the projects the field is limited to, with their sub-projects; empty for the whole organization. */
       projects?: string[];
     };
     /** @description How many issues a search finds. */
@@ -14853,11 +13329,7 @@ export interface components {
     };
     /** @description One group of a search. */
     SearchGroupBody: {
-      /**
-       * @description The filter that selects the issues of the group, as search text written by the server with
-       *     the name the person may use (`priority is high`, `project is WEB`, `assignedTo is empty`);
-       *     null when the group has no name the person may use. Add it to the search with `and`.
-       */
+      /** @description The filter that selects the issues of the group, as search text written by the server with the name the person may use (`priority is high`, `project is WEB`, `assignedTo is empty`); null when the group has no name the person may use. Add it to the search with `and`. */
       filter: string | null;
       /**
        * Format: int64
@@ -14866,11 +13338,7 @@ export interface components {
       issues: number;
       /** @description What the group is. */
       key: components["schemas"]["SearchGroupKeyBody"];
-      /**
-       * @description The name the group is shown by (the name its filter uses: a person, a tag, a label, a
-       *     project, an issue type, a status, a choice, a group of people or an Issue ID); null when the
-       *     group has none the person may use.
-       */
+      /** @description The name the group is shown by (the name its filter uses: a person, a tag, a label, a project, an issue type, a status, a choice, a group of people or an Issue ID); null when the group has none the person may use. */
       name: string | null;
     };
     /** @description The key of a group, by identity or word; a person as the viewer sees them. */
@@ -14963,20 +13431,14 @@ export interface components {
       | {
           /** @enum {string} */
           type: "length";
-          /**
-           * @description A range of lengths of time, in whole minutes: from `from` up to `to` (not included), or
-           *     with no end.
-           */
+          /** @description A range of lengths of time, in whole minutes: from `from` up to `to` (not included), or with no end. */
           value: components["schemas"]["SearchLengthRangeBody"];
         };
     /** @description How many issues a search finds in each group of a field. */
     SearchGroupsBody: {
       /** @description The groups, the one without a value last. */
       groups: components["schemas"]["SearchGroupBody"][];
-      /**
-       * @description Whether the list was cut off at its cap: over 200 groups the answer holds the first 199
-       *     and the group without a value.
-       */
+      /** @description Whether the list was cut off at its cap: over 200 groups the answer holds the first 199 and the group without a value. */
       truncated: boolean;
     };
     /** @description A range of lengths of time, in whole minutes. */
@@ -15001,10 +13463,7 @@ export interface components {
        * @description The whole hour of the day, 0 to 23, in the person's time zone (*Region*).
        */
       hour: number;
-      /**
-       * @description *Only when something is new or changed*: nothing goes when no issue the search finds
-       *     changed since the last e-mail.
-       */
+      /** @description *Only when something is new or changed*: nothing goes when no issue the search finds changed since the last e-mail. */
       only_when_changed: boolean;
     };
     /** @description One e-mailed search as its person sees it. */
@@ -15043,10 +13502,7 @@ export interface components {
       most_listed: number;
       /** @description The e-mailed searches, oldest first. A person has at most `most`, so the list is whole. */
       search_mails: components["schemas"]["SearchMailItem"][];
-      /**
-       * @description Whether e-mail and *E-mail me this search* are on for the organization: off, nothing goes
-       *     until they are on again.
-       */
+      /** @description Whether e-mail and *E-mail me this search* are on for the organization: off, nothing goes until they are on again. */
       sending: boolean;
       /** @description Whether the organization uses *Short e-mails*: the e-mails have no titles and no name. */
       short_e_mails: boolean;
@@ -15059,10 +13515,7 @@ export interface components {
       kinds?: string[] | null;
       /** @description Whether sub-issues and their parents are shown (*part of*); shown when left out. */
       part_of?: boolean | null;
-      /**
-       * @description The project whose results the map draws (it and the projects inside it), by ID or short
-       *     name; left out for every project the person sees.
-       */
+      /** @description The project whose results the map draws (it and the projects inside it), by ID or short name; left out for every project the person sees. */
       project?: string | null;
       /** @description The search text; left out or empty for every issue the person sees. */
       search_text?: string;
@@ -15088,11 +13541,7 @@ export interface components {
     SearchSet: "mine" | "shared";
     /** @description One sum of a total. */
     SearchSumBody: {
-      /**
-       * @description The sum: whole minutes for a length and the count for `count`; for an own field a value in
-       *     the form of the field (a decimal as text). Null when no issue gave a value the person may
-       *     read.
-       */
+      /** @description The sum: whole minutes for a length and the count for `count`; for an own field a value in the form of the field (a decimal as text). Null when no issue gave a value the person may read. */
       value: unknown;
       /**
        * Format: int64
@@ -15104,8 +13553,7 @@ export interface components {
     SearchTotalBody: {
       /**
        * Format: int64
-       * @description How many issues the person may read the search finds; an issue in several groups counts
-       *     once.
+       * @description How many issues the person may read the search finds; an issue in several groups counts once.
        */
       issues: number;
       /** @description The sums, in the order of `sums` of the answer. */
@@ -15113,10 +13561,7 @@ export interface components {
     };
     /** @description The total of one group. */
     SearchTotalRowBody: {
-      /**
-       * @description The filter that selects the issues of the group, as search text; null when the group has
-       *     no name the person may use.
-       */
+      /** @description The filter that selects the issues of the group, as search text; null when the group has no name the person may use. */
       filter: string | null;
       /**
        * Format: int64
@@ -15143,19 +13588,13 @@ export interface components {
     };
     /** @description Ask for the totals of a search. */
     SearchTotalsBody: {
-      /**
-       * @description The word of the field to group by (any field *Group by* takes); left out, only the total of
-       *     all the issues.
-       */
+      /** @description The word of the field to group by (any field *Group by* takes); left out, only the total of all the issues. */
       by?: string | null;
       /** @description Where the next page of groups starts (`next_cursor` of the answer before). */
       cursor?: string | null;
       /** @description How the groups are ordered. */
       order?: components["schemas"]["TotalsOrderBody"];
-      /**
-       * @description The search, as text of the search language; left out or empty, every issue the person may
-       *     read.
-       */
+      /** @description The search, as text of the search language; left out or empty, every issue the person may read. */
       q?: string | null;
       /**
        * @description The sums wanted, in the order the answer gives them: `count`, `estimated`, `time_left`,
@@ -15179,10 +13618,7 @@ export interface components {
     SecondStepGapBody: {
       /**
        * Format: int64
-       * @description The people who hold the role, through their own rows or their groups', anywhere, and have
-       *     no code app and no passkey yet. Only people the person who asks may see are counted: the
-       *     answer needs *Manage roles*, and whoever holds it sees names everywhere in *Organization
-       *     settings*.
+       * @description The people who hold the role, through their own rows or their groups', anywhere, and have no code app and no passkey yet. Only people the person who asks may see are counted: the answer needs *Manage roles*, and whoever holds it sees names everywhere in *Organization settings*.
        */
       still_to_set_up: number;
     };
@@ -15202,10 +13638,7 @@ export interface components {
     };
     /** @description What checking the security log found. */
     SecurityLogBody: {
-      /**
-       * @description Whether the file that vouches for the end of the log exists. A log with entries and no
-       *     anchor is a warning: nothing then shows that the end was not cut off.
-       */
+      /** @description Whether the file that vouches for the end of the log exists. A log with entries and no anchor is a warning: nothing then shows that the end was not cut off. */
       anchored?: boolean | null;
       /**
        * Format: int64
@@ -15229,17 +13662,11 @@ export interface components {
       result: components["schemas"]["LogResult"];
       /**
        * Format: int64
-       * @description How many entries could not be written since the server started. A failed write does not
-       *     stop a sign-in, so a number above zero means the log lags: check the disk and the rights
-       *     on the data folder.
+       * @description How many entries could not be written since the server started. A failed write does not stop a sign-in, so a number above zero means the log lags: check the disk and the rights on the data folder.
        */
       write_failures: number;
     };
-    /**
-     * @description The file storage: which store holds the files, and how many files were read back with
-     *     other bytes than they are named by since the server started (none of them was given). Never
-     *     an address of the store.
-     */
+    /** @description The file storage: which store holds the files, and how many files were read back with other bytes than they are named by since the server started (none of them was given). Never an address of the store. */
     ServerFileStorageBody: {
       /** Format: int64 */
       read_failures: number;
@@ -15259,20 +13686,13 @@ export interface components {
       database: components["schemas"]["DatabaseBody"];
       /** @description The file storage. */
       file_storage: components["schemas"]["ServerFileStorageBody"];
-      /**
-       * @description The files that wait for their virus check, and why the scanner gives no answer that
-       *     counts, if it does not.
-       */
+      /** @description The files that wait for their virus check, and why the scanner gives no answer that counts, if it does not. */
       files_waiting: components["schemas"]["WaitingFilesBody"];
-      /**
-       * @description Whether other accounts on this computer can change the program or its settings, or read
-       *     the settings or the HTTPS key.
-       */
+      /** @description Whether other accounts on this computer can change the program or its settings, or read the settings or the HTTPS key. */
       host_open: components["schemas"]["HostOpenBody"];
       /**
        * Format: int64
-       * @description How many removals of people stopped before they were finished; Bugaboo tries each again
-       *     every day and at every start.
+       * @description How many removals of people stopped before they were finished; Bugaboo tries each again every day and at every start.
        */
       removals_stopped: number;
       /** @description The check of the security log. */
@@ -15333,10 +13753,7 @@ export interface components {
        */
       version: number;
     };
-    /**
-     * @description A new time factor: as a factor (`percent`) or as a length (`takes_minutes`, *Takes me …*,
-     *     worked out against *Estimated time*). Exactly one of the two.
-     */
+    /** @description A new time factor: as a factor (`percent`) or as a length (`takes_minutes`, *Takes me …*, worked out against *Estimated time*). Exactly one of the two. */
     SetTimeFactorBody: {
       /**
        * Format: int32
@@ -15374,10 +13791,7 @@ export interface components {
       list?: components["schemas"]["ListLimitsBody"] | null;
       /** @description Whether administrators can lock it. */
       lockable: boolean;
-      /**
-       * @description On the organization's level: whether the value is locked. Below it: whether the
-       *     organization's lock is in effect, so the value cannot be changed.
-       */
+      /** @description On the organization's level: whether the value is locked. Below it: whether the organization's lock is in effect, so the value cannot be changed. */
       locked: boolean;
       /** @description The key of the message that names the setting. */
       name_key: string;
@@ -15391,8 +13805,7 @@ export interface components {
       value: components["schemas"]["ValueBody"];
       /**
        * Format: int64
-       * @description In a person's own settings: counts up with every change of the value of their own, `0`
-       *     while there is none. A change sends back the version that was looked at.
+       * @description In a person's own settings: counts up with every change of the value of their own, `0` while there is none. A change sends back the version that was looked at.
        */
       version?: number | null;
     };
@@ -15448,8 +13861,7 @@ export interface components {
     SeveralAgentBody: {
       /**
        * Format: date-time
-       * @description When its key stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the
-       *     default number of days from now. It cannot be later than the longest time.
+       * @description When its key stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the default number of days from now. It cannot be later than the longest time.
        */
       expires_at?: string | null;
       /** @description What the agent is called; unique among the person's agents. Its key is called the same. */
@@ -15545,11 +13957,7 @@ export interface components {
     };
     /** @description What signing up comes to: the same for every address. */
     SignUpAnswer: {
-      /**
-       * @description Always `true`: an e-mail goes to the address. For an address with no account it holds a link
-       *     to the invitation page, where the person chooses a name and a password; for an address with
-       *     one it says so. Nothing is made yet, and the answer does not tell which of the two it is.
-       */
+      /** @description Always `true`: an e-mail goes to the address. For an address with no account it holds a link to the invitation page, where the person chooses a name and a password; for an address with one it says so. Nothing is made yet, and the answer does not tell which of the two it is. */
       check_your_mail: boolean;
     };
     /** @description Who may sign up on their own. */
@@ -15560,8 +13968,7 @@ export interface components {
       enabled: boolean;
       /**
        * Format: int64
-       * @description Counts up with every change. A change is made on the version that was looked at; the
-       *     policy has version 0 until it is changed the first time.
+       * @description Counts up with every change. A change is made on the version that was looked at; the policy has version 0 until it is changed the first time.
        */
       version: number;
     };
@@ -15628,10 +14035,7 @@ export interface components {
     };
     /** @description Make a standing rule. */
     StandingRuleBody: {
-      /**
-       * @description With `hand-over`: whether each hand-over may be accepted by itself (when the project allows
-       *     it too).
-       */
+      /** @description With `hand-over`: whether each hand-over may be accepted by itself (when the project allows it too). */
       accept_by_itself?: boolean;
       /** @description The ID of the agent. */
       agent: string;
@@ -15639,18 +14043,14 @@ export interface components {
       creates_in?: string | null;
       /**
        * Format: int64
-       * @description After how many days the rule ends (at most 90); the setting of the organization when left
-       *     out.
+       * @description After how many days the rule ends (at most 90); the setting of the organization when left out.
        */
       days?: number | null;
       /** @description With `hand-over` and `change-fields`: the fields each hand-over may change, by their keys. */
       fields?: string[];
       /** @description The rule never runs out; only where an administrator allows it, and without `days`. */
       never_ends?: boolean;
-      /**
-       * @description With `hand-over`: what each hand-over of the rule lets the agent do besides what it always
-       *     may.
-       */
+      /** @description With `hand-over`: what each hand-over of the rule lets the agent do besides what it always may. */
       powers?: components["schemas"]["HandOverPower"][];
       /** @description The ID of the project the rule works in. */
       project: string;
@@ -15694,10 +14094,7 @@ export interface components {
     };
     /** @description What *Start work day* may say. */
     StartBody: {
-      /**
-       * @description The time zone of the device (`Europe/Berlin`); it counts only when the person and the
-       *     organization chose none under *Region*.
-       */
+      /** @description The time zone of the device (`Europe/Berlin`); it counts only when the person and the organization chose none under *Region*. */
       device_zone?: string | null;
     };
     /** @description A file to upload into the documents. */
@@ -15718,8 +14115,7 @@ export interface components {
     StartTimeBody: {
       /**
        * Format: date-time
-       * @description The new start (RFC 3339): never in the future, never before the end of the last time entry
-       *     that has a start.
+       * @description The new start (RFC 3339): never in the future, never before the end of the last time entry that has a start.
        */
       started_at: string;
       /**
@@ -15749,21 +14145,14 @@ export interface components {
     StatusChangeRef: {
       /** @description The text of the button. */
       button: string;
-      /**
-       * @description The fields the change still needs before it can be made (*Must be filled in* fields that
-       *     are empty, and *Ask for* fields), each with the kind of input it needs. Empty when it needs
-       *     none.
-       */
+      /** @description The fields the change still needs before it can be made (*Must be filled in* fields that are empty, and *Ask for* fields), each with the kind of input it needs. Empty when it needs none. */
       needs: components["schemas"]["NeededFieldBody"][];
       /** @description The status it ends in. */
       to: components["schemas"]["StatusRef"];
     };
     /** @description A status as the editor sends it. */
     StatusDraftBody: {
-      /**
-       * @description The key of a status the workflow has. Left out for a new status, which gets a key made from
-       *     its name; a status change names a new status by its name.
-       */
+      /** @description The key of a status the workflow has. Left out for a new status, which gets a key made from its name; a status change names a new status by its name. */
       key?: string | null;
       /** @description What it is called. */
       name: string;
@@ -15823,21 +14212,12 @@ export interface components {
     };
     /** @description What *Check now* found. */
     StorageCheckBody: {
-      /**
-       * @description Whether the store took a small object, gave it back whole and deleted it again; why not is
-       *     in the server log.
-       */
+      /** @description Whether the store took a small object, gave it back whole and deleted it again; why not is in the server log. */
       works: boolean;
     };
-    /**
-     * @description How long this release gets security fixes (COMP-04, ADR-0047 decision 5), from the one place
-     *     it is written (`[workspace.metadata.release]` of `Cargo.toml`, read by `bb_core::release`).
-     */
+    /** @description How long this release gets security fixes (COMP-04, ADR-0047 decision 5), from the one place it is written (`[workspace.metadata.release]` of `Cargo.toml`, read by `bb_core::release`). */
     SupportPeriodBody: {
-      /**
-       * @description The last day this release gets security fixes, as `YYYY-MM-DD`; `null` for a preview (a
-       *     version before 1.0), which gets them only until the next release comes out.
-       */
+      /** @description The last day this release gets security fixes, as `YYYY-MM-DD`; `null` for a preview (a version before 1.0), which gets them only until the next release comes out. */
       fixes_until?: string | null;
       /** @description The day this release was made, as `YYYY-MM-DD`. */
       released: string;
@@ -15937,15 +14317,9 @@ export interface components {
       name: string;
       /** @description How many of its pairs of colors are *Easy*, *OK* and *Hard to read*, as saved. */
       readability: components["schemas"]["ReadabilityBody"];
-      /**
-       * @description Whether it was saved at least once. A theme never saved is listed to its maker (and, for
-       *     everyone, to who holds *Change organization settings*) and cannot be chosen.
-       */
+      /** @description Whether it was saved at least once. A theme never saved is listed to its maker (and, for everyone, to who holds *Change organization settings*) and cannot be chosen. */
       saved: boolean;
-      /**
-       * @description The address of its style sheet, which changes with every save. Absent while it was never
-       *     saved.
-       */
+      /** @description The address of its style sheet, which changes with every save. Absent while it was never saved. */
       sheet?: string | null;
       /**
        * Format: int64
@@ -15962,28 +14336,18 @@ export interface components {
     };
     /** @description An own theme with its values and the pairs that are hard to read. */
     ThemeDetailBody: {
-      /**
-       * @description The pairs of its colors that are *Hard to read*: the warning of a personal theme. A theme
-       *     for everyone with any is never saved.
-       */
+      /** @description The pairs of its colors that are *Hard to read*: the warning of a personal theme. A theme for everyone with any is never saved. */
       hard_to_read: components["schemas"]["HardPairBody"][];
-      /**
-       * @description Whether it is the organization's choice of a light or a dark theme, which everyone who keeps
-       *     that choice follows: for who may change it, beside `used_by`.
-       */
+      /** @description Whether it is the organization's choice of a light or a dark theme, which everyone who keeps that choice follows: for who may change it, beside `used_by`. */
       organization_choice?: boolean | null;
       /** @description The theme. */
       theme: components["schemas"]["ThemeBody"];
       /**
        * Format: int64
-       * @description How many people chose it themselves: only for a theme for everyone, and only for who may
-       *     change it, so the question before it is deleted can say how many people it reaches.
+       * @description How many people chose it themselves: only for a theme for everyone, and only for who may change it, so the question before it is deleted can say how many people it reaches.
        */
       used_by?: number | null;
-      /**
-       * @description The values it changes of the built-in theme it extends: `colors` (each with `value` and,
-       *     optionally, `more`), `shadow` (at most two layers), `radii` and `fonts`.
-       */
+      /** @description The values it changes of the built-in theme it extends: `colors` (each with `value` and, optionally, `more`), `shadow` (at most two layers), `radii` and `fonts`. */
       values: components["schemas"]["ThemeValuesBody"];
     };
     /** @description An own theme as a file: what a download gives and an upload takes. */
@@ -16026,10 +14390,7 @@ export interface components {
     };
     /** @description One of the person's own time entries. */
     TimeEntryItem: {
-      /**
-       * @description Whether the time can be charged to a customer; left out while the organization does not
-       *     offer it.
-       */
+      /** @description Whether the time can be charged to a customer; left out while the organization does not offer it. */
       billable?: boolean | null;
       /** @description The date (YYYY-MM-DD). */
       date: string;
@@ -16037,10 +14398,7 @@ export interface components {
       id: string;
       /** @description The internal ID of the issue. */
       issue: string;
-      /**
-       * @description The title of the issue while the person sees it and its role shows the field. A list gives
-       *     it only when asked for (`fields`); the answers of booking and changing always have it.
-       */
+      /** @description The title of the issue while the person sees it and its role shows the field. A list gives it only when asked for (`fields`); the answers of booking and changing always have it. */
       issue_title?: string | null;
       /**
        * Format: int32
@@ -16049,10 +14407,7 @@ export interface components {
       minutes: number;
       /** @description The note, plain text: shown as text, never as HTML. */
       note: string;
-      /**
-       * @description The names of the choices those values hold (a *Pick one* or *Pick several* field), by the key
-       *     (ID) of the field; only when asked for (`fields`).
-       */
+      /** @description The names of the choices those values hold (a *Pick one* or *Pick several* field), by the key (ID) of the field; only when asked for (`fields`). */
       own_field_names: {
         [key: string]: string[];
       };
@@ -16076,34 +14431,23 @@ export interface components {
      * @enum {string}
      */
     TimeEvent: "booked" | "changed" | "deleted";
-    /**
-     * @description The time factor of an issue. The factor and who set it are the field *Time factor*: a reader
-     *     whose field level hides it gets the issue, its version and the person on the bar only.
-     */
+    /** @description The time factor of an issue. The factor and who set it are the field *Time factor*: a reader whose field level hides it gets the issue, its version and the person on the bar only. */
     TimeFactorBody: {
       /**
        * Format: int32
        * @description The minutes of one work day of the person on the bar, the average of their usual work days:
-       *     *Takes me 10 days* counts ten of them. `null` for a reader who may not read *Assigned to*, is
-       *     not shown the person by name, or may not know their work times.
+       *     *Takes me 10 days* counts ten of them. `null` for a reader who may not read *Assigned to*, is not shown the person by name, or may not know their work times.
        */
       day_minutes: number | null;
       /** @description The internal ID of the issue. */
       issue: string;
-      /**
-       * @description Whether the reader may set the time factor: the person on the bar with a key that may change
-       *     things, or somebody who may change the issue and the field; never an agent.
-       */
+      /** @description Whether the reader may set the time factor: the person on the bar with a key that may change things, or somebody who may change the issue and the field; never an agent. */
       may_change: boolean;
-      /**
-       * @description Whether the person on the bar set it themselves (*Lea's own estimate*); `false` for a reader
-       *     who is not shown the person on the bar by name.
-       */
+      /** @description Whether the person on the bar set it themselves (*Lea's own estimate*); `false` for a reader who is not shown the person on the bar by name. */
       own_estimate: boolean;
       /**
        * Format: int32
-       * @description The factor again, for the person on the bar alone, who always sees their own estimate, also
-       *     where the field is hidden from their role; `null` for everybody else.
+       * @description The factor again, for the person on the bar alone, who always sees their own estimate, also where the field is hidden from their role; `null` for everybody else.
        */
       own_percent: number | null;
       /**
@@ -16120,15 +14464,11 @@ export interface components {
       version: number;
       /**
        * Format: int32
-       * @description How many of those work days the estimate times the factor takes (*= 10 work days*); `null`
-       *     without `day_minutes`, an estimate the reader may read, or a factor they may see.
+       * @description How many of those work days the estimate times the factor takes (*= 10 work days*); `null` without `day_minutes`, an estimate the reader may read, or a factor they may see.
        */
       work_days: number | null;
     };
-    /**
-     * @description *Time left* of an issue: the minutes, and whether nobody typed them and they are worked out from
-     *     the estimate and the time spent (shown in the quiet style of a value worked out).
-     */
+    /** @description *Time left* of an issue: the minutes, and whether nobody typed them and they are worked out from the estimate and the time spent (shown in the quiet style of a value worked out). */
     TimeLeftBody: {
       /**
        * Format: int32
@@ -16161,10 +14501,7 @@ export interface components {
        */
       time_spent?: number | null;
     };
-    /**
-     * @description Ask for a page of the timeline: a saved search or a search text, the options of the view and the
-     *     span of days the screen shows.
-     */
+    /** @description Ask for a page of the timeline: a saved search or a search text, the options of the view and the span of days the screen shows. */
     TimelineBody: {
       /** @description Where the page starts: the `next_cursor` of the page before. */
       cursor?: string | null;
@@ -16175,9 +14512,7 @@ export interface components {
       first: string;
       /**
        * @description The field the rows are grouped by, by its search word: one the readable fields mark
-       *     `timeline_group` (the project, the goal, the person, the status, the priority or an own
-       *     field of choices, a row for each choice an issue has, or *Planned for release*). Rows without
-       *     a value are in the group `empty`, which comes last.
+       *     `timeline_group` (the project, the goal, the person, the status, the priority or an own field of choices, a row for each choice an issue has, or *Planned for release*). Rows without a value are in the group `empty`, which comes last.
        */
       group_by?: string | null;
       /**
@@ -16189,10 +14524,7 @@ export interface components {
       limit?: number;
       /** @description Which part: the rows, or the issues of *Not scheduled yet*. */
       part?: components["schemas"]["TimelinePartBody"];
-      /**
-       * @description The project whose timeline it is (it and the projects inside it), by ID or short name;
-       *     left out, everywhere the person sees.
-       */
+      /** @description The project whose timeline it is (it and the projects inside it), by ID or short name; left out, everywhere the person sees. */
       project?: string | null;
       /** @description The saved search the timeline is a view of, by its ID; or else `search_text`. */
       saved_search?: string | null;
@@ -16203,10 +14535,7 @@ export interface components {
     };
     /** @description One dependency between two issues of the page. */
     TimelineDependencyBody: {
-      /**
-       * @description With *Deadline drivers* on: whether it is a link of a chain of drivers, with no slack, so
-       *     a delay of `first` moves an end; drawn stronger.
-       */
+      /** @description With *Deadline drivers* on: whether it is a link of a chain of drivers, with no slack, so a delay of `first` moves an end; drawn stronger. */
       drives: boolean;
       /** @description The issue that must finish first. */
       first: string;
@@ -16232,10 +14561,7 @@ export interface components {
      * @enum {string}
      */
     TimelineEndKind: "goal" | "release" | "view";
-    /**
-     * @description A goal of the page: its due date is the diamond of the timeline, and the span of its
-     *     sub-issues' bars its bracket.
-     */
+    /** @description A goal of the page: its due date is the diamond of the timeline, and the span of its sub-issues' bars its bracket. */
     TimelineGoalBody: {
       /**
        * Format: date
@@ -16259,10 +14585,7 @@ export interface components {
       end_field: string | null;
       /** @description Whether *Plan by effort* is on. */
       plan_by_effort?: boolean;
-      /**
-       * @description The date field the bars start from, by its search word; `null` for *Start date*. Set both
-       *     or neither.
-       */
+      /** @description The date field the bars start from, by its search word; `null` for *Start date*. Set both or neither. */
       start_field: string | null;
       /** @description The zoom. */
       zoom: components["schemas"]["Zoom"];
@@ -16271,10 +14594,7 @@ export interface components {
     TimelinePageBody: {
       /** @description The dependencies between issues of the page. */
       dependencies: components["schemas"]["TimelineDependencyBody"][];
-      /**
-       * @description With *Deadline drivers* on: the issues of the page that set an end, each with the ends it
-       *     sets; empty when it is off.
-       */
+      /** @description With *Deadline drivers* on: the issues of the page that set an end, each with the ends it sets; empty when it is off. */
       drivers: components["schemas"]["TimelineDriverBody"][];
       /** @description The goals of the issues of the page, and the issues of the page that are goals. */
       goals: components["schemas"]["TimelineGoalBody"][];
@@ -16285,19 +14605,12 @@ export interface components {
        * @description How many issues the search finds that wait in *Not scheduled yet*.
        */
       not_scheduled: number;
-      /**
-       * @description Under *Group by person*: the away days and holidays of each person of a row whose work times
-       *     the reader may know; empty for any other grouping.
-       */
+      /** @description Under *Group by person*: the away days and holidays of each person of a row whose work times the reader may know; empty for any other grouping. */
       people_days: components["schemas"]["TimelinePersonDaysBody"][];
-      /**
-       * @description Whether the bars were planned by effort: the view asked for it and the reader is no access
-       *     key. A key reads nobody's work times, so its bars keep the dates people set.
-       */
+      /** @description Whether the bars were planned by effort: the view asked for it and the reader is no access key. A key reads nobody's work times, so its bars keep the dates people set. */
       planned_by_effort: boolean;
       /**
-       * @description The releases the issues of the page are planned for, as far as the person may know them: a
-       *     release with a *Release date* is a diamond on that date, and its name heads its group under
+       * @description The releases the issues of the page are planned for, as far as the person may know them: a release with a *Release date* is a diamond on that date, and its name heads its group under
        *     *Group by release*.
        */
       releases: components["schemas"]["TimelineReleaseBody"][];
@@ -16311,10 +14624,7 @@ export interface components {
      * @enum {string}
      */
     TimelinePartBody: "rows" | "not-scheduled";
-    /**
-     * @description The away days and public holidays of one person over the span, for their row in *Group by
-     *     person*.
-     */
+    /** @description The away days and public holidays of one person over the span, for their row in *Group by person*. */
     TimelinePersonDaysBody: {
       /** @description The days on which they are away or have a public holiday. */
       hatched: components["schemas"]["HatchedDayBody"][];
@@ -16343,34 +14653,24 @@ export interface components {
     /** @description One row of the timeline. */
     TimelineRowBody: {
       bar: components["schemas"]["BarBody"] | null;
-      /**
-       * @description Whether this is the row of an assigned person who is not the person on the bar: the bar is
-       *     planned with the first person's work times.
-       */
+      /** @description Whether this is the row of an assigned person who is not the person on the bar: the bar is planned with the first person's work times. */
       copy: boolean;
       group: components["schemas"]["SearchGroupKeyBody"] | null;
       /** @description The issue, with what the reader may see of it in its project. */
       issue: components["schemas"]["IssueItem"];
-      /**
-       * @description Whether the person may change both date fields of the view on this issue: only then can its
-       *     bar be dragged. The change is judged again when it is saved.
-       */
+      /** @description Whether the person may change both date fields of the view on this issue: only then can its bar be dragged. The change is judged again when it is saved. */
       may_move: boolean;
     };
     /** @description The person's timer. */
     TimerItem: {
       running?: components["schemas"]["RunningItem"] | null;
-      /**
-       * @description The key (ID) of the own field each starter field of time entries is, by its mark
-       *     (`activity`, `cost-center`), whatever it is called now.
-       */
+      /** @description The key (ID) of the own field each starter field of time entries is, by its mark (`activity`, `cost-center`), whatever it is called now. */
       starters: {
         [key: string]: string;
       };
       /**
        * Format: int64
-       * @description Counts up with every change. A change is made on the version that was looked at; 0 for a
-       *     person who never started a timer.
+       * @description Counts up with every change. A change is made on the version that was looked at; 0 for a person who never started a timer.
        */
       version: number;
     };
@@ -16422,8 +14722,7 @@ export interface components {
     TrashListBody_DocumentTrashedItem: components["schemas"]["Page_DocumentTrashedItem"] & {
       /**
        * Format: int64
-       * @description The years the project keeps its documents, the trash included, only when that is longer than the
-       *     trash lists them: its own period where it is longer than the organization's.
+       * @description The years the project keeps its documents, the trash included, only when that is longer than the trash lists them: its own period where it is longer than the organization's.
        */
       kept_years?: number | null;
       /**
@@ -16492,10 +14791,7 @@ export interface components {
        * @description How many field changes go back (or went back).
        */
       goes_back: number;
-      /**
-       * @description The version to apply with. An apply with an older version writes nothing and answers with
-       *     the newer preview.
-       */
+      /** @description The version to apply with. An apply with an older version writes nothing and answers with the newer preview. */
       preview_version: string;
       /** @description The first fields that stay, with why. */
       skipped: components["schemas"]["UndoSkipBody"][];
@@ -16582,18 +14878,14 @@ export interface components {
       issue_type?: string | null;
       /** @description The project, by its ID or its short name; leave it out for the whole organization. */
       project?: string | null;
-      /**
-       * @description The ID of the workflow the place uses from now on. Leave it out (or `null`) for the place to
-       *     follow its parent again.
-       */
+      /** @description The ID of the workflow the place uses from now on. Leave it out (or `null`) for the place to follow its parent again. */
       workflow?: string | null;
     };
     /** @description One weekday of the usual work days. */
     UsualDayBody: {
       /**
        * Format: int32
-       * @description The work hours of the day, in minutes: at most 1440. The hours are kept when the day is not
-       *     ticked.
+       * @description The work hours of the day, in minutes: at most 1440. The hours are kept when the day is not ticked.
        */
       minutes: number;
       /** @description Whether the person usually works on this weekday. */
@@ -16605,8 +14897,7 @@ export interface components {
       days: components["schemas"]["UsualDayBody"][];
       /**
        * Format: int64
-       * @description The version of the usual work days the person looked at; 0 while they have none of their
-       *     own. A change is made on the version that was looked at.
+       * @description The version of the usual work days the person looked at; 0 while they have none of their own. A change is made on the version that was looked at.
        */
       version: number;
     };
@@ -16646,10 +14937,7 @@ export interface components {
        *     *Manage versions*).
        */
       may_delete: boolean;
-      /**
-       * @description Whether the reader may upload a new version of it or restore an older one: they may change it
-       *     and no lock of somebody else holds it.
-       */
+      /** @description Whether the reader may upload a new version of it or restore an older one: they may change it and no lock of somebody else holds it. */
       may_new_version: boolean;
     };
     /** @description The versions of the records asked about, in the order asked. */
@@ -16759,10 +15047,7 @@ export interface components {
       agreement?: components["schemas"]["AgreementBody"] | null;
       /** @description Where the agreement for the provider stands. */
       agreement_status: components["schemas"]["AgreementStatus"];
-      /**
-       * @description Where the data goes. The name of the provider, its country and the page where it says what
-       *     it does with data are in the message catalog by this word.
-       */
+      /** @description Where the data goes. The name of the provider, its country and the page where it says what it does with data are in the message catalog by this word. */
       destination: components["schemas"]["Destination"];
       /** @description AI is on for the organization. */
       enabled: boolean;
@@ -16787,10 +15072,7 @@ export interface components {
       /** @description The ID of the person. */
       person?: string | null;
     };
-    /**
-     * @description *Who can do it*: the people who may make a status change. Naming nobody means everybody who may
-     *     change the issue; a rule never gives a right *Change anybody's issues* does not.
-     */
+    /** @description *Who can do it*: the people who may make a status change. Naming nobody means everybody who may change the issue; a rule never gives a right *Change anybody's issues* does not. */
     WhoCanBody: {
       /** @description The people the issue is assigned to. */
       assigned?: boolean;
@@ -16808,10 +15090,7 @@ export interface components {
       /** @description The reader is not shown the people of the project, so no role is named. */
       roles_hidden: boolean;
     };
-    /**
-     * @description A word of the vocabulary with the message that names it: a kind of people information
-     *     or a level.
-     */
+    /** @description A word of the vocabulary with the message that names it: a kind of people information or a level. */
     WordBody: {
       /** @description The word, as it stands in the API (`cost-center`, `can-see`). */
       code: string;
@@ -16824,10 +15103,7 @@ export interface components {
       accepted_by_itself: boolean;
       /** @description The agent. */
       agent: string;
-      /**
-       * @description The name of the agent; none when the agent went with the removal of its person, and the
-       *     screen names the person instead.
-       */
+      /** @description The name of the agent; none when the agent went with the removal of its person, and the screen names the person instead. */
       agent_name?: string | null;
       /** @description The person responsible for the agent, as *Who sees people* says for the reader. */
       agent_person: components["schemas"]["PersonRef"];
@@ -16836,10 +15112,7 @@ export interface components {
       /** @description The note of the brief, then the answers to the questions. */
       brief: string[];
       budget?: components["schemas"]["WorkBudgetBody"] | null;
-      /**
-       * @description Whether the issue keeps its status after an accept by itself and a person chooses the next
-       *     one.
-       */
+      /** @description Whether the issue keeps its status after an accept by itself and a person chooses the next one. */
       choose_next_status: boolean;
       /**
        * Format: date-time
@@ -16852,8 +15125,7 @@ export interface components {
       hand_over: string;
       /**
        * Format: date-time
-       * @description When the issue was handed over; none when the hand-over went with the removal of its
-       *     person.
+       * @description When the issue was handed over; none when the hand-over went with the removal of its person.
        */
       handed_over_at?: string | null;
       /** @description Who handed the issue over, as *Who sees people* says for the reader. */
@@ -16899,17 +15171,11 @@ export interface components {
     WorkDayBody: {
       /** @description The breaks, in order. */
       breaks: components["schemas"]["SpanBody"][];
-      /**
-       * @description Whether a change of the day has a reason: it shows *Changed* and has a history to open.
-       *     The answer to a change does not work it out and leaves it out; a read of the week does.
-       */
+      /** @description Whether a change of the day has a reason: it shows *Changed* and has a history to open. The answer to a change does not work it out and leaves it out; a read of the week does. */
       changed?: boolean | null;
       /** @description Its date: the person's day of its first start. */
       date: string;
-      /**
-       * @description The periods of work, in order. The screens show the first start, the last end and the
-       *     breaks; the time between periods counts as a break.
-       */
+      /** @description The periods of work, in order. The screens show the first start, the last end and the breaks; the time between periods counts as a break. */
       periods: components["schemas"]["SpanBody"][];
       /** @description Whether a period or a break runs. */
       runs: boolean;
@@ -17025,10 +15291,7 @@ export interface components {
      * @enum {string}
      */
     WrittenBy: "assistant" | "app" | "agent";
-    /**
-     * @description How a text that AI wrote was written. A text a person wrote by hand has no
-     *     such member.
-     */
+    /** @description How a text that AI wrote was written. A text a person wrote by hand has no such member. */
     WrittenByRef: {
       /** @description The name of the agent, for an agent. */
       agent?: string | null;
@@ -17729,10 +15992,7 @@ export interface operations {
       query: {
         /** @description One person, by ID; everybody's when left out. */
         person?: string;
-        /**
-         * @description The date the count gave (`before` of its answer): the records before it are deleted, and
-         *     only while the period still gives it (`keeping.past-changed` otherwise).
-         */
+        /** @description The date the count gave (`before` of its answer): the records before it are deleted, and only while the period still gives it (`keeping.past-changed` otherwise). */
         before: string;
         /** @description The ID or the short name of the project. */
         project?: string;
@@ -18959,10 +17219,7 @@ export interface operations {
   getAssistantStatus: {
     parameters: {
       query?: {
-        /**
-         * @description The project the person looks at: its ID or short name. Left out, the question is about the
-         *     organization.
-         */
+        /** @description The project the person looks at: its ID or short name. Left out, the question is about the organization. */
         project?: string;
       };
       header?: never;
@@ -20192,10 +18449,7 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
-        /**
-         * @description The ID of the project. Without it the answer is about the whole organization: the level
-         *     each role has of its own.
-         */
+        /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
         /** @description Words that every found name holds, in any order; left out or empty, everybody is listed. */
         search?: string;
@@ -20229,15 +18483,9 @@ export interface operations {
   checkAccess: {
     parameters: {
       query?: {
-        /**
-         * @description The ID of the project. Without it the answer is about the whole organization: the level
-         *     each role has of its own.
-         */
+        /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
-        /**
-         * @description The ID of an issue type: the levels that count for issues of this type.
-         *     Without it the answer is about all issue types.
-         */
+        /** @description The ID of an issue type: the levels that count for issues of this type. Without it the answer is about all issue types. */
         issue_type?: string;
       };
       header?: never;
@@ -20307,10 +18555,7 @@ export interface operations {
   deleteComment: {
     parameters: {
       query?: {
-        /**
-         * @description The version of the record the person looked at; a change made meanwhile stops this one.
-         *     Without it, the record is removed whatever its version.
-         */
+        /** @description The version of the record the person looked at; a change made meanwhile stops this one. Without it, the record is removed whatever its version. */
         version?: number;
       };
       header?: never;
@@ -20531,11 +18776,7 @@ export interface operations {
   getHome: {
     parameters: {
       query?: {
-        /**
-         * @description The boxes of the first visit: `without-timer` where the sidebar shows the timer (a
-         *     computer), `with-timer` (the default) where none does (a phone, a tablet). A *Home* that
-         *     was made keeps its boxes.
-         */
+        /** @description The boxes of the first visit: `without-timer` where the sidebar shows the timer (a computer), `with-timer` (the default) where none does (a phone, a tablet). A *Home* that was made keeps its boxes. */
         start?: components["schemas"]["HomeStart"];
       };
       header?: never;
@@ -21374,15 +19615,9 @@ export interface operations {
   getFieldPermissions: {
     parameters: {
       query?: {
-        /**
-         * @description The ID of the project. Without it the answer is about the whole organization: the level
-         *     each role has of its own.
-         */
+        /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
-        /**
-         * @description The ID of an issue type: the levels that count for issues of this type.
-         *     Without it the answer is about all issue types.
-         */
+        /** @description The ID of an issue type: the levels that count for issues of this type. Without it the answer is about all issue types. */
         issue_type?: string;
       };
       header?: never;
@@ -21413,15 +19648,9 @@ export interface operations {
   changeFieldPermission: {
     parameters: {
       query?: {
-        /**
-         * @description The ID of the project. Without it the answer is about the whole organization: the level
-         *     each role has of its own.
-         */
+        /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
-        /**
-         * @description The ID of an issue type: the levels that count for issues of this type.
-         *     Without it the answer is about all issue types.
-         */
+        /** @description The ID of an issue type: the levels that count for issues of this type. Without it the answer is about all issue types. */
         issue_type?: string;
       };
       header?: never;
@@ -22434,10 +20663,7 @@ export interface operations {
   deleteIssue: {
     parameters: {
       query?: {
-        /**
-         * @description The version of the record the person looked at; a change made meanwhile stops this one.
-         *     Without it, the record is removed whatever its version.
-         */
+        /** @description The version of the record the person looked at; a change made meanwhile stops this one. Without it, the record is removed whatever its version. */
         version?: number;
       };
       header?: never;
@@ -23007,15 +21233,9 @@ export interface operations {
   getIssueMap: {
     parameters: {
       query?: {
-        /**
-         * @description How many steps away the map walks, from 1 to the most the search language walks; left out
-         *     for *Everything*, which is that most.
-         */
+        /** @description How many steps away the map walks, from 1 to the most the search language walks; left out for *Everything*, which is that most. */
         steps?: number;
-        /**
-         * @description The IDs of the kinds of relation shown, separated by commas; left out for every kind, and
-         *     empty for none.
-         */
+        /** @description The IDs of the kinds of relation shown, separated by commas; left out for every kind, and empty for none. */
         kinds?: string;
         /** @description Whether sub-issues and their parents are shown (*part of*); shown when left out. */
         part_of?: boolean;
@@ -24795,10 +23015,7 @@ export interface operations {
   getOwnProjectPermissions: {
     parameters: {
       query?: {
-        /**
-         * @description The IDs of the projects, separated by commas; at most `PROJECTS_ASKED_MAX`. Left out, no project is asked
-         *     about and the answer is empty.
-         */
+        /** @description The IDs of the projects, separated by commas; at most `PROJECTS_ASKED_MAX`. Left out, no project is asked about and the answer is empty. */
         projects?: string;
       };
       header?: never;
@@ -24888,10 +23105,7 @@ export interface operations {
          *     `region.` for a topic.
          */
         topic?: string;
-        /**
-         * @description The ID or the short name of the project the person works in: the values of the project (and of the
-         *     projects above it) then count for them.
-         */
+        /** @description The ID or the short name of the project the person works in: the values of the project (and of the projects above it) then count for them. */
         project?: string;
       };
       header?: never;
@@ -26180,10 +24394,7 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
-        /**
-         * @description Words that every found person holds in their name or e-mail address, without regard to
-         *     capitals.
-         */
+        /** @description Words that every found person holds in their name or e-mail address, without regard to capitals. */
         search?: string;
       };
       header?: never;
@@ -26214,10 +24425,7 @@ export interface operations {
   getPeopleVisibility: {
     parameters: {
       query?: {
-        /**
-         * @description The ID of the project. Without it the answer is about the whole organization: the level
-         *     each role has of its own.
-         */
+        /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
       };
       header?: never;
@@ -26248,10 +24456,7 @@ export interface operations {
   changePeopleVisibility: {
     parameters: {
       query?: {
-        /**
-         * @description The ID of the project. Without it the answer is about the whole organization: the level
-         *     each role has of its own.
-         */
+        /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
       };
       header?: never;
@@ -26822,23 +25027,13 @@ export interface operations {
         cursor?: components["parameters"]["Cursor"];
         /** @description How many items a page holds at most (default 50), from 1 to 100; any other number is refused with `request.limit-out-of-range`. */
         limit?: number;
-        /**
-         * @description The projects directly inside this one. Without it (and without `search`) the list is the top
-         *     of the tree.
-         */
+        /** @description The projects directly inside this one. Without it (and without `search`) the list is the top of the tree. */
         inside?: string;
         /** @description Words that name the projects to find anywhere in the tree, in their name or short name. */
         search?: string;
-        /**
-         * @description Leave out this project and everything inside it. Ignored for a project the person does not
-         *     see, or that does not exist.
-         */
+        /** @description Leave out this project and everything inside it. Ignored for a project the person does not see, or that does not exist. */
         outside?: string;
-        /**
-         * @description Only the places this project may be moved into by the person: not itself, not inside
-         *     itself, not where it is now, and only where they may move projects. Ignored for a project
-         *     the person does not see, or that does not exist.
-         */
+        /** @description Only the places this project may be moved into by the person: not itself, not inside itself, not where it is now, and only where they may move projects. Ignored for a project the person does not see, or that does not exist. */
         movable?: string;
       };
       header?: never;
@@ -27041,16 +25236,9 @@ export interface operations {
         limit?: number;
         /** @description Words that every found name holds, in any order; left out or empty, everybody is listed. */
         search?: string;
-        /**
-         * @description An own field that holds people: the list is for choosing a value of it, and needs the right
-         *     to change that field instead of *Assigned to*. For a field of projects the list holds the
-         *     people who see the project.
-         */
+        /** @description An own field that holds people: the list is for choosing a value of it, and needs the right to change that field instead of *Assigned to*. For a field of projects the list holds the people who see the project. */
         field?: string;
-        /**
-         * @description The issue the list is for (its ID or readable ID): the people who may see it are listed.
-         *     Without it, the people who may see an issue the person would report now.
-         */
+        /** @description The issue the list is for (its ID or readable ID): the people who may see it are listed. Without it, the people who may see an issue the person would report now. */
         issue?: string;
         /** @description The ID of the type of the issue that is being made, for a field whose level depends on it. */
         issue_type?: string;
@@ -28374,8 +26562,7 @@ export interface operations {
         /**
          * @description Only the settings whose key starts with one of these texts, separated by commas:
          *     `security.` for a topic, or longer (`auth.access-key-`) for part of one, so
-         *     `security.,auth.access-key-` is the settings of one page. Left out, every setting of
-         *     the level.
+         *     `security.,auth.access-key-` is the settings of one page. Left out, every setting of the level.
          */
         topic?: string;
       };
@@ -29192,10 +27379,7 @@ export interface operations {
   deleteRole: {
     parameters: {
       query?: {
-        /**
-         * @description The role that takes the place of the deleted one in every row that gave it. A role that
-         *     somebody has is not deleted without one.
-         */
+        /** @description The role that takes the place of the deleted one in every row that gave it. A role that somebody has is not deleted without one. */
         replacement?: string;
       };
       header?: never;
@@ -29914,15 +28098,9 @@ export interface operations {
       query?: {
         /** @description The words; a word may end in `*` to find every word that starts with it. */
         q?: string;
-        /**
-         * @description The ID or the short name of a project; left out for every project whose documents the
-         *     person sees.
-         */
+        /** @description The ID or the short name of a project; left out for every project whose documents the person sees. */
         project?: string;
-        /**
-         * @description `true` to look in the names only (Quick search); left out or `false` for the names, the
-         *     pages and the text inside files.
-         */
+        /** @description `true` to look in the names only (Quick search); left out or `false` for the names, the pages and the text inside files. */
         names?: boolean;
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
@@ -29960,15 +28138,9 @@ export interface operations {
   listSearchFields: {
     parameters: {
       query?: {
-        /**
-         * @description The search, as text of the search language (`priority is high and assignedTo is me`). Left
-         *     out or empty, every issue the person may read is found.
-         */
+        /** @description The search, as text of the search language (`priority is high and assignedTo is me`). Left out or empty, every issue the person may read is found. */
         q?: string;
-        /**
-         * @description The ID of a project: the search looks in that project and the ones inside it that the person
-         *     sees. Left out, it looks in every project they see.
-         */
+        /** @description The ID of a project: the search looks in that project and the ones inside it that the person sees. Left out, it looks in every project they see. */
         within?: string;
       };
       header?: never;
@@ -29999,15 +28171,9 @@ export interface operations {
   searchIssues: {
     parameters: {
       query?: {
-        /**
-         * @description The search, as text of the search language (`priority is high and assignedTo is me`). Left
-         *     out or empty, every issue the person may read is found.
-         */
+        /** @description The search, as text of the search language (`priority is high and assignedTo is me`). Left out or empty, every issue the person may read is found. */
         q?: string;
-        /**
-         * @description The ID of a project: the search looks in that project and the ones inside it that the person
-         *     sees. Left out, it looks in every project they see.
-         */
+        /** @description The ID of a project: the search looks in that project and the ones inside it that the person sees. Left out, it looks in every project they see. */
         within?: string;
         /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
         fields?: components["parameters"]["Fields"];
@@ -30044,15 +28210,9 @@ export interface operations {
   countSearchedIssues: {
     parameters: {
       query?: {
-        /**
-         * @description The search, as text of the search language (`priority is high and assignedTo is me`). Left
-         *     out or empty, every issue the person may read is found.
-         */
+        /** @description The search, as text of the search language (`priority is high and assignedTo is me`). Left out or empty, every issue the person may read is found. */
         q?: string;
-        /**
-         * @description The ID of a project: the search looks in that project and the ones inside it that the person
-         *     sees. Left out, it looks in every project they see.
-         */
+        /** @description The ID of a project: the search looks in that project and the ones inside it that the person sees. Left out, it looks in every project they see. */
         within?: string;
       };
       header?: never;
@@ -30083,15 +28243,9 @@ export interface operations {
   groupSearchedIssues: {
     parameters: {
       query: {
-        /**
-         * @description The search, as text of the search language (`priority is high and assignedTo is me`). Left
-         *     out or empty, every issue the person may read is found.
-         */
+        /** @description The search, as text of the search language (`priority is high and assignedTo is me`). Left out or empty, every issue the person may read is found. */
         q?: string;
-        /**
-         * @description The ID of a project: the search looks in that project and the ones inside it that the person
-         *     sees. Left out, it looks in every project they see.
-         */
+        /** @description The ID of a project: the search looks in that project and the ones inside it that the person sees. Left out, it looks in every project they see. */
         within?: string;
         /** @description The word of the field to group by (`status`, `assignedTo`, `tags`, …). */
         by: string;
@@ -30192,8 +28346,7 @@ export interface operations {
         /**
          * @description Only the settings whose key starts with one of these texts, separated by commas:
          *     `security.` for a topic, or longer (`auth.access-key-`) for part of one, so
-         *     `security.,auth.access-key-` is the settings of one page. Left out, every setting of
-         *     the level.
+         *     `security.,auth.access-key-` is the settings of one page. Left out, every setting of the level.
          */
         topic?: string;
       };
@@ -31140,10 +29293,7 @@ export interface operations {
       query: {
         /** @description One person, by ID; everybody's when left out. */
         person?: string;
-        /**
-         * @description The date the count gave (`before` of its answer): the records before it are deleted, and
-         *     only while the period still gives it (`keeping.past-changed` otherwise).
-         */
+        /** @description The date the count gave (`before` of its answer): the records before it are deleted, and only while the period still gives it (`keeping.past-changed` otherwise). */
         before: string;
       };
       header?: never;

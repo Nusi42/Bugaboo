@@ -14,7 +14,13 @@ const chunks = [];
 for await (const chunk of process.stdin) {
   chunks.push(chunk);
 }
-const document = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+// A description is wrapped where the doc comment in Rust is. Its lines are joined again, so the
+// comment of the type holds the words and not the margins; a list and a new paragraph stay.
+const document = JSON.parse(Buffer.concat(chunks).toString("utf8"), (name, value) =>
+  (name === "description" || name === "summary") && typeof value === "string"
+    ? value.replaceAll(/(?<!\n)\n(?![\n\-*|>#`]|\d+\.)/gu, " ")
+    : value,
+);
 
 // An object that lists no properties is an open object, whose form is somebody else's standard:
 // the challenge and the answer of a passkey belong to WebAuthn. openapi-typescript would make it
