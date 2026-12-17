@@ -533,9 +533,17 @@ The decisions are [ADR-0013](../adr/0013-ai.md) and [ADR-0029](../adr/0029-ai-ag
 ## MCP (ADR-0042)
 
 - **The server:** `/mcp` on the server's own port, streamable HTTP (the protocol is written in `bb-mcp`, ADR-0042 amendment); it lists the tools the actor's scope allows and runs them through the registry and the policy engine; answers leave through the same safe types as the API.
-- **Who calls:** a *person via app* (an OAuth grant or an access key used by an app: the person narrowed by the scope, with the app's name) or an *agent* (its person's evaluation intersected with its work and its limits, ADR-0029). The history says *"Ada Brandt via Claude Code"* or *"Fixer, agent of Ada Brandt"*.
+- **Who calls:** an *agent of the organization* (below), a *person via app* (an OAuth grant or an access key used by an app: the person narrowed by the scope, with the app's name) or an *agent* (its person's evaluation intersected with its work and its limits, ADR-0029). The history says *"Ada Brandt via Claude Code"* or *"Fixer, agent of Ada Brandt"*.
 - **Sign-in:** see *Sign-in and sessions* above. Administrators can switch AI apps off for the organization; a grant then waits, unused, until they switch them on again (ADR-0042, decision 4).
-- **Runs:** a session of an app acting for a person is one run; an agent's calls belong to the run of its attempt (ADR-0042, decision 5; `RunStore`, §4).
+- **Runs:** a session of an app acting for a person is one run, and so is a session of an agent of the organization; the calls of an agent of a person belong to the run of its attempt (ADR-0042, decision 5; `RunStore`, §4).
+
+### Agents of the organization (ADR-0029, amendment 2026-12-17)
+
+- **One kind of agent, two kinds of owner:** `AgentOwner` is a person or the organization. An agent of the organization acts as an account of its own (`UserId::of_agent`, computed from the ID of the agent), never as the person who made it, so no record of a person is read or written in its name.
+- **What it may do:** the engine judges its role as a row of *Who has which role* on each of its projects, less what `Permission::agents_may_hold` and `NOT_FOR_KEYS` refuse. Its groups let it pass a restriction and give it no role. No role counts for it outside its projects.
+- **Its switch** *Agents of the organization* is off at the start and is the only one that stops it; *Agents* does not.
+- **Its keys** are agent keys. A job tells the administrators 14 days before one runs out (at once when the key lasts less than that).
+- **Text it writes** is marked *Written by an agent* only when the program sends the header `x-written-with-ai`. The word of any other caller does not count.
 
 ## Compliance artifacts
 

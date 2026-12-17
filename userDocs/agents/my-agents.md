@@ -50,3 +50,16 @@ An AI app you allowed, or a script with one of your access keys that may change 
 ## For administrators
 
 *Organization settings › Connections › Agents* lists every agent of the organization (working first, then paused, then stopped) and sets the most an agent may do. You can **Stop** any agent. A project can switch agents off with the switch **Agents in this project** in its settings, and you can switch agents off for the whole organization. See [the numbers](../ai/numbers.md).
+
+### Agents of the organization
+
+An **agent of the organization** belongs to no person. It is for a program that your organization runs, for example one that brings issues in from another system. People with *Change organization settings* create, change, pause and stop it. So far this is done through the API of Bugaboo (`/api/v1/organization/agents`), not on a page.
+
+- It has a name, what it is for, **one role** and the **projects** where the role counts, with their sub-projects. It sees and does nothing in other projects. You can only give it a role that you could give to a person there.
+- It never gets the part of a role that no agent may have, such as changing settings or deciding who has which role. The answer of the API lists what it does not get.
+- It can be in **groups**. A group only lets it see what is restricted to the group; the roles of the group do not count for it.
+- It signs in with **agent keys** only. A key runs out after 90 days unless you choose another date, and administrators are told 14 days before.
+- It keeps working when the person who created it leaves.
+- It never changes a field that holds people, and it has no hand-overs, no standing rules and no questions.
+- The history shows it as *agent of the organization*. What its program changed in one session of MCP is one run that an administrator can undo.
+- The setting **Agents of the organization may work** is off at the start. The switch for agents of people does not stop it, and the other way round.

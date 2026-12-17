@@ -210,4 +210,14 @@ The maintainer took the recommendation of M12-Q5 of [the M12 plan](../milestones
 - **The switch *Agents*** (amendment M7, WP-15) does not stop it; it has a switch of its own, *Agents of the organization*, off at the start.
 - **Several keys in one step:** a person may approve the keys of several of their own agents with one password (M7-F251); each key is still shown once and logged by itself.
 
-Enforced by: ARCH-PERMS, ARCH-SETTINGS, SEC-MATRIX (an agent of the organization in every row of an agent); the tests `auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds`, `auth_08_it_counts_only_in_its_projects` and `auth_08_it_keeps_working_when_its_maker_leaves`.
+What the build made more exact, each time the choice with fewer rights:
+
+- **Its key holds no more than any key:** `NOT_FOR_KEYS` counts for it as well.
+- **Making a key of one** needs the right to give its role in each of its projects, like making the agent: whoever holds the key has the role. Adding it to a group needs *Manage groups*.
+- **Its runs:** a session over MCP is one run, which administrators undo in the app. A request to the API has no session and so makes no run; the history names the agent.
+- **What it never does:** it undoes no run, follows no issue, gets no notification and takes no edit lock. Text somebody is editing is refused to it.
+- **The word that AI wrote a text** comes in the header `x-written-with-ai`. The word of any other caller does not count.
+- **Several keys in one step** are for a person's own agents only; a key of an agent of the organization is made by itself.
+- **A role that such an agent has** is deleted only with another role to take its place, as for people; a stopped agent loses it.
+
+Enforced by: ARCH-PERMS, ARCH-SETTINGS, SEC-MATRIX (an agent of the organization in every row of an agent); the tests `auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds`, `auth_08_it_counts_only_in_its_projects`, `auth_08_it_keeps_working_when_its_maker_leaves`, `auth_08_nobody_gives_it_a_role_they_could_not_give_a_person`, `auth_08_administrators_hear_before_a_key_runs_out` and `ai_37_several_agent_keys_are_approved_with_one_password_and_logged_one_by_one`.

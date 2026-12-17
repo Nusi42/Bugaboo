@@ -1795,7 +1795,17 @@ Bold is the same kind of rule: the file has one <code>bold</code> list that name
 <li><strong>The switch <em>Agents</em></strong> (amendment M7, WP-15) does not stop it; it has a switch of its own, <em>Agents of the organization</em>, off at the start.</li>
 <li><strong>Several keys in one step:</strong> a person may approve the keys of several of their own agents with one password (M7-F251); each key is still shown once and logged by itself.</li>
 </ul>
-<p>Enforced by: ARCH-PERMS, ARCH-SETTINGS, SEC-MATRIX (an agent of the organization in every row of an agent); the tests <code>auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds</code>, <code>auth_08_it_counts_only_in_its_projects</code> and <code>auth_08_it_keeps_working_when_its_maker_leaves</code>.</p>
+<p>What the build made more exact, each time the choice with fewer rights:</p>
+<ul>
+<li><strong>Its key holds no more than any key:</strong> <code>NOT_FOR_KEYS</code> counts for it as well.</li>
+<li><strong>Making a key of one</strong> needs the right to give its role in each of its projects, like making the agent: whoever holds the key has the role. Adding it to a group needs <em>Manage groups</em>.</li>
+<li><strong>Its runs:</strong> a session over MCP is one run, which administrators undo in the app. A request to the API has no session and so makes no run; the history names the agent.</li>
+<li><strong>What it never does:</strong> it undoes no run, follows no issue, gets no notification and takes no edit lock. Text somebody is editing is refused to it.</li>
+<li><strong>The word that AI wrote a text</strong> comes in the header <code>x-written-with-ai</code>. The word of any other caller does not count.</li>
+<li><strong>Several keys in one step</strong> are for a person's own agents only; a key of an agent of the organization is made by itself.</li>
+<li><strong>A role that such an agent has</strong> is deleted only with another role to take its place, as for people; a stopped agent loses it.</li>
+</ul>
+<p>Enforced by: ARCH-PERMS, ARCH-SETTINGS, SEC-MATRIX (an agent of the organization in every row of an agent); the tests <code>auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds</code>, <code>auth_08_it_counts_only_in_its_projects</code>, <code>auth_08_it_keeps_working_when_its_maker_leaves</code>, <code>auth_08_nobody_gives_it_a_role_they_could_not_give_a_person</code>, <code>auth_08_administrators_hear_before_a_key_runs_out</code> and <code>ai_37_several_agent_keys_are_approved_with_one_password_and_logged_one_by_one</code>.</p>
 
 <!-- 0030-planning-with-people.md -->
 <h2 id="adr-0030"><button class="sec" data-sec>§30</button>ADR-0030: Planning with people: who works on a bar, work times, time factors and plan warnings</h2>
