@@ -645,7 +645,7 @@ Measured on 2026-12-17 with twelve servers started at once, in seconds: the medi
 
 Taking turns was tried too and does not hold: the servers that wait use up their time (one at a time, the last of twelve answered after 99 seconds; three at a time, some were still too late).
 
-What the copy does not change: every start on Windows still runs the small programs of the system that check the access lists of the data folder before its first line. When the whole computer stands still for long enough (single writes to the disk took up to 6.5 seconds, and the start of a small program up to 5), a server can still be late.
+What the copy does not change: every start on Windows still runs the small programs of the system that check the access lists of the data folder before its first line. When the whole computer stands still for long enough (that evening a single small write to the disk took up to 20 seconds, and so did the start of a small program), servers are still late: in the worst run 9 of the starts for 260 tests. The same goes for the first start, and then the run ends at once.
 
 ## Browser tests wait for what they depend on (M4 WP-18)
 
