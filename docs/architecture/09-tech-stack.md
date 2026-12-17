@@ -61,7 +61,7 @@ Exact license strings are confirmed by `cargo deny` and recorded in the third-pa
 | Area | Package | Version | License |
 |------|---------|---------|---------|
 | UI library | react / react-dom | 19.3.0 | MIT |
-| Build | vite | 8.3.3 | MIT |
+| Build | vite | 8.3.7 | MIT |
 | Routing | @tanstack/react-router | 1.170.41 | MIT |
 | Server data | @tanstack/react-query | 5.104.1 | MIT |
 | Accessible components | react-aria-components | 1.21.1 | Apache-2.0 |
