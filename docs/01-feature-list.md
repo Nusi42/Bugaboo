@@ -52,11 +52,11 @@ What each means in practice:
 - **SEC-02 (M)** — **Users**, **groups** (nested groups are L), **roles** (named bundles of permissions) and **role assignments** at a scope: global, project, or project subtree.
 - **SEC-03 (M)** — Permission inheritance down the project hierarchy, with explicit per-project overrides (grant and *deny*), shown in a **Check access** view that explains every result.
 - **SEC-04 (M)** — **Field-level permissions** for every field, built-in or custom: *hidden / read / write* per role, optionally per issue type.
-- **SEC-05 (V1)** — **Restricted issues** (issue *visibility*): limit single issues (for example, a vulnerability report) to chosen groups, even inside a project the user can otherwise see.
+- **SEC-05 (V1)** — **Restricted issues** (issue *visibility*): limit single issues (for example, a vulnerability report) to chosen groups, even inside a project the user can otherwise see, and also for the person who reported it (M12-Q1).
 - **SEC-06 (M)** — Field permissions apply everywhere a value could leak:
   - responses, change history, comments, exports, notifications/e-mails, webhooks, AI context, MCP results;
   - search filters, sorting, grouping, totals and autocomplete. You cannot filter on a field you cannot read, because that would reveal its value through the results.
-- **SEC-07 (V1)** — **See as …**: admins view Bugaboo exactly as a chosen person or role sees it (read-only, recorded in the security log).
+- **SEC-07 (V1)** — **See as …**: admins view Bugaboo as a chosen person or role sees it, never more than they may see themselves and nothing private to the person (read-only, with a reason, told to the person, recorded in the security log; M12-Q11).
 - **SEC-08 (M)** — Built-in starting roles: *Administrator, Project lead, Team member, Contributor, Viewer, Guest*. They are editable copies, never hard-coded.
 
 ### Platform hardening
@@ -288,7 +288,7 @@ What each means in practice:
   - every write the assistant or a standing rule proposes needs explicit user confirmation, shown as a before and after; an AI app with *See and change* and an agent within its work act as ADR-0042 and ADR-0029 decide;
   - AI output is rendered with no remote images or auto-loaded links (this blocks data exfiltration);
   - each tool call is audit-logged.
-- **AI-06 (V1)** — Usage limits and cost budgets per user and per instance.
+- **AI-06 (V1)** — Usage limits and cost budgets for each month, per person and for the organization, in money or tokens (M12-Q9).
 
 ### Assistant features
 

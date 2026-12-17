@@ -489,6 +489,23 @@ Enforced by: ARCH-SETTINGS, and the tests <code>ai_02_ai_is_off_at_the_start_and
 <p><strong>What is given and what is not.</strong> The tools answer with the person's rights through the one condition of sight of documents, and leave out every document of a project kept from AI and of a restricted folder kept from AI. A document's text given to a model is fenced as content written by people (trust boundary 3) and cut at a named size. The assistant answers from documents through these tools only, no store of embeddings, and its answer names the pages it read, each a link the reader may open. No tool changes, moves, locks or deletes an existing document or file. <strong>Agents</strong> call <code>create_page</code> with <em>Change documents</em> in the project, as a change of their run; <em>Undo my run</em> takes the page back into the trash, and names a page that a person changed since as not undone; its preview judges each change as the undo does (M10-F12).</p>
 <p><strong>What was built.</strong> A tool call reads documents as AI, whoever calls: the request of the call says so while the tool runs, and only then (a guard puts back what was there once the tool returns). The one place that decides the reader of documents (<code>Ctx::document_reading</code>) asks it, and reads as AI also for an agent key and an AI app's grant on every way in, the routes of the API included; so the assistant, which calls with the person's own session, reads as an AI app and an agent do. Reading as AI leaves a restricted folder kept from AI and every document of a project kept from AI out of the one rule of sight (<code>documents_at</code>, the search). <code>search_documents</code> answers at most <code>DOCUMENT_HITS_MAX</code> (10) pages and files, <code>get_document</code> cuts a text at <code>DOCUMENT_TEXT_CHARS_MAX</code> (20,000) characters and says <code>text_cut</code>; the text of a file is given only while the file may be given (ADR-0052, decision 3). The answer of the assistant lists the documents <code>get_document</code> read, each by its name and the address <code>/p/&lt;project&gt;/docs/&lt;address&gt;</code> (<code>bb_core::app_paths::DOCUMENT</code>). The mark of a page is the mark of the text of its first version, which only the making of the page writes; the page and its first version show it. A ready-made page is named by its name; the use case of a new page lets only a session start from one, so an AI app writes its own text. An agent names the issue it works on: the page is made in that issue's project and belongs to the run of the attempt that runs there (ADR-0029, amendment M11).</p>
 <p>Enforced by (additional): ARCH-AI-TOOLS (<code>search_documents</code> and <code>get_document</code> declare <em>read</em>, <code>create_page</code> declares <em>change</em> and has <code>ai_21_preview_create_page_shows_the_folder_the_title_and_the_page_and_makes_nothing</code>), SEC-MATRIX (the <code>tool</code> lines of the three tools, and an <code>ai-document</code> line for every starting role through the assistant and through an app: an open page, a page of a restricted folder kept from AI and a hidden page), TEST-PROMPT-INJECTION (<code>prompt_injection_a_page_that_gives_orders_stays_data</code>); the tests <code>doc_09_a_restricted_folder_kept_from_ai_is_never_given_to_a_tool</code>, <code>doc_09_a_project_kept_from_ai_gives_no_document_to_a_tool</code>, <code>doc_09_get_document_gives_the_newest_version_or_one_by_number_within_its_size</code>, <code>doc_09_a_page_made_by_ai_is_marked_written_with_the_assistant</code>, <code>doc_09_no_tool_changes_or_deletes_an_existing_document</code>, and on both databases <code>doc_09_search_documents_answers_as_the_person_and_leaves_out_projects_kept_from_ai</code> and <code>doc_09_the_assistant_names_the_release_checklist_it_read_and_was_given_nothing_else</code>.</p>
+<h3>Amendment (2026-12-17, the assistant's buttons and its budget)</h3>
+<p>The maintainer took the recommendations of M12-Q9 and M12-Q10 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span>.</p>
+<ul>
+<li><strong>Only on a click.</strong> Nothing is sent to a provider before the person asks for it, for these uses as for a typed question. Each use has its own instructions, its own most of text and its own place in the log of <em>What goes where</em>; none gets a tool that changes something.
+<ul>
+<li><em><strong>Ask in your own words</strong></em> (AI-11, QRY-09) makes a search in the search language from a sentence. The model is given the names of fields, choices and projects the person may see, never issues. The search is checked by the one checker of searches, shown, may be changed, and runs only after <em>Use this search</em>. What does not check is answered with a sentence, not with a guess.</li>
+<li><em><strong>Summarize</strong></em> (AI-12) reads one issue with its comments as the person sees them and names the comments each statement rests on. <em><strong>What changed since my last visit</strong></em> does the same for the history since the person last opened the issue (<em>Recently opened</em>, ADR-0050). Neither is stored.</li>
+<li><em><strong>Write it up for me</strong></em> (AI-13) turns pasted text of at most 20,000 characters into the title, the steps, the expected and actual result and the environment of a new issue. It fills the form; the person saves it, and the text carries <em>Written with the assistant</em>. The pasted text is content written by somebody else (trust boundary 3).</li>
+<li><em><strong>Suggest fields</strong></em> (AI-14) offers the issue type, labels and the priority for a new issue, each with ✓ and ✕, only from what the person may choose. Never a person, a date or an estimate (COMP-10).</li>
+</ul>
+</li>
+<li><strong>One count of use.</strong> Every call of a provider is counted in one place with its tokens in and out, the use, the person and the day. An administrator may enter the provider's two prices for a million tokens; the cost is then shown beside the tokens.</li>
+<li><strong>Budgets for each calendar month</strong> (AI-06): one for the organization and one for each person, in money when the prices are entered, otherwise in tokens; none at the start. At 80 percent the administrators are told once. At the limit the next call is refused with a sentence that says whose budget it is and when it starts again; an answer that runs is finished. A call is judged with the most it may cost before it is sent, so many questions at once cannot pass the limit by far.</li>
+<li><strong>No list of who uses AI how much</strong> (PRIV-09). A person sees their own use. Administrators see the sum of the organization by day and use, and of a person only that their limit is reached. Counts of a person are kept for 3 months, sums for 13.</li>
+<li><strong>Not counted:</strong> agents and AI apps, which their people pay elsewhere.</li>
+</ul>
+<p>Enforced by: ARCH-SETTINGS, ARCH-AI-TOOLS, DATA-MARKS, SEC-MATRIX, TEST-PROMPT-INJECTION (a case for each use); the tests <code>ai_06_questions_at_once_do_not_pass_the_budget</code>, <code>ai_06_an_administrator_sees_no_use_of_a_person</code>, <code>ai_11_the_search_runs_only_after_use_this_search</code>, <code>ai_12_a_summary_names_the_comments_it_rests_on</code>, <code>ai_13_the_form_is_filled_and_nothing_is_saved</code> and <code>ai_14_no_person_is_ever_suggested</code>.</p>
 <h3>Enforced by</h3>
 <p>ARCH-AI-TOOLS, ARCH-PERMS, ARCH-DEPS, ARCH-SETTINGS, SEC-MATRIX, DATA-LOGS, TEST-PROMPT-INJECTION (see <code>tools/checks/catalog.toml</code>).</p>
 
@@ -1307,6 +1324,17 @@ Enforced by: ARCH-SETTINGS, and the tests <code>ai_02_ai_is_off_at_the_start_and
 </li>
 </ul>
 <p>Enforced by: ARCH-PERMS, SEC-MATRIX (every document route for every starting role, an access key, and a member and an outsider of a restricted folder); the test <code>doc_03_every_document_route_needs_its_permission</code> (both databases). Migration 76 marks the four due on a server whose starting roles were made before, and the next start gives them (decision 4). <em>Manage versions</em> has no route until <em>Delete this version</em> comes, so <code>tools/checks/permission-exemptions.toml</code> names it until then.</p>
+<h3>Amendment (2026-12-17, restricting, importing, exporting, seeing as)</h3>
+<p>The maintainer took the recommendations of M12-Q1, M12-Q8 and M12-Q11 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span>. Four permissions join the catalogue:</p>
+<div class="tbl-wrap"><table class="dtable"><thead><tr><th>Permission</th><th>Counts</th><th>Kind</th><th>Starting roles that have it</th><th>Keys and agents</th></tr></thead><tbody>
+<tr><td><em>Restrict issues</em>: close an issue to all but chosen groups (<a href="#adr-0054">ADR-0054</a>, decision 2)</td><td>project</td><td><em>Change</em></td><td><em>Administrator, Project lead, Team member</em></td><td>a key may hold it, an agent too</td></tr>
+<tr><td><em>Import issues</em>: make and change issues from a file (<a href="#adr-0055">ADR-0055</a>, decision 8)</td><td>project</td><td><em>Change</em></td><td><em>Administrator, Project lead</em></td><td>a key may hold it; an agent of a person does not, an agent of the organization may</td></tr>
+<tr><td><em>Export a project</em>: the whole project as one file (ADR-0055, decision 11)</td><td>project</td><td><em>Manage</em></td><td><em>Administrator, Project lead</em></td><td>nobody but a person in the app</td></tr>
+<tr><td><em>See as someone else</em>: look at Bugaboo as a role or a person sees it (ADR-0054, decision 8)</td><td>organization</td><td><em>Manage</em></td><td><em>Administrator</em></td><td>nobody but a person in the app</td></tr>
+</tbody></table>
+</div>
+<p>The last two join <code>NOT_FOR_KEYS</code>, which grows from nineteen entries to twenty-one. Existing servers give the four to the starting roles at the next start, like any new permission (decision 4). <em>Restricted</em> itself is not a permission: adding a group or lifting it needs <em>Decide who has which role</em>, as for documents.</p>
+<p>Enforced by: ARCH-PERMS, SEC-MATRIX.</p>
 <h3>Consequences</h3>
 <ul>
 <li>WP-05 builds the engine from this record and architecture §7; WP-08, WP-09, WP-11 and WP-12 put screens and routes on it; SEC-MATRIX (WP-10) runs every route for every starting role, a role on a parent and on a sibling project, <em>No access</em> and two access keys.</li>
@@ -1755,6 +1783,19 @@ Bold is the same kind of rule: the file has one <code>bold</code> list that name
 <li><strong>The preview judges as the undo does (M10-F12).</strong> The preview of an undo no longer counts a change the undo would skip: it judges the change of each issue by the preview of the change of a single issue and each page by the preview of its delete, as the person who undoes, and names what would be refused with the undo's reason (for example a release deleted since, a right the person lacks, a page already in the trash).</li>
 </ul>
 <p>Enforced by: ARCH-AI-TOOLS, SEC-MATRIX (the <code>tool</code> line of <code>create_page</code>), the tests <code>doc_09_an_agent_makes_a_page_only_in_its_running_attempt_and_it_is_marked</code>, <code>doc_09_undo_my_run_deletes_the_page_an_agent_made_and_names_one_changed_since</code> and <code>ai_38_the_preview_of_undo_my_run_judges_every_change_as_the_undo_does</code>.</p>
+<h3>Amendment (2026-12-17): agents of the organization</h3>
+<p>The maintainer took the recommendation of M12-Q5 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span>. Decision 10 becomes:</p>
+<ul>
+<li><strong>An agent of the organization</strong> (AUTH-08) is an agent whose responsible party is the organization. People with <em>Change organization settings</em> make, change, pause and stop it. It has a name, what it is for, <strong>one role</strong> and the <strong>projects</strong> where the role counts (with their sub-projects), and may be in groups, which is how it sees a restricted issue. It has no person, so <em>Remove a person</em> and <em>Switch off</em> of its maker change nothing.</li>
+<li><strong>What it may do</strong> is the evaluation of its role at the place, without everything in <code>NOT_FOR_AGENTS</code>. A role that holds such a permission may be given; the agent does not get that part, and the page says so. Nobody can give it a role they could not give to a person (ADR-0025, decision 6).</li>
+<li><strong>It works only through agent keys,</strong> which run out after 90 days unless another date is chosen, never later than the organization's longest time of a key. Administrators are told 14 days before. Nobody signs in as one, and it has no hand-overs, standing rules, questions or <em>My agents</em>.</li>
+<li><strong>Not bound to a hand-over.</strong> It is automation that an administrator set up, so decision 3 and the rule that a change needs a running attempt do not count for it. The limit of changes a minute does, with a number of its own for an import, which is one run. Each session of a program is one run that can be undone (decision 7).</li>
+<li><strong>It never changes a field that holds people,</strong> except in an import, where a person wrote the file.</li>
+<li><strong>In the history:</strong> <em>"Importer, agent of the organization"</em>. Text it writes is marked <em>Written by an agent</em> only when the program says that AI wrote it; a webhook or an import is not AI.</li>
+<li><strong>The switch <em>Agents</em></strong> (amendment M7, WP-15) does not stop it; it has a switch of its own, <em>Agents of the organization</em>, off at the start.</li>
+<li><strong>Several keys in one step:</strong> a person may approve the keys of several of their own agents with one password (M7-F251); each key is still shown once and logged by itself.</li>
+</ul>
+<p>Enforced by: ARCH-PERMS, ARCH-SETTINGS, SEC-MATRIX (an agent of the organization in every row of an agent); the tests <code>auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds</code>, <code>auth_08_it_counts_only_in_its_projects</code> and <code>auth_08_it_keeps_working_when_its_maker_leaves</code>.</p>
 
 <!-- 0030-planning-with-people.md -->
 <h2 id="adr-0030"><button class="sec" data-sec>§30</button>ADR-0030: Planning with people: who works on a bar, work times, time factors and plan warnings</h2>
@@ -2747,6 +2788,15 @@ A change is a new or changed start, end, period or break, or the end of a day le
 </ul>
 <h3>Amendment (2026-12-04, documents)</h3>
 <p>The tools <code>search_documents</code>, <code>get_document</code> and <code>create_page</code> of the registry (<a href="#adr-0013">ADR-0013</a>, amendment 2026-12-04) are offered at <code>/mcp</code> like every tool of the registry, with no second rule set: an app signed in by OAuth or by an access key reads and writes documents with its person's rights, narrowed by the key's choice and projects (decision 2), and never a document of a project or of a restricted folder kept from AI. An app may make a new page only with its person's <em>Change documents</em>, after the preview; no app changes, moves, locks or deletes an existing document. An access key at <code>/mcp</code> reads documents as AI too, because every tool call does (ADR-0013, amendment 2026-12-04, <em>What was built</em>). Enforced by: ARCH-AI-TOOLS, SEC-MATRIX (the <code>tool</code> lines of the three tools for every starting role, an app and every kind of agent, and the <code>mcp</code> lines of <code>ai-document</code>).</p>
+<h3>Amendment (2026-12-17): a consent that is remembered, and what each app did</h3>
+<p>The maintainer took the recommendation of M12-Q14 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span> (AI-24). It changes decision 4:</p>
+<ul>
+<li><strong>Remembered for 90 days.</strong> An app that signs in again is let in without the page when the same person, in an active session of their browser, allowed the same app (its registration and its return address) the same or more within the last 90 days. An app that asks for more, for other projects or with another address asks again. The days count from <em>Allow</em> and are not made longer by use.</li>
+<li><strong>The password.</strong> The remembered sign-in asks for no password (it changes the amendment <em>the password guards a grant</em>): the new grant ends no later than the one it stands for would have. On a computer several people share, <em>Remember this app</em> can be left out on the page; it is off at the start.</li>
+<li><em><strong>Take back</strong></em>, <em>Sign out everywhere</em> and a password change forget the consent with the grant.</li>
+<li><em><strong>Connected apps</strong></em> shows for each app how often it read and changed something in the last 30 days, and its last ten changes with <em>Undo my run</em>. The counts come from the log of tool calls that exists and are seen by the person only.</li>
+</ul>
+<p>Enforced by: SEC-MATRIX, ARCH-EVENTS (a grant made from a remembered consent has its own entry in the security log); the tests <code>ai_24_an_app_that_asks_for_more_asks_again</code> and <code>ai_24_take_back_forgets_the_consent</code>.</p>
 
 <!-- 0043-dates-and-dependencies.md -->
 <h2 id="adr-0043"><button class="sec" data-sec>§43</button>ADR-0043: Dates and dependencies</h2>
@@ -2938,6 +2988,14 @@ Worked-out days are shown, never stored: a date is stored only when a person or 
 <li><em><strong>Download my data</strong></em> (decision 3) holds the versions the person wrote with their change notes, their follows, their file locks, their pins of documents and their <em>Recently opened</em>.</li>
 </ul>
 <p>Enforced by: DATA-MARKS (the marks and person links of the new entities), ARCH-PERSON-REF; the tests <code>priv_04_removal_keeps_documents_as_former_user_and_ends_follows_and_file_locks</code>, <code>priv_04_the_removal_plan_names_what_stays_of_a_record_it_deletes</code>, <code>priv_04_every_part_of_a_deleted_kind_goes_with_it</code>, <code>priv_04_removal_deletes_the_persons_recently_opened</code> and <code>priv_03_download_my_data_holds_the_versions_and_change_notes_a_person_wrote</code> (both databases).</p>
+<h3>Amendment (2026-12-17, company accounts, looks as a person, AI use)</h3>
+<p>M12 adds what <span title="../milestones/M12/README.md in the repository">the M12 plan</span> decides (<a href="#adr-0053">ADR-0053</a>, <a href="#adr-0054">ADR-0054</a>, <a href="#adr-0055">ADR-0055</a>):</p>
+<ul>
+<li><em><strong>Download my data</strong></em> holds the link to the company account (provider, its ID of the person, when linked and last used), who looked at Bugaboo as the person with when and why, the person's own counts of AI use, their remembered consents, and their imports and exports. It still leaves out the tokens and codes of a connected app, which hold only a scrambled secret, a kind and moments that the grant tells already (M10-F210, settled).</li>
+<li><em><strong>Remove a person</strong></em> deletes the link, the counts, the consents and a project export that waits. A new sign-in with the same company account is a new person. Restrictions, webhooks, imports and agents of the organization stay, their maker shown as <em>Former user …</em>; membership in the groups of a restriction goes with the person, and the plan of the removal names an issue that nobody could see afterwards.</li>
+<li><em><strong>Switch off</strong></em> refuses a company sign-in too, whatever the provider says.</li>
+</ul>
+<p>Enforced by: DATA-MARKS, ARCH-PERSON-REF; the tests <code>priv_04_removal_deletes_the_link_to_a_company_account</code> and <code>auth_04_a_switched_off_person_is_refused_after_a_company_sign_in</code>.</p>
 
 <!-- 0045-keep-and-delete-rules.md -->
 <h2 id="adr-0045"><button class="sec" data-sec>§45</button>ADR-0045: Keep and delete rules</h2>
@@ -3009,6 +3067,18 @@ Worked-out days are shown, never stored: a date is stored only when a person or 
 </ul>
 <p>The period is the setting <code>keeping.document-years</code> (years, <code>0</code> for <em>none</em>) at the organization and at a project; a project's value below the organization's is refused (<code>document.keep-too-short</code>), and the period that counts is never less than the organization's (<code>bb_core::keeping::document_keep_years</code>), also when the organization lengthens its own later. <em>Delete them</em> counts and deletes the documents of one project at a time, by the person who made them, against that project's period; the routes of the keep rules take the project for the kind <code>documents</code> and refuse it for any other kind.</p>
 <p>Enforced by: ARCH-SETTINGS (the keep periods of documents, the organization's as the floor of a project's), <code>priv_05_every_kind_of_data_has_one_row_and_one_group</code>, the tests <code>doc_08_nothing_inside_a_projects_keep_period_is_deleted_for_good</code>, <code>doc_08_a_project_may_lengthen_the_keep_period_and_not_shorten_it</code> and <code>doc_08_an_administrator_deletes_documents_past_their_period_with_delete_them</code> (both databases); review (a job that deletes a document by time is a finding).</p>
+<h3>Amendment (2026-12-17, what M12 stores)</h3>
+<p>New rows of the group <em>Deleted by itself</em>, each with a fixed period and its reason (<span title="../milestones/M12/README.md in the repository">the M12 plan</span>):</p>
+<div class="tbl-wrap"><table class="dtable"><thead><tr><th>Kind</th><th>Kept</th><th>Why</th></tr></thead><tbody>
+<tr><td>Deliveries of webhooks</td><td>7 days</td><td>finding out why a receiver heard nothing; no content is kept</td></tr>
+<tr><td>AI use of a person</td><td>3 months</td><td>the budget of the month and a look back</td></tr>
+<tr><td>AI use of the organization (sums, no person)</td><td>13 months</td><td>comparing with the same month of last year</td></tr>
+<tr><td>Exported projects</td><td>7 days</td><td>fetching the file</td></tr>
+<tr><td>Files of an import</td><td>until the import ends, at most 7 days</td><td>going on after a restart</td></tr>
+<tr><td>Remembered consents</td><td>90 days</td><td>ADR-0042, amendment 2026-12-17</td></tr>
+</tbody></table>
+</div>
+<p>Enforced by: the test <code>priv_05_every_kind_of_data_has_one_row_and_one_group</code>.</p>
 
 <!-- 0046-backups-restore-and-upgrades.md -->
 <h2 id="adr-0046"><button class="sec" data-sec>§46</button>ADR-0046: Backups, restore and upgrades</h2>
@@ -3106,6 +3176,17 @@ Worked-out days are shown, never stored: a date is stored only when a person or 
 </ul>
 <p>Kept as it was: a backup that went elsewhere with <code>--to</code> is outside the rotation.</p>
 <p>Enforced by: <code>ops_07_a_backup_made_by_hand_outlives_the_daily_one_of_the_same_day</code>, <code>ops_07_two_backups_made_by_hand_on_one_day_both_stay_their_days</code>, <code>ops_07_by_hand_alone_the_newest_of_the_days_and_weeks_stay_whatever_their_age</code> and <code>ops_07_a_backup_made_by_hand_changes_nothing_for_the_others</code> (<code>bb-core</code>); <code>ops_07_a_backup_made_by_hand_stays_its_days_through_the_rounds</code> and <code>ops_07_a_backup_now_is_recorded_with_its_line_in_the_security_log</code> (<code>bb-app</code>); <code>ops_07_the_commands_back_up_list_and_restore_an_installation</code> (<code>bb-server</code>).</p>
+<h3>Amendment (2026-12-17): backups are encrypted</h3>
+<p>The maintainer took the recommendation of M12-Q13 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span> (SEC-20). It changes decision 6:</p>
+<ul>
+<li><strong>What is encrypted.</strong> The whole archive but a short open head, which names the format, the version of Bugaboo, the moment and the ID of the master key. Each backup has a random key of its own, wrapped by the newest master key as a stored secret is. The content is encrypted in pieces with XChaCha20-Poly1305 in a chained form, so a piece that is missing, doubled, moved or cut off at the end is found. The seal of the manifest stays inside. Nothing readable is written to the disk while a backup is made or restored, except the temporary copy in the private folder that exists today, which is deleted.</li>
+<li><strong>On for new installations.</strong> An installation that exists is asked: the setting <code>backups.encrypted</code> can be switched on only by a person who confirms that the exported keys are kept somewhere else.</li>
+<li><strong>The price is said where it counts.</strong> Whoever loses the key files loses the encrypted backups. The first steps ask for <code>bugaboo keys export</code>, the page <em>Backups</em> and the safety check say <em>"The keys were never exported"</em> until it is done, and again after a new master key is made. Bugaboo remembers only that an export was made and of which keys.</li>
+<li><strong>An old master key is kept</strong> as long as a backup in the folder needs it: <code>bugaboo rotate-key</code> names the backups and keeps the key for them in the key file, for opening only.</li>
+<li><strong>Restore</strong> takes both kinds. Without the right key it says which key is missing by its ID and changes nothing.</li>
+<li><strong>One folder</strong> (M10-F246): <code>bugaboo backup</code> without <code>--to</code> writes into the folder of the settings, and the rotation and the list look there. Backups left in the data folder by the older behaviour are listed and are part of the rotation.</li>
+</ul>
+<p>Enforced by: ARCH-SETTINGS, ARCH-DB-PARITY, SEC-SECRETS; the tests <code>sec_20_a_changed_moved_or_missing_piece_is_refused</code>, <code>sec_20_an_encrypted_backup_restores_on_both_databases</code>, <code>sec_20_a_rotation_keeps_the_key_a_backup_needs</code>, <code>sec_20_an_existing_installation_is_asked_first</code> and <code>ops_07_the_command_line_writes_into_the_folder_of_the_settings</code>.</p>
 
 <!-- 0047-releases-signatures-parts-list-and-support.md -->
 <h2 id="adr-0047"><button class="sec" data-sec>§47</button>ADR-0047: Releases: signatures, the parts list, the support period and vulnerability handling</h2>
@@ -3500,6 +3581,129 @@ Worked-out days are shown, never stored: a date is stored only when a person or 
 <p>As built (decisions 10 and 11): the start-up settings are <code>files_store</code> (<code>this-computer</code> or <code>s3</code>) and <code>files_s3_*</code>; the secret is stored by <code>bugaboo files secret</code>. The page <em>File storage</em> (<code>GET /api/v1/admin/file-storage</code>, <code>POST /api/v1/admin/file-storage/check-now</code>, <em>Change organization settings</em>) answers the kind of store and whether <em>Check now</em> worked, never an address or a reason; the port <code>FileStore</code> gives both (<code>store_kind</code>, <code>check_store</code>). The virus check reads a file through <code>FileStore::open</code>, so a file in S3-compatible storage is checked like one on disk and against its hash on the way. The mark <code>files/store.mark</code> names the store that holds every file, and the start refuses another while the database names a file. Enforced by: SEC-MATRIX (<code>getFileStorage</code>, <code>checkFileStorage</code>), TEST-UPLOADS (<code>att_06_the_page_of_the_file_storage_names_the_store_and_checks_it</code>, <code>att_05_the_virus_check_reads_the_files_of_the_s3_compatible_store</code>), TEST-A11Y (<code>a11y-file-storage.spec.ts</code>), TEST-VISUAL (<code>screenshots-file-storage.spec.ts</code>).</p>
 <h3>Enforced by</h3>
 <p>TEST-UPLOADS (<code>att_05_a_file_is_given_to_nobody_before_its_check</code>, <code>att_05_the_eicar_test_string_is_held_back_and_its_person_and_the_administrators_are_told</code>, <code>att_05_a_scanner_that_does_not_answer_holds_the_file_and_the_status_page_says_so</code>, <code>att_05_a_second_upload_of_held_back_content_is_held_back_at_once</code>, <code>att_05_switching_the_check_off_lets_waiting_files_through_only_when_confirmed</code>, <code>att_05_files_stored_before_are_checked_once_when_the_check_is_switched_on</code>, <code>att_05_the_client_reads_a_bounded_answer_and_stops_at_its_time_limit</code>), SEC-MATRIX, ARCH-SETTINGS, ARCH-DEPS, ARCH-HTTP-EDGE, ARCH-DB-PARITY, DATA-MIGRATIONS, DEP-REGISTER, DEP-LICENSES, DEP-SBOM, DEP-UNUSED, SEC-ADVISORIES, SEC-SECRETS, PERF-N1, PERF-BENCH; review (one place decides whether a file may be given).</p>
+
+<!-- 0053-company-sign-in.md -->
+<h2 id="adr-0053"><button class="sec" data-sec>§53</button>ADR-0053: Company sign-in: one provider, linked on purpose, groups that follow it</h2>
+<p>Status: <strong>Accepted</strong> · 2026-12-17 · refines AUTH-04 and <a href="#adr-0025">ADR-0025</a>; the answers to M12-Q2 to M12-Q4 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span></p>
+<h3>Context</h3>
+<p>AUTH-04 asks for sign-in through the account people already have at work (Entra ID, Google, Keycloak, Authentik and others that speak OpenID Connect), with the groups of the provider mapped to groups of Bugaboo. Groups carry roles (ADR-0025), so whoever decides who is in a group decides rights. Bugaboo has its own sign-in with passwords, passkeys and two-step codes, and no outside account can enter today.</p>
+<p>Three mistakes are common in this place: an account taken over because two systems hold the same e-mail address, an organization locked out because its provider does not answer, and home-made code that checks a signature wrongly.</p>
+<h3>Decision</h3>
+<ol>
+<li><strong>OpenID Connect, the authorization code with PKCE,</strong> one provider for each installation. The settings are the address of the provider, the ID and the secret of Bugaboo there, and the name on the button; the rest is read from the provider's own description. The secret is a stored secret (SEC-16). Each sign-in has its own state, nonce and proof, works once and for ten minutes, and belongs to the browser that began it. Enforced by: SEC-SECRETS, ARCH-SETTINGS; the tests <code>auth_04_an_answer_for_another_browser_is_refused</code> and <code>auth_04_an_answer_works_once</code>.</li>
+<li><strong>The library <code>openidconnect</code> checks the answer</strong> of the provider: signature, issuer, audience, times and nonce. Only algorithms with a public key are accepted. It brings <code>rsa</code> 0.9 with the advisory RUSTSEC-2023-0071, which the maintainer accepted for this use on 2026-12-17: Bugaboo checks signatures with it and holds no private RSA key. The calls to the provider go through the client Bugaboo has (<code>ureq</code>), over HTTPS only, with limits of time and size and without following a redirect. Enforced by: DEP-SBOM, DEP-LICENSES; the tests <code>auth_04_a_token_signed_with_a_shared_key_is_refused</code> and <code>auth_04_a_wrong_issuer_audience_nonce_or_time_is_refused</code>.</li>
+<li><strong>A person is known by the provider's own ID of them</strong> (issuer and subject), never by their e-mail address. An account that exists is linked when its person, signed in the old way, chooses <em>Link my company account</em>, or when a person accepts an invitation with their company account. An equal address alone links nothing and gives a page that says how to link. Enforced by: the tests <code>auth_04_an_equal_e_mail_address_links_no_account</code> and <code>auth_04_one_company_account_is_linked_to_one_person</code>.</li>
+<li><em><strong>Let new people in</strong></em> is off at the start: somebody without an account or an invitation is refused. When it is on, a new person gets an account with the name and the address the provider gives, the paired groups, and nothing else. Enforced by: ARCH-SETTINGS; the test <code>auth_04_a_new_person_gets_only_the_paired_groups</code>.</li>
+<li><strong>Paired groups follow the provider.</strong> An administrator pairs a group of the provider (by its ID or name as the provider sends it) with a group of Bugaboo. At every company sign-in the membership of the person in paired groups becomes what the provider says; a paired group cannot be changed by hand, and Bugaboo says why. Each change is in the security log. When the provider sends no list of groups (some send only a link when there are many), nothing is changed and the administrators are told. Pairing a group that holds, anywhere, a role with a permission of kind <em>Manage</em> over people, groups, roles or settings asks for a second look and the administrator's password. Enforced by: ARCH-PERMS, ARCH-EVENTS; the tests <code>auth_04_paired_groups_become_what_the_provider_says</code> and <code>auth_04_a_missing_list_of_groups_changes_nothing</code>.</li>
+<li><strong>The last door stays open.</strong> A change by the provider never takes the last administrator away (ADR-0025, decision 6). <em>Company account only</em> takes passwords and passkeys from everybody but administrators, can be switched on only by an administrator whose session began with a company account, and is switched off on the command line when nobody gets in. Enforced by: the tests <code>auth_04_the_provider_cannot_remove_the_last_administrator</code> and <code>auth_04_an_administrator_signs_in_while_the_provider_is_silent</code>.</li>
+<li><strong>The second step.</strong> A rule that asks for a second step (ADR-0025, decision 7) counts after a company sign-in too, unless the administrator says that the provider asks for it (<em>The company sign-in has a second step</em>); that choice is in the security log. Enforced by: ARCH-SETTINGS; the test <code>auth_04_a_role_with_two_step_sign_in_asks_after_a_company_sign_in</code>.</li>
+<li><strong>Sessions end sooner.</strong> A session that began with a company account ends after the setting <code>security.company-session-hours</code>, 12 at the start and never more than the organization's longest session, so a person who left the company loses the way in within that time. <em>Switch off</em> ends everything at once, as today. Access keys and grants of apps are not ended by the provider; they run out, and <em>Switch off</em> ends them. Enforced by: ARCH-SETTINGS; the test <code>auth_04_a_company_session_ends_after_its_hours</code>.</li>
+<li><strong>What is stored:</strong> for each linked person the issuer, the subject, when it was linked and last used. Tokens of the provider are not kept after the sign-in. Enforced by: DATA-MARKS, DATA-LOGS.</li>
+</ol>
+<h3>Consequences</h3>
+<ul>
+<li>Bugaboo calls one more outside address, only after an administrator entered it. Without it nothing changes.</li>
+<li>Taking a person out at the provider does not end their session at once. The hours of decision 8 are the price, and the page of the settings says so.</li>
+<li>The tests need a provider of their own: a small fake one inside the test programs, never a real service.</li>
+</ul>
+<h3>Alternatives considered</h3>
+<ul>
+<li><strong>Linking by a verified e-mail address:</strong> easy for everybody, and whoever can choose an address at the provider takes over an account. Rejected.</li>
+<li><strong>Everybody the provider lets in, from the start</strong> (M12-Q2, option a): in a large company that is thousands of people. Offered as a switch.</li>
+<li><strong>Our own code over a library for signed tokens:</strong> fewer packages, and the checks that matter would be ours to forget. Rejected.</li>
+<li><strong>SAML, and accounts made and removed by the provider on its own (SCIM):</strong> not in M12 (M12-Q16).</li>
+<li><strong>Several providers at once:</strong> not in M12; the stored link names its issuer, so they can come later.</li>
+</ul>
+<h3>Enforced by</h3>
+<p>SEC-MATRIX, SEC-SECRETS, ARCH-SETTINGS, ARCH-PERMS, ARCH-EVENTS, DATA-MARKS, DATA-LOGS, DEP-SBOM, DEP-LICENSES; review (no second place checks a token of the provider).</p>
+
+<!-- 0054-restricted-issues-and-see-as.md -->
+<h2 id="adr-0054"><button class="sec" data-sec>§54</button>ADR-0054: Restricted issues, and looking at Bugaboo as somebody else</h2>
+<p>Status: <strong>Accepted</strong> · 2026-12-17 · refines SEC-05, SEC-07, PRIV-10, PRIV-13, <a href="#adr-0004">ADR-0004</a> and <a href="#adr-0025">ADR-0025</a>; the answers to M12-Q1 and M12-Q11 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span></p>
+<h3>Context</h3>
+<p>A report of a security hole, a complaint about a person or a contract may stand in a project that many people see. SEC-05 closes such an issue to all but chosen groups. <a href="#adr-0051">ADR-0051</a> decided the same for documents and built the rule so that issues can use it. An issue shows in far more places than a document: lists, the board, the timeline, the calendar, the map, totals, releases, history, notifications, e-mails, exports, the assistant.</p>
+<p>SEC-07 lets administrators look at Bugaboo as a person or a role sees it, to check what they set up. That is useful for exactly such restrictions, and it is also a way to look over somebody's shoulder.</p>
+<h3>Decision</h3>
+<h4>Restricted issues</h4>
+<ol>
+<li><strong><em>Restricted</em> narrows only.</strong> An issue may be restricted to chosen groups. A person sees it when they see it without the restriction (project, <em>See issues</em> or having reported it, issue type) <strong>and</strong> are in one of its groups. Nobody is an exception: not the person who reported it, not the people it is assigned to, not an administrator. Enforced by: SEC-MATRIX; the test <code>sec_05_a_restriction_narrows_and_never_gives_more</code>.</li>
+<li><strong>Who sets it.</strong> The permission <em>Restrict issues</em> sets a restriction and takes groups away from one, also while an issue is being reported. Adding a group or lifting the restriction shows the issue to more people and needs <em>Decide who has which role</em>. Both need sight of the issue. Whoever would lose sight of it by their own change is told first. Enforced by: ARCH-PERMS, ARCH-EVENTS (each change is in the history and the security log); the test <code>sec_05_opening_an_issue_to_more_people_needs_the_right_to_decide_roles</code>.</li>
+<li><strong>One condition of sight.</strong> The restriction is a part of the one condition of sight of issues (<code>sight_condition</code> in <code>bb-store</code>, <code>sees_issue</code> in <code>bb-policy</code>). No read checks it beside them. Enforced by: SEC-MATRIX with the property test <code>sec_05_nothing_tells_of_a_restricted_issue</code>, which compares every answer with the answer of a world without the hidden issues; review (a second check of a restriction is a finding).</li>
+<li><strong>Nothing tells of a hidden issue.</strong> Its ID answers like one that does not exist. A chip is plain text, a relation, a parent and a part are left out, a total does not count it, a file of it is not found, and nobody is told of it in a notification or an e-mail, also not in one that waits to be sent when the restriction is set. With counting issue IDs (ADR-0021) the gap in the numbers stays, as for an issue in the trash; the window of the restriction says so. Enforced by: SEC-MATRIX, ARCH-NO-COUNTERS; the test <code>sec_05_an_e_mail_that_waits_is_not_sent_to_somebody_outside</code>.</li>
+<li><strong>Parts of a restricted issue.</strong> A new part starts with the groups of its parent, which may be changed. Restricting an issue that has parts asks whether they follow. A part is not restricted by its parent on its own: a part that can be seen while its parent cannot shows no parent. Enforced by: the test <code>sec_05_a_new_part_starts_with_the_groups_of_its_parent</code>.</li>
+<li><strong>People.</strong> Only somebody who sees the issue can be assigned or mentioned with effect. Restricting an issue keeps the people it is assigned to as they are; those outside the groups no longer see it, and the window names them before. Enforced by: the test <code>sec_05_only_people_who_see_the_issue_are_offered</code>.</li>
+<li><strong>AI.</strong> A restricted issue may be kept from AI (<em>Never sent to AI</em>, AI-03), as a restricted folder can. Otherwise the assistant and AI apps read it with the rights of their person. Enforced by: ARCH-AI-TOOLS, TEST-PROMPT-INJECTION; the test <code>sec_05_an_issue_kept_from_ai_is_never_given_to_a_tool</code>.</li>
+</ol>
+<h4>See as …</h4>
+<ol start="8">
+<li><strong>A role or a person, to look only.</strong> The permission <em>See as someone else</em> (starting role <em>Administrator</em>; no key, no app and no agent holds it) opens a view that shows Bugaboo as a role in a project, or as a person, sees it. Every request of the view that would change something is refused by the server, in one place, before the use case runs. Enforced by: SEC-MATRIX (every changing route is refused in the view), ARCH-PERMS.</li>
+<li><strong>Never more than both may see.</strong> What the view shows is what the chosen person or role may see <strong>and</strong> the viewer may see. The frame says: <em>"Things you may not see yourself are left out."</em> It names no number of them. Enforced by: SEC-MATRIX; the property test <code>sec_07_the_view_shows_at_most_what_both_may_see</code>.</li>
+<li><strong>What is private stays private.</strong> Never shown: notifications, drafts, private saved searches and dashboards, pins, <em>Recently opened</em>, working hours and own time entries, questions to the assistant, sign-in data and <em>My settings</em> of the person. The view shows the page as it is for a person who has none of these. Enforced by: SEC-MATRIX; the test <code>sec_07_nothing_private_to_the_person_is_shown</code>.</li>
+<li><strong>It is told and written down.</strong> Looking as a person needs a reason, at most 200 characters. The person gets a notification with who looked, when and why; it cannot be switched off. The security log has the start and the end. The view of a role needs no reason and tells nobody. A view ends after 30 minutes or with the session. Enforced by: ARCH-EVENTS; the test <code>sec_07_the_person_is_told_who_looked_and_why</code>.</li>
+</ol>
+<h3>Consequences</h3>
+<ul>
+<li>An administrator outside the groups cannot find a restricted issue, and sees only in the security log that an issue was restricted, by its internal ID and without its title. When the last member of its groups leaves, an administrator puts somebody into the group.</li>
+<li>A group that restricts issues cannot be deleted, as for documents, until no restriction names it.</li>
+<li>Every read of issues gains a condition. It costs something on a million issues, and it is measured before anything stands on it.</li>
+<li><em>Check access</em> names the restriction as a reason only to somebody who sees the issue.</li>
+</ul>
+<h3>Alternatives considered</h3>
+<ul>
+<li><strong>The reporter and the assigned people always see it</strong> (M12-Q1, option b): friendlier, and a second rule beside the one of documents, with an assignment that silently opens an issue. Rejected.</li>
+<li><strong>A project for secret things:</strong> works today, and tears the issue away from its board, release and parts. It stays possible.</li>
+<li><strong>A view as a role only</strong> (M12-Q11, option b): does not answer <em>"why does Ben not see this?"</em>. Rejected.</li>
+<li><strong>A view that tells nobody:</strong> the security log alone protects nobody who cannot read it. Rejected.</li>
+</ul>
+<h3>Enforced by</h3>
+<p>SEC-MATRIX, ARCH-PERMS, ARCH-EVENTS, ARCH-NO-COUNTERS, ARCH-AI-TOOLS, TEST-PROMPT-INJECTION, PERF-BENCH; review (one condition of sight; one place that refuses changes in the view).</p>
+<!-- COMP-10 checked: nothing here ranks, evaluates or assigns people. -->
+
+<!-- 0055-webhooks-import-and-export.md -->
+<h2 id="adr-0055"><button class="sec" data-sec>§55</button>ADR-0055: Webhooks, import and export, and what the API promises</h2>
+<p>Status: <strong>Accepted</strong> · 2026-12-17 · refines NTF-03, NTF-04, NTF-05, <a href="#adr-0007">ADR-0007</a>, <a href="#adr-0008">ADR-0008</a> and <a href="#adr-0029">ADR-0029</a>; the answers to M12-Q6 to M12-Q8 of <span title="../milestones/M12/README.md in the repository">the M12 plan</span></p>
+<h3>Context</h3>
+<p>Other programs need to hear of changes, to work with issues, and to take data in and out. The outbox (ADR-0007) already feeds the history and the notifications. The API has a description made from the code and has not changed its meaning since it was frozen. What is missing is a way to be told, a way for files, and words for the authors of programs.</p>
+<p>A webhook is a server that calls an address somebody typed in. That is a way to leak data and a way to reach into the organization's own network.</p>
+<h3>Decision</h3>
+<h4>Webhooks</h4>
+<ol>
+<li><strong>Who and as whom.</strong> Webhooks belong to the organization and are made by people with <em>Change organization settings</em>. Each runs as an agent of the organization (ADR-0029, amendment 2026-12-17) and sends only what that agent may read at the moment of sending. Enforced by: ARCH-PERMS, SEC-MATRIX; the test <code>ntf_03_a_webhook_sends_nothing_its_agent_may_not_read</code>.</li>
+<li><strong>What it hears.</strong> The kinds of events chosen for it, and optionally one saved search: an event counts when its issue matches after the change. Enforced by: the test <code>ntf_03_a_webhook_hears_only_its_events_and_its_search</code>.</li>
+<li><strong>What it sends.</strong> JSON: an ID of the delivery, the kind of event, the moment, the project, the issue with its address, and the changed fields before and after. Names of people are left out, as <em>a person</em>, unless the administrator switches on <em>Send names of people</em> for that webhook. Long text is cut at 10,000 characters and says so. Enforced by: ARCH-API-OUT; the test <code>ntf_03_names_of_people_are_sent_only_when_switched_on</code>.</li>
+<li><strong>Signed.</strong> Each webhook has its own random key, shown once. The headers carry the moment and an HMAC-SHA256 of the moment, the ID and the body. The page <em>API</em> shows how to check it and asks receivers to refuse a moment older than five minutes. A new key can be made; the old one signs beside it for 24 hours. Enforced by: SEC-SECRETS; the test <code>ntf_03_a_signature_agrees_with_one_made_by_another_program</code>.</li>
+<li><strong>Where it may go.</strong> HTTPS with a valid certificate. Plain HTTP, and addresses of the organization's own network, only when the administrator allows them for that webhook. Never a link-local, unspecified or cloud metadata address. The rule is the one of the AI provider (ADR-0013), in one place for both, judged on the address the name resolves to at each call, and the call goes to exactly that address. No redirect is followed. Of the answer only the status is kept. Enforced by: the test <code>ntf_03_an_address_that_resolves_to_the_metadata_service_is_not_called</code>; review (one rule of outside addresses).</li>
+<li><strong>When it fails.</strong> Every answer but a 2xx within 10 seconds is a failure. A delivery is tried again after growing pauses for 24 hours. The order of deliveries is not promised; the ID and the moment let a receiver sort and drop doubles. A webhook with no success for three days is switched off and the administrators are told. A list shows the deliveries of the last 7 days with kind, issue, status and tries, without the content, and <em>Send again</em>. Enforced by: ARCH-EVENTS; the tests <code>ntf_03_a_failed_delivery_is_tried_again_and_ends_after_a_day</code> and <code>ntf_03_a_webhook_that_never_works_is_switched_off_and_told</code>.</li>
+</ol>
+<h4>The API</h4>
+<ol start="7">
+<li><strong>The promise.</strong> Within <code>/api/v1</code> nothing is renamed, removed or tightened; routes and optional members are added, and a program ignores members it does not know. The page <em>API</em>, served by Bugaboo itself, says this, how to get a key, the limits, the errors and the signature of webhooks, and lists the routes from the description. No outside page and no published client package. Enforced by: ARCH-API-FREEZE, DOC-GENERATED.</li>
+</ol>
+<h4>Import and export</h4>
+<ol start="8">
+<li><strong>Import of a CSV file</strong> needs <em>Import issues</em> in the project. The file holds at most 10,000 rows and 20 MB. The person pairs columns with fields; a row with an issue ID changes that issue, every other row makes one. A preview judges every row as the change itself would, names each problem with its row, and changes nothing. Unknown labels and choices are, as the person decides once, left out or made (which needs the right to make them). People are matched by their e-mail address, left empty when nobody fits, and the answer never says whether an address belongs to somebody the importer may not see. Enforced by: ARCH-PERMS, SEC-MATRIX; the tests <code>ntf_05_the_preview_names_every_problem_and_changes_nothing</code> and <code>ntf_05_an_import_tells_nothing_of_people_the_importer_cannot_see</code>.</li>
+<li><strong>An import is one run</strong> of the changes of many issues that exist (M3): a job that goes on after a restart, tells its progress, sends no notification for each issue, and is undone in one step. A program imports through the same routes as an agent of the organization with <em>Import issues</em>. Enforced by: ARCH-EVENTS; the test <code>ntf_05_an_import_is_undone_in_one_step</code>.</li>
+<li><strong>Export of a list as CSV</strong> gives the rows and columns the reader sees, at most 50,000 rows, to everybody who may see the list. A value that a spreadsheet would run as a formula gets a leading apostrophe, which the import takes away again. Enforced by: SEC-MATRIX; the tests <code>ntf_05_a_value_that_looks_like_a_formula_is_made_harmless</code> and <code>ntf_05_an_exported_list_imports_unchanged</code>.</li>
+<li><strong>Export of a project</strong> needs <em>Export a project</em>: one ZIP with JSON for each kind of record, the files and the documents with their versions, described by a schema inside it. It is made by a job, holds only what the person may see, carries the marks of text written with AI (COMP-09), is ready for 7 days for that person alone, and asks for the password, as <em>Download my data</em> does. Working hours and time entries of others follow <em>Who sees people</em> and the permissions of time. Enforced by: ARCH-PERMS, SEC-MATRIX; the test <code>ntf_05_a_project_export_holds_only_what_the_person_sees</code>.</li>
+<li><strong>Written down.</strong> Every export and import is in the security log with who, what and how many rows. Enforced by: ARCH-EVENTS.</li>
+</ol>
+<h3>Consequences</h3>
+<ul>
+<li>The rule of outside addresses moves out of the AI part, so both use one.</li>
+<li>A receiver can get a delivery twice and out of order. Promising more would need a queue that stops behind one slow receiver.</li>
+<li>The library <code>csv</code> reads and writes the files; spreadsheets save in many small variants, which hand-written code gets wrong.</li>
+<li>Reading a project ZIP in again is M14.</li>
+</ul>
+<h3>Alternatives considered</h3>
+<ul>
+<li><strong>A webhook that sends only a note and an address</strong> (M12-Q6, option a): safest, and useless to most receivers, which cannot ask back. Rejected.</li>
+<li><strong>Webhooks run as the person who made them:</strong> they would stop, or send less, when that person leaves. Rejected.</li>
+<li><strong>Following redirects:</strong> a checked address could send the call anywhere. Rejected.</li>
+<li><strong>A published client package:</strong> one more thing to keep in step; the description makes one in any language. Not now.</li>
+</ul>
+<h3>Enforced by</h3>
+<p>SEC-MATRIX, SEC-SECRETS, ARCH-PERMS, ARCH-EVENTS, ARCH-API-OUT, ARCH-API-FREEZE, DOC-GENERATED, DATA-MARKS; review (one rule of outside addresses). The package that builds webhooks adds a check of its own that holds their security tests by name, and names it here.</p>
+<!-- COMP-10 checked: nothing here ranks, evaluates or assigns people. -->
 
 
   </main>

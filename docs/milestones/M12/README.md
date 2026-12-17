@@ -47,10 +47,10 @@ M12 runs in **six waves**, at most four builders at once in `bugaboo.win2` to `b
 | 0 | [WP-01](WP-01-decision-records-words-and-answers.md) | Decision records, words, the UX gaps, the maintainer's answers | Opus (lead) | `bugaboo.win1` / `WIN1` | all of M12, as docs | the answers |
 | 0 | [WP-02](WP-02-tests-that-do-not-fail-by-chance.md) | Tests that do not fail by chance | Opus | `bugaboo.win2` / `WIN2` | none (tests) | nothing |
 | 0 | [WP-03](WP-03-small-leftovers-of-the-screens.md) | Small leftovers of the screens | Sonnet | `bugaboo.win3` / `WIN3` | PLAN-06, DOC-01, DOC-07, CFG-05 (fixes) | nothing |
-| 1 | WP-04 | Restricted issues on the server | Opus | `bugaboo.win2` / `WIN2` | **SEC-05** | WP-01 |
-| 1 | WP-05 | Company sign-in on the server | Opus | `bugaboo.win3` / `WIN3` | **AUTH-04** | WP-01 |
-| 1 | WP-06 | Agents of the organization | Opus | `bugaboo.win4` / `WIN4` | **AUTH-08** | WP-01 |
-| 1 | WP-07 | Encrypted backups | Opus | `bugaboo.win5` / `WIN5` | **SEC-20**, PRIV-10 | WP-01 |
+| 1 | [WP-04](WP-04-restricted-issues-on-the-server.md) | Restricted issues on the server | Opus | `bugaboo.win2` / `WIN2` | **SEC-05** | WP-01 |
+| 1 | [WP-05](WP-05-company-sign-in-on-the-server.md) | Company sign-in on the server | Opus | `bugaboo.win3` / `WIN3` | **AUTH-04** | WP-01 |
+| 1 | [WP-06](WP-06-agents-of-the-organization.md) | Agents of the organization | Opus | `bugaboo.win4` / `WIN4` | **AUTH-08** | WP-01 |
+| 1 | [WP-07](WP-07-encrypted-backups.md) | Encrypted backups | Opus | `bugaboo.win5` / `WIN5` | **SEC-20**, PRIV-10 | WP-01 |
 | 2 | WP-08 | Webhooks | Opus | `bugaboo.win2` / `WIN2` | **NTF-03** | WP-04, WP-06 |
 | 2 | WP-09 | CSV in and out, a project as JSON | Opus | `bugaboo.win3` / `WIN3` | **NTF-05** | WP-04, WP-06 |
 | 2 | WP-10 | The assistant: searches, summaries, reports, suggestions, budgets | Opus | `bugaboo.win4` / `WIN4` | **AI-06**, **AI-11**, **AI-12**, **AI-13**, **AI-14**, **QRY-09** | WP-04 |
@@ -93,7 +93,7 @@ M12 runs in **six waves**, at most four builders at once in `bugaboo.win2` to `b
 
 - **SEC-MATRIX, restricted issues** (WP-04): every route that answers issues, for a person inside and outside the groups, on both databases, beside the property test `sec_05_nothing_tells_of_a_restricted_issue`.
 - **SEC-MATRIX, *See as …*** (WP-11): every route that changes something is refused in the view, and every answer holds at most what both people may read.
-- **TEST-WEBHOOKS** (new, WP-08): the signature against vectors made once by another program, a changed body, an old moment, an address that resolves elsewhere at the call.
+- **A new check for the security tests of webhooks** (WP-08): the signature against vectors made once by another program, a changed body, an old moment, an address that resolves elsewhere at the call.
 - **TEST-PROMPT-INJECTION** (WP-10, WP-16): pasted text, comments and file names that try to steer each new use.
 - **ARCH-PERMS, ARCH-SETTINGS, ARCH-EVENTS, DATA-MARKS, DATA-MIGRATIONS** grow with the new entries.
 

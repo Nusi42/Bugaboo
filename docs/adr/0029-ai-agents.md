@@ -196,3 +196,18 @@ The maintainer decided on 2026-11-19 that a person who runs a team of agents, on
 - **The preview judges as the undo does (M10-F12).** The preview of an undo no longer counts a change the undo would skip: it judges the change of each issue by the preview of the change of a single issue and each page by the preview of its delete, as the person who undoes, and names what would be refused with the undo's reason (for example a release deleted since, a right the person lacks, a page already in the trash).
 
 Enforced by: ARCH-AI-TOOLS, SEC-MATRIX (the `tool` line of `create_page`), the tests `doc_09_an_agent_makes_a_page_only_in_its_running_attempt_and_it_is_marked`, `doc_09_undo_my_run_deletes_the_page_an_agent_made_and_names_one_changed_since` and `ai_38_the_preview_of_undo_my_run_judges_every_change_as_the_undo_does`.
+
+## Amendment (2026-12-17): agents of the organization
+
+The maintainer took the recommendation of M12-Q5 of [the M12 plan](../milestones/M12/README.md). Decision 10 becomes:
+
+- **An agent of the organization** (AUTH-08) is an agent whose responsible party is the organization. People with *Change organization settings* make, change, pause and stop it. It has a name, what it is for, **one role** and the **projects** where the role counts (with their sub-projects), and may be in groups, which is how it sees a restricted issue. It has no person, so *Remove a person* and *Switch off* of its maker change nothing.
+- **What it may do** is the evaluation of its role at the place, without everything in `NOT_FOR_AGENTS`. A role that holds such a permission may be given; the agent does not get that part, and the page says so. Nobody can give it a role they could not give to a person (ADR-0025, decision 6).
+- **It works only through agent keys,** which run out after 90 days unless another date is chosen, never later than the organization's longest time of a key. Administrators are told 14 days before. Nobody signs in as one, and it has no hand-overs, standing rules, questions or *My agents*.
+- **Not bound to a hand-over.** It is automation that an administrator set up, so decision 3 and the rule that a change needs a running attempt do not count for it. The limit of changes a minute does, with a number of its own for an import, which is one run. Each session of a program is one run that can be undone (decision 7).
+- **It never changes a field that holds people,** except in an import, where a person wrote the file.
+- **In the history:** *"Importer, agent of the organization"*. Text it writes is marked *Written by an agent* only when the program says that AI wrote it; a webhook or an import is not AI.
+- **The switch *Agents*** (amendment M7, WP-15) does not stop it; it has a switch of its own, *Agents of the organization*, off at the start.
+- **Several keys in one step:** a person may approve the keys of several of their own agents with one password (M7-F251); each key is still shown once and logged by itself.
+
+Enforced by: ARCH-PERMS, ARCH-SETTINGS, SEC-MATRIX (an agent of the organization in every row of an agent); the tests `auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds`, `auth_08_it_counts_only_in_its_projects` and `auth_08_it_keeps_working_when_its_maker_leaves`.

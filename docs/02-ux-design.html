@@ -377,13 +377,29 @@ sort by priority, highest first</div>
       <li><b>Advanced search:</b> words are suggested while you type; mistakes are underlined with a plain explanation (the whole wrong word, the first mistake in reading order; <i>Did you mean</i> is a button, <i>Use "priority"</i>, that puts the word right and runs the search; while you are still typing at the end of the text, what is missing is a muted hint, red only after you leave); the box and the offers are in the mono font. The words are the glossary's, with spaces and display case: <code>status group is not Done</code>, <code>priority is High</code>; the old one-word forms (<code>statusGroup</code>) still work and are shown in the new words (D3, ADR-0005). The offers stand under the box in the flow of the page and push the results down; they never cover them. <i>Simple search</i> and <i>Save search</i> wait for a text without mistakes, and a line says so. It behaves exactly like the server because it uses the same rules (QRY-03).</li>
       <li>A field you are not allowed to see gets the same message as a field that doesn't exist (QRY-05).</li>
       <li><i>Help</i> opens a short cheat sheet with examples.</li>
-      <li><b>Ask in your own words</b> (only if the assistant is switched on): type a normal sentence. The assistant shows the search it made, and it only runs after you click <i>Use this search</i>.</li>
+      <li><b>Ask in your own words</b> (only if the assistant is switched on; AI-11, QRY-09): type a normal sentence. The assistant shows the search it made, and it only runs after you click <i>Use this search</i>; <i>Edit first</i> puts it into <i>Advanced search</i>. The room of the answer is there while it works. A sentence it cannot turn into a search gets: <i>"I could not make a search from this. Try naming a project, a status or a person."</i> It is also offered where no issue matches.</li>
       <li><b>Saving:</b> <i>Save search</i> stores the filters together with how results are shown (columns, grouping, board, timeline, calendar or map). <i>Share</i> lists only the groups and projects you are allowed to share with. On an open saved search <i>Share</i>, <i>E-mail me this search</i> and <i>Create a standing rule</i> are in one <i>More</i> menu beside its one main button (R6); on a phone they stand as buttons in the foot of the sheet <i>Filters</i>, where a menu would be a sheet over a sheet.</li>
       <li><b>Show as</b> is a group of five buttons on a computer (<i>List · Board · Timeline · Calendar · Map</i>), one of them chosen, moved by the arrow keys; on a phone it stays a list to pick from.</li>
       <li><b>Saved searches in the sidebar</b> (M5): <i>Saved searches</i> lists yours first, then those shared with you, each with who made it and the icon of how it shows its results (list, board, timeline, calendar or map). A section with nothing in it yet keeps its heading and says so in one quiet line, like <i>Projects</i> without a project (one rule for every section of the sidebar and of <i>More</i>). A saved search opens at its own address. Changing an open saved search shows <i>Save</i> (yours) or <i>Save a copy</i> (someone else's) next to its name; leaving without saving keeps the saved search as it was.</li>
       <li><b>The Share window</b> (M5, ADR-0034): a name, then two lists to tick, <i>Groups</i> and <i>Projects</i>, only those you may share with. Under them: <i>"Everyone sees only the issues and fields they are allowed to see."</i> A project lead also finds <i>Use as the project's list</i> there.</li>
       <li><b>The help sheet</b> (M5): a side panel with the words of the search language in groups (fields, comparing, time, relations, text, order), each with one example that can be put into the search with one click, and the fields you may see with their words.</li>
       <li><b>On a phone</b> (M5): the search bar shows one button, <i>Filters (3)</i> (<i>Filters (3) · 1 mistake</i> when the text has a mistake), which opens the filter buttons in a sheet from the bottom with the title <i>Filters</i> and a main button <i>Done</i> that stays in view whatever the offers add; the note about a mistake has a <i>Show the mistake</i> button that opens the sheet; Advanced search is a text box in the same sheet.</li>
+    </ul>
+
+    <h4>Import and export <span class="ids">NTF-05, ADR-0055</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · Import issues, step 2 of 3: pair the columns</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">Summary</dt><dd data-part="name-value.value">Title</dd></div><div data-part="name-value"><dt data-part="name-value.name">Prio</dt><dd data-part="name-value.value">Priority</dd></div><div data-part="name-value"><dt data-part="name-value.name">Owner</dt><dd data-part="name-value.value">Assigned to, by e-mail address</dd></div><div data-part="name-value"><dt data-part="name-value.name">Internal note</dt><dd data-part="name-value.value">Leave out</dd></div></dl>
+      <div class="u-font-size-12-5px"><b>Unknown labels (3):</b> <span class="btn sm">Leave out</span> <span class="btn sm">Create them</span></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · step 3 of 3: the preview</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="u-font-size-12-5px"><b>412 new issues, 18 changed, 5 rows with a problem</b></div>
+      <div class="u-font-size-12-5px">Row 37: "Soon" is no date. Row 88: the title is missing.</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Download the problems</span><span class="btn sm primary">Import 430 rows</span></div>
+      <div class="muted u-font-size-11px">Rows with a problem are left out. The whole import can be undone in one step.</div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Import issues …</b> is in the <i>More</i> menu of a project's issues, for people who may import. It goes on when the window is closed, like <i>Change many issues</i>, and ends with a notification.</li>
+      <li><b>Export</b> on a list saves what is shown, with its columns, as a CSV file (at most 50,000 rows; above that the button says so). <i>Export the project …</i> in the project settings asks for the password, makes one ZIP file and tells when it is ready; it can be fetched for 7 days.</li>
     </ul>
 
     <h3 id="s4-4"><button type="button" class="sec" data-sec>§4.4</button>Issue page <span class="ids">ISS-04</span></h3>
@@ -513,6 +529,33 @@ sort by priority, highest first</div>
       <li>An issue moved out of a release's tree keeps its release, with the note that it is not offered there. A retired release stays on the issues that name it.</li>
     </ul>
 
+    <h4>A restricted issue <span class="ids">SEC-05, ADR-0054</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the window Restricted of an issue</div><div class="frame-body"><div class="scr">
+<div class="dialog-demo u-margin-10px-auto"><div class="dh">Restricted: WEB-K7Q2X</div><div class="db">
+      <div class="u-font-size-12-5px">Only people in these groups see this issue. Nobody gets more than the project gives them.</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="chip"><button type="button">Security</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip"><button type="button">Project leads</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip add">+ Add a group</span></div>
+      <div class="explain"><b>These people will not see it any more:</b> Ana Costa (reported it), Ben Hale (assigned to it)</div>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb" checked> Its 2 parts too</label>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb"> Never sent to AI</label>
+      <div class="muted u-font-size-11px">Written to the history and the security log.</div>
+    </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm primary">Restrict the issue</span></div></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the issue for somebody in the group</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="r"><svg class="ico"><use href="#i-lock"/></svg><span class="t u-flex-1"><span class="key">WEB-K7Q2X</span> Sign-in can be skipped <span class="muted">· Restricted to Security, Project leads</span></span></div>
+      <div class="muted u-font-size-11px">For everybody else its address shows "Not found".</div>
+    </div></div></div>
+    <div class="frame phone"><div class="frame-cap">Phone · New issue</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb" checked> Restricted: only chosen groups see it</label>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="chip"><button type="button">Security</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip add">+ Add a group</span></div>
+      <div class="muted u-font-size-11px">You are not in this group. You will not see the issue after you create it.</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm primary">Create the issue</span></div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Restricted …</b> is in the <i>More</i> menu of an issue and under <i>More fields</i> of a new one, for people who may <i>Restrict issues</i>. Adding a group or lifting the restriction needs the right to decide who has which role; without it those buttons are not there, and a sentence says who can.</li>
+      <li>The lock and the groups stand in the issue's head, and the lock alone on a row, a card and a bar, for people who see it. <b>For everybody else it is not there</b>, as for a restricted folder (§4.8): also not for the person who reported it or is assigned to it.</li>
+      <li>The window names who will not see the issue any more before it closes it. In a project with counting issue IDs it adds: <i>"The gap in the numbers stays visible."</i></li>
+    </ul>
+
     <h3 id="s4-5"><button type="button" class="sec" data-sec>§4.5</button>New issue</h3>
     <div class="demo"><div class="frame"><div class="frame-cap">Window · 760 wide: one column below 880, and minimized as a bar at the bottom of the page (below)</div><div class="frame-body"><div class="scr win-stage">
       <div data-part="overlay.modal" data-variant="window" class="win"><section data-part="window"><div data-part="window.content"><div data-part="window.title-bar"><p data-part="window.title">New issue</p><button type="button" data-part="window.control" aria-label="Minimize"><svg data-part="icon" data-variant="small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-minus"/></svg></button><button type="button" data-part="window.control" aria-label="Maximize"><svg data-part="icon" data-variant="small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-square"/></svg></button><button type="button" data-part="window.control" data-variant="close" aria-label="Close"><svg data-part="icon" data-variant="small" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><use href="#i-x"/></svg></button></div><div data-part="window.body"><div data-part="window-layout"><div data-part="window-layout.text"><div class="field"><label>Title <span class="req">(required)</span></label><input type="text" placeholder="Short summary, e.g. “Save button does nothing”"></div><div class="field"><label>Description</label><textarea placeholder="What happened? What did you expect?"></textarea></div><span><button type="button" data-part="button">Write it up for me</button></span></div><div data-part="window-layout.fields"><div class="field"><label>Project</label><select><option>Website</option></select></div><div class="field"><label>Type</label><select><option>Bug</option></select></div></div></div></div><div data-part="window.footer"><span data-part="window.footer-note">Draft kept · if you close this, it waits for you</span><button type="button" data-part="button">Cancel</button><button type="button" data-part="button">Create the issue and start another</button><button type="button" data-part="button" data-variant="primary">Create the issue</button></div></div></section></div>
@@ -526,7 +569,8 @@ sort by priority, highest first</div>
       <li>A <b>window</b> on computers (§6.3), a full screen on phones. Opened with <i>New issue</i> (menu, bottom bar) or the <kbd>c</kbd> key. The text sits on the left, the fields at the side once the window is 880 wide or more. Below the buttons: <i>"Draft kept · if you close this, it waits for you"</i>. A field's name sits above it, its help or problem below it, both left-aligned with the field; a problem says how to fix it (<i>"Pick a severity to create the issue."</i>).</li>
       <li>Asks in this order: <b>project → type → (optional) template → fields from the new-issue form</b>. Required fields say <i>required</i> in words, not only with a star.</li>
       <li><b>The form is editable</b> (§5.5): admins choose its fields, order and which <b>roles</b> see each field, per project and issue type. A Guest might only get <i>Title</i>, <i>Description</i> and <i>Where did it happen?</i>; a Team member also gets priority, assignment, due date and cost center. Field permissions always win. Admins open the editor right from the dialog with <i>Customize this form</i>.</li>
-      <li><b>"Write it up for me"</b> (AI-13): paste an error message or rough notes; the assistant fills title, steps, expected and actual result for you to check before creating.</li>
+      <li><b>"Write it up for me"</b> (AI-13): paste an error message or rough notes; the assistant fills title, steps, expected and actual result and where it happened, for you to check before creating. Fields you filled yourself are not touched; <i>Undo</i> takes its text out again.</li>
+      <li><b>Suggest fields</b> (AI-14): a click offers a type, labels and a priority beside their fields, each with ✓ and ✕, never a person. Nothing is filled before ✓.</li>
       <li><b>Nothing gets lost:</b> the draft is kept if the dialog closes or the page reloads (ISS-11).</li>
       <li>Buttons: <i>Create the issue</i> and <i>Create the issue and start another</i>.</li>
     </ul>
@@ -1078,6 +1122,29 @@ sort by priority, highest first</div>
       <div class="muted u-font-size-11px">An undo never touches a change somebody made later.</div></div>
       <div class="df"><span class="btn sm">Cancel</span><span class="btn sm danger">Undo 3 changes</span></div></div></div></div></div></div>
 
+    <h4>The assistant on an issue, and its budget <span class="ids">AI-06, AI-12, ADR-0013</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · Summarize</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <span class="ai-l"><svg class="ico"><use href="#i-spark"/></svg>Written with the assistant · not stored</span>
+      <div class="u-font-size-12-5px">The sign-in fails on tablets since 0.6. Ana found that the second step is asked twice [1]. Ben has a fix that waits for a test on Safari [2, 3].</div>
+      <div class="muted u-font-size-11px">From 24 comments. [1] Ana, 12 Dec · [2] Ben, 14 Dec · [3] Lea, 15 Dec</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Put into a comment</span><span class="btn sm ghost">Close</span></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the limit is reached</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="explain"><b>The assistant has reached this month's limit of the organization.</b><br><span class="muted">It starts again on 1 January. Everything else works as before.</span></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Organization settings › Connections › AI: the budget</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="field"><label>Budget of the organization for each month</label><input type="text" value="200 €" readonly></div>
+      <div class="field"><label>Budget of each person for each month</label><input type="text" value="15 €" readonly></div>
+      <div class="field"><label>Price for a million tokens, in and out</label><input type="text" value="3 € and 15 €" readonly></div>
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">Used this month</dt><dd data-part="name-value.value">62 € of 200 €</dd></div><div data-part="name-value"><dt data-part="name-value.name">At their limit</dt><dd data-part="name-value.value">1 person</dd></div></dl>
+      <div class="muted u-font-size-11px">Nobody sees here how much a single person uses the assistant.</div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Summarize</b> and <b>What changed since my last visit</b> are in the <i>More</i> menu of the comments and at the top of the history. The answer opens in its own place above the comments and numbers the comments it rests on; a number jumps to its comment. Nothing is stored unless the person puts it into a comment, which then carries <i>Written with the assistant</i>.</li>
+      <li><b>Every use waits for a click.</b> When AI is off, none of these buttons is there.</li>
+      <li><b>The budget</b> counts in money when the two prices are entered, otherwise in tokens. <i>My settings › Assistant</i> shows a person their own use. At 80 percent the administrators get a notice.</li>
+    </ul>
+
     <h3 id="s4-13"><button type="button" class="sec" data-sec>§4.13</button>My settings</h3>
     <p><b>Connect an AI app</b> (under <i>Sign-in and security</i>, beside <i>Connected apps</i>; quick search finds it by "MCP", "Claude", "AI app" and "connect"): the address of Bugaboo for AI apps (the public address and <code>/mcp</code>, the one the sign-in of apps checks) with <i>Copy</i>; tabs <i>Claude Code</i>, <i>Claude Desktop</i> and <i>Other apps</i>, each with the text to copy; what to do about a certificate Bugaboo created itself; with AI apps off a notice, and for an administrator the way to the switch. <i>Access keys</i>, the AI guide and the page an app opens (<code>/connect</code>) link it. It shows no key and no token.</p>
     <ul>
@@ -1143,8 +1210,30 @@ sort by priority, highest first</div>
         <tr><td><b>Claude Code</b><div class="muted u-font-size-11px">on this computer</div></td><td>See and change</td><td>Oct 2</td><td>Today, 11:31</td><td><span class="btn sm">Take back</span></td></tr>
         <tr><td><b>Claude Desktop</b><div class="muted u-font-size-11px">on this computer</div></td><td>See only</td><td>Sep 28</td><td>Oct 1</td><td><span class="btn sm">Take back</span></td></tr>
       </tbody></table>
-      <div class="muted u-font-size-11px--margin-top-8px"><i>Take back</i> ends the app's access at once; it must ask again. Remembering your answer per app and the details of each app's use come in 1.0 (AI-24).</div>
+      <div class="muted u-font-size-11px--margin-top-8px"><i>Take back</i> ends the app's access at once; it must ask again.</div>
     </div></div></div></div>
+
+    <h4>Company account, and apps that are remembered <span class="ids">AUTH-04, AI-24, ADR-0053, ADR-0042</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">My settings › Sign-in and security</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">Company account</dt><dd data-part="name-value.value">ana@acme.example at ACME, linked 12 Dec</dd></div></dl>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Unlink</span></div>
+      <div class="muted u-font-size-11px">Without a link the place shows <i>Link my company account</i>.</div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">After a company sign-in with an unknown account</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <b>Your company account is not linked yet</b>
+      <div class="u-font-size-12-5px">There may be an account with your address here. Sign in the way you did before, then choose <i>Link my company account</i> in <i>Sign-in and security</i>. If you are new, ask an administrator for an invitation.</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm primary">Sign in</span></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Connected apps · one app</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">Claude Code</dt><dd data-part="name-value.value">See and change, allowed 2 Dec</dd></div><div data-part="name-value"><dt data-part="name-value.name">Last 30 days</dt><dd data-part="name-value.value">read 212 times, changed 14 times</dd></div></dl>
+      <div class="u-font-size-12-5px">WEB-142 · Priority: High to Critical · 11:05</div>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Undo the run</span><span class="btn sm danger">Take back</span></div>
+    </div></div></div></div>
+    <ul>
+      <li>The page after an unknown company account says the same whether an account with that address exists or not.</li>
+      <li><b>Remember this app</b> is a tick on the page an app opens, off at the start: for 90 days the app signs in again without the page, as long as it asks for the same or less. <i>Take back</i> forgets it.</li>
+      <li>Under <i>Sign in to Bugaboo</i> the button carries the name the administrator gave: <i>Sign in with ACME</i>. With <i>Company account only</i> it is the main button, and <i>Administrators sign in here</i> opens the other form.</li>
+    </ul>
 
     <h3 id="s4-14"><button type="button" class="sec" data-sec>§4.14</button>First start and signing in</h3>
     <div class="demo"><div class="u-flex-1-1-320px--min-width-0">
@@ -1481,6 +1570,40 @@ sort by priority, highest first</div>
       <li><b>File storage</b> (ATT-06): <i>This computer</i> (the data folder) or <i>S3-compatible storage</i>. The page shows where the files are and <i>Check now</i>; it changes nothing itself, because moving files needs the server stopped (<i>Move files</i>, <code>bugaboo files move</code>). The key's secret is never shown again.</li>
     </ul>
 
+    <h4>Company sign-in, webhooks, agents of the organization, safety check <span class="ids">AUTH-04, AUTH-08, NTF-03, SEC-19, SEC-20</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Organization settings › Connections › Company sign-in</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="field"><label>Address of the provider</label><input type="text" value="https://login.acme.example" readonly></div>
+      <div class="field"><label>Name on the button</label><input type="text" value="ACME" readonly></div>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb"> Let new people in</label>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb"> Company account only</label>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb" checked> The company sign-in has a second step</label>
+      <div class="sh">Paired groups</div>
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">acme-developers</dt><dd data-part="name-value.value">Backend</dd></div><div data-part="name-value"><dt data-part="name-value.name">acme-support</dt><dd data-part="name-value.value">Support</dd></div></dl>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm">Pair a group</span><span class="btn sm">Check now</span></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Organization settings › Connections › Webhooks</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">Build server</dt><dd data-part="name-value.value">3 kinds of events · last sent 11:05, worked</dd></div><div data-part="name-value"><dt data-part="name-value.name">Team chat</dt><dd data-part="name-value.value">Switched off: nothing worked for 3 days</dd></div></dl>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm primary">Create a webhook</span><span class="btn sm">Deliveries</span><span class="btn sm">Send a test</span></div>
+      <div class="muted u-font-size-11px">The signing key is shown once, when the webhook is created.</div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Organization settings › Connections › Agents of the organization</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <dl data-part="name-values"><div data-part="name-value"><dt data-part="name-value.name">Importer</dt><dd data-part="name-value.value">Team member in Website · key until 17 Mar</dd></div><div data-part="name-value"><dt data-part="name-value.name">Build server</dt><dd data-part="name-value.value">Viewer in ACME and below · key runs out in 9 days</dd></div></dl>
+      <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="btn sm primary">Create an agent of the organization</span></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Organization settings › System › Safety check</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="errline"><svg class="ico"><use href="#i-x"/></svg>Urgent: the keys of the backups were never exported. <span class="btn sm">Show me how</span></div>
+      <div class="u-font-size-12-5px"><b>Look at this:</b> Ada Brandt is the only administrator. <span class="btn sm">People</span> <span class="btn sm ghost">Accept …</span></div>
+      <div class="u-font-size-12-5px"><b>Fine (9):</b> encrypted connection, daily backup, second step for administrators …</div>
+      <div class="muted u-font-size-11px">Accepted (1): AI sends text to an outside provider. "Agreed with the data protection officer", Ada Brandt, 12 Dec</div>
+    </div></div></div></div>
+    <ul>
+      <li><b>Company sign-in:</b> saved only after <i>Check now</i> worked. Pairing a group whose role manages people, roles or settings asks again with the password. <i>Company account only</i> can be switched on only by an administrator who signed in with a company account. The page says that somebody removed at the provider may stay signed in for up to 12 hours, and that <i>Switch off</i> works at once.</li>
+      <li><b>Webhooks:</b> a webhook has a name, an address, its kinds of events, optionally a saved search, its agent of the organization, <i>Send names of people</i> (off) and <i>May use plain HTTP or our own network</i> (off, with a warning). <i>Deliveries</i> lists the last 7 days with <i>Send again</i>.</li>
+      <li><b>Safety check:</b> urgent first, then what to look at, then what is fine as one line that opens. Each point has one sentence why and a button to the place that changes it; the page changes nothing itself. <i>Accept …</i> needs a reason and keeps the point in its own list. No score.</li>
+      <li><b>Backups</b> (SEC-20): the page says whether backups are encrypted and, until it is done, <i>"The keys were never exported. Without them an encrypted backup cannot be opened."</i> An installation made before 0.7.1 finds <i>Encrypt backups …</i>, whose window asks to confirm that the exported keys are kept somewhere else.</li>
+      <li><b>API:</b> the page <i>API</i> in the help tells how another program gets a key, with examples to copy, the limits, the errors, how to check a webhook and the list of routes.</li>
+    </ul>
+
     <h4>Setting up AI <span class="ids">AI-01, AI-02, PRIV-08, COMP-08, M7-Q4, M7-Q5</span></h4>
     <div class="demo"><div class="frame"><div class="frame-cap">Organization settings › Connections › AI · Set up the assistant</div><div class="frame-body"><div class="scr u-padding-10px">
       <div class="muted u-font-size-12px">AI is off until you set it up. Every change here is written to the security log.</div>
@@ -1571,6 +1694,23 @@ sort by priority, highest first</div>
       <li>It applies everywhere: issue pages, lists, history, notifications and e-mails, exports, the assistant, AI apps (MCP) and the relation map.</li>
       <li>If you can't see names for something, you can't search, sort or filter by it either, and you can only mention groups or roles.</li>
       <li><i>See as …</i> shows exactly what a role sees, so admins can check their settings.</li>
+    </ul>
+
+    <h4>See as … <span class="ids">SEC-07, ADR-0054</span></h4>
+    <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · before it starts</div><div class="frame-body"><div class="scr">
+<div class="dialog-demo u-margin-10px-auto"><div class="dh">See as …</div><div class="db">
+      <div class="field"><label>Person or role</label><input type="text" value="Ben Hale" readonly></div>
+      <div class="field"><label>Why</label><input type="text" value="He cannot find WEB-139" readonly></div>
+      <div class="muted u-font-size-11px">Ben gets a notice with your name and the reason. You see nothing that is private to Ben, and nothing you may not see yourself. It ends after 30 minutes.</div>
+    </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm primary">See as Ben Hale</span></div></div>
+    </div></div></div>
+    <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the frame</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">
+      <div class="explain"><b>You see Bugaboo as Ben Hale. You can only look.</b> Things you may not see yourself are left out. <span class="btn sm">Stop</span></div>
+      <div class="muted u-font-size-11px">The frame in the accent color stays around every page; buttons that change something are there and do nothing but say so.</div>
+    </div></div></div></div>
+    <ul>
+      <li>A role needs a project and no reason, and tells nobody. A person needs a reason.</li>
+      <li>The frame stays at the top while the page scrolls, on a phone as one line with <i>Stop</i>.</li>
     </ul>
 
     <h3 id="s5-3"><button type="button" class="sec" data-sec>§5.3</button>Fields <span class="ids">CF</span></h3>
@@ -1929,6 +2069,7 @@ sort by priority, highest first</div>
     <div class="decision"><span class="okmark">✓</span><div><b>Agents</b> (2026-10-16, ADR-0029): agents work on issues a person hands over, with their own record on the issue and a review; one person can drive several (§4.17).</div></div>
     <div class="decision"><span class="okmark">✓</span><div><b>Assistant, AI apps and agents in M7</b> (2026-11-07, M7-Q1…Q10): the assistant answers typed questions and proposes; AI apps connect after a consent step and are taken back under <i>Connected apps</i>; people go to an outside AI provider by role unless <i>Send names of people</i> is on; conversations are not stored; agents are created with a project permission, report time only on their attempts and are accepted by themselves only on passed checks (§4.12, §4.13, §4.17, §5.1).</div></div>
     <div class="decision"><span class="okmark">✓</span><div><b>Board, calendar, relation map and dashboards</b> (2026-11-24, M10-Q1…Q22): board columns by status, merged by name across workflows, with soft card limits and the layout <i>Card</i> (§4.6); the calendar by <i>Dates from</i> (§4.16); releases in a project, on the timeline and the calendar (§4.4, §4.7, §4.16); the map in columns by steps away, with <i>Kinds shown</i> (§4.15); dashboards of ready-made boxes, shared like saved searches, with no box that ranks people, and Home as the person's own dashboard (§4.1, §4.10); <i>Pinned</i> in the sidebar (§3.1); <i>E-mail me this search</i> and totals (§4.2).</div></div>
+    <div class="decision"><span class="okmark">✓</span><div><b>Company sign-in, restricted issues, webhooks and the rest of the assistant</b> (2026-12-17, M12-Q1…Q16): a restricted issue is seen by its groups only (§4.4); company accounts are linked on purpose (§4.13, §5.1); the assistant works on a click and within a budget (§4.12); <i>See as …</i> is told to the person (§5.2); import with a preview (§4.3); encrypted backups and the safety check (§5.1).</div></div>
     <h3 id="s10-1"><button type="button" class="sec" data-sec>§10.1</button>Open questions</h3>
     <p>None yet. Comment on this page.</p>
   </main>

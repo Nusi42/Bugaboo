@@ -66,3 +66,18 @@ The maintainer took the recommendation of M11-Q3 of [the M11 plan](../milestones
 The period is the setting `keeping.document-years` (years, `0` for *none*) at the organization and at a project; a project's value below the organization's is refused (`document.keep-too-short`), and the period that counts is never less than the organization's (`bb_core::keeping::document_keep_years`), also when the organization lengthens its own later. *Delete them* counts and deletes the documents of one project at a time, by the person who made them, against that project's period; the routes of the keep rules take the project for the kind `documents` and refuse it for any other kind.
 
 Enforced by: ARCH-SETTINGS (the keep periods of documents, the organization's as the floor of a project's), `priv_05_every_kind_of_data_has_one_row_and_one_group`, the tests `doc_08_nothing_inside_a_projects_keep_period_is_deleted_for_good`, `doc_08_a_project_may_lengthen_the_keep_period_and_not_shorten_it` and `doc_08_an_administrator_deletes_documents_past_their_period_with_delete_them` (both databases); review (a job that deletes a document by time is a finding).
+
+## Amendment (2026-12-17, what M12 stores)
+
+New rows of the group *Deleted by itself*, each with a fixed period and its reason ([the M12 plan](../milestones/M12/README.md)):
+
+| Kind | Kept | Why |
+|------|------|-----|
+| Deliveries of webhooks | 7 days | finding out why a receiver heard nothing; no content is kept |
+| AI use of a person | 3 months | the budget of the month and a look back |
+| AI use of the organization (sums, no person) | 13 months | comparing with the same month of last year |
+| Exported projects | 7 days | fetching the file |
+| Files of an import | until the import ends, at most 7 days | going on after a restart |
+| Remembered consents | 90 days | ADR-0042, amendment 2026-12-17 |
+
+Enforced by: the test `priv_05_every_kind_of_data_has_one_row_and_one_group`.

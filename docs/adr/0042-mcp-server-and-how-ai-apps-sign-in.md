@@ -103,3 +103,14 @@ SEC-MATRIX (the `mcp` rows), ARCH-API-OUT, ARCH-AI-TOOLS, ARCH-DEPS, ARCH-EVENTS
 ## Amendment (2026-12-04, documents)
 
 The tools `search_documents`, `get_document` and `create_page` of the registry ([ADR-0013](0013-ai.md), amendment 2026-12-04) are offered at `/mcp` like every tool of the registry, with no second rule set: an app signed in by OAuth or by an access key reads and writes documents with its person's rights, narrowed by the key's choice and projects (decision 2), and never a document of a project or of a restricted folder kept from AI. An app may make a new page only with its person's *Change documents*, after the preview; no app changes, moves, locks or deletes an existing document. An access key at `/mcp` reads documents as AI too, because every tool call does (ADR-0013, amendment 2026-12-04, *What was built*). Enforced by: ARCH-AI-TOOLS, SEC-MATRIX (the `tool` lines of the three tools for every starting role, an app and every kind of agent, and the `mcp` lines of `ai-document`).
+
+## Amendment (2026-12-17): a consent that is remembered, and what each app did
+
+The maintainer took the recommendation of M12-Q14 of [the M12 plan](../milestones/M12/README.md) (AI-24). It changes decision 4:
+
+- **Remembered for 90 days.** An app that signs in again is let in without the page when the same person, in an active session of their browser, allowed the same app (its registration and its return address) the same or more within the last 90 days. An app that asks for more, for other projects or with another address asks again. The days count from *Allow* and are not made longer by use.
+- **The password.** The remembered sign-in asks for no password (it changes the amendment *the password guards a grant*): the new grant ends no later than the one it stands for would have. On a computer several people share, *Remember this app* can be left out on the page; it is off at the start.
+- ***Take back***, *Sign out everywhere* and a password change forget the consent with the grant.
+- ***Connected apps*** shows for each app how often it read and changed something in the last 30 days, and its last ten changes with *Undo my run*. The counts come from the log of tool calls that exists and are seen by the person only.
+
+Enforced by: SEC-MATRIX, ARCH-EVENTS (a grant made from a remembered consent has its own entry in the security log); the tests `ai_24_an_app_that_asks_for_more_asks_again` and `ai_24_take_back_forgets_the_consent`.

@@ -202,6 +202,21 @@ The maintainer took the recommendations of M11-Q1 and M11-Q2 of [the M11 plan](.
 
 Enforced by: ARCH-PERMS, SEC-MATRIX (every document route for every starting role, an access key, and a member and an outsider of a restricted folder); the test `doc_03_every_document_route_needs_its_permission` (both databases). Migration 76 marks the four due on a server whose starting roles were made before, and the next start gives them (decision 4). *Manage versions* has no route until *Delete this version* comes, so `tools/checks/permission-exemptions.toml` names it until then.
 
+## Amendment (2026-12-17, restricting, importing, exporting, seeing as)
+
+The maintainer took the recommendations of M12-Q1, M12-Q8 and M12-Q11 of [the M12 plan](../milestones/M12/README.md). Four permissions join the catalogue:
+
+| Permission | Counts | Kind | Starting roles that have it | Keys and agents |
+|------------|--------|------|-----------------------------|-----------------|
+| *Restrict issues*: close an issue to all but chosen groups ([ADR-0054](0054-restricted-issues-and-see-as.md), decision 2) | project | *Change* | *Administrator, Project lead, Team member* | a key may hold it, an agent too |
+| *Import issues*: make and change issues from a file ([ADR-0055](0055-webhooks-import-and-export.md), decision 8) | project | *Change* | *Administrator, Project lead* | a key may hold it; an agent of a person does not, an agent of the organization may |
+| *Export a project*: the whole project as one file (ADR-0055, decision 11) | project | *Manage* | *Administrator, Project lead* | nobody but a person in the app |
+| *See as someone else*: look at Bugaboo as a role or a person sees it (ADR-0054, decision 8) | organization | *Manage* | *Administrator* | nobody but a person in the app |
+
+The last two join `NOT_FOR_KEYS`, which grows from nineteen entries to twenty-one. Existing servers give the four to the starting roles at the next start, like any new permission (decision 4). *Restricted* itself is not a permission: adding a group or lifting it needs *Decide who has which role*, as for documents.
+
+Enforced by: ARCH-PERMS, SEC-MATRIX.
+
 ## Consequences
 
 - WP-05 builds the engine from this record and architecture §7; WP-08, WP-09, WP-11 and WP-12 put screens and routes on it; SEC-MATRIX (WP-10) runs every route for every starting role, a role on a parent and on a sibling project, *No access* and two access keys.

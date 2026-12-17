@@ -71,7 +71,7 @@ Rules:
 | **Manage releases**      | The permission to make, rename, date, mark and retire the releases of a project, and to delete one that no issue names | manage versions, release admin (in UI) |
 | **Start date**           | The built-in field with the first day of work on an issue: a calendar date, with no time of day (ADR-0043) | begin date, kick-off (in UI) |
 | **Due date**             | The built-in field with the day an issue should be done: a calendar date, with no time of day. Nothing moves it but a person or a tool that sets it; on the timeline a goal's due date is a diamond (ADR-0043) | target date, deadline date (in UI) |
-| **Visibility**           | Who may see a single issue, folder or document. *Restricted* issues, folders and documents are visible only to chosen groups (documents from M11, ADR-0051; issues from M12) | issue security level |
+| **Visibility**           | Who may see a single issue, folder or document. *Restricted* issues, folders and documents are visible only to chosen groups (documents from M11, ADR-0051; issues from M12, ADR-0054) | issue security level |
 | **Tags**                 | Free words anyone can add (`login`, `slow`)                        | —                                  |
 | **Labels**               | A fixed list of words managed by admins                            | components                         |
 | **Fields**               | The pieces of information on an issue. *Own fields* are those an organization adds | custom field (UI), attribute |
@@ -227,6 +227,8 @@ Rules:
 | **Delete this version**  | Delete one older version of a document for good, with *Manage versions*; never the newest, never inside the project's keep period | purge, prune (in UI) |
 | **Unlock** / **Keep it locked** | End your own *Lock for editing* (or, with *Delete documents*, somebody else's); keep it after uploading a new version | check in, release the lock (in UI) |
 | **Restricted** (of a folder or document) | Seen only by the chosen groups, among the people who may see the project's documents; it narrows and never gives more (*Visibility*) | private, secret (for this) |
+| **Restricted** (of an issue) | Seen only by the chosen groups, also not by the person who reported it when they are in none of them (ADR-0054) | confidential, security level (in UI) |
+| **Restrict issues** | The permission to close an issue to all but chosen groups | — |
 | **Mentioned in**         | The link a page makes to an issue it names, shown on the issue's *Documents* | backlink (in UI), reference (for this) |
 | **Link a document** / **Link an issue** | Connect a document and an issue by hand                 | attach a document (for this)       |
 | **Related issues** (on a page) | The issues a page names or is linked to, as the reader may see them | — |
@@ -251,13 +253,27 @@ Rules:
 | **Hidden / Can see / Can change** | The three levels of field permissions                     | none / read / write (in UI)        |
 | **Check access**         | See what someone can do in a project, and why, in sentences (*"Ana is in the group Backend, which has the role Team member in ACME"*) | effective permissions |
 | **See as …**             | Look at Bugaboo as another person or role sees it                  | impersonate, preview as            |
+| **See as someone else** | The permission to use *See as …* | — |
 | **Agent**                | An account that works on its own and is not a person: an AI app or a script. It has one responsible person and can do at most what that person can. Shown as *"Fixer, agent of Ada Brandt"* | bot, bot account, service account, AI worker (in UI) |
 | **Agent key**            | The access key an agent signs in with; it belongs to the agent and always runs out | bot token, service token (in UI) |
 | **Create agents that work for you** | The permission to create agents of your own                 | — |
-| **Agents of the organization** (later) | Agents whose responsible party is the organization, with a role; webhooks and imports run as one | system bot (in UI) |
+| **Agent of the organization** | An agent that belongs to the organization and to no person: it has one role in chosen projects and works for a webhook, an import or a program (ADR-0029) | system bot (in UI) |
 | **Access key**           | A secret for scripts and apps to sign in as you. It can do at most what you can, and it always runs out | personal access token, PAT |
 | **See only / See and change / Everything I can do** | The three choices of what an access key may do; single permissions sit under *More options* | read-only, read-write, full access (in UI) |
 | **Connected apps**       | Apps you allowed to use your account, including AI apps            | OAuth clients                      |
+| **Remember this app** | The choice, when an app asks to use your account, that it may sign in again for 90 days without asking | trusted client (in UI) |
+| **Company account** | The account a person has at work, which Bugaboo can accept for signing in | SSO identity, federated account (in UI) |
+| **Company sign-in** | Signing in with the company account; the topic of *Organization settings* where it is set up | SSO, OIDC, single sign-on (in UI) |
+| **Link my company account** | Ties your company account to your account here, once | account federation (in UI) |
+| **Paired group** | A group here whose people are decided by a group of the company sign-in | mapped group, synced group (in UI) |
+| **Let new people in** | The switch that gives an account to everybody who arrives with a company account | just-in-time provisioning, auto-provisioning (in UI) |
+| **Company account only** | The switch that takes passwords and passkeys from everybody but administrators | enforced SSO (in UI) |
+| **Webhook** | An address of another program that Bugaboo tells of changes, each message signed | outgoing hook (in UI) |
+| **Delivery** | One message of a webhook, with its result | — |
+| **Signing key** | The secret a webhook's messages are signed with, so the receiver knows they come from here | HMAC secret (in UI) |
+| **Import** | Make or change issues from a CSV file, after a preview | bulk upload, ingest (in UI) |
+| **Export** | Save a list as a CSV file, or a whole project as one ZIP file | — |
+| **Import issues** / **Export a project** | The permissions for the two | — |
 | **Connect an AI app**    | The topic of *My settings* that shows the address of Bugaboo for AI apps (its public address and `/mcp`) and what to type in Claude Code, Claude Desktop and other apps | MCP setup, MCP endpoint (in UI) |
 | **Show the tools**       | The button at the end of the folded line at the top of a list, an issue or a settings page, which opens again what folded away while the page scrolled (the toolbar, the search, the options) | expand header (in UI) |
 | **Sign in / Sign out**   | Open or end your use of Bugaboo with your password or a passkey    | log in, log out, login, logout     |
@@ -314,10 +330,13 @@ Rules:
 | **Project settings**     | Settings of one project                                            | project admin                      |
 | **Organization settings**| Settings for the whole Bugaboo server                              | admin console, instance settings   |
 | **Virus check**          | The organization setting that has every new file checked by a ClamAV scanner before anybody gets it | malware scanning hook, antivirus (in UI) |
+| **Safety check** | The page of *Organization settings* that lists what is fine, what to look at and what is urgent, and why | security audit, compliance score (in UI) |
+| **Accept** (of a point of the safety check) | Say, with a reason, that a point is known and stays as it is | suppress, waive (in UI) |
 | **File storage**: **This computer** / **S3-compatible storage** | Where Bugaboo keeps its files: the data folder, or a storage service that speaks S3 | blob store, object store (in UI) |
 | **Move files**           | Copy every file from one file storage to the other and check each copy (`bugaboo files move`) | migrate (in UI) |
 | **Server status**        | Whether the Bugaboo server is running and healthy: its database, its certificate, its security log (the route `/api/v1/status`; not the status of an issue) | health page, health check page     |
 | **Backup**               | One file that holds the organization's data and its attached files at one moment, made by hand or every day; it holds no keys | snapshot (in UI) |
+| **Encrypted backup** | A backup that opens only with the key files of this installation; whoever loses them loses the backup | — |
 | **Restore a backup**     | Put the data of a backup back in place of what is there now; Bugaboo first makes a backup of the present | roll back, rollback (in UI) |
 | **Upgrade**              | Start a newer version of Bugaboo on the data of an older one: it makes a backup first, then changes the database, and puts the backup back and stops when a change fails | migration (in UI) |
 | **About**                | The page that says which version of Bugaboo runs, until when it gets security fixes, and the licenses and parts list of what is inside | — |
@@ -375,6 +394,12 @@ Rules:
 | Say                      | Meaning                                                            | Don't say                          |
 |--------------------------|--------------------------------------------------------------------|------------------------------------|
 | **Assistant**            | The built-in AI helper. Not an agent: it only proposes, and only to the person using it | copilot (in UI) |
+| **Ask in your own words** | Type a sentence; the assistant makes a search from it, which you can change before it runs | natural language query, NLQ (in UI) |
+| **Summarize** | The assistant sums up an issue and its comments and names the comments it used | digest (in UI) |
+| **What changed since my last visit** | The assistant sums up what happened to an issue since you last opened it | catch-up, delta (in UI) |
+| **Write it up for me** | Paste an error or rough notes; the assistant fills in the new issue for you to check | autofill, generate (in UI) |
+| **Suggest fields** | The assistant offers a type, labels and a priority for a new issue, never a person | auto-triage (in UI) |
+| **AI budget** | The most the assistant may cost in a month, for the organization or one person, in money or tokens | quota, credits (in UI) |
 | **Suggestions**          | Values the assistant proposes, shown for you to accept or reject   | triage                             |
 | **AI apps (MCP)**        | Outside AI tools connected through MCP                             | —                                  |
 | **Hand over** (to an agent) | Give one or several issues, by their IDs, to one of your agents to work on. The issue keeps its person | delegate, dispatch, assign to agent (in UI) |

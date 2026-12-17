@@ -98,3 +98,16 @@ A long run of ten people showed what decision 3 means for a backup made by hand:
 Kept as it was: a backup that went elsewhere with `--to` is outside the rotation.
 
 Enforced by: `ops_07_a_backup_made_by_hand_outlives_the_daily_one_of_the_same_day`, `ops_07_two_backups_made_by_hand_on_one_day_both_stay_their_days`, `ops_07_by_hand_alone_the_newest_of_the_days_and_weeks_stay_whatever_their_age` and `ops_07_a_backup_made_by_hand_changes_nothing_for_the_others` (`bb-core`); `ops_07_a_backup_made_by_hand_stays_its_days_through_the_rounds` and `ops_07_a_backup_now_is_recorded_with_its_line_in_the_security_log` (`bb-app`); `ops_07_the_commands_back_up_list_and_restore_an_installation` (`bb-server`).
+
+## Amendment (2026-12-17): backups are encrypted
+
+The maintainer took the recommendation of M12-Q13 of [the M12 plan](../milestones/M12/README.md) (SEC-20). It changes decision 6:
+
+- **What is encrypted.** The whole archive but a short open head, which names the format, the version of Bugaboo, the moment and the ID of the master key. Each backup has a random key of its own, wrapped by the newest master key as a stored secret is. The content is encrypted in pieces with XChaCha20-Poly1305 in a chained form, so a piece that is missing, doubled, moved or cut off at the end is found. The seal of the manifest stays inside. Nothing readable is written to the disk while a backup is made or restored, except the temporary copy in the private folder that exists today, which is deleted.
+- **On for new installations.** An installation that exists is asked: the setting `backups.encrypted` can be switched on only by a person who confirms that the exported keys are kept somewhere else.
+- **The price is said where it counts.** Whoever loses the key files loses the encrypted backups. The first steps ask for `bugaboo keys export`, the page *Backups* and the safety check say *"The keys were never exported"* until it is done, and again after a new master key is made. Bugaboo remembers only that an export was made and of which keys.
+- **An old master key is kept** as long as a backup in the folder needs it: `bugaboo rotate-key` names the backups and keeps the key for them in the key file, for opening only.
+- **Restore** takes both kinds. Without the right key it says which key is missing by its ID and changes nothing.
+- **One folder** (M10-F246): `bugaboo backup` without `--to` writes into the folder of the settings, and the rotation and the list look there. Backups left in the data folder by the older behaviour are listed and are part of the rotation.
+
+Enforced by: ARCH-SETTINGS, ARCH-DB-PARITY, SEC-SECRETS; the tests `sec_20_a_changed_moved_or_missing_piece_is_refused`, `sec_20_an_encrypted_backup_restores_on_both_databases`, `sec_20_a_rotation_keeps_the_key_a_backup_needs`, `sec_20_an_existing_installation_is_asked_first` and `ops_07_the_command_line_writes_into_the_folder_of_the_settings`.

@@ -56,6 +56,9 @@ Each file records one decision: context, decision, consequences, alternatives. N
 | [0050](0050-dashboards-and-totals.md) | Dashboards and totals: boxes that read a search as the viewer, shared like saved searches, *Home* as the person's own dashboard, no box ranks people (accepted) |
 | [0051](0051-documents.md) | Documents: folders, pages and files of one project, a random address, four permissions, *Restricted* that only narrows, links both ways, ready-made pages, file locks, a keep period per project (accepted) |
 | [0052](0052-virus-checks-and-s3-compatible-storage.md) | Virus checks and S3-compatible storage: no file given before its check, fail closed, ClamAV by its own protocol; a second store on `object_store`, every file read back checked, backups with every file (accepted) |
+| [0053](0053-company-sign-in.md) | Company sign-in: one OpenID Connect provider, accounts linked on purpose and never by an equal e-mail address, paired groups that follow the provider, administrators keep their own way in (accepted) |
+| [0054](0054-restricted-issues-and-see-as.md) | Restricted issues: chosen groups only, one condition of sight; *See as …*: to look only, never more than both may see, told to the person (accepted) |
+| [0055](0055-webhooks-import-and-export.md) | Webhooks run as an agent of the organization, signed, with one rule of outside addresses; import as one run; export of a list and a project; what the API promises (accepted) |
 
 ## Template
 

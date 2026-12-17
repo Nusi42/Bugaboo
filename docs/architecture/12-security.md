@@ -317,6 +317,28 @@ M11 adds the documents of a project ([ADR-0051](../adr/0051-documents.md)), a vi
 | Repudiation | A document is deleted for good inside the keep period of its project, by the trash, *Delete this version* or a shortened period (DOC-08) | The purge of the trash keeps a document whose newest version is inside its project's period, hidden; *Delete this version* refuses one inside it; a project may lengthen the organization's period, never shorten it; after it only an administrator deletes, with *Delete them*; the security log names whose documents went and the event of each deletion how many (ADR-0045, amendment 2026-12-04) | ARCH-SETTINGS, SEC-MATRIX (`doc_08_nothing_inside_a_projects_keep_period_is_deleted_for_good`, `doc_08_a_project_may_lengthen_the_keep_period_and_not_shorten_it`, `doc_08_an_administrator_deletes_documents_past_their_period_with_delete_them`) |
 | Denial of service | A large *Documents* section or a page with many chips slows the server | Limits of a project and a folder counted inside the change; chips resolved in one read for a page; the reads use the budgets that exist (`page`, `search`) | PERF-N1, PERF-BENCH |
 
+### Company sign-in, webhooks, restricted issues and the assistant's buttons (M12)
+
+M12 adds sign-in through a company's provider ([ADR-0053](../adr/0053-company-sign-in.md)), restricted issues and *See as …* ([ADR-0054](../adr/0054-restricted-issues-and-see-as.md)), webhooks, import and export ([ADR-0055](../adr/0055-webhooks-import-and-export.md)), agents of the organization ([ADR-0029](../adr/0029-ai-agents.md), amendment 2026-12-17), encrypted backups ([ADR-0046](../adr/0046-backups-restore-and-upgrades.md), amendment 2026-12-17) and four more uses of the assistant ([ADR-0013](../adr/0013-ai.md), amendment 2026-12-17). It adds one route that the provider sends a browser back to, and two kinds of outgoing call: to the provider and to the addresses of webhooks.
+
+| STRIDE | Threat | Mitigation | Proven by |
+|--------|--------|------------|-----------|
+| Spoofing | Somebody takes over an account through a company account with the same e-mail address, a made-up or replayed answer of the provider, or an answer meant for another browser (AUTH-04) | A person is known by issuer and subject; linking needs the old sign-in or an invitation; PKCE, state and nonce, each once, for ten minutes and one browser; signature, issuer, audience and times checked by one library, public-key algorithms only (ADR-0053, decisions 1 to 3) | the tests of M12 WP-05 (planned) |
+| Elevation of privilege | Whoever manages groups at the provider makes themselves an administrator here (AUTH-04) | Pairing a group with such a role needs a second look and the password, every change of a membership is in the security log, and the last administrator stays (ADR-0053, decisions 5 and 6) | SEC-MATRIX, ARCH-EVENTS; the tests of M12 WP-05 (planned) |
+| Denial of service | The provider is silent or set up wrongly, and nobody gets in | Administrators keep their own sign-in; *Company account only* is switched on only from a session that began with a company account, and off on the command line (ADR-0053, decision 6) | the tests of M12 WP-05 (planned) |
+| Information disclosure | A restricted issue tells of itself in one of the many places an issue shows (SEC-05) | One condition of sight for every read; the answers equal those of a world without it (ADR-0054, decisions 3 and 4) | SEC-MATRIX; the tests of M12 WP-04 (planned) |
+| Information disclosure, repudiation | *See as …* shows an administrator more than they may see, or is used to watch a person (SEC-07) | At most what both may see, nothing private to the person, a reason, a notice to the person, the security log, 30 minutes (ADR-0054, decisions 8 to 11) | SEC-MATRIX; the tests of M12 WP-11 (planned) |
+| Tampering | Something is changed in the view of somebody else (SEC-07) | One place refuses every changing request of the view before the use case (ADR-0054, decision 8) | SEC-MATRIX; the tests of M12 WP-11 (planned) |
+| Information disclosure, elevation of privilege | A webhook makes the server call the organization's own network or a cloud metadata service, by its address, a redirect or a name that resolves elsewhere later (NTF-03) | One rule of outside addresses, judged at each call on the address that is then called; no redirect; only the status of the answer is kept (ADR-0055, decision 5) | the tests of M12 WP-08 (planned) |
+| Information disclosure | A webhook or an export gives out more than somebody may read (NTF-03, NTF-05) | A webhook reads as its agent at the moment of sending, without names of people; an export holds what the person sees; both are in the security log (ADR-0055, decisions 1, 3, 10 to 12) | SEC-MATRIX; the tests of M12 WP-08 and WP-09 (planned) |
+| Spoofing, tampering | Somebody sends a receiver false or old messages in Bugaboo's name (NTF-03) | An HMAC with a key of its own over the moment, the ID and the body (ADR-0055, decision 4) | the tests of M12 WP-08 (planned) |
+| Tampering, denial of service | A file for import is huge, broken or built to run as a formula later, or asks whether an address belongs to somebody (NTF-05) | Limits of rows and bytes, a preview that changes nothing, values made harmless at export, no word about people the importer cannot see (ADR-0055, decisions 8 to 10) | the tests of M12 WP-09 (planned) |
+| Elevation of privilege | A program with the key of an agent of the organization does more than it was made for (AUTH-08) | One role in named projects, never what no agent holds, keys that run out, a switch that is off at the start (ADR-0029, amendment 2026-12-17) | SEC-MATRIX; the tests of M12 WP-06 (planned) |
+| Information disclosure | A backup is stolen (SEC-20) | Encrypted with a key of its own that the master key wraps; the keys are never in it (ADR-0046, amendment 2026-12-17) | the tests of M12 WP-07 (planned) |
+| Denial of service | The keys of encrypted backups are lost, and the backups with them (SEC-20) | Asked for at the first steps, shown on *Backups* and in the safety check until the keys were exported, and an installation that exists is asked first (the same amendment) | the tests of M12 WP-07 (planned) |
+| Tampering | Pasted text, a comment or a file name steers a summary, a search or a suggestion (AI-11 to AI-14) | None of the uses has a tool that changes something; the text is fenced; every result waits for a click (ADR-0013, amendment 2026-12-17) | TEST-PROMPT-INJECTION; the tests of M12 WP-10 (planned) |
+| Denial of service | Somebody runs up the bill of the AI provider (AI-06) | Budgets for each month, judged before a call with the most it may cost (ADR-0013, amendment 2026-12-17) | the tests of M12 WP-10 (planned) |
+
 ### Boundary 4 (operator ↔ data) and the host
 
 | STRIDE | Threat | Mitigation | Proven by |
@@ -691,3 +713,27 @@ M11 stores who wrote, changed, locked, followed and opened documents ([ADR-0051]
 | The name of a held-back file and who added it | Security of the organization | (f) legitimate interest | In the security log, with its period | Administrators |
 
 *Download my data* holds the versions a person wrote with their change notes, their follows, file locks, pins of documents and *Recently opened*. A document sent to an AI provider goes only through the tools, with the asking person's rights, never from a project or restricted folder kept from AI: only the pages and files the question needs, their text cut at a named size and fenced as written by people; the log of tool calls keeps the size, never the text. The virus scanner gets the bytes of each new file; it runs where the organization chooses, and a file found harmful is named in the security log by its document or issue, never by its content.
+
+## Personal data in M12
+
+Decided by [ADR-0053](../adr/0053-company-sign-in.md), [ADR-0054](../adr/0054-restricted-issues-and-see-as.md), [ADR-0055](../adr/0055-webhooks-import-and-export.md) and the amendments of 2026-12-17 of [ADR-0013](../adr/0013-ai.md), [ADR-0044](../adr/0044-download-my-data-and-remove-a-person.md) and [ADR-0045](../adr/0045-keep-and-delete-rules.md). The packages write the marks on their entities. Enforced by: DATA-MARKS.
+
+| Entity | Field | Personal data | Category | Legal basis |
+|--------|-------|---------------|----------|-------------|
+| Link to a company account | provider, its ID of the person, when linked and last used | yes | `identity` | `contract` |
+| Paired group | the two groups | no | – | – |
+| Restriction of an issue | its groups | no | – | – |
+| Look as a person | who looked, as whom, when, the reason | yes | `activity` | `legitimate_interests` |
+| Agent of the organization, webhook | who made or last changed it | yes | `identity` | `contract` |
+| Delivery of a webhook | kind, issue, status, when | no | – | – |
+| Import, exported project | who, when, how many rows | yes | `activity` | `contract` |
+| Use of AI of a person | day, use, tokens, cost | yes | `activity` | `contract` |
+| Remembered consent | person, app, when | yes | `activity` | `contract` |
+
+| Data | Purpose | Legal basis (GDPR Art. 6) | Kept | Where it goes |
+|------|---------|---------------------------|------|--------------|
+| Link to a company account | Signing in | (b) contract | Until it is unlinked or at *Remove a person* | The person; administrators see that a link exists |
+| Looks as a person | Protecting the person and the organization | (f) legitimate interest | In the security log, with its period; the notice as other notifications | The person; readers of the security log |
+| Use of AI of a person | Keeping to the budget | (b) contract | 3 months | The person only; administrators learn only that a limit is reached |
+| What a webhook sends | What the administrator set it up for | (f) legitimate interest | Not kept; the record of a delivery for 7 days | The receiver, without names of people unless switched on |
+| An exported project | The person's task | (b) contract | 7 days | The person who made it |

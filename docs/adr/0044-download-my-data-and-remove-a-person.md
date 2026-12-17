@@ -105,3 +105,13 @@ M11 adds documents ([ADR-0051](0051-documents.md), decision 15; [the M11 plan](.
 - ***Download my data*** (decision 3) holds the versions the person wrote with their change notes, their follows, their file locks, their pins of documents and their *Recently opened*.
 
 Enforced by: DATA-MARKS (the marks and person links of the new entities), ARCH-PERSON-REF; the tests `priv_04_removal_keeps_documents_as_former_user_and_ends_follows_and_file_locks`, `priv_04_the_removal_plan_names_what_stays_of_a_record_it_deletes`, `priv_04_every_part_of_a_deleted_kind_goes_with_it`, `priv_04_removal_deletes_the_persons_recently_opened` and `priv_03_download_my_data_holds_the_versions_and_change_notes_a_person_wrote` (both databases).
+
+## Amendment (2026-12-17, company accounts, looks as a person, AI use)
+
+M12 adds what [the M12 plan](../milestones/M12/README.md) decides ([ADR-0053](0053-company-sign-in.md), [ADR-0054](0054-restricted-issues-and-see-as.md), [ADR-0055](0055-webhooks-import-and-export.md)):
+
+- ***Download my data*** holds the link to the company account (provider, its ID of the person, when linked and last used), who looked at Bugaboo as the person with when and why, the person's own counts of AI use, their remembered consents, and their imports and exports. It still leaves out the tokens and codes of a connected app, which hold only a scrambled secret, a kind and moments that the grant tells already (M10-F210, settled).
+- ***Remove a person*** deletes the link, the counts, the consents and a project export that waits. A new sign-in with the same company account is a new person. Restrictions, webhooks, imports and agents of the organization stay, their maker shown as *Former user …*; membership in the groups of a restriction goes with the person, and the plan of the removal names an issue that nobody could see afterwards.
+- ***Switch off*** refuses a company sign-in too, whatever the provider says.
+
+Enforced by: DATA-MARKS, ARCH-PERSON-REF; the tests `priv_04_removal_deletes_the_link_to_a_company_account` and `auth_04_a_switched_off_person_is_refused_after_a_company_sign_in`.
