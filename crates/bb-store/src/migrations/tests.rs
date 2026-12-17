@@ -438,10 +438,12 @@ async fn two_processes_migrating_at_once_apply_each_migration_once() -> TestResu
 /// long they take together, and gives up once the other one no longer gets on.
 #[tokio::test]
 async fn a_program_waits_only_while_another_goes_on_migrating() {
-    /// How often the lock was asked for, and what came of it, when the migrations recorded at each
-    /// busy answer are `recorded` and the lock is free after `busy` such answers.
-    async fn asked(busy: usize, recorded: &[usize]) -> (usize, bool) {
+    /// How often the lock was asked for, and what came of it, when the caller saw `known`
+    /// migrations last, the migrations recorded at each reading are `recorded` (before the first
+    /// try only when nothing is known) and the lock is free after `busy` busy answers.
+    async fn asked(busy: usize, known: Option<usize>, recorded: &[usize]) -> (usize, bool) {
         let tries = std::cell::Cell::new(0);
+        let reads = std::cell::Cell::new(0);
         let begun = while_others_migrate(
             || {
                 tries.set(tries.get() + 1);
@@ -451,15 +453,56 @@ async fn a_program_waits_only_while_another_goes_on_migrating() {
                     Ok(())
                 })
             },
-            || std::future::ready(recorded[tries.get() - 1]),
+            || {
+                reads.set(reads.get() + 1);
+                std::future::ready(recorded[reads.get() - 1])
+            },
+            known,
         )
         .await;
+        assert_eq!(reads.get(), recorded.len(), "every reading and no other");
         (tries.get(), begun.is_ok())
     }
-    assert_eq!(asked(0, &[]).await, (1, true), "nobody else migrates");
-    assert_eq!(asked(3, &[5, 9, 10]).await, (4, true), "the other goes on");
-    assert_eq!(asked(9, &[5, 9, 9]).await, (3, false), "the other stopped");
-    assert_eq!(asked(9, &[0]).await, (1, false), "no migration was applied");
+    assert_eq!(
+        asked(0, None, &[5]).await,
+        (1, true),
+        "nobody else migrates"
+    );
+    assert_eq!(
+        asked(3, None, &[5, 6, 9, 10]).await,
+        (4, true),
+        "the other goes on"
+    );
+    assert_eq!(
+        asked(9, None, &[5, 6, 6]).await,
+        (2, false),
+        "the other stopped"
+    );
+    assert_eq!(
+        asked(9, None, &[5, 5]).await,
+        (1, false),
+        "the other had stalled"
+    );
+    assert_eq!(
+        asked(9, None, &[0, 0]).await,
+        (1, false),
+        "no migration was applied"
+    );
+    assert_eq!(
+        asked(0, Some(5), &[]).await,
+        (1, true),
+        "a quiet database is not read"
+    );
+    assert_eq!(
+        asked(9, Some(5), &[5]).await,
+        (1, false),
+        "the other stalled after what the caller saw"
+    );
+    assert_eq!(
+        asked(2, Some(5), &[6, 7]).await,
+        (3, true),
+        "the other goes on after what the caller saw"
+    );
 }
 
 #[tokio::test]
@@ -578,6 +621,30 @@ async fn sqlite_runs_in_wal_mode_with_foreign_keys_and_full_sync() -> TestResult
             assert_eq!(database.dialect(), crate::Dialect::Sqlite);
             assert_eq!(database.sqlite_pragmas().await?, ("wal".to_owned(), 1, 2));
         }
+        Ok(())
+    })
+    .await
+}
+
+/// A database where nobody else migrates reads the record of the migrations once for each
+/// migration, inside its transaction, and once more when nothing is left; SQLite reads it once more
+/// before the first try (the count a busy answer is compared with), and PostgreSQL, which never
+/// answers busy, not at all (`while_others_migrate`).
+#[cfg(feature = "testing")]
+#[tokio::test]
+async fn a_quiet_migration_reads_the_record_once_for_each_migration() -> TestResult {
+    each_database("a_quiet_migration_reads_the_record", async |db| {
+        let database = Database::connect(db.url()).await?;
+        let dialect = database.dialect();
+        let read = crate::db::Statement::Select(&record::applied_query())
+            .build(dialect)
+            .0;
+        database.capture_statements();
+        let applied = database.migrate(at(0)).await?;
+        let (_, texts) = database.take_statements();
+        let reads = texts.iter().filter(|text| **text == read).count();
+        let before_the_first = usize::from(dialect == crate::Dialect::Sqlite);
+        assert_eq!(reads, applied.len() + 1 + before_the_first, "{dialect:?}");
         Ok(())
     })
     .await

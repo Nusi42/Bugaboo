@@ -94,8 +94,10 @@ impl Upkeep {
 }
 
 /// Runs `attempt` and tries it again while SQLite answers that the database is locked and
-/// `again()` allows it, `most` times at most with `wait` between: the one loop for a locked
-/// database (opening a new file, and a write while the upkeep holds the lock).
+/// `again()` allows it, `most` times at most with `wait` between: the loop for a locked database
+/// while one change waits (opening a new file, and a write while the upkeep holds the lock). A
+/// program that waits for another one to finish migrating has its own loop, which counts
+/// migrations instead of tries (`while_others_migrate` in `migrations`).
 pub(super) async fn while_locked<T, Fut>(
     most: u32,
     wait: Duration,

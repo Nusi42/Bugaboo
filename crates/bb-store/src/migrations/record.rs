@@ -47,7 +47,7 @@ impl Database {
     }
 }
 
-fn applied_query() -> sea_query::SelectStatement {
+pub(super) fn applied_query() -> sea_query::SelectStatement {
     let mut select = Query::select();
     select
         .columns([

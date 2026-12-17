@@ -79,7 +79,7 @@ impl Database {
     }
 
     async fn due_of(&self, list: &[Definition]) -> Result<Due, StoreError> {
-        let mut transaction = self.begin_migrating().await?;
+        let mut transaction = self.begin_migrating(None).await?;
         // Under the lock of the migrations, like every change of the schema: two programs that
         // start at once on PostgreSQL would otherwise both make the record table.
         transaction.advisory_lock(LockClass::Migration, 0).await?;

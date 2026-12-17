@@ -19,7 +19,7 @@ pub(crate) enum Statement<'a> {
 }
 
 impl Statement<'_> {
-    pub(super) fn build(&self, dialect: Dialect) -> (String, SqlxValues) {
+    pub(crate) fn build(&self, dialect: Dialect) -> (String, SqlxValues) {
         match (self, dialect) {
             (Self::Select(query), Dialect::Sqlite) => query.build_sqlx(SqliteQueryBuilder),
             (Self::Select(query), Dialect::Postgres) => query.build_sqlx(PostgresQueryBuilder),

@@ -374,12 +374,18 @@ impl Database {
     }
 
     /// Starts a transaction that looks at or changes the schema, after every other program that
-    /// migrates this database now ([`while_others_migrate`]).
-    async fn begin_migrating(&self) -> Result<Transaction, StoreError> {
+    /// migrates this database now ([`while_others_migrate`]). `known` is the number of recorded
+    /// migrations the caller saw last, if it saw it; PostgreSQL never answers busy, so there no
+    /// number is read at all.
+    async fn begin_migrating(&self, known: Option<usize>) -> Result<Transaction, StoreError> {
+        if self.dialect() == crate::Dialect::Postgres {
+            return self.begin().await;
+        }
         while_others_migrate(
             || self.begin(),
             // A record that cannot be read is not made yet: nothing was applied.
             || async { self.applied_migrations().await.map_or(0, |list| list.len()) },
+            known,
         )
         .await
     }
@@ -392,10 +398,11 @@ impl Database {
         now: Timestamp,
     ) -> Result<Vec<i64>, StoreError> {
         let mut done = Vec::new();
+        let mut known = None;
         loop {
             // One transaction for each migration, so a failure keeps the ones before it.
-            let mut transaction = self.begin_migrating().await?;
-            let applied = apply_next(
+            let mut transaction = self.begin_migrating(known).await?;
+            let (recorded, applied) = apply_next(
                 &mut transaction,
                 migrations,
                 &|version| version <= last,
@@ -403,6 +410,7 @@ impl Database {
             )
             .await?;
             transaction.commit().await?;
+            known = Some(recorded);
             match applied {
                 Some(version) => done.push(version),
                 None => return Ok(done),
@@ -412,7 +420,10 @@ impl Database {
 }
 
 /// Tries `begin` again when the database stayed busy, for as long as the number of migrations
-/// `recorded` grows.
+/// `recorded` grows. It is read only on a busy answer and compared with `known`, the number the
+/// caller saw last (after its own migration before, at no cost); a caller that saw none has it
+/// read once before the first try. So a program that stalled while migrating costs one busy wait,
+/// not two, and a quiet database no statement for each migration.
 ///
 /// A program that migrates a SQLite file takes the write lock again right after each migration, and
 /// SQLite asks for the lock only now and then, so another one may be passed by until all are
@@ -421,12 +432,16 @@ impl Database {
 async fn while_others_migrate<T, Begun, Recorded>(
     begin: impl Fn() -> Begun,
     recorded: impl Fn() -> Recorded,
+    known: Option<usize>,
 ) -> Result<T, StoreError>
 where
     Begun: Future<Output = Result<T, StoreError>>,
     Recorded: Future<Output = usize>,
 {
-    let mut known = 0;
+    let mut known = match known {
+        Some(known) => known,
+        None => recorded().await,
+    };
     loop {
         match begin().await {
             Err(StoreError::Busy) => {
@@ -451,7 +466,7 @@ pub(crate) async fn migrate_only_in(
     now: Timestamp,
 ) -> Result<Vec<i64>, StoreError> {
     let mut done = Vec::new();
-    while let Some(version) = apply_next(
+    while let (_, Some(version)) = apply_next(
         transaction,
         ALL,
         &|version| versions.contains(&version),
@@ -488,13 +503,14 @@ fn is_applied(applied: &[MigrationRecord], version: i64) -> bool {
 }
 
 /// Applies the oldest migration of `list` that is `wanted` and not applied yet, inside
-/// `transaction`, and returns its number; `None` when there is none.
+/// `transaction`, and returns its number (`None` when there is none) with the number of migrations
+/// recorded once the transaction is committed.
 async fn apply_next(
     transaction: &mut Transaction,
     list: &[Definition],
     wanted: &(dyn Fn(i64) -> bool + Sync),
     now: Timestamp,
-) -> Result<Option<i64>, StoreError> {
+) -> Result<(usize, Option<i64>), StoreError> {
     transaction.advisory_lock(LockClass::Migration, 0).await?;
     transaction.execute_schema(&record_table()).await?;
     let applied = read_applied(transaction).await?;
@@ -506,7 +522,7 @@ async fn apply_next(
         })
         .min_by_key(|definition| definition.version)
     else {
-        return Ok(None);
+        return Ok((applied.len(), None));
     };
     for step in next.steps()? {
         match step {
@@ -533,7 +549,7 @@ async fn apply_next(
         }
     }
     record(transaction, next, now).await?;
-    Ok(Some(next.version))
+    Ok((applied.len() + 1, Some(next.version)))
 }
 
 #[cfg(test)]
