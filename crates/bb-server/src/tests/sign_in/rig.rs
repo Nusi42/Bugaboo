@@ -25,7 +25,7 @@ use bb_core::id::{EntityId, EventId, GroupId, RoleId, UserId};
 use bb_core::settings::{AGENTS_ENABLED, AI_APPS_ENABLED, SettingValue};
 use bb_core::technical::TechnicalName;
 use bb_files::{PreviewCommand, StoredFiles};
-use bb_store::{AuthStorage, Database, LogSeal, SettingChange};
+use bb_store::{AuthStorage, Database, LogSeal};
 use bb_testing::{Failure, TestDatabase};
 use jiff::Timestamp;
 
@@ -511,32 +511,7 @@ impl Rig {
     }
 
     async fn put_setting(&self, key: &str, value: SettingValue) -> Result<(), Failure> {
-        let mut ids = SystemIds;
-        let event = DomainEvent {
-            id: EventId::generate(&mut ids)?,
-            time: self.clock_now(),
-            actor: Actor::System,
-            channel: Channel::System,
-            entity: EntityRef {
-                kind: EntityKind::new("setting")?,
-                id: EntityId::from_bytes(bb_auth::stable_id("setting", key))?,
-            },
-            changes: vec![],
-            reason: None,
-            run: None,
-        };
-        self.database
-            .set_setting(
-                &event,
-                &SettingChange {
-                    key: key.to_owned(),
-                    scope: bb_core::settings::Scope::Organization,
-                    value,
-                    locked: false,
-                },
-            )
-            .await?;
-        Ok(())
+        crate::wiring::tests::put_setting(&self.database, self.clock_now(), key, value).await
     }
 
     /// The use cases as the HTTP layer sees them.

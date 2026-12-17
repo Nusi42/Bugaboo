@@ -9,7 +9,7 @@ use bb_core::security_log::Digest;
 use jiff::Timestamp;
 
 use super::fake::{FakeError, FakeStore, Tx};
-use crate::backups::{BackupFile, BackupFiles, BackupStore, KeepLease};
+use crate::backups::{BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease};
 use crate::ports::BoxFuture;
 
 impl BackupStore for FakeStore {
@@ -69,6 +69,7 @@ impl BackupFiles for MemoryBackups {
         files.push(BackupFile {
             name: name.clone(),
             size: 100,
+            folder: BackupFolder::OfTheSettings,
         });
         Box::pin(async move {
             Ok(CreatedFile {
@@ -91,12 +92,12 @@ impl BackupFiles for MemoryBackups {
     fn delete(
         &self,
         _folder: Option<String>,
-        name: BackupName,
+        file: BackupFile,
     ) -> BoxFuture<'_, std::io::Result<()>> {
         self.files
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .retain(|file| file.name != name);
+            .retain(|kept| *kept != file);
         Box::pin(async { Ok(()) })
     }
 

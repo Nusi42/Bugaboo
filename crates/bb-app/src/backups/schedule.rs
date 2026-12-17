@@ -5,7 +5,6 @@
 //! period of the security log; of the backups made before an upgrade the newest
 //! `backups.keep-before-upgrade`; a name Bugaboo does not read never).
 
-use bb_core::backup::name::Purpose;
 use bb_core::backup::rotation::{Keep, to_delete};
 use bb_core::backup::run::BackupMaker;
 use bb_core::settings::{
@@ -13,7 +12,6 @@ use bb_core::settings::{
     SECURITY_LOG_KEEP_DAYS,
 };
 use bb_core::wording::region::Region;
-use jiff::tz::TimeZone;
 
 use super::KeepLease;
 use crate::auth::{AppError, AuthStore, Ctx};
@@ -79,43 +77,22 @@ impl<S: AuthStore> Ctx<'_, S> {
         };
         // The days and weeks of the organization's time zone.
         let zone = Region::of(&layers).zone().clone();
+        // Every backup of the installation follows one rotation, also one that lies in the backups
+        // folder of the data folder while the setting names another folder (ADR-0046).
         let folder = self.backups_folder().await?;
-        let mut deleted = self.prune_in(folder.clone(), keep, &zone, None).await?;
-        // A new program makes its backup before an upgrade in the backups folder of the data
-        // folder, whatever folder the setting names (ADR-0046, decision 5): there only those go.
-        if folder.is_some() {
-            deleted += self
-                .prune_in(None, keep, &zone, Some(Purpose::BeforeUpgrade))
-                .await?;
-        }
-        Ok(deleted)
-    }
-
-    /// Deletes in `folder` what the rotation no longer keeps, of the backups made for `only` when
-    /// it is given, and says how many.
-    async fn prune_in(
-        &self,
-        folder: Option<String>,
-        keep: Keep,
-        zone: &TimeZone,
-        only: Option<Purpose>,
-    ) -> Result<usize, AppError> {
-        let files = self
-            .services
-            .backups
+        let backups = &self.services.backups;
+        let files = backups
             .list(folder.clone())
             .await
             .map_err(|error| io(&error))?;
-        let names: Vec<_> = files
-            .into_iter()
-            .map(|file| file.name)
-            .filter(|name| only.is_none_or(|purpose| name.purpose == purpose))
-            .collect();
+        let names: Vec<_> = files.iter().map(|file| file.name.clone()).collect();
+        let gone = to_delete(&names, keep, &zone, self.now());
+        // By its place in the list, not by its name: both folders may hold a file of one name.
+        let goes = |at: usize| gone.iter().any(|gone| std::ptr::eq(*gone, &names[at]));
         let mut deleted = 0;
-        for name in to_delete(&names, keep, zone, self.now()) {
-            self.services
-                .backups
-                .delete(folder.clone(), name.clone())
+        for (_, file) in files.into_iter().enumerate().filter(|(at, _)| goes(*at)) {
+            backups
+                .delete(folder.clone(), file)
                 .await
                 .map_err(|error| io(&error))?;
             deleted += 1;

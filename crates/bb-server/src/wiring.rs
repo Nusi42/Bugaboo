@@ -31,7 +31,7 @@ use bb_store::{AuthStorage, Database, LogSeal};
 
 use bb_store::backup::{FolderBackups, FolderOf, RuntimePause};
 
-use crate::cli::backup::{backup_folder, places, record_made};
+use crate::cli::backup::{folder_of_the_settings, places, record_made};
 use crate::config::{Settings, TlsMode};
 use crate::data_folder::{DataFolder, protect_key_files};
 use crate::probe::{HostPaths, Probe, database_kind};
@@ -119,18 +119,8 @@ pub(crate) fn server_backups(
     files: Arc<StoredFiles>,
 ) -> FolderBackups {
     let places = places(&data, data.backups(), keys, files);
-    // A named folder is refused when it lies on another computer: the server would sign in there
-    // and copy the whole database there (ADR-0046).
     let folder_of: FolderOf = Arc::new(move |named| {
-        if let Some(named) = named
-            && (!bb_core::settings::is_local_folder(named)
-                || crate::system::on_another_computer(std::path::Path::new(named)))
-        {
-            return Err(std::io::Error::other(
-                message::backups_folder_not_local(named).render(),
-            ));
-        }
-        backup_folder(&data, named.map(std::path::Path::new))
+        folder_of_the_settings(&data, named)
             .map_err(|error| std::io::Error::other(error.to_string()))
     });
     FolderBackups::new(database, places, folder_of).judging_elsewhere(Arc::new(|folder| {

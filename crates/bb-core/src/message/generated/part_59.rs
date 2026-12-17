@@ -282,8 +282,8 @@ pub fn agents_accepted_line(values: AgentsAcceptedLine<'_>) -> Message {
 /// The values of the message `backups.listed`, by name.
 #[derive(Clone, Copy)]
 pub struct BackupsListed<'a> {
-    /// The value of `{name}`.
-    pub name: &'a dyn std::fmt::Display,
+    /// The value of `{path}`.
+    pub path: &'a dyn std::fmt::Display,
     /// The value of `{size}`.
     pub size: &'a dyn std::fmt::Display,
 }
@@ -294,7 +294,7 @@ pub fn backups_listed(values: BackupsListed<'_>) -> Message {
     Message::with_arguments(
         MessageKey::new("backups.listed"),
         vec![
-            ("name", Value::Text(values.name.to_string())),
+            ("path", Value::Text(values.path.to_string())),
             ("size", Value::Text(values.size.to_string())),
         ],
     )

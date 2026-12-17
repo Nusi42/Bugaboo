@@ -6,6 +6,11 @@ use std::path::Path;
 use axum::Router;
 use axum::http::StatusCode;
 use bb_api::{Options, router};
+use bb_app::context::SystemIds;
+use bb_core::event::{Actor, Channel, DomainEvent, EntityKind, EntityRef};
+use bb_core::id::{EntityId, EventId};
+use bb_core::settings::{Scope, SettingValue};
+use bb_store::{Database, SettingChange};
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::Value;
 
@@ -254,4 +259,39 @@ fn qry_01_the_server_builds_the_search_language_with_the_round_trip_guard() {
     // the module of the browser builds without the guard (ADR-0005, amendment M5, decision 8).
     let on = std::hint::black_box(bb_app::search::ROUND_TRIP_GUARD);
     assert!(on);
+}
+
+/// Stores `value` as the organization's own for the setting `key`, past the use cases and their
+/// rights.
+pub(crate) async fn put_setting(
+    database: &Database,
+    now: jiff::Timestamp,
+    key: &str,
+    value: SettingValue,
+) -> Result<(), Failure> {
+    let event = DomainEvent {
+        id: EventId::generate(&mut SystemIds)?,
+        time: now,
+        actor: Actor::System,
+        channel: Channel::System,
+        entity: EntityRef {
+            kind: EntityKind::new("setting")?,
+            id: EntityId::from_bytes(bb_auth::stable_id("setting", key))?,
+        },
+        changes: vec![],
+        reason: None,
+        run: None,
+    };
+    database
+        .set_setting(
+            &event,
+            &SettingChange {
+                key: key.to_owned(),
+                scope: Scope::Organization,
+                value,
+                locked: false,
+            },
+        )
+        .await?;
+    Ok(())
 }

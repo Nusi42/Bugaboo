@@ -1394,7 +1394,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "backups.folder-not-private",
         "The folder {path} can be opened by other accounts on this computer. Choose a folder that only you can open, so the backup is not left where others can copy it.",
     ),
-    ("backups.listed", "{name} ({size} bytes)"),
+    ("backups.listed", "{path} ({size} bytes)"),
     ("backups.none", "There are no backups in {path}."),
     ("board.announce-can-go", "{key} can go here"),
     ("board.announce-column", "{column}: {note}"),
@@ -1661,7 +1661,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "cli.about.backup-list",
-        "List the backups in the folder of the backups",
+        "List the backups in the folder of the settings and in the data folder",
     ),
     (
         "cli.about.files",
@@ -1756,7 +1756,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "cli.help.backup-to",
-        "The folder to put the backup into, instead of the backups folder of the data folder. Only you may be able to open it",
+        "The folder to put the backup into, instead of the folder the settings name. Only you may be able to open it",
     ),
     (
         "cli.help.config",

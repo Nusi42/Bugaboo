@@ -14,7 +14,7 @@ use super::scenarios::{Added, measured, token};
 use super::world::{Outcome, World};
 use crate::auth::AppError;
 use crate::backups::{
-    BackupFile, Backups, CreateBackup, ListBackupsQuery, create_backup, list_backups,
+    BackupFile, BackupFolder, Backups, CreateBackup, ListBackupsQuery, create_backup, list_backups,
 };
 use crate::jobs::JobKind;
 use crate::settings::{ChangeSetting, SettingsScope, change_setting};
@@ -291,6 +291,43 @@ async fn ops_07_a_backup_made_by_hand_stays_its_days_through_the_rounds() -> Out
 }
 
 #[tokio::test]
+async fn ops_07_backups_left_in_the_data_folder_are_listed_and_part_of_the_rotation() -> Outcome {
+    let world = World::new().await?;
+    set_folder(&world, "D:\\Backups\\Bugaboo").await?;
+    // Two of one day and of one name, one in each folder, and an older one in the data folder: what
+    // the command line left there before it wrote into the folder of the settings.
+    let start = Timestamp::from_second(world.ctx().now().as_second())?;
+    let older = Timestamp::from_second(start.as_second() - 60)?;
+    let file = |moment, folder| BackupFile {
+        name: BackupName::new(Purpose::Regular, moment, "0.7.0"),
+        size: 1,
+        folder,
+    };
+    let kept = file(start, BackupFolder::OfTheSettings);
+    world
+        .backups
+        .files
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .extend([
+            kept.clone(),
+            file(start, BackupFolder::OfTheDataFolder),
+            file(older, BackupFolder::OfTheDataFolder),
+        ]);
+    assert_eq!(listed(&world).await?.files.len(), 3);
+    assert_eq!(world.ctx().prune_backups().await?, 2);
+    // The newest of the day stays, and the file of the same name elsewhere took nothing with it.
+    let left = world
+        .backups
+        .files
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .clone();
+    assert_eq!(left, [kept]);
+    Ok(())
+}
+
+#[tokio::test]
 async fn ops_07_the_backup_before_a_restore_stays_for_the_keep_period_of_the_security_log()
 -> Outcome {
     let world = World::new().await?;
@@ -303,6 +340,7 @@ async fn ops_07_the_backup_before_a_restore_stays_for_the_keep_period_of_the_sec
         .push(BackupFile {
             name: BackupName::new(Purpose::BeforeRestore, start, "0.6.0"),
             size: 1,
+            folder: BackupFolder::OfTheSettings,
         });
     let before_restore = |world: &World| {
         names(&world.backups)
@@ -342,6 +380,7 @@ async fn ops_07_a_rotation_that_deletes_many_backups_queues_no_backup() -> Outco
                     "0.6.0",
                 ),
                 size: 1,
+                folder: BackupFolder::OfTheSettings,
             });
         }
     }

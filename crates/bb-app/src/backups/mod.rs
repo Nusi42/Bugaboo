@@ -31,11 +31,14 @@ use bb_policy::{Authorized, Masked, PeopleContext, Permission, PersonRef, Place}
 use jiff::Timestamp;
 use serde_json::{Value, json};
 
-pub use ports::{BackupFile, BackupFiles, BackupStore, KeepLease, NoBackupFiles, StoredFileCopies};
+pub use ports::{
+    BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease, NoBackupFiles, StoredFileCopies,
+};
 
 use crate::auth::{AppError, AuthStore, Ctx, SecurityEvent, Stops, by, change_failed, internal};
 use crate::jobs::JobKind;
 use crate::projects::Why;
+use crate::settings::SettingsStore;
 
 /// The keys of the payload of the job that makes a backup asked for (`backups.now`).
 mod payload {
@@ -64,7 +67,7 @@ pub struct CreateBackup {
     pub session_token: String,
 }
 
-/// A backup file in the folder of the backups.
+/// A backup file in one of the folders of the backups.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BackupItem {
     /// Its name, with its moment and the version that created it.
@@ -304,6 +307,17 @@ fn asked_of(newest: Option<Job>, runs: &[BackupRun]) -> Option<AskedBackup> {
     })
 }
 
+/// The folder the setting `backups.folder` names, or `None` for the backups folder of the data
+/// folder: the one reading of the setting, for the server and for the command line.
+///
+/// # Errors
+/// The error of the store.
+pub async fn backups_folder_of<S: SettingsStore>(store: &S) -> Result<Option<String>, S::Error> {
+    let layers = store.setting_layers(None, None).await?;
+    let folder = layers.text(&BACKUPS_FOLDER);
+    Ok((!folder.trim().is_empty()).then(|| folder.trim().to_owned()))
+}
+
 impl<S: AuthStore> Ctx<'_, S> {
     /// Refuses a folder for backups that the system says lies on a share of another computer (a
     /// mapped network drive, a mounted share), which the format of the setting cannot see in the
@@ -330,9 +344,9 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// The folder the setting names, or `None` for the backups folder of the data folder.
     pub(crate) async fn backups_folder(&self) -> Result<Option<String>, AppError> {
-        let layers = self.setting_layers_of(None).await?;
-        let folder = layers.text(&BACKUPS_FOLDER);
-        Ok((!folder.trim().is_empty()).then(|| folder.trim().to_owned()))
+        backups_folder_of(self.store())
+            .await
+            .map_err(|error| internal::<S>(&error))
     }
 
     /// A new ID for the record of a backup.

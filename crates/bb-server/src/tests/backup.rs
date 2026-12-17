@@ -14,6 +14,8 @@ use bb_testing::s3::FakeS3;
 
 use super::*;
 use crate::file_storage::check_mark;
+use crate::wiring::tests::put_setting;
+use bb_store::backup::backups_in;
 
 fn backup_args(store: &StoreArgs) -> BackupArgs {
     BackupArgs {
@@ -21,6 +23,18 @@ fn backup_args(store: &StoreArgs) -> BackupArgs {
         to: None,
         command: None,
     }
+}
+
+/// Names `folder` in the setting of the folder of the backups.
+async fn name_backups_folder(store: &StoreArgs, folder: &Path) -> TestResult {
+    put_setting(
+        &opened(store).await?.1.database,
+        Timestamp::now(),
+        bb_core::settings::BACKUPS_FOLDER.definition().key(),
+        bb_core::settings::SettingValue::Text(folder.to_string_lossy().into_owned()),
+    )
+    .await?;
+    Ok(())
 }
 
 #[tokio::test]
@@ -45,6 +59,37 @@ async fn ops_07_the_commands_back_up_list_and_restore_an_installation() -> TestR
     // The backup of the present is there beside the one restored, and the log still verifies.
     assert_eq!(backups_in(&data.backups())?.len(), 2);
     super::super::secrets::verify_security_log(&store).await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn ops_07_the_command_line_writes_into_the_folder_of_the_settings() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    let (store, data) = installation(folder.path()).await?;
+    // What the command left in the data folder while no folder was named.
+    backup(&backup_args(&store)).await?;
+    let named = folder.path().join("named");
+    name_backups_folder(&store, &named).await?;
+    backup(&backup_args(&store)).await?;
+    assert_eq!(backups_in(&named)?.len(), 1);
+    assert_eq!(backups_in(&data.backups())?.len(), 1);
+    // Both are found together, each once, also when the setting names the data folder's own.
+    assert_eq!(backups_of(&named, &data.backups())?.len(), 2);
+    assert_eq!(backups_of(&data.backups(), &data.backups())?.len(), 1);
+    // A folder given on the command line still wins.
+    let given = folder.path().join("given");
+    backup(&BackupArgs {
+        to: Some(given.clone()),
+        ..backup_args(&store)
+    })
+    .await?;
+    assert_eq!(backups_in(&given)?.len(), 1);
+    assert_eq!(backups_in(&named)?.len(), 1);
+    // A share of another computer is refused here as it is by the server.
+    let error = folder_of_the_settings(&data, Some("//fileserver/backups"))
+        .err()
+        .ok_or("a backup may go to a share")?;
+    assert!(error.to_string().contains("another computer"), "{error:#}");
     Ok(())
 }
 

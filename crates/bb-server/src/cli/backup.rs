@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use anyhow::anyhow;
-use bb_app::backups::record_backup_run;
+use bb_app::backups::{backups_folder_of, record_backup_run};
 use bb_app::context::SystemIds;
 use bb_core::backup::manifest::BackupProblem;
 use bb_core::backup::run::{BackupEvent, BackupMaker, BackupRun, CreatedFile};
@@ -15,7 +15,7 @@ use bb_core::id::{BackupId, EventId};
 use bb_core::message::{self, Message};
 use bb_files::StoredFiles;
 use bb_store::backup::{
-    BackupPlaces, RestoreFailure, RestoreInput, RestoreReport, RestoreTarget, backups_in,
+    BackupPlaces, RestoreFailure, RestoreInput, RestoreReport, RestoreTarget, backups_of,
 };
 use bb_store::{AuthStorage, KeyRing, LogSeal, OpenMode, StoreError};
 use clap::{Args, Subcommand};
@@ -89,22 +89,52 @@ pub(crate) fn backup_folder(data: &DataFolder, to: Option<&Path>) -> anyhow::Res
     Ok(folder.to_path_buf())
 }
 
+/// The folder the setting `backups.folder` names (`named`), as [`backup_folder`] prepares it, or
+/// the backups folder of the data folder. A folder on another computer is refused: the server
+/// would sign in there and copy the whole database there (ADR-0046).
+pub(crate) fn folder_of_the_settings(
+    data: &DataFolder,
+    named: Option<&str>,
+) -> anyhow::Result<PathBuf> {
+    if let Some(named) = named
+        && (!bb_core::settings::is_local_folder(named)
+            || crate::system::on_another_computer(Path::new(named)))
+    {
+        return Err(anyhow!(message::backups_folder_not_local(named).render()));
+    }
+    backup_folder(data, named.map(Path::new))
+}
+
 /// `bugaboo backup` and `bugaboo backup list`.
 pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
     let (settings, store) = open(&args.store, "backup", None).await?;
     let data = DataFolder::existing(&settings.data_dir)
         .ok_or_else(|| anyhow!(message::cli_no_data(settings.data_dir.display()).render()))?;
-    let folder = backup_folder(&data, args.to.as_deref())?;
+    let storage = AuthStorage::new(
+        store.database.clone(),
+        Arc::clone(&store.keys),
+        store.seal.clone(),
+    );
+    let folder = match &args.to {
+        Some(to) => backup_folder(&data, Some(to))?,
+        None => folder_of_the_settings(&data, backups_folder_of(&storage).await?.as_deref())?,
+    };
     if matches!(args.command, Some(BackupCommand::List)) {
-        let found = backups_in(&folder)?;
+        // A folder given is listed alone; the folder of the settings with what lies in the data
+        // folder beside it.
+        let beside = args
+            .to
+            .as_ref()
+            .map_or_else(|| data.backups(), |_| folder.clone());
+        let found = backups_of(&folder, &beside)?;
         if found.is_empty() {
             output::line(&message::backups_none(folder.display()).render());
         }
-        for (name, _, size) in found {
+        for (file, path) in found {
             output::line(
                 &message::backups_listed(message::BackupsListed {
-                    name: &name.to_string(),
-                    size: &size_of(size),
+                    path: &path.display(),
+                    size: &size_of(file.size),
                 })
                 .render(),
             );
@@ -123,7 +153,6 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
         )
         .await
         .map_err(|error| anyhow!(message::backups_failed(error).render()))?;
-    let storage = AuthStorage::new(store.database, store.keys, store.seal);
     record_made(&storage, &created.file, maker, now).await?;
     output::line(
         &message::backups_created(message::BackupsCreated {

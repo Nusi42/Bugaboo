@@ -3,13 +3,13 @@
 //! that never finished left behind. The server and the developer tool that makes the sample
 //! organization (`bb-sample`) both use this one adapter; only the choice of the folder is theirs.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use bb_app::agent_work::Pause;
-use bb_app::backups::{BackupFile, BackupFiles, KeepLease};
+use bb_app::backups::{BackupFile, BackupFiles, BackupFolder, KeepLease};
 use bb_app::ports::BoxFuture;
-use bb_core::backup::name::{BackupName, Purpose};
+use bb_core::backup::name::Purpose;
 use bb_core::backup::run::CreatedFile;
 use jiff::Timestamp;
 
@@ -64,6 +64,31 @@ impl FolderBackups {
         let folder_of = Arc::clone(&self.folder_of);
         on_disk(move || folder_of(named.as_deref())).await
     }
+}
+
+/// Every backup of an installation with its file, newest first: those in `of_the_settings`, the
+/// folder new backups go into, and those in `of_the_data_folder`, its backups folder, each file
+/// once when the two are one folder. Blocking.
+///
+/// # Errors
+/// Fails when one of the folders cannot be read.
+pub fn backups_of(
+    of_the_settings: &Path,
+    of_the_data_folder: &Path,
+) -> Result<Vec<(BackupFile, PathBuf)>, StoreError> {
+    let mut folders = vec![(BackupFolder::OfTheSettings, of_the_settings)];
+    if of_the_settings.canonicalize().map_err(io)?
+        != of_the_data_folder.canonicalize().map_err(io)?
+    {
+        folders.push((BackupFolder::OfTheDataFolder, of_the_data_folder));
+    }
+    let mut found = Vec::new();
+    for (folder, path) in folders {
+        let files = backups_in(path)?.into_iter();
+        found.extend(files.map(|(name, path, size)| (BackupFile { name, size, folder }, path)));
+    }
+    found.sort_by_key(|(file, _)| std::cmp::Reverse(file.name.moment));
+    Ok(found)
 }
 
 /// Runs file work on a blocking thread of the runtime ([`blocking`]), with the errors of the port.
@@ -125,23 +150,28 @@ impl BackupFiles for FolderBackups {
 
     fn list(&self, folder: Option<String>) -> BoxFuture<'_, std::io::Result<Vec<BackupFile>>> {
         Box::pin(async move {
-            let folder = self.folder(folder).await?;
-            let found = on_disk(move || backups_in(&folder).map_err(|error| plain(&error))).await?;
-            Ok(found
-                .into_iter()
-                .map(|(name, _, size)| BackupFile { name, size })
-                .collect())
+            let of_the_settings = self.folder(folder).await?;
+            let of_the_data_folder = self.folder(None).await?;
+            let found = on_disk(move || {
+                backups_of(&of_the_settings, &of_the_data_folder).map_err(|error| plain(&error))
+            })
+            .await?;
+            Ok(found.into_iter().map(|(file, _)| file).collect())
         })
     }
 
     fn delete(
         &self,
         folder: Option<String>,
-        name: BackupName,
+        file: BackupFile,
     ) -> BoxFuture<'_, std::io::Result<()>> {
         Box::pin(async move {
-            let file = self.folder(folder).await?.join(name.to_string());
-            on_disk(move || std::fs::remove_file(file)).await
+            let folder = match file.folder {
+                BackupFolder::OfTheSettings => self.folder(folder).await?,
+                BackupFolder::OfTheDataFolder => self.folder(None).await?,
+            };
+            let path = folder.join(file.name.to_string());
+            on_disk(move || std::fs::remove_file(path)).await
         })
     }
 

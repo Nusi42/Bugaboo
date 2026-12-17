@@ -32,13 +32,26 @@ pub trait StoredFileCopies: Send + Sync {
     -> BoxFuture<'a, std::io::Result<()>>;
 }
 
-/// A backup file in the folder of the backups.
+/// Which of the two folders of an installation a backup lies in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BackupFolder {
+    /// The one new backups go into: the folder the setting `backups.folder` names, or the backups
+    /// folder of the data folder when it names none.
+    OfTheSettings,
+    /// The backups folder of the data folder while the setting names another one: the backups made
+    /// before an upgrade, and what was made there before the setting was changed.
+    OfTheDataFolder,
+}
+
+/// A backup file in one of the folders of the backups.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct BackupFile {
     /// Its name.
     pub name: BackupName,
     /// Its size in bytes.
     pub size: u64,
+    /// Where it lies.
+    pub folder: BackupFolder,
 }
 
 /// What a job asks while a piece of its work may take longer than its lease, so the job keeps its
@@ -95,14 +108,15 @@ pub trait BackupFiles: Send + Sync {
         keep: Option<KeepLease<'a>>,
     ) -> BoxFuture<'a, std::io::Result<CreatedFile>>;
 
-    /// The backups in the folder whose names Bugaboo reads, newest first.
+    /// The backups whose names Bugaboo reads, newest first: those in the folder and, when it names
+    /// another one, those in the backups folder of the data folder too, each file once.
     fn list(&self, folder: Option<String>) -> BoxFuture<'_, std::io::Result<Vec<BackupFile>>>;
 
-    /// Deletes a backup of the folder.
+    /// Deletes a backup that [`Self::list`] gave for the same `folder`.
     fn delete(
         &self,
         folder: Option<String>,
-        name: BackupName,
+        file: BackupFile,
     ) -> BoxFuture<'_, std::io::Result<()>>;
 
     /// Deletes from the folder what a backup that never finished left behind (the program was
@@ -147,7 +161,7 @@ impl BackupFiles for NoBackupFiles {
     fn delete(
         &self,
         _folder: Option<String>,
-        _name: BackupName,
+        _file: BackupFile,
     ) -> BoxFuture<'_, std::io::Result<()>> {
         Box::pin(async { none() })
     }
