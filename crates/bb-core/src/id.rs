@@ -1,6 +1,8 @@
 //! IDs: one newtype per kind of record (ADR-0021, coding-standards §3). Records are `UUIDv7`
 //! inside, so they sort by creation time; a person's ID is a random `UUIDv4`, so it says nothing
-//! about when the account was made (ADR-0015, amendment M1).
+//! about when the account was made (ADR-0015, amendment M1). An agent of the organization acts with
+//! an account of its own, whose ID is a `UUIDv8` made from the ID of the agent, so no person can
+//! have it ([`UserId::of_agent`], ADR-0029).
 //!
 //! No ID is made from the clock or the system's randomness here: this crate does no I/O and builds
 //! for WebAssembly (ARCH-WASM). The caller passes the time and the random bytes, usually through an
@@ -15,8 +17,24 @@ use jiff::Timestamp;
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use uuid::{Builder, Uuid};
 
-/// The version number that stands for "any version" (for `EntityId`, which names records of every kind).
-const ANY_VERSION: usize = 0;
+/// The UUID version of an ID that sorts by its creation time.
+const ORDERED: usize = 7;
+
+/// The UUID version of an ID that is fully random.
+const RANDOM: usize = 4;
+
+/// The UUID version of the ID of the account of an agent of the organization.
+const ACCOUNT_OF_AN_AGENT: usize = 8;
+
+/// Any version (for `EntityId`, which names records of every kind).
+const ANY_VERSION: &[usize] = &[];
+
+/// These bytes with their UUID version set to `version`: the version is the upper half of the
+/// seventh byte. A version is below 16, so its lowest byte holds it whole.
+const fn with_version(mut bytes: [u8; 16], version: usize) -> [u8; 16] {
+    bytes[6] = (bytes[6] & 0x0F) | ((version.to_le_bytes()[0] & 0x0F) << 4);
+    bytes
+}
 
 /// Why a text, a byte string or a moment is not usable for an ID.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -95,27 +113,28 @@ impl IdSource for SequentialIds {
 
 /// Reads the one spelling IDs have. `Uuid::try_parse` alone would also take braces, URNs and
 /// the form without hyphens.
-fn parse(text: &str, version: usize) -> Result<Uuid, IdError> {
+fn parse(text: &str, versions: &[usize]) -> Result<Uuid, IdError> {
     if text.len() != 36 {
         return Err(IdError::NotAnId);
     }
     check(
         Uuid::try_parse(text).map_err(|_| IdError::NotAnId)?,
-        version,
+        versions,
     )
 }
 
-fn check(uuid: Uuid, version: usize) -> Result<Uuid, IdError> {
-    if version == ANY_VERSION || uuid.get_version_num() == version {
+/// The UUID when it is of one of the `versions` a kind of ID uses; none named is any version.
+fn check(uuid: Uuid, versions: &[usize]) -> Result<Uuid, IdError> {
+    if versions.is_empty() || versions.contains(&uuid.get_version_num()) {
         Ok(uuid)
     } else {
         Err(IdError::WrongVersion)
     }
 }
 
-/// The methods every ID has, whatever its UUID version.
+/// The methods every ID has, whatever its UUID versions.
 macro_rules! id_common {
-    ($name:ident, $version:expr) => {
+    ($name:ident, $versions:expr) => {
         impl crate::plain::sealed::Sealed for $name {}
         impl crate::plain::Plain for $name {}
 
@@ -125,7 +144,7 @@ macro_rules! id_common {
             /// # Errors
             /// Fails when the bytes are not a UUID of the version this kind of ID uses.
             pub fn from_bytes(bytes: [u8; 16]) -> Result<Self, IdError> {
-                check(Uuid::from_bytes(bytes), $version).map(Self)
+                check(Uuid::from_bytes(bytes), $versions).map(Self)
             }
 
             /// The 16 bytes of this ID, as stored.
@@ -151,7 +170,7 @@ macro_rules! id_common {
             type Err = IdError;
 
             fn from_str(text: &str) -> Result<Self, IdError> {
-                parse(text, $version).map(Self)
+                parse(text, $versions).map(Self)
             }
         }
 
@@ -177,7 +196,7 @@ macro_rules! define_ordered_id {
         #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub struct $name(Uuid);
 
-        id_common!($name, 7);
+        id_common!($name, &[ORDERED]);
 
         impl crate::personal::NotPersonal for $name {}
 
@@ -217,11 +236,14 @@ macro_rules! define_ordered_id {
 /// An ID that is fully random (`UUIDv4`) and so carries no time.
 macro_rules! define_random_id {
     ($(#[$doc:meta])* $name:ident) => {
+        define_random_id! { $(#[$doc])* $name, &[RANDOM] }
+    };
+    ($(#[$doc:meta])* $name:ident, $versions:expr) => {
         $(#[$doc])*
         #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
         pub struct $name(Uuid);
 
-        id_common!($name, 4);
+        id_common!($name, $versions);
 
         impl $name {
             /// The ID made from 16 random bytes (6 bits are fixed by the UUID format).
@@ -240,8 +262,37 @@ macro_rules! define_random_id {
 }
 
 define_random_id! {
-    /// The ID of a person's account. Fully random, so it does not reveal when the account was made.
-    UserId
+    /// The ID of an account: of a person, fully random, so it does not reveal when the account was
+    /// made; or of an agent of the organization, which no person answers for (ADR-0029).
+    UserId, &[RANDOM, ACCOUNT_OF_AN_AGENT]
+}
+
+impl UserId {
+    /// The account of an agent of the organization: the one way its ID is made. It stands where a
+    /// record names who did something, and nobody has signed up with it, so a place that does not
+    /// know agents finds no person there.
+    #[must_use]
+    pub const fn of_agent(agent: AgentId) -> Self {
+        Self(Uuid::from_bytes(with_version(
+            agent.to_bytes(),
+            ACCOUNT_OF_AN_AGENT,
+        )))
+    }
+
+    /// The agent of the organization whose account this is; none for a person.
+    #[must_use]
+    pub fn agent(self) -> Option<AgentId> {
+        if self.0.get_version_num() != ACCOUNT_OF_AN_AGENT {
+            return None;
+        }
+        AgentId::from_bytes(with_version(self.to_bytes(), RANDOM)).ok()
+    }
+
+    /// The person whose account this is; none for an agent of the organization.
+    #[must_use]
+    pub fn person(self) -> Option<Self> {
+        self.agent().is_none().then_some(self)
+    }
 }
 
 define_ordered_id! {
@@ -657,6 +708,27 @@ mod tests {
         // A time-ordered ID is not a person ID, and the other way round.
         assert_eq!(
             first.to_string().parse::<ProjectId>(),
+            Err(IdError::WrongVersion)
+        );
+    }
+
+    #[test]
+    fn auth_08_the_account_of_an_agent_is_told_from_every_person() {
+        let mut source = SequentialIds::default();
+        let agent = AgentId::generate(&mut source);
+        let account = UserId::of_agent(agent);
+        assert_eq!(account.agent(), Some(agent));
+        assert_eq!(account.person(), None);
+        // It is stored and read like the ID of a person, and is none.
+        assert_eq!(UserId::from_bytes(account.to_bytes()), Ok(account));
+        assert_eq!(account.to_string().parse::<UserId>(), Ok(account));
+        assert_ne!(account, UserId::from_random(agent.to_bytes()));
+        let person = UserId::generate(&mut source);
+        assert_eq!(person.agent(), None);
+        assert_eq!(person.person(), Some(person));
+        // No other kind of ID takes it.
+        assert_eq!(
+            AgentId::from_bytes(account.to_bytes()),
             Err(IdError::WrongVersion)
         );
     }

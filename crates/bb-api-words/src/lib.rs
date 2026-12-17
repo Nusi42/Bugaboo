@@ -261,7 +261,7 @@ pub mod sec_matrix {
         }
     }
     /// The actors every `tool` line names: nobody, a person with each starting role (who calls with
-    /// a key that may do all they may), a person signed in through an app, and six kinds of agent.
+    /// a key that may do all they may), a person signed in through an app, and seven kinds of agent.
     #[must_use]
     pub fn mcp_actors(role_keys: &[&str]) -> Vec<String> {
         let mut actors = vec![NOBODY.to_owned()];
@@ -275,6 +275,7 @@ pub mod sec_matrix {
                 AGENT_ON_ANOTHER_ISSUE,
                 AGENT_UNDER_A_RULE,
                 AGENT_IN_AN_AI_OFF_PROJECT,
+                AGENT_OF_THE_ORGANIZATION,
             ]
             .map(str::to_owned),
         );
@@ -316,6 +317,10 @@ pub mod sec_matrix {
     pub const KEY_FOR_ANOTHER_PROJECT: &str = "key-for-another-project";
     /// The key of an agent that has no work: it reads only its own record (AI-30).
     pub const AGENT_WITHOUT_WORK: &str = "agent-without-work";
+
+    /// The key of an agent of the organization with the role of an administrator in the project, and
+    /// no work and no person: it does what its role allows, less what no agent holds (AUTH-08).
+    pub const AGENT_OF_THE_ORGANIZATION: &str = "agent-of-the-organization";
 
     /// The actor that holds the starting role with this key.
     #[must_use]

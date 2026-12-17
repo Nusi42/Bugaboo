@@ -28,7 +28,7 @@ pub struct AgentEvent {
     pub key: String,
     /// The ID of the agent.
     pub agent: String,
-    /// The ID of the person the event names as responsible.
+    /// The ID of the person the event names as responsible; empty for an agent of the organization.
     pub person: String,
     /// The run the event belongs to.
     pub run: Option<String>,
@@ -114,7 +114,7 @@ fn collect(facts: &mut AgentFacts, key: &str, event: &DomainEvent) {
         facts.events.push(AgentEvent {
             key: key.to_owned(),
             agent: agent.to_string(),
-            person: person.to_string(),
+            person: person.map(|person| person.to_string()).unwrap_or_default(),
             run: event.run.map(|run| run.to_string()),
         });
     }

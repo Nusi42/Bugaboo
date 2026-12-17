@@ -20,7 +20,29 @@ pub(crate) enum AgentRow {
     OfferedTo,
     MadeBy,
     MadeAt,
+    Purpose,
+    Role,
+    ChangesOfAnImport,
+    ChangedBy,
     Version,
+}
+
+/// Where the role of an agent of the organization counts.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum AgentProjectRow {
+    #[iden = "agent_project"]
+    Table,
+    Agent,
+    Project,
+}
+
+/// The groups of an agent of the organization, which let it pass a restriction.
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum AgentGroupRow {
+    #[iden = "agent_group"]
+    Table,
+    Agent,
+    Group,
 }
 
 stored_tables! {
@@ -38,6 +60,18 @@ stored_tables! {
         OfferedTo => offered_to,
         MadeBy => made_by,
         MadeAt => made_at,
+        Purpose => purpose,
+        Role => role,
+        ChangesOfAnImport => changes_of_an_import,
+        ChangedBy => changed_by,
         Version => version,
+    },
+    AgentProjectRow => bb_core::agent::AgentProject {
+        Agent => agent,
+        Project => project,
+    },
+    AgentGroupRow => bb_core::agent::AgentGroup {
+        Agent => agent,
+        Group => group,
     },
 }

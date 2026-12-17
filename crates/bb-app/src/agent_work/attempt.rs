@@ -44,7 +44,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// The open work of the agent behind the key on the issue.
     pub(super) async fn my_work(&self, token: &str, address: &str) -> Result<Mine, AppError> {
         let actor = self.actor(token).await?;
-        let Some(agent) = actor.agent() else {
+        let Some(agent) = actor.agent_at_work() else {
             return Err(ErrorCode::Forbidden.into());
         };
         let (issue, held) = self.visible_issue(&actor, address).await?;

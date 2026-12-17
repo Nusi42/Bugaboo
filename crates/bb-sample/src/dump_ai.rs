@@ -192,7 +192,10 @@ impl Sample {
             let id = agent.id.to_string();
             ai.agents.push(DumpAgent {
                 name: agent.name.clone(),
-                person: names.get(&agent.person).cloned().unwrap_or_default(),
+                person: agent
+                    .person
+                    .and_then(|person| names.get(&person).cloned())
+                    .unwrap_or_default(),
                 keys: self.storage.agent_key_count(agent.id).await?.unsigned_abs(),
                 state: agent.state.code(),
             });

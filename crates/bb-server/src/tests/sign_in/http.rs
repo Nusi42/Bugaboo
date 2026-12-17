@@ -419,6 +419,9 @@ impl Browser {
             .header(header::HOST, "bugaboo.test")
             .header(header::AUTHORIZATION, format!("Bearer {key}"))
             .header(header::USER_AGENT, "curl/8.5.0");
+        let request = self.headers.iter().fold(request, |request, (name, value)| {
+            request.header(*name, value)
+        });
         self.finish(request, method, path, body).await
     }
 

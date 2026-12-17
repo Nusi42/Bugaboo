@@ -183,6 +183,10 @@ pub const SET_UP_SECOND_STEP_HOW: MessageKey = MessageKey::new("set-up-second-st
 /// The message `setting.agents.enabled.name`.
 pub const SETTING_AGENTS_ENABLED_NAME: MessageKey = MessageKey::new("setting.agents.enabled.name");
 
+/// The message `setting.agents.of-the-organization-enabled.help`.
+pub const SETTING_AGENTS_OF_THE_ORGANIZATION_ENABLED_HELP: MessageKey =
+    MessageKey::new("setting.agents.of-the-organization-enabled.help");
+
 /// The message `setting.notifications.mentioned-by-mail.help`.
 pub const SETTING_NOTIFICATIONS_MENTIONED_BY_MAIL_HELP: MessageKey =
     MessageKey::new("setting.notifications.mentioned-by-mail.help");
@@ -361,6 +365,15 @@ pub fn person_agent_of(values: PersonAgentOf<'_>) -> Message {
             ("agent", Value::Text(values.agent.to_string())),
             ("person", Value::Text(values.person.to_string())),
         ],
+    )
+}
+
+/// The message `person.agent-of-the-organization`.
+#[must_use]
+pub fn person_agent_of_the_organization(agent: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("person.agent-of-the-organization"),
+        vec![("agent", Value::Text(agent.to_string()))],
     )
 }
 

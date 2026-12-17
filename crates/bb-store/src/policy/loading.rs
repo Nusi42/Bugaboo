@@ -7,10 +7,10 @@
 //! organization.
 
 use bb_core::access::{Assignment, GroupMember};
-use bb_core::id::{GroupId, ProjectId, RoleId, UserId};
+use bb_core::id::{AgentId, GroupId, ProjectId, RoleId, UserId};
 use bb_policy::guards::OrganizationState;
 use bb_policy::{Inputs, LevelRules, Place, Policy, RoleData};
-use sea_query::{Expr, ExprTrait as _};
+use sea_query::{Expr, ExprTrait as _, Query};
 
 use super::assignments::{assignment_select, assignments_of};
 use super::groups::{member_select, read_member};
@@ -20,7 +20,7 @@ use super::{in_list, level_rules_of_roles_in};
 use crate::db::{Reader, Transaction};
 use crate::error::StoreError;
 use crate::projects::chain_of;
-use crate::schema::{AssignmentRow, GroupMemberRow};
+use crate::schema::{AgentProjectRow, AgentRow, AssignmentRow, GroupMemberRow};
 
 /// What to load.
 #[derive(Clone, Copy)]
@@ -126,8 +126,54 @@ async fn rows_wanted(
         }
         select.and_where(here);
     }
-    let assignments = assignments_of(reader, &select).await?;
+    let mut assignments = assignments_of(reader, &select).await?;
+    if let Some(people) = wanted.people() {
+        assignments.extend(rows_of_agents(reader, people).await?);
+    }
     Ok((members, assignments))
+}
+
+/// What the agents of the organization among `accounts` hold (ADR-0029): the role of each in each
+/// of its projects, as a row of *Who has which role*, so the engine evaluates an agent the way it
+/// evaluates a person. Nothing is read when every account is a person's.
+async fn rows_of_agents(
+    reader: &mut impl Reader,
+    accounts: &[UserId],
+) -> Result<Vec<Assignment>, StoreError> {
+    let agents: Vec<AgentId> = accounts
+        .iter()
+        .filter_map(|account| account.agent())
+        .collect();
+    if agents.is_empty() {
+        return Ok(Vec::new());
+    }
+    let mut select = Query::select();
+    select
+        .column((AgentRow::Table, AgentRow::Id))
+        .column((AgentRow::Table, AgentRow::Role))
+        .column((AgentProjectRow::Table, AgentProjectRow::Project))
+        .from(AgentRow::Table)
+        .inner_join(
+            AgentProjectRow::Table,
+            Expr::col((AgentProjectRow::Table, AgentProjectRow::Agent))
+                .equals((AgentRow::Table, AgentRow::Id)),
+        )
+        .and_where(Expr::col((AgentRow::Table, AgentRow::Id)).is_in(in_list(&agents)))
+        .and_where(Expr::col((AgentRow::Table, AgentRow::Person)).is_null())
+        .and_where(Expr::col((AgentRow::Table, AgentRow::Role)).is_not_null());
+    reader
+        .fetch_all(&select)
+        .await?
+        .iter()
+        .map(|row| {
+            Assignment::of_agent(
+                row.id::<AgentId>(AgentRow::Id)?,
+                row.id::<RoleId>(AgentRow::Role)?,
+                row.id::<ProjectId>(AgentProjectRow::Project)?,
+            )
+            .map_err(|_| StoreError::Corrupt("the role of an agent"))
+        })
+        .collect()
 }
 
 /// The rows on the whole organization that give a role, and the members of the groups that hold

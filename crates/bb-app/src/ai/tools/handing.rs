@@ -132,7 +132,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         let failed = |error| crate::auth::internal::<S>(&error);
         let agent = run
             .actor
-            .agent()
+            .agent_at_work()
             .ok_or(AppError::Refused(ErrorCode::Forbidden))?;
         let issue = self.agent_issue_in_reach(run, &input.issue).await?;
         let work = self

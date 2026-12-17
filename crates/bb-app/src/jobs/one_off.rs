@@ -16,6 +16,17 @@ impl<S: AuthStore> Ctx<'_, S> {
         })
     }
 
+    /// The job `agents.key-runs-out-soon`: the notice before a key of an agent of the
+    /// organization runs out (ADR-0029).
+    pub(super) async fn do_key_notice(&self, job: &Job) -> Result<(), JobFailure> {
+        Box::pin(self.run_agent_key_runs_out(&job.payload))
+            .await
+            .map_err(|error| {
+                tracing::warn!(cause = %error, "the notice of a key that runs out could not be written");
+                JobFailure::of(&error, FAILED, job)
+            })
+    }
+
     /// The job `backups.now`: the backup a person asked for (ADR-0046, amendment of 2026-11-23).
     pub(super) async fn do_backup_now(&self, job: &Job) -> Result<(), JobFailure> {
         Box::pin(self.run_backup_now(job)).await.map_err(|error| {

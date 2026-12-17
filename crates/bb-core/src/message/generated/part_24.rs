@@ -101,6 +101,10 @@ pub const PERMISSION_SEE_DOCUMENTS: MessageKey = MessageKey::new("permission.see
 pub const PERSONAL_FIELD_AGENT_REQUEST_ASKED_FROM: MessageKey =
     MessageKey::new("personal-field.agent-request.asked-from");
 
+/// The message `personal-field.agent.changes-of-an-import`.
+pub const PERSONAL_FIELD_AGENT_CHANGES_OF_AN_IMPORT: MessageKey =
+    MessageKey::new("personal-field.agent.changes-of-an-import");
+
 /// The message `personal-field.folder.parent`.
 pub const PERSONAL_FIELD_FOLDER_PARENT: MessageKey =
     MessageKey::new("personal-field.folder.parent");

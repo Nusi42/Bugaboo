@@ -98,7 +98,12 @@ impl<S: AuthStore> Ctx<'_, S> {
         // An agent holds no lock of an open editor: it takes one for this save only, and never when
         // somebody else holds it (ADR-0029, decision 9).
         let by_agent = locked(&self.acting_agent).is_some();
-        let token = if by_agent {
+        // The holder of a lock is a person. An agent of the organization saves in this one change
+        // without a lock, and never while somebody holds one; the version decides between two saves.
+        let without_a_lock = self.acts_for_the_organization();
+        let token = if without_a_lock {
+            save.token
+        } else if by_agent {
             self.lock_for_one_save(person, place, &save.what).await?
         } else {
             save.token
@@ -112,6 +117,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             .record_change(event, move |transaction| {
                 Box::pin(async move {
                     match S::edit_lock_in(transaction, what.clone()).await? {
+                        None if without_a_lock => {}
+                        Some(lock) if without_a_lock && lock.has_expired(now) => {}
                         Some(lock) if lock.is_held_by(hold) && !lock.has_expired(now) => {}
                         Some(lock) if !lock.has_expired(now) => {
                             return Err(stopped.stop::<S>(ErrorCode::EditTakenOver));

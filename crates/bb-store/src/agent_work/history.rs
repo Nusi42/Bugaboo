@@ -112,7 +112,7 @@ impl Database {
         after: HistoryAfter,
         limit: u64,
     ) -> Result<Vec<UndoByAgent>, StoreError> {
-        let (actor_kind, actor_id) = actor_columns(Actor::Agent { agent, person });
+        let (actor_kind, actor_id) = actor_columns(Actor::of_agent(agent, person));
         let mut select = Query::select();
         select
             .columns(

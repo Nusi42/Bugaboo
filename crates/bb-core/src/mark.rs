@@ -28,13 +28,22 @@ words! {
 words_in_api!(WrittenBy, "How a text that AI wrote was written.");
 
 /// The mark a change by `actor` through `channel` puts on the texts it writes; none for a person
-/// writing by hand. The one function that decides it.
+/// writing by hand. A program that works as an agent of the organization copies or makes text, so
+/// its text has the mark only when the program says that AI wrote it (ADR-0029). The one function
+/// that decides it.
 #[must_use]
 pub const fn written_by(actor: Actor, channel: Channel) -> Option<WrittenBy> {
     match (actor, channel) {
-        (Actor::Agent { .. }, _) => Some(WrittenBy::Agent),
+        (
+            Actor::Agent {
+                person: Some(_), ..
+            },
+            _,
+        )
+        | (Actor::Agent { person: None, .. }, Channel::AiProgram) => Some(WrittenBy::Agent),
+        (Actor::Agent { person: None, .. }, _) => None,
         (_, Channel::Assistant) => Some(WrittenBy::Assistant),
-        (_, Channel::Mcp) => Some(WrittenBy::App),
+        (_, Channel::Mcp | Channel::AiProgram) => Some(WrittenBy::App),
         _ => None,
     }
 }
@@ -118,6 +127,25 @@ mod tests {
             before: before.map(|text| serde_json::json!(text)),
             after: Some(serde_json::json!("# Release checklist")),
         }
+    }
+
+    #[test]
+    fn auth_08_the_text_of_an_agent_of_the_organization_is_marked_only_when_it_says_ai_wrote_it() {
+        let mut ids = crate::id::SequentialIds::default();
+        let agent = AgentId::generate(&mut ids);
+        let person = crate::id::UserId::generate(&mut ids);
+        let of_the_organization = Actor::of_agent(agent, crate::id::UserId::of_agent(agent));
+        for channel in [Channel::Api, Channel::Mcp] {
+            assert_eq!(written_by(of_the_organization, channel), None);
+            assert_eq!(
+                written_by(Actor::of_agent(agent, person), channel),
+                Some(WrittenBy::Agent)
+            );
+        }
+        assert_eq!(
+            written_by(of_the_organization, Channel::AiProgram),
+            Some(WrittenBy::Agent)
+        );
     }
 
     #[test]

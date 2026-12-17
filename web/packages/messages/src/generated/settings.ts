@@ -198,6 +198,9 @@ export const messages = {
   "setting.agents.maximum-attempts-on-one-issue.name": "Most attempts on one issue for an agent",
   "setting.agents.maximum-attempts-on-one-issue.help":
     "The most attempts on one issue that any agent can be given as its limit.",
+  "setting.agents.of-the-organization-enabled.name": "Agents of the organization may work",
+  "setting.agents.of-the-organization-enabled.help":
+    "New installations start with it off. Switch this on and programs can work with the keys of the agents that belong to the organization; switch it off again and they are refused at their next request. The switch for the agents of people does not change this one.",
   "setting.agents.accept-by-itself.name": "Accept an agent's result by itself when its checks pass",
   "setting.agents.accept-by-itself.help":
     "Off: a person looks at every result of an agent. On: when the hand-over allows it, a result is accepted by itself if it has at least one check and every check passed. Bugaboo does not run or verify the checks; the agent says whether they passed. Accepted results wait under Accepted by itself until a person has looked at them.",

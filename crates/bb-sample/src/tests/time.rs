@@ -93,11 +93,11 @@ impl Later for Reading {
             .filter(|made| !made.person.code_app)
             .take(6)
         {
-            let token = token_of(world, made).await?;
-            let page = work_days(
+            let token = Box::pin(token_of(world, made)).await?;
+            let page = Box::pin(work_days(
                 &world.services.ctx(world.request()),
                 query(token, None, last),
-            )
+            ))
             .await
             .map_err(|error| step(&error))?
             .into_value();
@@ -114,13 +114,13 @@ impl Later for Reading {
             return Err(SampleError::PersonMissing);
         };
         let ctx = world.services.ctx(world.request());
-        let token = token_of(world, hana).await?;
-        let read = work_days(&ctx, query(token.clone(), Some(ben.id), last))
+        let token = Box::pin(token_of(world, hana)).await?;
+        let read = Box::pin(work_days(&ctx, query(token.clone(), Some(ben.id), last)))
             .await
             .map_err(|error| step(&error))?
             .into_value();
         self.seen.hana_reads = read.days.len();
-        let found = people_of_hours(
+        let found = Box::pin(people_of_hours(
             &ctx,
             PeopleOfHoursQuery {
                 session_token: token,
@@ -128,7 +128,7 @@ impl Later for Reading {
                 cursor: None,
                 limit: PAGE,
             },
-        )
+        ))
         .await
         .map_err(|error| step(&error))?
         .masked_value()
@@ -139,9 +139,10 @@ impl Later for Reading {
             .iter()
             .filter_map(|item| item["name"].as_str().map(str::to_owned))
             .collect();
-        let token = token_of(world, ben).await?;
-        let refused_days = work_days(&ctx, query(token.clone(), Some(ana.id), last)).await;
-        let refused_people = people_of_hours(
+        let token = Box::pin(token_of(world, ben)).await?;
+        let refused_days =
+            Box::pin(work_days(&ctx, query(token.clone(), Some(ana.id), last))).await;
+        let refused_people = Box::pin(people_of_hours(
             &ctx,
             PeopleOfHoursQuery {
                 session_token: token,
@@ -149,7 +150,7 @@ impl Later for Reading {
                 cursor: None,
                 limit: PAGE,
             },
-        )
+        ))
         .await;
         self.seen.ben_refused = refused_days.is_err() && refused_people.is_err();
         Ok(())

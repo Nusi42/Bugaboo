@@ -28,6 +28,8 @@ pub(crate) fn started_following(
 ) -> Vec<Follower> {
     who_starts_following(reporter, assigned, commenter)
         .into_iter()
+        // Nobody reads the news of an agent of the organization: it follows nothing.
+        .filter(|(person, _)| person.agent().is_none())
         .map(|(person, reason)| Follower {
             issue,
             person,

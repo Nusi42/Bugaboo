@@ -41,6 +41,8 @@ const kindName = {
   "agent-gave-up": "notification.kind.agent-gave-up",
   "rule-runs-out-soon": "notification.kind.rule-runs-out-soon",
   "agent-stopped": "notification.kind.agent-stopped",
+  "organization-agent-paused": "notification.kind.organization-agent-paused",
+  "agent-key-runs-out-soon": "notification.kind.agent-key-runs-out-soon",
   "export-ready": "notification.kind.export-ready",
   "export-by-administrator": "notification.kind.export-by-administrator",
   "details-corrected": "notification.kind.details-corrected",

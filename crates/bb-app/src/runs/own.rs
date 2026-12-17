@@ -10,7 +10,8 @@ use crate::auth::{AppError, AuthStore, Ctx, internal};
 
 impl<S: AuthStore> Ctx<'_, S> {
     /// The run, when it is the actor's own: a person's own runs (the attempts of their agents too),
-    /// and for an agent only its own attempts, never the runs of the person behind it (AI-30).
+    /// and for an agent only its own attempts, never the runs of the person behind it (AI-30). The
+    /// runs of an agent of the organization are its administrators', in a session (ADR-0029).
     /// For anybody else it is not there.
     ///
     /// # Errors
@@ -20,15 +21,24 @@ impl<S: AuthStore> Ctx<'_, S> {
         actor: &Actor,
         run: RunId,
     ) -> Result<ManyChangeRun, AppError> {
-        self.store()
+        let found = self
+            .store()
             .many_changes_run(run)
             .await
             .map_err(|error| internal::<S>(&error))?
-            .filter(|found| match actor.agent() {
-                Some(agent) => found.agent == Some(agent),
-                None => found.person == actor.person.id,
-            })
-            .ok_or(AppError::Refused(ErrorCode::NotFound))
+            .ok_or(AppError::Refused(ErrorCode::NotFound))?;
+        let own = match actor.agent() {
+            Some(agent) => found.agent == Some(agent),
+            None if found.person.agent().is_some() => {
+                actor.key.is_none() && self.administers_agents(actor.person.id).await?
+            }
+            None => found.person == actor.person.id,
+        };
+        if own {
+            Ok(found)
+        } else {
+            Err(AppError::Refused(ErrorCode::NotFound))
+        }
     }
 }
 

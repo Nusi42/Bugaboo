@@ -57,6 +57,8 @@ export const notificationSettings = {
     app: "notifications.agent-stopped-in-app",
     mail: "notifications.agent-stopped-by-mail",
   },
+  "agent-key-runs-out-soon": null,
+  "organization-agent-paused": null,
   "export-ready": {
     app: "notifications.export-ready-in-app",
     mail: "notifications.export-ready-by-mail",

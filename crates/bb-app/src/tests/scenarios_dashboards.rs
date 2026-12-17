@@ -63,7 +63,7 @@ async fn shared_with_a_project(world: &World, made: &DashboardView) -> Result<Sh
 }
 
 pub(crate) async fn create_dashboard_scenario(world: &World) -> Added {
-    Box::pin(measured(&world.store, adas_dashboard(world))).await
+    measured(&world.store, adas_dashboard(world)).await
 }
 
 pub(crate) async fn change_dashboard_scenario(world: &World) -> Added {
@@ -75,7 +75,7 @@ pub(crate) async fn change_dashboard_scenario(world: &World) -> Added {
         },
         ..a_timer()
     };
-    Box::pin(measured(
+    measured(
         &world.store,
         change_dashboard(
             &world.ctx(),
@@ -90,14 +90,14 @@ pub(crate) async fn change_dashboard_scenario(world: &World) -> Added {
                 }]),
             },
         ),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn share_dashboard_scenario(world: &World) -> Added {
     let made = adas_dashboard(world).await?;
     let target = ShareTarget::Project(a_project(world, "ACME").await?);
-    Box::pin(measured(
+    measured(
         &world.store,
         share_dashboard(
             &world.ctx(),
@@ -107,14 +107,14 @@ pub(crate) async fn share_dashboard_scenario(world: &World) -> Added {
                 target,
             },
         ),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn stop_sharing_dashboard_scenario(world: &World) -> Added {
     let made = adas_dashboard(world).await?;
     let target = shared_with_a_project(world, &made).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         stop_sharing_dashboard(
             &world.ctx(),
@@ -124,13 +124,13 @@ pub(crate) async fn stop_sharing_dashboard_scenario(world: &World) -> Added {
                 target,
             },
         ),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn delete_dashboard_scenario(world: &World) -> Added {
     let made = adas_dashboard(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         delete_dashboard(
             &world.ctx(),
@@ -139,7 +139,7 @@ pub(crate) async fn delete_dashboard_scenario(world: &World) -> Added {
                 dashboard: made.id,
             },
         ),
-    ))
+    )
     .await
 }
 
@@ -154,7 +154,7 @@ pub(crate) async fn restore_dashboard_scenario(world: &World) -> Added {
     )
     .await
     .map_err(text)?;
-    Box::pin(measured(
+    measured(
         &world.store,
         restore_dashboard(
             &world.ctx(),
@@ -163,13 +163,13 @@ pub(crate) async fn restore_dashboard_scenario(world: &World) -> Added {
                 dashboard: made.id,
             },
         ),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn copy_dashboard_scenario(world: &World) -> Added {
     let made = adas_dashboard(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         copy_dashboard(
             &world.ctx(),
@@ -179,7 +179,7 @@ pub(crate) async fn copy_dashboard_scenario(world: &World) -> Added {
                 name: None,
             },
         ),
-    ))
+    )
     .await
 }
 
@@ -198,15 +198,15 @@ async fn open_home(world: &World) -> Result<DashboardView, String> {
 }
 
 pub(crate) async fn home_scenario(world: &World) -> Added {
-    Box::pin(measured(&world.store, open_home(world))).await
+    measured(&world.store, open_home(world)).await
 }
 
 #[tokio::test]
 async fn cfg_03_the_first_visit_of_home_writes_one_event_and_the_next_none() -> Outcome {
     let world = World::new().await?;
-    let first = Box::pin(measured(&world.store, open_home(&world))).await?;
+    let first = measured(&world.store, open_home(&world)).await?;
     assert_eq!(first, 1, "the first visit makes Home");
-    let again = Box::pin(measured(&world.store, open_home(&world))).await?;
+    let again = measured(&world.store, open_home(&world)).await?;
     assert_eq!(again, 0, "a later visit writes nothing");
     Ok(())
 }
@@ -230,7 +230,7 @@ async fn cfg_03_deleting_a_group_ends_its_dashboard_shares_with_an_event_each() 
         .map_err(text)?;
         shared.push(made.id);
     }
-    let added = Box::pin(measured(
+    let added = measured(
         &world.store,
         delete_group(
             &world.ctx(),
@@ -239,7 +239,7 @@ async fn cfg_03_deleting_a_group_ends_its_dashboard_shares_with_an_event_each() 
                 group,
             },
         ),
-    ))
+    )
     .await?;
     // The event of the group, and one for each dashboard that is no longer shared with it.
     assert_eq!(added, 3);

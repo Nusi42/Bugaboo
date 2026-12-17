@@ -11,6 +11,7 @@ import {
   ruleSearchName,
   takeKeyBackOnPage,
   prepareWebWithAgents,
+  type ListedAgent,
 } from "./support/agents-scene.ts";
 import { expectGoodInEveryLook } from "./support/checks.ts";
 import { expect, test } from "./support/fixtures.ts";
@@ -106,7 +107,7 @@ test("ai_37_stop_all_my_agents_asks_first_and_stops_every_one", async ({ page, s
   // Every agent is stopped: nothing can be paused any more.
   await expect(page.getByRole("button", { name: /^Pause /u })).toHaveCount(0);
   const list = dataOf(await scene.admin.client.GET("/api/v1/agents"));
-  expect(list.items.every((agent) => agent.state === "stopped")).toBe(true);
+  expect(list.items.every((agent: ListedAgent) => agent.state === "stopped")).toBe(true);
   await scene.dispose();
 });
 

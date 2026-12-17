@@ -293,7 +293,7 @@ fn add_marks(operation: &mut OperationSpec) {
 
 /// Whether the JSON body of the operation has the property `name`.
 fn body_has(components: &Components, operation: &OperationSpec, name: &str) -> bool {
-    let Some(RefOr::T(Schema::Object(body))) = operation
+    operation
         .request_body
         .as_ref()
         .and_then(|body| match body {
@@ -304,20 +304,27 @@ fn body_has(components: &Components, operation: &OperationSpec, name: &str) -> b
             RefOr::T(content) => content.schema.as_ref(),
             RefOr::Ref(_) => None,
         })
-        .map(|schema| match schema {
-            RefOr::Ref(reference) => reference
-                .ref_location
-                .rsplit('/')
-                .next()
-                .and_then(|schema| components.schemas.get(schema))
-                .cloned()
-                .unwrap_or_else(|| schema.clone()),
-            RefOr::T(_) => schema.clone(),
-        })
-    else {
-        return false;
+        .is_some_and(|schema| schema_has(components, schema, name))
+}
+
+/// Whether a schema has the property `name`, its own or of a body it takes in (`allOf`).
+fn schema_has(components: &Components, schema: &RefOr<Schema>, name: &str) -> bool {
+    let found = match schema {
+        RefOr::Ref(reference) => reference
+            .ref_location
+            .rsplit('/')
+            .next()
+            .and_then(|schema| components.schemas.get(schema)),
+        RefOr::T(_) => Some(schema),
     };
-    body.properties.contains_key(name)
+    match found {
+        Some(RefOr::T(Schema::Object(body))) => body.properties.contains_key(name),
+        Some(RefOr::T(Schema::AllOf(parts))) => parts
+            .items
+            .iter()
+            .any(|part| schema_has(components, part, name)),
+        _ => false,
+    }
 }
 
 /// A route that takes a `version` answers a stale one with the structured conflict

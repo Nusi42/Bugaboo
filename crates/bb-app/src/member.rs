@@ -126,6 +126,26 @@ pub(crate) mod agent {
     pub(crate) const OFFERED_TO: &str = bb_core::whose::members::OFFERED_TO;
     /// The person responsible for it, before and after it was handed over.
     pub(crate) const PERSON: &str = bb_core::whose::members::PERSON;
+    /// Its name.
+    pub(crate) const NAME: &str = "name";
+    /// Whether it may act.
+    pub(crate) const STATE: &str = "state";
+    /// What an agent of the organization is for.
+    pub(crate) const PURPOSE: &str = "purpose";
+    /// Its role.
+    pub(crate) const ROLE: &str = "role";
+    /// The projects its role counts in.
+    pub(crate) const PROJECTS: &str = "projects";
+    /// The groups it is in.
+    pub(crate) const GROUPS: &str = "groups";
+    /// The most changes it makes in a minute.
+    pub(crate) const CHANGES_A_MINUTE: &str = "changes_a_minute";
+    /// The most changes of one import.
+    pub(crate) const CHANGES_OF_AN_IMPORT: &str = "changes_of_an_import";
+    /// The name of a key of it that runs out soon.
+    pub(crate) const KEY_RUNS_OUT: &str = "key_runs_out";
+    /// When that key runs out.
+    pub(crate) const ENDS_AT: &str = "ends_at";
 }
 
 /// The members of the event of the pins of a person (CFG-05).

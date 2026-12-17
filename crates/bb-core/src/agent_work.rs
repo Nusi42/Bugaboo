@@ -355,6 +355,12 @@ pub mod issue_member {
     /// The members that hold people. An agent never changes one of them, whatever it was given
     /// (ADR-0029, decision 3; COMP-10).
     pub const PEOPLE: [&str; 3] = [ASSIGNED_TO, FOLLOWERS, REPORTED_BY];
+
+    /// Whether the member holds people.
+    #[must_use]
+    pub fn holds_people(member: &str) -> bool {
+        PEOPLE.contains(&member)
+    }
 }
 
 /// What an agent may change on one issue, from the hand-overs and standing rules it works under
@@ -400,7 +406,7 @@ impl Allowance {
     /// the status only when it was ticked.
     #[must_use]
     pub fn may_change(&self, member: &str, status_member: &str) -> bool {
-        if issue_member::PEOPLE.contains(&member) {
+        if issue_member::holds_people(member) {
             return false;
         }
         if member == status_member {

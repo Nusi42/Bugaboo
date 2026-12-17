@@ -274,8 +274,11 @@ fn offered_to(actor: &Actor, tool: bb_core::ai::Tool) -> bool {
     if tool.is_for_programs() {
         // A program signs in with a person's key or an app's grant; the assistant has neither.
         actor.key.is_some() && actor.agent().is_none()
-    } else if actor.agent().is_some() {
+    } else if actor.agent_at_work().is_some() {
         !tool.is_for_people()
+    } else if actor.is_of_the_organization() {
+        // It has no hand-overs, standing rules or questions, and no time or agents of its own.
+        !tool.is_for_people() && !tool.is_for_agents()
     } else {
         !tool.is_for_agents()
     }

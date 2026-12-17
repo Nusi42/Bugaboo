@@ -3,7 +3,7 @@
 //!
 //! A request that would pass a limit does not start. It pauses the agent and answers with
 //! `agent.limit-reached`; the sentence of the limit (*"Fixer paused: 60 changes in a minute"*) is on
-//! the agent, and its person is told. A change that has started goes on to its end: the count is
+//! the agent, and its person is told (the administrators, for an agent of the organization). A change that has started goes on to its end: the count is
 //! made before the change begins, so no change stops halfway. The person lets the agent work again
 //! with *Resume*; an agent that is paused is refused at its next request like one that is stopped.
 
@@ -145,10 +145,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             return Ok(());
         };
         let event = self.event(
-            EventActor::Agent {
-                agent: id,
-                person: found.person,
-            },
+            EventActor::of_agent(id, found.account()),
             entity(RecordKind::Agent, id),
             vec![
                 FieldChange {

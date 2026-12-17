@@ -22,18 +22,22 @@ async fn ai_31_the_switches_go_off_when_the_agent_is_handed_to_another_person() 
         );
         let fixer = Agent {
             id: AgentId::generate(&mut source),
-            person: ana.id,
+            person: Some(ana.id),
+            purpose: None,
+            role: None,
             name: "Fixer".to_owned(),
             state: AgentState::Active,
             paused_for: None,
             changes_a_minute: 60,
             issues_at_once: 5,
             attempts_on_one_issue: 3,
+            changes_of_an_import: None,
             may_hand_over: true,
             may_undo: true,
             offered_to: None,
             made_by: ana.id,
             made_at: at(1),
+            changed_by: None,
             version: 1,
         };
         let (made, people) = (fixer.clone(), [ana.clone(), ben.clone()]);
@@ -53,7 +57,7 @@ async fn ai_31_the_switches_go_off_when_the_agent_is_handed_to_another_person() 
         .await?;
         assert!(handed, "the agent was handed on its version");
         let now = storage.agent(id).await?.ok_or("the agent is gone")?;
-        assert_eq!(now.person, ben.id);
+        assert_eq!(now.person, Some(ben.id));
         assert_eq!(
             now.switches(),
             AgentSwitches::default(),

@@ -8,6 +8,7 @@
 //! same change. Enforced by: ARCH-PERMS (every route declares one of these keys or `public`,
 //! `signed-in`, `own-account`; every permission is used and has its message).
 
+use bb_core::agent::AgentOwner;
 use bb_core::{words, words_in_api};
 
 pub use crate::parts::{Counts, Kind, Topic};
@@ -58,6 +59,11 @@ pub const NOT_FOR_AGENTS: &[Permission] = &[
     Permission::CreateAgents,
 ];
 
+/// The permissions only an agent of the organization may hold, never an agent of a person: the one
+/// difference between the two owners (ADR-0029, ADR-0025). *Import issues* joins the list with the
+/// imports; until then the two hold the same.
+pub const ONLY_FOR_AGENTS_OF_THE_ORGANIZATION: &[Permission] = &[];
+
 /// The permissions of working hours: what the starting role *HR* holds, what nobody holds at the
 /// start, and what a person who decides every role gives without holding them (ADR-0025,
 /// amendment M6; ADR-0035, decision 8). Defined once, here.
@@ -105,11 +111,16 @@ macro_rules! permissions {
                 !NOT_FOR_KEYS.contains(&self)
             }
 
-            /// Whether an agent may hold the permission at all: never one of kind *Manage*, and
-            /// never one of [`NOT_FOR_AGENTS`].
+            /// Whether an agent with this owner may hold the permission at all: never one of kind
+            /// *Manage*, never one of [`NOT_FOR_AGENTS`], and one of
+            /// [`ONLY_FOR_AGENTS_OF_THE_ORGANIZATION`] only when the organization is responsible
+            /// for the agent.
             #[must_use]
-            pub fn agents_may_hold(self) -> bool {
-                self.kind() != Kind::Manage && !NOT_FOR_AGENTS.contains(&self)
+            pub fn agents_may_hold(self, owner: AgentOwner) -> bool {
+                self.kind() != Kind::Manage
+                    && !NOT_FOR_AGENTS.contains(&self)
+                    && (matches!(owner, AgentOwner::Organization)
+                        || !ONLY_FOR_AGENTS_OF_THE_ORGANIZATION.contains(&self))
             }
         }
     };
@@ -272,14 +283,15 @@ mod tests {
 
     #[test]
     fn ai_30_an_agent_holds_no_manage_permission_and_none_of_working_hours() {
+        let owner = AgentOwner::Person(bb_core::id::UserId::from_random([1; 16]));
         for permission in Permission::ALL {
             if permission.kind() == Kind::Manage || OF_WORKING_HOURS.contains(permission) {
-                assert!(!permission.agents_may_hold(), "{permission:?}");
+                assert!(!permission.agents_may_hold(owner), "{permission:?}");
             }
         }
-        assert!(!Permission::EditAnyway.agents_may_hold());
-        assert!(!Permission::CreateAgents.agents_may_hold());
-        assert!(Permission::Comment.agents_may_hold());
+        assert!(!Permission::EditAnyway.agents_may_hold(owner));
+        assert!(!Permission::CreateAgents.agents_may_hold(owner));
+        assert!(Permission::Comment.agents_may_hold(owner));
     }
 
     #[test]

@@ -561,7 +561,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// The actor of an agent's key; anybody else is refused: a person hands over in the window.
     async fn handing_agent(&self, input: &HandOver) -> Result<Actor, AppError> {
         let actor = self.actor(&input.session_token).await?;
-        if actor.agent().is_none() {
+        if actor.agent_at_work().is_none() {
             return Err(ErrorCode::Forbidden.into());
         }
         Ok(actor)
@@ -614,7 +614,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         input: &HandOver,
     ) -> Result<(HandOverPlan, UserId), AppError> {
         let ctx = self;
-        let by_agent = actor.agent();
+        let by_agent = actor.agent_at_work();
         let person = actor.person.id;
         if input.issues.is_empty() || input.issues.len() > MOST_ISSUES_OF_A_HAND_OVER {
             return Err(ErrorCode::InvalidRequest.into());
@@ -624,7 +624,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .agent(input.agent)
             .await
             .map_err(|error| internal::<S>(&error))?
-            .filter(|found| found.person == person)
+            .filter(|found| found.person == Some(person))
             .ok_or(AppError::Refused(ErrorCode::NotFound))?;
         let (depth, owns) = match by_agent {
             Some(me) => ctx.agent_may_hand_over(&actor, me, agent.id, input).await?,

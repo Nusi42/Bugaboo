@@ -419,6 +419,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             // says it all.
             NotificationKind::RuleRunsOutSoon
             | NotificationKind::AgentStopped
+            | NotificationKind::AgentKeyRunsOutSoon
+            | NotificationKind::OrganizationAgentPaused
             | NotificationKind::AgentsAskedFor
             | NotificationKind::SignInCapped
             | NotificationKind::VirusFound

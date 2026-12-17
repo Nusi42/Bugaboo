@@ -28,7 +28,7 @@ mod requests;
 pub(super) use answers::INVALID_REQUEST;
 use answers::{A_WARNING_ACCEPTED, GROUPED_BY_PRIORITY, SUMMED_BY_ESTIMATE};
 pub(super) use dispatch::request;
-pub(super) use quirks::Quirk;
+pub(super) use quirks::{Quirk, SESSION_AND_MISSING};
 use requests::*;
 pub(super) use requests::{NOBODYS_ORDERED_ID, NOBODYS_RANDOM_ID};
 
@@ -270,6 +270,7 @@ pub(super) const EXAMPLES: &[Example] = &[
             Quirk::HeldInSomeProject(Permission::CreateAgents),
         ],
     ),
+    Example::with("createKeysOfAgents", MISSING_THEN_PASSWORD),
     Example::route("listAgentRequests"),
     Example::with("approveAgentRequests", MISSING_THEN_PASSWORD),
     Example::with("declineAgentRequest", &[Quirk::NamesAMissingThing]),
@@ -285,6 +286,8 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::route("stopAllMyAgents"),
     Example::route("listMyAgentWork"),
     Example::route("listOrganizationAgents"),
+    Example::with("createOrganizationAgent", SESSION_AND_MISSING),
+    Example::with("changeOrganizationAgent", SESSION_AND_MISSING),
     Example::with("handOver", &[Quirk::NamesAMissingThing]),
     Example::with("getIssueAgentWork", &[Quirk::NamesAMissingThing]),
     Example::with("answerAgentQuestion", &[Quirk::NamesAMissingThing]),

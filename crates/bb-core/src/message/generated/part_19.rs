@@ -95,6 +95,10 @@ pub const MCP_ERROR_ANSWER_UNREADABLE: MessageKey = MessageKey::new("mcp.error.a
 /// The message `nav.labels`.
 pub const NAV_LABELS: MessageKey = MessageKey::new("nav.labels");
 
+/// The message `notification.kind.agent-key-runs-out-soon`.
+pub const NOTIFICATION_KIND_AGENT_KEY_RUNS_OUT_SOON: MessageKey =
+    MessageKey::new("notification.kind.agent-key-runs-out-soon");
+
 /// The message `personal-field.access-key-project.key`.
 pub const PERSONAL_FIELD_ACCESS_KEY_PROJECT_KEY: MessageKey =
     MessageKey::new("personal-field.access-key-project.key");

@@ -150,7 +150,7 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// The administrators, who hold *Change organization settings* for the whole organization,
     /// each hearing of `event` as `kind`.
-    async fn administrators_hear(
+    pub(super) async fn administrators_hear(
         &self,
         kind: NotificationKind,
         event: &DomainEvent,
@@ -175,7 +175,7 @@ impl<S: AuthStore> Ctx<'_, S> {
 }
 
 /// What a notice of the whole server is about: no issue, only the record of the event.
-fn plain(event: &DomainEvent) -> Subject<'_> {
+pub(super) fn plain(event: &DomainEvent) -> Subject<'_> {
     Subject {
         event,
         issue: None,

@@ -30,25 +30,21 @@ pub(crate) async fn pinned_search(world: &World) -> Result<SavedSearchId, AppErr
 
 pub(crate) async fn pin_to_sidebar_scenario(world: &World) -> Added {
     let made = adas_search(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         pin_to_sidebar(&world.ctx(), request(world, made.id)),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn unpin_scenario(world: &World) -> Added {
     let made = pinned_search(world).await.map_err(text)?;
-    Box::pin(measured(
-        &world.store,
-        unpin(&world.ctx(), request(world, made)),
-    ))
-    .await
+    measured(&world.store, unpin(&world.ctx(), request(world, made))).await
 }
 
 pub(crate) async fn order_pins_scenario(world: &World) -> Added {
     let made = pinned_search(world).await.map_err(text)?;
-    Box::pin(measured(
+    measured(
         &world.store,
         order_pins(
             &world.ctx(),
@@ -61,6 +57,6 @@ pub(crate) async fn order_pins_scenario(world: &World) -> Added {
                 }],
             },
         ),
-    ))
+    )
     .await
 }

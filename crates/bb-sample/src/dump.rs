@@ -119,7 +119,14 @@ impl Labels {
     fn actor(&mut self, actor: &Actor) -> String {
         match actor {
             Actor::Person(person) => self.label("person", person.to_bytes()),
-            Actor::Agent { agent, person } => format!(
+            Actor::Agent {
+                agent,
+                person: None,
+            } => self.label("agent", agent.to_bytes()),
+            Actor::Agent {
+                agent,
+                person: Some(person),
+            } => format!(
                 "{} of {}",
                 self.label("agent", agent.to_bytes()),
                 self.label("person", person.to_bytes())

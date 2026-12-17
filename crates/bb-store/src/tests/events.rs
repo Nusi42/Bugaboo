@@ -44,11 +44,29 @@ async fn ai_30_an_event_by_an_agent_keeps_the_agent_and_the_person_responsible()
         let mut event = event(&mut ids, 5);
         let agent = AgentId::generate(&mut ids);
         let person = bb_core::id::UserId::generate(&mut ids);
-        event.actor = Actor::Agent { agent, person };
+        event.actor = Actor::of_agent(agent, person);
         database.record_change(&event, async |_| Ok(())).await?;
         let read = database.events_about(&event.entity, 10).await?;
         assert_eq!(read, std::slice::from_ref(&event));
         assert_eq!(read[0].actor.person(), Some(person));
+        assert_eq!(read[0].actor.agent(), Some(agent));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn auth_08_an_event_by_an_agent_of_the_organization_names_no_person() -> TestResult {
+    each_database("auth_08_event_by_agent", async |db| {
+        let database = open(db).await?;
+        let mut ids = ids();
+        let mut event = event(&mut ids, 5);
+        let agent = AgentId::generate(&mut ids);
+        event.actor = Actor::of_agent(agent, bb_core::id::UserId::of_agent(agent));
+        database.record_change(&event, async |_| Ok(())).await?;
+        let read = database.events_about(&event.entity, 10).await?;
+        assert_eq!(read, std::slice::from_ref(&event));
+        assert_eq!(read[0].actor.person(), None, "nobody answers for it");
         assert_eq!(read[0].actor.agent(), Some(agent));
         Ok(())
     })
@@ -302,7 +320,7 @@ async fn comp_09_a_text_is_marked_by_the_actor_and_the_channel_and_a_person_keep
         }];
         let agent = AgentId::generate(&mut ids);
         let person = bb_core::id::UserId::generate(&mut ids);
-        written.actor = Actor::Agent { agent, person };
+        written.actor = Actor::of_agent(agent, person);
         database.record_change(&written, async |_| Ok(())).await?;
         let mut by_hand = event(&mut ids, 6);
         by_hand.entity = written.entity.clone();

@@ -1658,6 +1658,61 @@
         "x-permission": "own-account"
       }
     },
+    "/api/v1/agents/keys": {
+      "post": {
+        "tags": ["agents"],
+        "summary": "Makes one more key for each of several agents of the person, after the password once. When one key\ncannot be made, none is, and the answer names the row (`agents/<row>/agent` or\n`agents/<row>/expires_at`).",
+        "operationId": "createKeysOfAgents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateKeysOfAgentsBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The keys, shown once.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CreatedAgentKeysBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "own-account",
+        "x-secret": true
+      }
+    },
     "/api/v1/agents/requests": {
       "get": {
         "tags": ["agents"],
@@ -1919,7 +1974,7 @@
       },
       "patch": {
         "tags": ["agents"],
-        "summary": "Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any\nagent.",
+        "summary": "Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any\nagent, and pause and resume an agent of the organization.",
         "operationId": "changeAgent",
         "parameters": [
           {
@@ -15691,6 +15746,126 @@
         },
         "x-never-stored": true,
         "x-permission": "change-organization-settings"
+      },
+      "post": {
+        "tags": ["agents"],
+        "summary": "Makes an agent of the organization. It starts working with its first key.",
+        "operationId": "createOrganizationAgent",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganizationAgentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The agent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
+    "/api/v1/organization/agents/{agent}": {
+      "put": {
+        "tags": ["agents"],
+        "summary": "Changes an agent of the organization: its name, what it is for, its role, its projects, its\ngroups and its limits. It counts from the next request of the agent.",
+        "operationId": "changeOrganizationAgent",
+        "parameters": [
+          {
+            "name": "agent",
+            "in": "path",
+            "description": "The ID of the agent.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeOrganizationAgentBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The agent.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgentBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/NotFound"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict2"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
       }
     },
     "/api/v1/own-access/check-change": {
@@ -26153,6 +26328,17 @@
             "type": ["boolean", "null"],
             "description": "Whether it is offered to another person who has not accepted yet."
           },
+          "organization": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/OrganizationAgentRef",
+                "description": "What an agent of the organization is for and what it may do. Left out for the agent of a person."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "paused_for": {
             "oneOf": [
               {
@@ -26168,7 +26354,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/PersonRef",
-                "description": "The person responsible for it, as *Who sees people* says for the person asking."
+                "description": "The person responsible for it, as *Who sees people* says for the person asking. Left out for\nan agent of the organization."
               },
               {
                 "type": "null"
@@ -26194,6 +26380,22 @@
           "yours": {
             "type": ["boolean", "null"],
             "description": "Whether the person asking is the person responsible for it."
+          }
+        }
+      },
+      "AgentKeyWantedBody": {
+        "type": "object",
+        "description": "An agent of the person that shall get one more key.",
+        "required": ["agent"],
+        "properties": {
+          "agent": {
+            "type": "string",
+            "description": "The ID of the agent. The key is called like it."
+          },
+          "expires_at": {
+            "type": ["string", "null"],
+            "description": "When the key stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the\ndefault number of days from now. It cannot be later than the longest time.",
+            "format": "date-time"
           }
         }
       },
@@ -28889,6 +29091,25 @@
           }
         }
       },
+      "ChangeOrganizationAgentBody": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/OrganizationAgentBody"
+          },
+          {
+            "type": "object",
+            "required": ["version"],
+            "properties": {
+              "version": {
+                "type": "integer",
+                "format": "int64",
+                "description": "The version the person saw."
+              }
+            }
+          }
+        ],
+        "description": "What an agent of the organization shall be from now on."
+      },
       "ChangePreviewBody": {
         "type": "object",
         "description": "What renaming or combining a tag or a label would do to the issues the person sees.",
@@ -30047,6 +30268,24 @@
           }
         }
       },
+      "CreateKeysOfAgentsBody": {
+        "type": "object",
+        "description": "The agents that shall get a key, and the password of the person, asked again.",
+        "required": ["password", "agents"],
+        "properties": {
+          "agents": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AgentKeyWantedBody"
+            },
+            "description": "The agents, each once; at least one and at most `agentsAtOnceMost`."
+          },
+          "password": {
+            "type": "string",
+            "description": "The password of the person, asked again once for every key."
+          }
+        }
+      },
       "CreateSeveralAgentsBody": {
         "type": "object",
         "description": "The agents to make, and the password of the person, asked again.",
@@ -30092,6 +30331,35 @@
           "key": {
             "$ref": "#/components/schemas/CreatedAccessKeyBody",
             "description": "Its key, with the secret: it is not stored and cannot be shown again."
+          }
+        }
+      },
+      "CreatedAgentKeyBody": {
+        "type": "object",
+        "description": "A key that was made, and whose it is.",
+        "required": ["agent", "key"],
+        "properties": {
+          "agent": {
+            "type": "string",
+            "description": "The ID of the agent."
+          },
+          "key": {
+            "$ref": "#/components/schemas/CreatedAccessKeyBody",
+            "description": "Its key, with the secret: it is not stored and cannot be shown again."
+          }
+        }
+      },
+      "CreatedAgentKeysBody": {
+        "type": "object",
+        "description": "The keys that were made, in the order of the list.",
+        "required": ["items"],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CreatedAgentKeyBody"
+            },
+            "description": "The keys with their agents."
           }
         }
       },
@@ -36468,6 +36736,8 @@
           "agent-gave-up",
           "rule-runs-out-soon",
           "agent-stopped",
+          "agent-key-runs-out-soon",
+          "organization-agent-paused",
           "export-ready",
           "export-by-administrator",
           "details-corrected",
@@ -36813,6 +37083,112 @@
               "$ref": "#/components/schemas/PinBody"
             },
             "description": "The pins the person sees, in the new order."
+          }
+        }
+      },
+      "OrganizationAgentBody": {
+        "type": "object",
+        "description": "What an agent of the organization shall be.",
+        "required": ["name", "purpose", "role", "projects"],
+        "properties": {
+          "changes_a_minute": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Changes it may make in one minute. Left out: what it has, or the starting limit."
+          },
+          "changes_of_an_import": {
+            "type": ["integer", "null"],
+            "format": "int64",
+            "description": "Changes it may make in one import. Left out: what it has, or the starting limit."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IDs of the groups it is in. They let it pass a restriction; their roles do not count."
+          },
+          "name": {
+            "type": "string",
+            "description": "What it is called; unique among the agents of the organization."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The IDs of the projects its role counts in, each with its sub-projects; at least one."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What it is for, in a few words."
+          },
+          "role": {
+            "type": "string",
+            "description": "The ID of its role: one that the person asking could give to a person in each of the projects."
+          }
+        }
+      },
+      "OrganizationAgentRef": {
+        "type": "object",
+        "description": "What an agent of the organization has beyond what every agent has.",
+        "required": ["purpose", "not_given", "projects", "groups", "changes_of_an_import", "maker"],
+        "properties": {
+          "changed_by": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/PersonRef",
+                "description": "Who changed it last. Left out when nobody has."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "changes_of_an_import": {
+            "type": "integer",
+            "format": "int64",
+            "description": "Changes it may make in one import, at most."
+          },
+          "groups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedRef"
+            },
+            "description": "The groups it is in. They let it pass a restriction; their roles do not count for it."
+          },
+          "maker": {
+            "$ref": "#/components/schemas/PersonRef",
+            "description": "Who made it, as *Who sees people* says for the person asking."
+          },
+          "not_given": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Permission"
+            },
+            "description": "The permissions of the role that the agent does not get, because no agent holds them."
+          },
+          "projects": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProjectLabelBody"
+            },
+            "description": "The projects its role counts in, each with its sub-projects."
+          },
+          "purpose": {
+            "type": "string",
+            "description": "What it is for."
+          },
+          "role": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/NamedRef",
+                "description": "Its role. Left out when the role was deleted after the agent was stopped."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

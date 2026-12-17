@@ -301,7 +301,7 @@ impl GrantStore for super::fake::FakeStore {
             .state
             .agents
             .iter()
-            .filter(|agent| agent.person == person)
+            .filter(|agent| agent.person == Some(person))
             .map(|agent| agent.id)
             .collect();
         let proposals = &mut tx.state.work.proposals;

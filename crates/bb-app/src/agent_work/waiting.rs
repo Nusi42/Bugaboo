@@ -281,7 +281,7 @@ pub async fn wait_for_work<S: AuthStore>(
     input: WaitForWorkQuery,
 ) -> Result<Authorized<WaitedPage>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let Some(agent) = actor.agent() else {
+    let Some(agent) = actor.agent_at_work() else {
         return Err(ErrorCode::Forbidden.into());
     };
     let seconds = input.seconds.unwrap_or(WAIT_SECONDS_DEFAULT);

@@ -22,25 +22,51 @@ pub enum Actor {
     /// A person.
     Person(UserId),
     /// An agent and the person responsible for it (AI-30, ADR-0029): the history says *"Fixer,
-    /// agent of Ada Brandt"*.
+    /// agent of Ada Brandt"*, or *"Importer, agent of the organization"* when no person is.
     Agent {
         /// The agent.
         agent: AgentId,
-        /// The person responsible for it.
-        person: UserId,
+        /// The person responsible for it; none for an agent of the organization (AUTH-08).
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        person: Option<UserId>,
     },
     /// Bugaboo itself, for example a background job.
     System,
 }
 
 impl Actor {
+    /// The agent as the actor, working with the rights of `account`: the person responsible for it,
+    /// or its own account when it is an agent of the organization, which names no person.
+    #[must_use]
+    pub fn of_agent(agent: AgentId, account: UserId) -> Self {
+        Self::Agent {
+            agent,
+            person: account.person(),
+        }
+    }
+
     /// The person who answers for the change: the person, or the person responsible for the
-    /// agent; none for Bugaboo itself. The one place that reads a person out of an actor.
+    /// agent; none for an agent of the organization and for Bugaboo itself. The one place that reads
+    /// a person out of an actor.
     #[must_use]
     pub const fn person(self) -> Option<UserId> {
         match self {
-            Self::Person(person) | Self::Agent { person, .. } => Some(person),
+            Self::Person(person) => Some(person),
+            Self::Agent { person, .. } => person,
             Self::System => None,
+        }
+    }
+
+    /// The account a reader is told did it: the person who answers for the change, or the account of
+    /// an agent of the organization; none for Bugaboo itself.
+    #[must_use]
+    pub fn account(self) -> Option<UserId> {
+        match self {
+            Self::Agent {
+                agent,
+                person: None,
+            } => Some(UserId::of_agent(agent)),
+            _ => self.person(),
         }
     }
 
@@ -75,6 +101,9 @@ words! {
         Mcp => "mcp",
         /// The built-in assistant.
         Assistant => "assistant",
+        /// The API or MCP, called by a program that works as an agent of the organization and says
+        /// that AI wrote what it sends (ADR-0029).
+        AiProgram => "ai",
         /// Bugaboo itself.
         System => "system",
     }
@@ -463,7 +492,7 @@ mod tests {
     fn ai_30_an_agent_actor_names_the_agent_and_its_person() {
         let mut ids = SequentialIds::default();
         let (agent, person) = (AgentId::generate(&mut ids), UserId::generate(&mut ids));
-        let actor = Actor::Agent { agent, person };
+        let actor = Actor::of_agent(agent, person);
         let json = serde_json::to_value(actor).unwrap();
         assert_eq!(
             json,
@@ -472,6 +501,20 @@ mod tests {
         assert_eq!(serde_json::from_value::<Actor>(json).unwrap(), actor);
         assert_eq!(actor.person(), Some(person));
         assert_eq!(Actor::System.person(), None);
+    }
+
+    #[test]
+    fn auth_08_the_actor_of_an_agent_of_the_organization_names_no_person() {
+        let agent = AgentId::generate(&mut SequentialIds::default());
+        let actor = Actor::of_agent(agent, UserId::of_agent(agent));
+        let json = serde_json::to_value(actor).unwrap();
+        assert_eq!(
+            json,
+            json!({"kind": "agent", "id": {"agent": agent.to_string()}})
+        );
+        assert_eq!(serde_json::from_value::<Actor>(json).unwrap(), actor);
+        assert_eq!(actor.person(), None);
+        assert_eq!(actor.agent(), Some(agent));
     }
 
     #[test]

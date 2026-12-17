@@ -1,13 +1,14 @@
-//! Agents (AI-30, ADR-0029): an account of its own that is not a person. It has one responsible
-//! person and never does more than that person may, narrowed by its work and its limits.
+//! Agents (AI-30, ADR-0029): an account of its own that is not a person. One party is responsible
+//! for it: a person, and then it never does more than that person may, narrowed by its work and its
+//! limits; or the organization (AUTH-08), and then it does what one role allows in the projects it
+//! was given, less what no agent holds.
 //!
 //! The record holds who is responsible, the state and the limits. What an agent may do is never
-//! stored with it: at every request it is its person's evaluation, intersected with its work
-//! (`bb_policy::Narrowing::agent`).
+//! stored with it: it is evaluated at every request (`bb_policy::Narrowing::agent`).
 
 use jiff::Timestamp;
 
-use crate::id::{AgentId, UserId};
+use crate::id::{AgentId, GroupId, ProjectId, RoleId, UserId};
 use crate::personal::Entity;
 
 /// The most agents one person can have (also the most the list of their agents shows).
@@ -26,6 +27,53 @@ pub const DEFAULT_CHANGES_A_MINUTE: i64 = 60;
 pub const DEFAULT_ISSUES_AT_ONCE: i64 = 5;
 /// The most attempts on one issue when nobody chose otherwise.
 pub const DEFAULT_ATTEMPTS_ON_ONE_ISSUE: i64 = 5;
+/// The most changes one import of an agent of the organization makes when nobody chose otherwise
+/// (ADR-0029): an import is one run, and its changes do not count against the changes in a minute.
+pub const DEFAULT_CHANGES_OF_AN_IMPORT: i64 = 10_000;
+/// The most that number can be set to.
+pub const MOST_CHANGES_OF_AN_IMPORT: i64 = 1_000_000;
+
+/// The most agents of the organization there can be.
+pub const MOST_AGENTS_OF_THE_ORGANIZATION: usize = 50;
+/// The most projects the role of an agent of the organization is given in.
+pub const MOST_PROJECTS_OF_AN_AGENT: usize = 200;
+/// The most groups an agent of the organization is in.
+pub const MOST_GROUPS_OF_AN_AGENT: usize = 50;
+/// The most characters of what an agent of the organization is for.
+pub const MAX_PURPOSE_CHARS: usize = 500;
+
+/// How many days before a key of an agent of the organization runs out the administrators hear of
+/// it (ADR-0029).
+pub const KEY_NOTICE_DAYS: i64 = 14;
+
+/// Who is responsible for an agent: the one answer to "whose agent is it", which every rule that
+/// asks for an agent's person goes by.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum AgentOwner {
+    /// A person: the agent works for them, on what they hand over to it.
+    Person(UserId),
+    /// The organization: administrators make it, and no person answers for it (AUTH-08).
+    Organization,
+}
+
+impl AgentOwner {
+    /// The person responsible; none for the organization.
+    #[must_use]
+    pub const fn person(self) -> Option<UserId> {
+        match self {
+            Self::Person(person) => Some(person),
+            Self::Organization => None,
+        }
+    }
+
+    /// The owner behind an account that an agent works with: the person, or the organization when
+    /// it is the agent's own account.
+    #[must_use]
+    pub fn of_account(account: UserId) -> Self {
+        account.person().map_or(Self::Organization, Self::Person)
+    }
+}
+
 /// The most issues one request of an agent key can start a change to (M3-F121).
 pub const MOST_ISSUES_OF_ONE_CHANGE: usize = 1_000;
 
@@ -168,11 +216,17 @@ pub struct Agent {
     /// The ID of the agent.
     #[not_personal]
     pub id: AgentId,
-    /// The person responsible for it.
+    /// The person responsible for it; none when the organization is ([`Agent::owner`]).
     #[personal(category = "identity", basis = "contract")]
     #[person(holder)]
-    pub person: UserId,
-    /// Its name, unique among the agents of its person.
+    pub person: Option<UserId>,
+    /// What it is for, in a few words: for an agent of the organization.
+    #[personal(category = "content", basis = "legitimate_interests")]
+    pub purpose: Option<String>,
+    /// The role of an agent of the organization, which counts in its projects ([`AgentProject`]).
+    #[not_personal]
+    pub role: Option<RoleId>,
+    /// Its name, unique among the agents of its person, or of the organization.
     #[personal(category = "content", basis = "contract")]
     pub name: String,
     /// Whether it may act.
@@ -191,6 +245,9 @@ pub struct Agent {
     /// Attempts on one issue.
     #[not_personal]
     pub attempts_on_one_issue: i64,
+    /// The most changes one import of it makes, for an agent of the organization.
+    #[not_personal]
+    pub changes_of_an_import: Option<i64>,
     /// Its person lets it hand issues of its own work over to the person's other agents (ADR-0029,
     /// amendment M9). Off when it is made.
     #[not_personal]
@@ -210,9 +267,36 @@ pub struct Agent {
     /// When it was made.
     #[personal(category = "activity", basis = "contract")]
     pub made_at: Timestamp,
+    /// Who last changed an agent of the organization; none when nobody has since it was made.
+    #[personal(category = "identity", basis = "contract")]
+    #[person(actor)]
+    pub changed_by: Option<UserId>,
     /// The version of the record, counted up by every change.
     #[not_personal]
     pub version: i64,
+}
+
+/// A project the role of an agent of the organization counts in, with its sub-projects.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Entity)]
+pub struct AgentProject {
+    /// The agent.
+    #[not_personal]
+    pub agent: AgentId,
+    /// The project.
+    #[not_personal]
+    pub project: ProjectId,
+}
+
+/// A group an agent of the organization is in: it passes a restriction that names the group, and
+/// the roles of the group give it nothing (ADR-0029).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Entity)]
+pub struct AgentGroup {
+    /// The agent.
+    #[not_personal]
+    pub agent: AgentId,
+    /// The group.
+    #[not_personal]
+    pub group: GroupId,
 }
 
 /// What a person lets their agent do beyond its work (ADR-0029, amendment M9): both off when an
@@ -226,6 +310,28 @@ pub struct AgentSwitches {
 }
 
 impl Agent {
+    /// Who is responsible for it.
+    #[must_use]
+    pub const fn owner(&self) -> AgentOwner {
+        match self.person {
+            Some(person) => AgentOwner::Person(person),
+            None => AgentOwner::Organization,
+        }
+    }
+
+    /// The agent, when the organization is responsible for it.
+    #[must_use]
+    pub fn organizations(self) -> Option<Self> {
+        (self.owner() == AgentOwner::Organization).then_some(self)
+    }
+
+    /// The account it works with: the one of its person, or its own when the organization is
+    /// responsible for it.
+    #[must_use]
+    pub fn account(&self) -> UserId {
+        self.person.unwrap_or_else(|| UserId::of_agent(self.id))
+    }
+
     /// Its switches.
     #[must_use]
     pub const fn switches(&self) -> AgentSwitches {
@@ -255,7 +361,7 @@ impl Agent {
     /// a standing rule of the person can give work to.
     #[must_use]
     pub fn works_for(&self, person: UserId) -> bool {
-        self.may_act() && self.person == person
+        self.may_act() && self.person == Some(person)
     }
 }
 

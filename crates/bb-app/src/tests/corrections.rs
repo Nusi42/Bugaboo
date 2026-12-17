@@ -180,7 +180,7 @@ pub(crate) async fn correct_name_scenario(world: &World) -> Added {
     let admin = token(world);
     let call = correct_name_of(world, &admin, bob.person.id, "A typo in the name");
     // Boxed: the future of the correction is large on Linux.
-    Box::pin(measured(&world.store, call)).await
+    measured(&world.store, call).await
 }
 
 pub(crate) async fn correct_e_mail_scenario(world: &World) -> Added {
@@ -188,7 +188,7 @@ pub(crate) async fn correct_e_mail_scenario(world: &World) -> Added {
     let admin = token(world);
     let call = correct_address_of(world, &admin, bob.person.id, NEW);
     // Boxed: the future of the correction is large on Linux.
-    Box::pin(measured(&world.store, call)).await
+    measured(&world.store, call).await
 }
 
 #[tokio::test]

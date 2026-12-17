@@ -1,6 +1,7 @@
 //! The names of agents as a reader may be told them (ADR-0035): an agent is named only to a reader
 //! who is told who the person responsible for it is (*Who sees people*), because otherwise the
-//! text would say which of someone's agents wrote or changed it. Each agent is read once for a
+//! text would say which of someone's agents wrote or changed it. An agent of the organization says
+//! nothing about a person, so everybody is told its name. Each agent is read once for a
 //! request (PERF-N1). The one place that says it: the history and the marks of texts share it.
 
 use std::collections::HashMap;
@@ -14,7 +15,7 @@ use crate::auth::{AppError, AuthStore, Ctx, internal};
 /// The agents a request has read: their names and the persons responsible, none for a gone agent.
 #[derive(Default)]
 pub(crate) struct AgentNames {
-    read: HashMap<AgentId, Option<(String, UserId)>>,
+    read: HashMap<AgentId, Option<(String, Option<UserId>)>>,
 }
 
 impl<S: AuthStore> Ctx<'_, S> {
@@ -37,6 +38,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         }
         let Some(Some((name, person))) = names.read.get(&agent) else {
             return Ok(None);
+        };
+        let Some(person) = person else {
+            return Ok(Some(name.clone()));
         };
         let told = self
             .person_ref(held, PeopleKind::Authors, PeopleContext::Ordinary, *person)

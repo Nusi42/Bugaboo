@@ -6,6 +6,8 @@
 crate::entities! {
     crate::access::Assignment,
     crate::agent::Agent,
+    crate::agent::AgentGroup,
+    crate::agent::AgentProject,
     crate::agent_records::Attempt,
     crate::agent_records::AttemptResult,
     crate::agent_records::HandOver,

@@ -81,7 +81,11 @@ pub(super) fn undos_by_agent(
         .iter()
         .filter(|event| {
             event.entity.kind.as_str() == RecordKind::ChangeRun.code()
-                && event.actor == Actor::Agent { agent, person }
+                && event.actor
+                    == Actor::Agent {
+                        agent,
+                        person: Some(person),
+                    }
                 && bb_core::run::is_undo_fact(event.reason.as_deref())
         })
         .map(|event| UndoByAgent {

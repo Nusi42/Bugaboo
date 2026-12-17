@@ -769,11 +769,11 @@ async fn take_back(
         TakeBack::AccessKey(id) => {
             let mut owner = Query::select();
             owner
-                .column(AccessKeyRow::Owner)
+                .columns([AccessKeyRow::Owner, AccessKeyRow::Agent])
                 .from(AccessKeyRow::Table)
                 .and_where(Expr::col(AccessKeyRow::Id).eq(id.stored()));
             if let Some(row) = transaction.fetch_optional(&owner).await? {
-                let owner: UserId = row.id(AccessKeyRow::Owner)?;
+                let owner = crate::access_keys::owner_of(&row)?;
                 crate::access_keys::delete_access_key(transaction, owner, id).await?;
             }
         }

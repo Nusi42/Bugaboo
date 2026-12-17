@@ -1,4 +1,4 @@
-import { dataOf } from "@bugaboo/api-client";
+import { dataOf, type ReadonlyDeep, type Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { expect, type Page } from "@playwright/test";
 
@@ -19,7 +19,9 @@ const TAG = "needs-triage";
 export async function aStandingRuleProposesAndChangesNothing(page: Page, server: Instance) {
   const ben = await signInThroughApi(server, benOfTheSample());
   const agents = dataOf(await ben.client.GET("/api/v1/agents"));
-  const sorter = agents.items.find((each) => each.name === "Sorter");
+  const sorter = agents.items.find(
+    (each: ReadonlyDeep<Schema<"AgentItem">>) => each.name === "Sorter",
+  );
   const key = sampleAgents().find((each) => each.name === "Sorter")?.key ?? "";
   const rules = dataOf(
     await ben.client.GET("/api/v1/agents/{agent}/standing-rules", {

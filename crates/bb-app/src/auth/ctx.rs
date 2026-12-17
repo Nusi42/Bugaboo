@@ -48,6 +48,9 @@ pub struct RequestInfo {
     /// The handle with which the call of a tool takes what the entry of its message left
     /// (`McpIdentity::handoff`); set by the MCP server for the calls of one message, never by a client.
     pub handoff: Option<String>,
+    /// The program behind the request says that AI wrote the text it sends. Only the word of an
+    /// agent of the organization counts (ADR-0029); from anybody else it changes nothing.
+    pub ai_wrote: bool,
 }
 
 /// Everything the sign-in use cases share. Built once at start-up (`bb-server`).
@@ -644,20 +647,28 @@ impl<S: AuthStore> Ctx<'_, S> {
     pub(crate) fn event_maker(&self, actor: Actor) -> EventMaker {
         let actor = match (actor, *locked(&self.acting_agent)) {
             (Actor::Person(person), Some((agent, owner))) if person == owner => {
-                Actor::Agent { agent, person }
+                Actor::of_agent(agent, person)
             }
             (actor, _) => actor,
         };
+        // Only a program that works as an agent of the organization says whether AI wrote what it
+        // sends: for everybody else the server knows (ADR-0029, COMP-08).
+        let of_the_organization = matches!(actor, Actor::Agent { person: None, .. });
+        let channel = locked(&self.channel).unwrap_or_else(|| {
+            if self.via_key.load(Ordering::Relaxed) {
+                Channel::Api
+            } else {
+                Channel::Ui
+            }
+        });
         EventMaker {
             clock: Arc::clone(&self.services.clock),
             actor,
-            channel: locked(&self.channel).unwrap_or_else(|| {
-                if self.via_key.load(Ordering::Relaxed) {
-                    Channel::Api
-                } else {
-                    Channel::Ui
-                }
-            }),
+            channel: if of_the_organization && self.request.ai_wrote {
+                Channel::AiProgram
+            } else {
+                channel
+            },
             reason: locked(&self.reason).clone(),
             run: *locked(&self.run),
         }
@@ -718,7 +729,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         self.log_written(&event, written);
     }
 
-    /// An entry of the security log about this request: now, from its network.
+    /// An entry of the security log about this request: now, from its network. An agent of the
+    /// organization is no person, so an entry about what it did names only its subject.
     pub(crate) fn security_event(
         &self,
         action: SecurityAction,
@@ -727,7 +739,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     ) -> SecurityEvent {
         SecurityEvent {
             time: self.now(),
-            person,
+            person: person.and_then(UserId::person),
             action,
             subject,
             network: self.request.network.clone(),

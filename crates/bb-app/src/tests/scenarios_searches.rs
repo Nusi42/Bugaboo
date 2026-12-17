@@ -262,15 +262,15 @@ pub(crate) async fn adas_search(world: &World) -> Result<SavedSearchView, String
 }
 
 pub(crate) async fn save_search_scenario(world: &World) -> Added {
-    Box::pin(measured(&world.store, async {
+    measured(&world.store, async {
         save_plain(world, &token(world), "Open bugs").await
-    }))
+    })
     .await
 }
 
 pub(crate) async fn change_search_scenario(world: &World) -> Added {
     let made = adas_search(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         change_search(
             &world.ctx(),
@@ -283,14 +283,14 @@ pub(crate) async fn change_search_scenario(world: &World) -> Added {
                 presentation: None,
             },
         ),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn share_search_scenario(world: &World) -> Added {
     let made = adas_search(world).await?;
     let project = a_project(world, "ACME").await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         Box::pin(share(
             world,
@@ -298,7 +298,7 @@ pub(crate) async fn share_search_scenario(world: &World) -> Added {
             made.id,
             ShareTarget::Project(project),
         )),
-    ))
+    )
     .await
 }
 
@@ -308,7 +308,7 @@ pub(crate) async fn stop_sharing_search_scenario(world: &World) -> Added {
     share(world, &token(world), made.id, ShareTarget::Project(project))
         .await
         .map_err(text)?;
-    Box::pin(measured(
+    measured(
         &world.store,
         Box::pin(unshare(
             world,
@@ -316,13 +316,13 @@ pub(crate) async fn stop_sharing_search_scenario(world: &World) -> Added {
             made.id,
             ShareTarget::Project(project),
         )),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn delete_search_scenario(world: &World) -> Added {
     let made = adas_search(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         delete_search(
             &world.ctx(),
@@ -331,7 +331,7 @@ pub(crate) async fn delete_search_scenario(world: &World) -> Added {
                 search: made.id,
             },
         ),
-    ))
+    )
     .await
 }
 
@@ -346,7 +346,7 @@ pub(crate) async fn restore_search_scenario(world: &World) -> Added {
     )
     .await
     .map_err(text)?;
-    Box::pin(measured(
+    measured(
         &world.store,
         restore_search(
             &world.ctx(),
@@ -355,13 +355,13 @@ pub(crate) async fn restore_search_scenario(world: &World) -> Added {
                 search: made.id,
             },
         ),
-    ))
+    )
     .await
 }
 
 pub(crate) async fn save_copy_scenario(world: &World) -> Added {
     let made = adas_search(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         save_copy(
             &world.ctx(),
@@ -371,7 +371,7 @@ pub(crate) async fn save_copy_scenario(world: &World) -> Added {
                 name: None,
             },
         ),
-    ))
+    )
     .await
 }
 
@@ -381,9 +381,9 @@ pub(crate) async fn set_project_list_scenario(world: &World) -> Added {
     share(world, &token(world), made.id, ShareTarget::Project(project))
         .await
         .map_err(text)?;
-    Box::pin(measured(
+    measured(
         &world.store,
         choose_list(world, &token(world), "ACME", Some(made.id)),
-    ))
+    )
     .await
 }

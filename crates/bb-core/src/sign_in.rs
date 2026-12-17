@@ -136,6 +136,10 @@ words! {
         AccessKeyDeleted => "access_key.deleted",
         /// An administrator stopped an agent of somebody else.
         AgentStopped => "agent.stopped",
+        /// An administrator made an agent of the organization, with its role.
+        OrganizationAgentCreated => "agent.organization_created",
+        /// An administrator changed an agent of the organization: what it may do, where, or a limit.
+        OrganizationAgentChanged => "agent.organization_changed",
         /// An access key was turned away: it does not work, or it was used where no key may go.
         AccessKeyRefused => "access_key.refused",
         /// A project got another name.

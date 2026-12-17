@@ -117,18 +117,18 @@ pub async fn agent_history<S: AuthStore>(
     let agent = ctx
         .agent_to_handle(actor.person.id, false, input.agent)
         .await?;
+    let person = actor.person.id;
     let len = page_len(Some(input.limit));
     let after = cursor_or_invalid(input.cursor.as_deref(), read_time_cursor::<EntityId>)?;
     let failed = |error| internal::<S>(&error);
     let store = ctx.store();
     let hand_overs = store
-        .hand_overs_by_agent(agent.id, agent.person, after, read_len(len))
+        .hand_overs_by_agent(agent.id, person, after, read_len(len))
         .await
         .map_err(failed)?;
-    let undos =
-        <S as AgentStore>::undos_by_agent(store, agent.id, agent.person, after, read_len(len))
-            .await
-            .map_err(failed)?;
+    let undos = <S as AgentStore>::undos_by_agent(store, agent.id, person, after, read_len(len))
+        .await
+        .map_err(failed)?;
     // Each kind comes newest first and then by ID; both together in the same order.
     let mut found: Vec<Found> = hand_overs
         .into_iter()

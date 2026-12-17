@@ -4,7 +4,8 @@
 //! makes carries the run (`ToolCallQuery::run`), so its changes are listed together and undone in
 //! one step.
 //!
-//! An agent that signs in opens no run of its own: its calls belong to the run of its attempt.
+//! The agent of a person opens no run of its own: its calls belong to the run of its attempt. An
+//! agent of the organization has no attempts, so a session of its program is one run (ADR-0029).
 
 use bb_core::event::RecordKind;
 use bb_core::id::RunId;
@@ -20,7 +21,8 @@ use super::types::Done;
 use crate::runs::{RunStore, RunsOf};
 
 /// Opens the run of a session of an AI app, for the person and the app behind the token (or the
-/// access key). An agent gets no run: `run` is empty.
+/// access key), or for an agent of the organization. The agent of a person gets no run: `run` is
+/// empty.
 ///
 /// # Errors
 /// `auth.not-signed-in` for a token or key that does not work.
@@ -29,7 +31,7 @@ pub async fn start_app_session<S: AuthStore>(
     input: StartAppSession,
 ) -> Result<AppSession, AppError> {
     let actor = ctx.actor(&input.token).await?;
-    if actor.agent().is_some() {
+    if actor.agent_at_work().is_some() {
         return Ok(AppSession { run: None });
     }
     let app = actor.app_name();
@@ -38,7 +40,7 @@ pub async fn start_app_session<S: AuthStore>(
     let who = RunActor {
         person: actor.person.id,
         app: app.clone(),
-        agent: None,
+        agent: actor.agent(),
     };
     RunsOf::new(ctx, &actor, &input.token)
         .open_run(run, RunKind::AppSession, &who, ctx.now())

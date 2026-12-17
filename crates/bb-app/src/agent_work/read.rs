@@ -184,7 +184,8 @@ impl<S: AuthStore> Ctx<'_, S> {
                 person,
             )
         };
-        let agent_person = person_of(agent.map_or(work.person, |agent| agent.person)).await?;
+        let agent_person =
+            person_of(agent.map_or(work.person, bb_core::agent::Agent::account)).await?;
         let handed_over_by =
             person_of(hand_over.map_or(work.person, |hand_over| hand_over.person)).await?;
         let questions: Vec<_> = details
@@ -312,7 +313,7 @@ pub async fn issue_agent_work<S: AuthStore>(
                     &held,
                     PeopleKind::ProjectMembers,
                     PeopleContext::Ordinary,
-                    agent.person,
+                    agent.account(),
                 )
                 .await?,
         });

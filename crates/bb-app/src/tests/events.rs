@@ -111,6 +111,11 @@ table! {
     "lock_setting" => s::lock_setting_scenario,
     "create_agent" => super::agents::create_agent_scenario,
     "create_several_agents" => super::several_agents::create_several_agents_scenario,
+    "create_keys_of_agents" => super::organization_agents::create_keys_of_agents_scenario,
+    "create_agent_of_the_organization" =>
+        super::organization_agents::create_agent_of_the_organization_scenario,
+    "change_agent_of_the_organization" =>
+        super::organization_agents::change_agent_of_the_organization_scenario,
     "ask_for_agents" => super::agent_requests::ask_for_agents_scenario,
     "approve_agent_requests" => super::agent_requests::approve_agent_requests_scenario,
     "decline_agent_request" => super::agent_requests::decline_agent_request_scenario,
@@ -356,7 +361,9 @@ async fn adr_0007_every_command_use_case_appends_its_event() -> Outcome {
             | "start_app_session"
             | "end_app_runs"
             // Taking an issue also opens the run of its attempt.
-            | "take_work" => {
+            | "take_work"
+            // Keys of several agents write an event for each key: two in its scenario.
+            | "create_keys_of_agents" => {
                 assert_eq!(added, 2, "{name} appended {added} events");
             }
             // The end of an attempt closes the run and writes the one comment that says the result

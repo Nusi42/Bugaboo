@@ -82,10 +82,7 @@ async fn run_undone_twice(
         run: Some(run),
     };
     let reason = Some(bb_core::run::RUN_UNDONE.to_owned());
-    let by_fixer = Actor::Agent {
-        agent: fixer,
-        person: owner,
-    };
+    let by_fixer = Actor::of_agent(fixer, owner);
     let opened = undo_event(made, run, by_fixer, None)?;
     storage
         .record_change(&opened, move |transaction| {

@@ -169,6 +169,10 @@ pub const SEARCH_SHARE_NOTE: MessageKey = MessageKey::new("search.share-note");
 /// The message `second-step.back`.
 pub const SECOND_STEP_BACK: MessageKey = MessageKey::new("second-step.back");
 
+/// The message `setting.agents.of-the-organization-enabled.name`.
+pub const SETTING_AGENTS_OF_THE_ORGANIZATION_ENABLED_NAME: MessageKey =
+    MessageKey::new("setting.agents.of-the-organization-enabled.name");
+
 /// The message `setting.ai.model.help`.
 pub const SETTING_AI_MODEL_HELP: MessageKey = MessageKey::new("setting.ai.model.help");
 

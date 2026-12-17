@@ -452,6 +452,26 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/agents/keys": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    /**
+     * Makes one more key for each of several agents of the person, after the password once. When one key cannot be made, none is, and the answer names the row (`agents/<row>/agent` or
+     *     `agents/<row>/expires_at`).
+     */
+    post: operations["createKeysOfAgents"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/agents/requests": {
     parameters: {
       query?: never;
@@ -534,7 +554,7 @@ export interface paths {
     delete?: never;
     options?: never;
     head?: never;
-    /** Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any agent. */
+    /** Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any agent, and pause and resume an agent of the organization. */
     patch: operations["changeAgent"];
     trace?: never;
   };
@@ -3929,6 +3949,24 @@ export interface paths {
     /** Every agent of the organization, for administrators. */
     get: operations["listOrganizationAgents"];
     put?: never;
+    /** Makes an agent of the organization. It starts working with its first key. */
+    post: operations["createOrganizationAgent"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/organization/agents/{agent}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /** Changes an agent of the organization: its name, what it is for, its role, its projects, its groups and its limits. It counts from the next request of the agent. */
+    put: operations["changeOrganizationAgent"];
     post?: never;
     delete?: never;
     options?: never;

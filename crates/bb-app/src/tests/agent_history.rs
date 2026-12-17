@@ -155,7 +155,7 @@ async fn ai_37_the_pages_of_the_history_hold_every_entry_of_one_moment_once() ->
                 time: moment,
                 actor: Actor::Agent {
                     agent: given.agent,
-                    person,
+                    person: Some(person),
                 },
                 channel: Channel::Api,
                 entity: EntityRef {

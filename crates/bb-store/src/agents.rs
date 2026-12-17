@@ -1,10 +1,14 @@
 //! The adapter of the port of agents (`bb_app::agents::AgentStore`): the records of agents, and
 //! the empty implementation of their work (AI-30, ADR-0029).
 
-use bb_app::agents::{AgentPosition, AgentStore, HandOverByAgent, HistoryAfter, UndoByAgent};
+use std::collections::BTreeMap;
+
+use bb_app::agents::{
+    AgentPlaces, AgentPosition, AgentStore, HandOverByAgent, HistoryAfter, UndoByAgent,
+};
 use bb_app::auth::AccessKeyRecord;
-use bb_core::agent::{Agent, AgentLimits, AgentState, AgentSwitches, LimitKind};
-use bb_core::id::{AccessKeyId, AgentId, UserId};
+use bb_core::agent::{Agent, AgentLimits, AgentOwner, AgentState, AgentSwitches, LimitKind};
+use bb_core::id::{AccessKeyId, AgentId, GroupId, ProjectId, RoleId, UserId};
 use jiff::Timestamp;
 use sea_query::{Expr, ExprTrait as _, Func, Order, Query, SelectStatement};
 
@@ -13,7 +17,8 @@ use crate::db::{Row, StoredId, Transaction, to_micros};
 use crate::error::StoreError;
 use crate::locks::{LockClass, lock_key};
 use crate::paging::after_last;
-use crate::schema::{AccessKeyRow, AgentRow, Computed};
+use crate::policy::in_list;
+use crate::schema::{AccessKeyRow, AgentGroupRow, AgentProjectRow, AgentRow, Computed};
 
 fn agent_select() -> SelectStatement {
     let mut select = Query::select();
@@ -32,6 +37,10 @@ fn agent_select() -> SelectStatement {
             AgentRow::OfferedTo,
             AgentRow::MadeBy,
             AgentRow::MadeAt,
+            AgentRow::Purpose,
+            AgentRow::Role,
+            AgentRow::ChangesOfAnImport,
+            AgentRow::ChangedBy,
             AgentRow::Version,
         ])
         .from(AgentRow::Table);
@@ -41,7 +50,7 @@ fn agent_select() -> SelectStatement {
 fn read_agent(row: &Row) -> Result<Agent, StoreError> {
     Ok(Agent {
         id: row.id::<AgentId>(AgentRow::Id)?,
-        person: row.id::<UserId>(AgentRow::Person)?,
+        person: row.optional_id::<UserId>(AgentRow::Person)?,
         name: row.get(AgentRow::Name)?,
         state: AgentState::from_code(&row.get::<String>(AgentRow::State)?)
             .ok_or(StoreError::Corrupt("an agent state"))?,
@@ -59,8 +68,20 @@ fn read_agent(row: &Row) -> Result<Agent, StoreError> {
         offered_to: row.optional_id::<UserId>(AgentRow::OfferedTo)?,
         made_by: row.id::<UserId>(AgentRow::MadeBy)?,
         made_at: row.time(AgentRow::MadeAt)?,
+        purpose: row.get(AgentRow::Purpose)?,
+        role: row.optional_id::<RoleId>(AgentRow::Role)?,
+        changes_of_an_import: row.get(AgentRow::ChangesOfAnImport)?,
+        changed_by: row.optional_id::<UserId>(AgentRow::ChangedBy)?,
         version: row.get(AgentRow::Version)?,
     })
+}
+
+/// The agents that `owner` is responsible for.
+fn owned_by(owner: AgentOwner) -> Expr {
+    match owner {
+        AgentOwner::Person(person) => Expr::col(AgentRow::Person).eq(person.stored()),
+        AgentOwner::Organization => Expr::col(AgentRow::Person).is_null(),
+    }
 }
 
 /// A page of agents, by ID.
@@ -177,17 +198,71 @@ impl AgentStore for AuthStorage {
 
     async fn agent_count_of_in(
         transaction: &mut Transaction,
-        person: UserId,
+        owner: AgentOwner,
     ) -> Result<i64, StoreError> {
         let mut select = Query::select();
         select
             .expr_as(Expr::col(AgentRow::Id).count(), Computed::Total)
             .from(AgentRow::Table)
-            .and_where(Expr::col(AgentRow::Person).eq(person.stored()));
+            .and_where(owned_by(owner));
+        if owner == AgentOwner::Organization {
+            select.and_where(Expr::col(AgentRow::State).ne(AgentState::Stopped.code()));
+        }
         match transaction.fetch_optional(&select).await? {
             Some(row) => row.get(Computed::Total),
             None => Ok(0),
         }
+    }
+
+    async fn agent_places_in(
+        transaction: &mut Transaction,
+        ids: Vec<AgentId>,
+    ) -> Result<BTreeMap<AgentId, AgentPlaces>, StoreError> {
+        let mut places: BTreeMap<AgentId, AgentPlaces> = BTreeMap::new();
+        if ids.is_empty() {
+            return Ok(places);
+        }
+        let mut projects = Query::select();
+        projects
+            .columns([AgentProjectRow::Agent, AgentProjectRow::Project])
+            .from(AgentProjectRow::Table)
+            .and_where(Expr::col(AgentProjectRow::Agent).is_in(in_list(&ids)));
+        for row in transaction.fetch_all(&projects).await? {
+            places
+                .entry(row.id::<AgentId>(AgentProjectRow::Agent)?)
+                .or_default()
+                .projects
+                .insert(row.id::<ProjectId>(AgentProjectRow::Project)?);
+        }
+        let mut groups = Query::select();
+        groups
+            .columns([AgentGroupRow::Agent, AgentGroupRow::Group])
+            .from(AgentGroupRow::Table)
+            .and_where(Expr::col(AgentGroupRow::Agent).is_in(in_list(&ids)));
+        for row in transaction.fetch_all(&groups).await? {
+            places
+                .entry(row.id::<AgentId>(AgentGroupRow::Agent)?)
+                .or_default()
+                .groups
+                .insert(row.id::<GroupId>(AgentGroupRow::Group)?);
+        }
+        Ok(places)
+    }
+
+    async fn agents_with_role_in(
+        transaction: &mut Transaction,
+        role: RoleId,
+    ) -> Result<Vec<Agent>, StoreError> {
+        let mut select = agent_select();
+        select
+            .and_where(Expr::col(AgentRow::Role).eq(role.stored()))
+            .order_by(AgentRow::Id, Order::Asc);
+        transaction
+            .fetch_all(&select)
+            .await?
+            .iter()
+            .map(read_agent)
+            .collect()
     }
 
     async fn agent_key_count_in(
@@ -254,8 +329,7 @@ impl AgentStore for AuthStorage {
                 ),
             )
             .and_where(Expr::col(AccessKeyRow::LastUsedAt).is_not_null());
-        let mut latest: std::collections::BTreeMap<AgentId, Timestamp> =
-            std::collections::BTreeMap::new();
+        let mut latest: BTreeMap<AgentId, Timestamp> = BTreeMap::new();
         for row in self.database().fetch_all(&select).await? {
             let (Some(agent), Some(at)) = (
                 row.optional_id::<AgentId>(AccessKeyRow::Agent)?,
@@ -316,10 +390,12 @@ impl AgentStore for AuthStorage {
 
     async fn lock_agents_of(
         transaction: &mut Transaction,
-        person: UserId,
+        owner: AgentOwner,
     ) -> Result<(), StoreError> {
+        // No person has the empty ID, so the organization's lock is nobody else's.
+        let key = owner.person().map_or([0; 16], UserId::to_bytes);
         transaction
-            .advisory_lock(LockClass::Agents, lock_key(person.to_bytes()))
+            .advisory_lock(LockClass::Agents, lock_key(key))
             .await
     }
 
@@ -340,11 +416,15 @@ impl AgentStore for AuthStorage {
                 AgentRow::OfferedTo,
                 AgentRow::MadeBy,
                 AgentRow::MadeAt,
+                AgentRow::Purpose,
+                AgentRow::Role,
+                AgentRow::ChangesOfAnImport,
+                AgentRow::ChangedBy,
                 AgentRow::Version,
             ])
             .values([
                 Expr::val(agent.id.stored()),
-                Expr::val(agent.person.stored()),
+                Expr::val(agent.person.map(StoredId::stored)),
                 Expr::val(agent.name.as_str()),
                 Expr::val(agent.state.code()),
                 Expr::val(agent.changes_a_minute),
@@ -355,10 +435,86 @@ impl AgentStore for AuthStorage {
                 Expr::val(agent.offered_to.map(StoredId::stored)),
                 Expr::val(agent.made_by.stored()),
                 Expr::val(to_micros(agent.made_at)),
+                Expr::val(agent.purpose.as_deref()),
+                Expr::val(agent.role.map(StoredId::stored)),
+                Expr::val(agent.changes_of_an_import),
+                Expr::val(agent.changed_by.map(StoredId::stored)),
                 Expr::val(agent.version),
             ])
             .map_err(|_| StoreError::Corrupt("an agent"))?;
         transaction.execute(&insert).await?;
+        Ok(())
+    }
+
+    async fn change_agent_of_the_organization(
+        transaction: &mut Transaction,
+        agent: &Agent,
+    ) -> Result<bool, StoreError> {
+        update_at(transaction, agent.id, agent.version, |update| {
+            update
+                .value(AgentRow::Name, agent.name.as_str())
+                .value(AgentRow::Purpose, agent.purpose.as_deref())
+                .value(AgentRow::Role, agent.role.map(StoredId::stored))
+                .value(AgentRow::ChangesAMinute, agent.changes_a_minute)
+                .value(AgentRow::ChangesOfAnImport, agent.changes_of_an_import)
+                .value(AgentRow::ChangedBy, agent.changed_by.map(StoredId::stored));
+        })
+        .await
+    }
+
+    async fn set_agent_places(
+        transaction: &mut Transaction,
+        agent: AgentId,
+        places: &AgentPlaces,
+    ) -> Result<(), StoreError> {
+        let mut projects = Query::delete();
+        projects
+            .from_table(AgentProjectRow::Table)
+            .and_where(Expr::col(AgentProjectRow::Agent).eq(agent.stored()));
+        transaction.execute(&projects).await?;
+        let mut groups = Query::delete();
+        groups
+            .from_table(AgentGroupRow::Table)
+            .and_where(Expr::col(AgentGroupRow::Agent).eq(agent.stored()));
+        transaction.execute(&groups).await?;
+        if !places.projects.is_empty() {
+            let mut insert = Query::insert();
+            insert
+                .into_table(AgentProjectRow::Table)
+                .columns([AgentProjectRow::Agent, AgentProjectRow::Project]);
+            for project in &places.projects {
+                insert
+                    .values([Expr::val(agent.stored()), Expr::val(project.stored())])
+                    .map_err(|_| StoreError::Corrupt("a project of an agent"))?;
+            }
+            transaction.execute(&insert).await?;
+        }
+        if !places.groups.is_empty() {
+            let mut insert = Query::insert();
+            insert
+                .into_table(AgentGroupRow::Table)
+                .columns([AgentGroupRow::Agent, AgentGroupRow::Group]);
+            for group in &places.groups {
+                insert
+                    .values([Expr::val(agent.stored()), Expr::val(group.stored())])
+                    .map_err(|_| StoreError::Corrupt("a group of an agent"))?;
+            }
+            transaction.execute(&insert).await?;
+        }
+        Ok(())
+    }
+
+    async fn replace_role_of_agents(
+        transaction: &mut Transaction,
+        role: RoleId,
+        replacement: Option<RoleId>,
+    ) -> Result<(), StoreError> {
+        let mut update = Query::update();
+        update
+            .table(AgentRow::Table)
+            .value(AgentRow::Role, replacement.map(StoredId::stored))
+            .and_where(Expr::col(AgentRow::Role).eq(role.stored()));
+        transaction.execute(&update).await?;
         Ok(())
     }
 
@@ -517,14 +673,14 @@ impl AgentStore for AuthStorage {
         agent: AgentId,
     ) -> Result<Vec<AccessKeyId>, StoreError> {
         let mut held = Query::select();
-        held.columns([AccessKeyRow::Id, AccessKeyRow::Owner])
+        held.columns([AccessKeyRow::Id, AccessKeyRow::Owner, AccessKeyRow::Agent])
             .from(AccessKeyRow::Table)
             .and_where(Expr::col(AccessKeyRow::Agent).eq(agent.stored()));
         let mut ids = Vec::new();
         for row in transaction.fetch_all(&held).await? {
             ids.push((
                 row.id::<AccessKeyId>(AccessKeyRow::Id)?,
-                row.id::<UserId>(AccessKeyRow::Owner)?,
+                crate::access_keys::owner_of(&row)?,
             ));
         }
         for (id, owner) in &ids {

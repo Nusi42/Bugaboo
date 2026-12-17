@@ -177,7 +177,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         run: &Run<'_>,
         issue: Option<&str>,
     ) -> Result<Option<bb_core::id::ProjectId>, AppError> {
-        if run.actor.agent().is_none() {
+        if run.actor.agent_at_work().is_none() {
             return Ok(None);
         }
         let address = issue.ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;

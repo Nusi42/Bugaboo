@@ -3,9 +3,9 @@
 //! `mcp`; its lines in `tools/checks/sec-matrix-record.txt` start with `tool`.
 //!
 //! The actors are nobody, a person with each starting role (who calls with a key that may do all
-//! they may), a person signed in through an app, and five agents: one with no work, one handed the
-//! issue, one handed another issue, one under a standing rule that found the issue, and one handed an
-//! issue of a project where AI is switched off. The rows of the routes are written by
+//! they may), a person signed in through an app, and the agents: one with no work, one handed the
+//! issue, one handed another issue, one under a standing rule that found the issue, one handed an
+//! issue of a project where AI is switched off, and one of the organization. The rows of the routes are written by
 //! `routes`/`record`; this test writes and compares its own lines and keeps the others as they are.
 //! The check SEC-MATRIX holds the lines against the registry.
 //!
@@ -20,6 +20,7 @@ use bb_app::ai::tools::registry;
 use bb_core::ErrorCode;
 use bb_core::ai::{Tool, ToolEffect};
 use bb_core::message::Message;
+use bb_core::settings::AGENTS_OF_THE_ORGANIZATION_ENABLED;
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
@@ -28,6 +29,7 @@ use super::record::{matches_the_repository_for, refusal_word};
 use crate::sign_in_tests::ai_mcp_rig::{Answer, Mcp, ai_on, an_agent_with_a_key, sign_in_app};
 use crate::sign_in_tests::http::Browser;
 use crate::sign_in_tests::issues_site::{ISSUES, Site, key_of, ok};
+use crate::sign_in_tests::organization_agents_http::importer;
 use crate::sign_in_tests::rig::{PASSWORD, Rig};
 
 /// What an example of a tool needs to know besides the issue.
@@ -263,6 +265,10 @@ async fn lines(db: &bb_testing::TestDatabase) -> Result<Vec<String>, Failure> {
     )
     .await?;
     let idle = scene.agent(None).await?;
+    rig.set_organization_switch(AGENTS_OF_THE_ORGANIZATION_ENABLED.definition().key(), true)
+        .await?;
+    let role = site.role_id(StartingRole::Administrator);
+    let (_, importer) = importer(&mut scene.ada, &role, &[&site.acme]).await?;
     let names = words::mcp_actors(&roles);
     let mut lines = Vec::new();
     for spec in registry::<bb_store::AuthStorage>() {
@@ -288,6 +294,7 @@ async fn lines(db: &bb_testing::TestDatabase) -> Result<Vec<String>, Failure> {
                     (Some(scene.agent_with_work(tool, &own, false).await?), issue)
                 }
                 words::AGENT_UNDER_A_RULE => (Some(scene.rule_agent.clone()), issue),
+                words::AGENT_OF_THE_ORGANIZATION => (Some(importer.clone()), issue),
                 words::AGENT_IN_AN_AI_OFF_PROJECT => {
                     (Some(scene.off_agent.clone()), scene.off_issue.clone())
                 }
@@ -354,6 +361,8 @@ fn check(tool: Tool, effect: ToolEffect, name: &str, word: &str) -> Result<(), F
         | words::AGENT_IN_AN_AI_OFF_PROJECT => {
             effect == ToolEffect::Changes && word == words::ALLOWED
         }
+        // An agent of the organization has no work that a person gave it.
+        words::AGENT_OF_THE_ORGANIZATION => tool.is_for_agents() && word != words::FORBIDDEN,
         // An agent under a rule proposes and changes nothing else.
         words::AGENT_UNDER_A_RULE => {
             effect == ToolEffect::Changes && tool != Tool::Propose && word == words::ALLOWED

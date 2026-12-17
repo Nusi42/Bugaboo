@@ -77,6 +77,9 @@ pub(super) enum Actor {
     /// An *Administrator*'s agent with its key and no work: its person may do everything, and it
     /// may do nothing but read its own record (AI-30, ADR-0029).
     AgentWithoutWork,
+    /// An agent of the organization with its key: its role is *Administrator* on the target project
+    /// and it has no person (AUTH-08, ADR-0029).
+    AgentOfTheOrganization,
 }
 
 /// The actors of the matrix, the two with an access key (WP-09) last.
@@ -89,12 +92,12 @@ pub(super) fn actors() -> Vec<Actor> {
         Actor::NoAccessOnTarget,
         Actor::NoAccessUnderLead,
     ]);
-    // The agent runs apart (`sec_01_an_agent_without_work_...`): one more actor in this run would
-    // use up the room that the examples have for fields and issue types.
+    // The agents run apart (`agent_actor.rs`): one more actor in this run would use up the room
+    // that the examples have for fields and issue types.
     all.extend(
         Actor::WITH_A_KEY
             .into_iter()
-            .filter(|actor| *actor != Actor::AgentWithoutWork),
+            .filter(|actor| !actor.is_an_agent()),
     );
     all
 }
@@ -113,10 +116,11 @@ pub(super) fn initials(permission: Permission) -> String {
 impl Actor {
     /// The actors that come with an access key (M2-F27): the key is made by its owner and sent as
     /// `Authorization: Bearer …`.
-    pub(super) const WITH_A_KEY: [Self; 3] = [
+    pub(super) const WITH_A_KEY: [Self; 4] = [
         Self::KeySeeOnly,
         Self::KeyForAnotherProject,
         Self::AgentWithoutWork,
+        Self::AgentOfTheOrganization,
     ];
 
     /// The actor that holds exactly what a route declares.
@@ -157,7 +161,13 @@ impl Actor {
             Self::KeySeeOnly => words::KEY_SEE_ONLY.to_owned(),
             Self::KeyForAnotherProject => words::KEY_FOR_ANOTHER_PROJECT.to_owned(),
             Self::AgentWithoutWork => words::AGENT_WITHOUT_WORK.to_owned(),
+            Self::AgentOfTheOrganization => words::AGENT_OF_THE_ORGANIZATION.to_owned(),
         }
+    }
+
+    /// Whether the actor is an agent: it never reaches what is a person's own.
+    pub(super) fn is_an_agent(self) -> bool {
+        matches!(self, Self::AgentWithoutWork | Self::AgentOfTheOrganization)
     }
 
     /// Whether the actor is signed in at all.
@@ -217,6 +227,18 @@ const NOT_FOR_KEYS: [Permission; 19] = [
     Permission::EnterWorkTimesForOthers,
     Permission::DownloadSomeonesData,
     Permission::RemovePeople,
+];
+
+/// What an agent of the organization does not get in a project from the role *Administrator*, beside
+/// what no key keeps: the settings of the project (kind *Manage*) and agents of its own (ADR-0029;
+/// ADR-0025, amendment 2026-12-17).
+const NOT_FOR_AGENTS_OF_THE_ORGANIZATION: [Permission; 4] = [
+    Permission::ChangeProjectSettings,
+    Permission::CreateAgents,
+    // Its role may allow these, but no agent changes a document on the routes of the API: it makes
+    // a page through a tool (ADR-0029, amendment M11).
+    Permission::ChangeDocuments,
+    Permission::DeleteDocuments,
 ];
 
 /// The permissions of the kind *See*, which an access key that may only see keeps (*Kind: See*).
@@ -493,6 +515,19 @@ pub(super) fn standing(actor: Actor, at: Where) -> Standing {
             Where::Organization => Standing::of(given_everywhere(StartingRole::ProjectLead, at)),
             Where::Target => Standing::of(BTreeSet::from([Permission::DecideRoles])),
         },
+        // Its role counts in its projects and nowhere else.
+        Actor::AgentOfTheOrganization => match at {
+            Where::Organization => Standing::nothing(),
+            Where::Target => Standing::of(
+                given_everywhere(StartingRole::Administrator, at)
+                    .into_iter()
+                    .filter(|permission| {
+                        !NOT_FOR_KEYS.contains(permission)
+                            && !NOT_FOR_AGENTS_OF_THE_ORGANIZATION.contains(permission)
+                    })
+                    .collect(),
+            ),
+        },
         // An *Administrator* narrowed to the permissions of kind *See* (WP-09).
         Actor::KeySeeOnly => Standing::of(
             given_everywhere(StartingRole::Administrator, at)
@@ -518,7 +553,7 @@ pub(super) fn work_times_level(actor: Actor) -> PeopleLevel {
         Actor::NoAccessUnderLead | Actor::LeadOnParent | Actor::LeadOnSiblingOnly => {
             of(StartingRole::ProjectLead)
         }
-        Actor::KeySeeOnly => of(StartingRole::Administrator),
+        Actor::KeySeeOnly | Actor::AgentOfTheOrganization => of(StartingRole::Administrator),
         Actor::Nobody
         | Actor::NoRole
         | Actor::Exactly(_)
@@ -544,6 +579,7 @@ pub(super) fn sees(actor: Actor, project: Project) -> bool {
         Actor::Role(role) => role_permissions(role).contains(&Permission::SeeProjects),
         Actor::LeadOnParent | Actor::KeySeeOnly => true,
         Actor::LeadOnSiblingOnly => project == Project::Sibling,
+        Actor::AgentOfTheOrganization => project == Project::Target,
         Actor::NoAccessOnTarget | Actor::NoAccessUnderLead => project != Project::Target,
     }
 }
@@ -604,10 +640,10 @@ mod tests {
     fn the_actors_are_named_once_and_the_two_with_a_key_are_among_them() {
         let names: BTreeSet<String> = actors().into_iter().map(Actor::name).collect();
         assert_eq!(names.len(), actors().len());
-        // The agent runs apart from the record of the matrix (`agent_actor.rs`).
+        // The agents run apart from the record of the matrix (`agent_actor.rs`).
         for keyed in Actor::WITH_A_KEY
             .into_iter()
-            .filter(|actor| *actor != Actor::AgentWithoutWork)
+            .filter(|actor| !actor.is_an_agent())
         {
             assert!(actors().contains(&keyed));
             assert!(keyed.has_a_key() && names.contains(&keyed.name()));

@@ -77,13 +77,17 @@ pub(crate) fn text(error: impl std::fmt::Display) -> String {
 }
 
 /// Runs the call that is under test and says how many events it appended.
-pub(crate) async fn measured<T, E: std::fmt::Display>(
-    store: &FakeStore,
-    call: impl Future<Output = Result<T, E>>,
-) -> Added {
-    let before = store.event_count();
-    call.await.map_err(text)?;
-    Ok(store.event_count() - before)
+///
+/// The call is boxed: the future of a use case is large, and every scenario awaits one.
+pub(crate) fn measured<'a, T: 'a, E: std::fmt::Display + 'a>(
+    store: &'a FakeStore,
+    call: impl Future<Output = Result<T, E>> + 'a,
+) -> std::pin::Pin<Box<dyn Future<Output = Added> + 'a>> {
+    Box::pin(async move {
+        let before = store.event_count();
+        call.await.map_err(text)?;
+        Ok(store.event_count() - before)
+    })
 }
 
 fn origin() -> Result<Url, String> {

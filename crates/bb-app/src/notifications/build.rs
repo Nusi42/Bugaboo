@@ -621,7 +621,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         let everyone: Vec<UserId> = hears.iter().map(|hear| hear.person).collect();
         self.preload_layers(round, &everyone).await?;
         for hear in hears {
-            if Some(hear.person) == by {
+            // Nobody reads what an agent of the organization would be told.
+            if Some(hear.person) == by || hear.person.agent().is_some() {
                 continue;
             }
             // What the person wants is decided before their rights are looked at: most followers

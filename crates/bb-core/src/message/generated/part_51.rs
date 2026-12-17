@@ -112,6 +112,9 @@ pub const PERMISSION_CHANGE_ISSUES: MessageKey = MessageKey::new("permission.cha
 /// The message `permission.manage-roles`.
 pub const PERMISSION_MANAGE_ROLES: MessageKey = MessageKey::new("permission.manage-roles");
 
+/// The message `personal-field.agent.role`.
+pub const PERSONAL_FIELD_AGENT_ROLE: MessageKey = MessageKey::new("personal-field.agent.role");
+
 /// The message `personal-field.assignment.role`.
 pub const PERSONAL_FIELD_ASSIGNMENT_ROLE: MessageKey =
     MessageKey::new("personal-field.assignment.role");

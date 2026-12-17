@@ -25,6 +25,7 @@ use std::sync::Arc;
 use bb_auth::{looks_like_access_key, looks_like_oauth_access_token};
 use bb_core::ErrorCode;
 use bb_core::access::{AppliesTo, Assignment};
+use bb_core::agent::AgentOwner;
 use bb_core::id::{AccessKeyId, AgentId, GrantId, GroupId, ProjectId, UserId};
 use bb_core::people_kinds::PeopleKind;
 use bb_core::person::Person;
@@ -62,7 +63,8 @@ use crate::projects::{Leveled, Shown, sub_projects_in};
 /// came with.
 #[derive(Clone, Debug)]
 pub(crate) struct Actor {
-    /// The person.
+    /// The person; for an agent of the organization its own account, which no person has
+    /// (`UserId::of_agent`).
     pub(crate) person: Person,
     /// The access key behind the request, if the actor is a script: what it narrows its owner to.
     pub(crate) key: Option<KeyInUse>,
@@ -92,7 +94,8 @@ pub(crate) struct KeyInUse {
     /// What it narrows the owner's permissions to: its choice and its projects.
     pub(crate) narrowing: Narrowing,
     /// The agent the key belongs to, if it is an agent key: the request then comes from the
-    /// agent, and `person` of the actor is the person responsible for it (AI-30).
+    /// agent, and `person` of the actor is the person responsible for it (AI-30), or the account of
+    /// the agent itself when that is the organization.
     pub(crate) agent: Option<AgentId>,
 }
 
@@ -103,7 +106,10 @@ impl Actor {
     /// person (ARCH-AUTHZ-ONLY) can tell the two.
     pub(crate) fn kind(&self) -> ActorKind {
         match self.agent() {
-            Some(agent) => ActorKind::Agent { agent },
+            Some(agent) => ActorKind::Agent {
+                agent,
+                owner: AgentOwner::of_account(self.person.id),
+            },
             None => ActorKind::Person,
         }
     }
@@ -111,6 +117,19 @@ impl Actor {
     /// The agent, if an agent key is behind the request.
     pub(crate) fn agent(&self) -> Option<AgentId> {
         self.key.as_ref().and_then(|key| key.agent)
+    }
+
+    /// The agent, if it works for a person: what it may read and change is then cut to the work it
+    /// was given (its hand-overs and standing rules). None for a person and for an agent of the
+    /// organization, which is bound to no hand-over: its role in its projects decides (ADR-0029).
+    pub(crate) fn agent_at_work(&self) -> Option<AgentId> {
+        self.agent()
+            .filter(|_| AgentOwner::of_account(self.person.id) != AgentOwner::Organization)
+    }
+
+    /// Whether an agent of the organization is behind the request.
+    pub(crate) fn is_of_the_organization(&self) -> bool {
+        self.person.id.agent().is_some()
     }
 
     /// What the credential is counted under: the grant of an app, the access key, or the person
@@ -533,6 +552,14 @@ impl<S: AuthStore> Ctx<'_, S> {
         let Some(found) = self.person_with_standing(person).await? else {
             return Ok(PersonRef::Someone);
         };
+        let name = &found.person.display_name;
+        // An agent of the organization is no person: *Who sees people* does not hide its name.
+        if person.agent().is_some() {
+            return Ok(PersonRef::Name {
+                id: person,
+                name: name.clone(),
+            });
+        }
         // The role label is the person's own role at the place the viewer looks at. It is only
         // shown to a viewer who sees people by their role, so only then is it looked for: the
         // evaluation of the rights of each different person on a page was the biggest cost of a
@@ -549,7 +576,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             context,
             Target {
                 id: found.person.id,
-                name: &found.person.display_name,
+                name,
                 role: role.as_deref(),
                 removed: former.as_ref(),
             },

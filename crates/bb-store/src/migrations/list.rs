@@ -416,6 +416,11 @@ pub(super) const ALL: &[Definition] = &[
         steps: || Ok(super::m0084_recently_opened::steps()),
     },
     Definition {
+        version: 87,
+        name: "agents_of_the_organization",
+        steps: || Ok(super::m0087_agents_of_the_organization::steps()),
+    },
+    Definition {
         version: bb_core::backup::key_export::ENCRYPTION_MIGRATION,
         name: "encrypted_backups",
         steps: || Ok(super::m0088_encrypted_backups::steps()),

@@ -90,15 +90,15 @@ impl<S: AuthStore> Ctx<'_, S> {
             .agent(rule.agent)
             .await
             .map_err(|error| internal::<S>(&error))?
-            .filter(|found| found.person == actor.person.id)
+            .filter(|found| found.person == Some(actor.person.id))
             .ok_or(AppError::Refused(ErrorCode::NotFound))?;
         if !agent.may_act() {
             return Err(ErrorCode::InvalidRequest.into());
         }
         let allowed = self
-            .projects_where(agent.person, Permission::CreateAgents)
+            .projects_where(actor.person.id, Permission::CreateAgents)
             .await?;
-        let off = self.projects_with_agents_off(agent.person).await?;
+        let off = self.projects_with_agents_off(actor.person.id).await?;
         let in_reach =
             |project: bb_core::id::ProjectId| allowed.contains(&project) && !off.contains(&project);
         if !in_reach(rule.project) || !rule.creates_in.is_none_or(in_reach) {
@@ -305,7 +305,7 @@ pub async fn standing_rules<S: AuthStore>(
         .agent(input.agent)
         .await
         .map_err(|error| internal::<S>(&error))?
-        .filter(|found| found.person == person || administrator)
+        .filter(|found| found.person == Some(person) || administrator)
         .ok_or(AppError::Refused(ErrorCode::NotFound))?;
     let len = page_len(Some(input.limit));
     let after = cursor_or_invalid(input.cursor.as_deref(), RuleCursor::parse)?;
@@ -343,7 +343,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         input: &ProposeChange,
     ) -> Result<(Actor, Proposal, std::sync::Arc<bb_policy::Evaluation>), AppError> {
         let actor = self.actor(&input.session_token).await?;
-        let Some(agent) = actor.agent() else {
+        let Some(agent) = actor.agent_at_work() else {
             return Err(ErrorCode::Forbidden.into());
         };
         let (found, held) = self.visible_issue(&actor, &input.issue).await?;

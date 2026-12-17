@@ -41,10 +41,32 @@ fn key_columns() -> [AccessKeyRow; 10] {
     ]
 }
 
+/// The account a key belongs to: the person in its row or, with no person there, the account of its
+/// agent (an agent of the organization, ADR-0029). The one place that reads it, with [`owned_by`].
+pub(crate) fn owner_of(row: &Row) -> Result<UserId, StoreError> {
+    if let Some(person) = row.optional_id::<UserId>(AccessKeyRow::Owner)? {
+        return Ok(person);
+    }
+    row.optional_id::<AgentId>(AccessKeyRow::Agent)?
+        .map(UserId::of_agent)
+        .ok_or(StoreError::Corrupt("the owner of an access key"))
+}
+
+/// The keys that belong to an account, as [`owner_of`] reads it.
+fn owned_by(owner: UserId) -> Expr {
+    let column = Expr::col(AccessKeyRow::Owner);
+    match owner.agent() {
+        None => column.eq(owner.stored()),
+        Some(agent) => column
+            .is_null()
+            .and(Expr::col(AccessKeyRow::Agent).eq(agent.stored())),
+    }
+}
+
 fn read_key(row: &Row) -> Result<AccessKey, StoreError> {
     Ok(AccessKey {
         id: row.id::<AccessKeyId>(AccessKeyRow::Id)?,
-        owner: row.id::<UserId>(AccessKeyRow::Owner)?,
+        owner: owner_of(row)?,
         name: row.get(AccessKeyRow::Name)?,
         prefix: row.get(AccessKeyRow::Prefix)?,
         secret_hash: Digest::from_slice(&row.get::<Vec<u8>>(AccessKeyRow::SecretHash)?)
@@ -402,7 +424,7 @@ pub(crate) async fn insert_access_key(
         .columns(key_columns())
         .values([
             Expr::val(key.id.stored()),
-            Expr::val(key.owner.stored()),
+            Expr::val(key.owner.person().map(StoredId::stored)),
             Expr::val(key.name.as_str()),
             Expr::val(key.prefix.as_str()),
             Expr::val(key.secret_hash.as_bytes().to_vec()),
@@ -451,7 +473,7 @@ pub(crate) async fn delete_access_key(
     held.column(AccessKeyRow::Id)
         .from(AccessKeyRow::Table)
         .and_where(Expr::col(AccessKeyRow::Id).eq(id.stored()))
-        .and_where(Expr::col(AccessKeyRow::Owner).eq(owner.stored()));
+        .and_where(owned_by(owner));
     if transaction.fetch_optional(&held).await?.is_none() {
         return Ok(false);
     }
@@ -480,7 +502,7 @@ pub(crate) async fn delete_access_keys_of(
     let mut held = Query::select();
     held.column(AccessKeyRow::Id)
         .from(AccessKeyRow::Table)
-        .and_where(Expr::col(AccessKeyRow::Owner).eq(owner.stored()));
+        .and_where(owned_by(owner));
     let mut ids = Vec::new();
     for row in transaction.fetch_all(&held).await? {
         ids.push(row.id::<AccessKeyId>(AccessKeyRow::Id)?);

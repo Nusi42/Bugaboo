@@ -80,7 +80,9 @@ impl Sessions {
         token: &str,
         who: &McpIdentity,
     ) -> Result<Option<RunId>, AppError> {
-        if who.agent.is_some() {
+        // The calls of a person's agent belong to the run of its attempt; an agent of the
+        // organization has no attempts, so its session is a run.
+        if who.agent.is_some() && who.person.agent().is_none() {
             return Ok(None);
         }
         let slot = self.slot_of(&who.credential);

@@ -808,6 +808,7 @@ export interface MessageArguments {
   "people.in-groups": { count: number; groups: string | number };
   "person.active": { name: string | number };
   "person.agent-of": { agent: string | number; person: string | number };
+  "person.agent-of-the-organization": { agent: string | number };
   "person.former": { label: string | number };
   "person.former-inside": { label: string | number };
   "person.former-text": { label: string | number };

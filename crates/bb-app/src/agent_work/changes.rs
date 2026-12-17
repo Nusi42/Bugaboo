@@ -534,7 +534,7 @@ pub async fn changes_since<S: AuthStore>(
     input: ChangesSinceQuery,
 ) -> Result<Authorized<ChangesPage>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let Some(agent) = actor.agent() else {
+    let Some(agent) = actor.agent_at_work() else {
         return Err(ErrorCode::Forbidden.into());
     };
     let held = ctx.evaluation_of(&actor, Place::Organization).await?;

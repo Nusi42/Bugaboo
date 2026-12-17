@@ -116,6 +116,7 @@ mod list_labels_http;
 #[path = "../matrix/mod.rs"]
 mod matrix;
 mod me_permissions_http;
+mod organization_agents_http;
 mod own_access_http;
 mod own_certificate;
 mod passkeys;

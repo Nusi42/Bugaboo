@@ -141,6 +141,10 @@ pub const PEOPLE_KIND_TIME_ENTRIES: MessageKey = MessageKey::new("people-kind.ti
 pub const PERSONAL_FIELD_ACCEPTED_WARNING_START_DATE: MessageKey =
     MessageKey::new("personal-field.accepted-warning.start-date");
 
+/// The message `personal-field.agent.purpose`.
+pub const PERSONAL_FIELD_AGENT_PURPOSE: MessageKey =
+    MessageKey::new("personal-field.agent.purpose");
+
 /// The message `personal-field.dashboard-box.spec`.
 pub const PERSONAL_FIELD_DASHBOARD_BOX_SPEC: MessageKey =
     MessageKey::new("personal-field.dashboard-box.spec");

@@ -641,6 +641,12 @@ pub fn notification_sentences(notice: &Notice) -> Vec<Said> {
             one(Said::key(message::NOTIFICATIONS_RULE_RUNS_OUT_SOON))
         }
         NotificationKind::AgentStopped => one(Said::key(message::NOTIFICATIONS_AGENT_STOPPED)),
+        NotificationKind::AgentKeyRunsOutSoon => {
+            one(Said::key(message::NOTIFICATIONS_AGENT_KEY_RUNS_OUT_SOON))
+        }
+        NotificationKind::OrganizationAgentPaused => {
+            one(Said::key(message::NOTIFICATIONS_ORGANIZATION_AGENT_PAUSED))
+        }
         NotificationKind::ExportReady => one(Said::key(message::NOTIFICATIONS_EXPORT_READY)),
         NotificationKind::AgentsAskedFor => one(Said::key(message::NOTIFICATIONS_AGENTS_ASKED_FOR)),
         NotificationKind::SignInCapped => one(Said::key(message::NOTIFICATIONS_SIGN_IN_CAPPED)),
@@ -651,18 +657,7 @@ pub fn notification_sentences(notice: &Notice) -> Vec<Said> {
             one(Said::key(message::NOTIFICATIONS_FILES_WAIT_FOR_CHECK))
         }
         NotificationKind::ExportByAdministrator | NotificationKind::DetailsCorrected => {
-            let mut said = vec![if notice.kind == NotificationKind::DetailsCorrected {
-                said!(message::notifications_details_corrected, who())
-            } else {
-                said!(message::notifications_export_by_administrator, who())
-            }];
-            if let Some(reason) = &notice.administrators_reason {
-                said.push(said!(
-                    message::notifications_administrators_reason,
-                    Said::text(reason.as_str())
-                ));
-            }
-            said
+            administrators_sentences(notice)
         }
         NotificationKind::RunEnded => one(match (&notice.renewal, notice.run_done) {
             (
@@ -713,6 +708,23 @@ pub fn notification_sentences(notice: &Notice) -> Vec<Said> {
             }
         }
     }
+}
+
+/// What an administrator did with the person's data, and the reason they gave, if any.
+fn administrators_sentences(notice: &Notice) -> Vec<Said> {
+    let who = Said::text(notice.who.as_str());
+    let mut said = vec![if notice.kind == NotificationKind::DetailsCorrected {
+        said!(message::notifications_details_corrected, who)
+    } else {
+        said!(message::notifications_export_by_administrator, who)
+    }];
+    if let Some(reason) = &notice.administrators_reason {
+        said.push(said!(
+            message::notifications_administrators_reason,
+            Said::text(reason.as_str())
+        ));
+    }
+    said
 }
 
 /// The sentence of a change of work times: who did what, and for an away time its days.

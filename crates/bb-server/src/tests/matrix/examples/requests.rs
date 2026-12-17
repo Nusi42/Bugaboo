@@ -470,6 +470,11 @@ pub(super) fn agent_request(operation: &str) -> Option<Request> {
             "/api/v1/agents/several".into(),
             Some(json!({"password": wrong, "agents": [{"name": "Made by the matrix"}]})),
         ),
+        "createKeysOfAgents" => (
+            "POST",
+            "/api/v1/agents/keys".into(),
+            Some(json!({"password": wrong, "agents": [{"agent": NOBODYS_RANDOM_ID}]})),
+        ),
         "listAgentRequests" => ("GET", "/api/v1/agents/requests".into(), None),
         "approveAgentRequests" => (
             "POST",
@@ -520,6 +525,28 @@ pub(super) fn agent_request(operation: &str) -> Option<Request> {
         "stopAllMyAgents" => ("POST", "/api/v1/me/agents/stop-all".into(), None),
         "listMyAgentWork" => ("GET", "/api/v1/me/agents/work".into(), None),
         "listOrganizationAgents" => ("GET", "/api/v1/organization/agents".into(), None),
+        "createOrganizationAgent" => (
+            "POST",
+            "/api/v1/organization/agents".into(),
+            Some(organization_agent(&json!(null))),
+        ),
+        "changeOrganizationAgent" => (
+            "PUT",
+            format!("/api/v1/organization/agents/{NOBODYS_RANDOM_ID}"),
+            Some(organization_agent(&json!(1))),
+        ),
         _ => return None,
+    })
+}
+
+/// What an agent of the organization shall be, with a role and a project that do not exist; on this
+/// version when it is changed.
+fn organization_agent(version: &Value) -> Value {
+    json!({
+        "name": "Made by the matrix",
+        "purpose": "",
+        "role": NOBODYS_ORDERED_ID,
+        "projects": [NOBODYS_ORDERED_ID],
+        "version": version,
     })
 }

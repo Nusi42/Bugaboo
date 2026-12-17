@@ -102,6 +102,9 @@ bb_core::words! {
         RuleRunsOut => "agents.rule-runs-out",
         /// Telling a person three days before a standing rule runs out (ADR-0033, amendment M7).
         RuleAboutToRunOut => "agents.rule-about-to-run-out",
+        /// Telling the administrators 14 days before a key of an agent of the organization runs out
+        /// (ADR-0029); the payload names the key, and a key deleted since leaves it nothing to do.
+        AgentKeyRunsOutSoon => "agents.key-runs-out-soon",
         /// Writing down what newly came under the standing rules of a project, once for each issue
         /// (ADR-0029, decision 3): queued by the outbox after an event that changes an issue.
         RuleMatches => "agents.rule-matches",
@@ -175,6 +178,7 @@ impl JobKind {
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
             | Self::RuleRunsOut
+            | Self::AgentKeyRunsOutSoon
             | Self::RuleAboutToRunOut
             | Self::RuleMatches
             | Self::RulesGetAnEnd
@@ -217,6 +221,7 @@ impl JobKind {
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
             | Self::RuleRunsOut
+            | Self::AgentKeyRunsOutSoon
             | Self::RuleAboutToRunOut
             | Self::RuleMatches
             | Self::RulesGetAnEnd
@@ -509,6 +514,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                     tracing::warn!(cause = %error, "a hand-over could not be ended");
                     JobFailure::of(&error, FAILED, job)
                 }),
+            JobKind::AgentKeyRunsOutSoon => self.do_key_notice(job).await,
             JobKind::RuleRunsOut => Box::pin(self.run_rule_runs_out(&job.payload))
                 .await
                 .map_err(|error| {
@@ -638,6 +644,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::TimersLongRunning
             | JobKind::HandOverRunsOut
             | JobKind::RuleRunsOut
+            | JobKind::AgentKeyRunsOutSoon
             | JobKind::RuleAboutToRunOut
             | JobKind::RuleMatches
             | JobKind::RulesGetAnEnd
@@ -711,6 +718,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 | JobKind::SearchMailSend
                 | JobKind::HandOverRunsOut
                 | JobKind::RuleRunsOut
+                | JobKind::AgentKeyRunsOutSoon
                 | JobKind::RuleAboutToRunOut
                 | JobKind::RuleMatches
                 | JobKind::RulesGetAnEnd,

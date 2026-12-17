@@ -90,6 +90,7 @@ mod never_sent;
 mod notifications;
 mod oauth;
 mod offers;
+mod organization_agents;
 mod own_access;
 mod own_permissions;
 mod people;
@@ -207,6 +208,7 @@ where
         .merge(agents::routes())
         .merge(agent_history::routes())
         .merge(several_agents::routes())
+        .merge(organization_agents::routes())
         .merge(agent_requests::routes())
         .merge(second_step_gap::routes())
         .merge(admin::routes())

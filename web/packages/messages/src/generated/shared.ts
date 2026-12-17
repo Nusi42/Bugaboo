@@ -844,6 +844,9 @@ export const messages = {
   "notification.kind.export-ready": "Your data is ready",
   "notification.kind.export-by-administrator": "An administrator downloaded your data",
   "notification.kind.details-corrected": "An administrator corrected your name or e-mail address",
+  "notification.kind.agent-key-runs-out-soon":
+    "A key of an agent of the organization runs out soon",
+  "notification.kind.organization-agent-paused": "An agent of the organization was paused",
   "notification.kind.agents-asked-for": "A program asks you for agents",
   "notification.kind.sign-in-capped": "Sign-in to your account was refused for today",
   "notification.kind.file-held-back": "A file you added was held back",
@@ -858,6 +861,7 @@ export const messages = {
   "person.bugaboo": "Bugaboo",
   "person.via-app": "{who} via {app}",
   "person.agent-of": "{agent}, agent of {person}",
+  "person.agent-of-the-organization": "{agent}, agent of the organization",
   "issue-type.only-for": "It is only for {type}.",
   "common.time-24": "{hour}:{minute}",
   "common.time-am": "{hour}:{minute} AM",
@@ -907,6 +911,10 @@ export const messages = {
   "notifications.export-by-administrator": "{who} created a file of all your data to download",
   "notifications.administrators-reason": "Why: {reason}",
   "notifications.details-corrected": "{who} corrected your name or e-mail address",
+  "notifications.agent-key-runs-out-soon":
+    "A key of an agent of the organization runs out in 14 days or less. Create a new one before the program that uses it stops",
+  "notifications.organization-agent-paused":
+    "An agent of the organization was paused because it reached its limit of changes a minute. The program that works with it is refused until an administrator resumes the agent",
   "notifications.agents-asked-for":
     "A program asks you for agents. Approve or decline it on My agents",
   "notifications.sign-in-capped":

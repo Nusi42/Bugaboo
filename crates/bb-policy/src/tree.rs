@@ -154,13 +154,15 @@ impl Policy {
         self.roles.iter().map(|role| role.id).collect()
     }
 
-    /// The rows that are the person's own or one of their groups'.
+    /// The rows that are the person's own or one of their groups'. The groups of an agent of the
+    /// organization let it pass a restriction and give it no role (ADR-0029), so for its account
+    /// only its own rows count.
     #[must_use]
     pub fn rows_of(&self, person: UserId) -> Vec<Row> {
         let groups: BTreeSet<GroupId> = self
             .members
             .iter()
-            .filter(|member| member.person == person)
+            .filter(|member| member.person == person && person.agent().is_none())
             .map(|member| member.group)
             .collect();
         self.assignments

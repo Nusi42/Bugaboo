@@ -10,7 +10,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use bb_core::access::FieldLevel;
-use bb_core::id::{AgentId, ProjectId};
+use bb_core::agent::AgentOwner;
+use bb_core::id::{AgentId, ProjectId, UserId};
 
 use crate::catalogue::{Kind, Permission};
 use crate::evaluate::{Evaluation, Place};
@@ -38,10 +39,13 @@ pub enum ActorKind {
         /// The name of the app, as the person saw it at the consent step.
         app: String,
     },
-    /// An agent: its responsible person's evaluation, intersected with its work and its limits.
+    /// An agent: its responsible person's evaluation, intersected with its work and its limits; for
+    /// an agent of the organization the evaluation of its own role.
     Agent {
         /// The agent.
         agent: AgentId,
+        /// Who is responsible for it.
+        owner: AgentOwner,
     },
 }
 
@@ -58,9 +62,10 @@ impl ActorKind {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Narrowing {
     choice: Choice,
-    /// Set for an agent: it keeps no permission of `NOT_FOR_AGENTS`, and counts only where its
-    /// person holds *Create agents that work for you*.
-    agent: bool,
+    /// Set for an agent, with who is responsible for it: it keeps no permission of
+    /// `NOT_FOR_AGENTS`, and the agent of a person counts only where its person holds *Create
+    /// agents that work for you*.
+    agent: Option<AgentOwner>,
     /// For an agent: the projects where agents are switched off (the nearest setting in the chain
     /// of the project says so), whatever its work names.
     off: BTreeSet<ProjectId>,
@@ -84,7 +89,7 @@ impl Narrowing {
     pub const fn new(choice: Choice) -> Self {
         Self {
             choice,
-            agent: false,
+            agent: None,
             off: BTreeSet::new(),
             projects: None,
         }
@@ -96,18 +101,29 @@ impl Narrowing {
     /// you* (M7-Q1), and not in a project (or below it) where agents are switched off (`off`). An
     /// agent with no work counts nowhere (ADR-0029, decision 2).
     #[must_use]
-    pub fn agent(work: BTreeSet<ProjectId>, off: BTreeSet<ProjectId>) -> Self {
+    pub fn agent(person: UserId, work: BTreeSet<ProjectId>, off: BTreeSet<ProjectId>) -> Self {
         Self {
-            agent: true,
+            agent: Some(AgentOwner::Person(person)),
             off,
             ..Self::see_and_change().in_projects(work)
+        }
+    }
+
+    /// The narrowing of an agent of the organization whose role is given in these projects (and
+    /// their sub-projects): what the role allows there, as *See and change*, without any permission
+    /// no agent holds. The switch *Agents* of a project does not count for it (ADR-0029).
+    #[must_use]
+    pub fn agent_of_the_organization(projects: BTreeSet<ProjectId>) -> Self {
+        Self {
+            agent: Some(AgentOwner::Organization),
+            ..Self::see_and_change().in_projects(projects)
         }
     }
 
     /// Whether this narrows an agent.
     #[must_use]
     pub const fn is_agent(&self) -> bool {
-        self.agent
+        self.agent.is_some()
     }
 
     /// *See only*.
@@ -139,7 +155,9 @@ impl Narrowing {
     /// whatever the choice, and otherwise what the choice says.
     fn keeps(&self, permission: Permission) -> bool {
         permission.keys_may_hold()
-            && (!self.agent || permission.agents_may_hold())
+            && self
+                .agent
+                .is_none_or(|owner| permission.agents_may_hold(owner))
             && match &self.choice {
                 Choice::Kinds(kinds) => kinds.contains(&permission.kind()),
                 Choice::Permissions(permissions) => permissions.contains(&permission),
@@ -160,7 +178,7 @@ impl Narrowing {
 
     /// Whether the key counts at the place of an evaluation.
     fn counts_at(&self, place: Place, chain: &[ProjectId]) -> bool {
-        if self.agent && matches!(place, Place::Project(project) if self.off.contains(&project)) {
+        if matches!(place, Place::Project(project) if self.off.contains(&project)) {
             return false;
         }
         match (&self.projects, place) {
@@ -189,9 +207,10 @@ impl Evaluation {
     /// field above *Can see* for a key that may only see.
     #[must_use]
     pub fn narrowed(&self, key: &Narrowing) -> Self {
-        // An agent counts only where its person holds *Create agents that work for you*.
+        // The agent of a person counts only where its person holds *Create agents that work for you*.
         let outside_projects = !key.counts_at(self.place, &self.chain)
-            || (key.agent && !self.permissions.contains(&Permission::CreateAgents));
+            || (matches!(key.agent, Some(AgentOwner::Person(_)))
+                && !self.permissions.contains(&Permission::CreateAgents));
         let kept: BTreeSet<Permission> = if outside_projects {
             BTreeSet::new()
         } else {

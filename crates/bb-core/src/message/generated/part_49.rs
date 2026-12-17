@@ -136,6 +136,10 @@ pub const NOTIFICATIONS_LONG_TIMER: MessageKey = MessageKey::new("notifications.
 /// The message `notifications.mark-read`.
 pub const NOTIFICATIONS_MARK_READ: MessageKey = MessageKey::new("notifications.mark-read");
 
+/// The message `notifications.organization-agent-paused`.
+pub const NOTIFICATIONS_ORGANIZATION_AGENT_PAUSED: MessageKey =
+    MessageKey::new("notifications.organization-agent-paused");
+
 /// The message `people-level.hidden`.
 pub const PEOPLE_LEVEL_HIDDEN: MessageKey = MessageKey::new("people-level.hidden");
 

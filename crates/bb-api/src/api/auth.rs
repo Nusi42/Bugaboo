@@ -37,7 +37,7 @@ use utoipa_axum::router::OpenApiRouter;
 
 use super::is_api;
 use crate::conflict::ConflictBody;
-use crate::cookies::{BACKGROUND_HEADER, CSRF_HEADER, Cookie};
+use crate::cookies::{BACKGROUND_HEADER, CSRF_HEADER, Cookie, WRITTEN_WITH_AI_HEADER};
 use crate::errors::ApiError;
 use crate::limits::{Limits, limit_sign_in, limit_sign_up};
 use crate::logging::ClientIp;
@@ -176,6 +176,7 @@ pub fn request_info(parts: &Parts) -> RequestInfo {
         background,
         run: None,
         handoff: None,
+        ai_wrote: parts.headers.contains_key(WRITTEN_WITH_AI_HEADER),
     }
 }
 

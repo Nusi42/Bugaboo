@@ -20,10 +20,10 @@ fn mondays(world: &World, search: bb_core::id::SavedSearchId) -> SetSearchMail {
 
 pub(crate) async fn set_search_mail_scenario(world: &World) -> Added {
     let made = adas_search(world).await?;
-    Box::pin(measured(
+    measured(
         &world.store,
         set_search_mail(&world.ctx(), mondays(world, made.id)),
-    ))
+    )
     .await
 }
 
@@ -32,7 +32,7 @@ pub(crate) async fn stop_search_mail_scenario(world: &World) -> Added {
     set_search_mail(&world.ctx(), mondays(world, made.id))
         .await
         .map_err(text)?;
-    Box::pin(measured(
+    measured(
         &world.store,
         stop_search_mail(
             &world.ctx(),
@@ -41,6 +41,6 @@ pub(crate) async fn stop_search_mail_scenario(world: &World) -> Added {
                 search: made.id,
             },
         ),
-    ))
+    )
     .await
 }

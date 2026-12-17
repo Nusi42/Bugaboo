@@ -5750,6 +5750,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("notification.kind.agent-asks", "An agent asks you"),
     ("notification.kind.agent-gave-up", "An agent gave up"),
     (
+        "notification.kind.agent-key-runs-out-soon",
+        "A key of an agent of the organization runs out soon",
+    ),
+    (
         "notification.kind.agent-stopped",
         "An agent was stopped or paused",
     ),
@@ -5793,6 +5797,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("notification.kind.long-timer", "Your timer runs long"),
     ("notification.kind.mentioned", "You are mentioned"),
+    (
+        "notification.kind.organization-agent-paused",
+        "An agent of the organization was paused",
+    ),
     ("notification.kind.plan-waits", "A plan waits for you"),
     ("notification.kind.ready-for-review", "Ready for review"),
     (
@@ -5831,6 +5839,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "notifications.agent-gave-up",
         "An agent gave up on this issue.",
+    ),
+    (
+        "notifications.agent-key-runs-out-soon",
+        "A key of an agent of the organization runs out in 14 days or less. Create a new one before the program that uses it stops",
     ),
     (
         "notifications.agent-stopped",
@@ -5967,6 +5979,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "notifications.open-project-settings",
         "Open the project settings",
+    ),
+    (
+        "notifications.organization-agent-paused",
+        "An agent of the organization was paused because it reached its limit of changes a minute. The program that works with it is refused until an administrator resumes the agent",
     ),
     (
         "notifications.plan-waits",
@@ -6354,6 +6370,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("person-link.subject", "It is about you"),
     ("person.active", "{name} can sign in."),
     ("person.agent-of", "{agent}, agent of {person}"),
+    (
+        "person.agent-of-the-organization",
+        "{agent}, agent of the organization",
+    ),
     ("person.back", "All people"),
     ("person.bugaboo", "Bugaboo"),
     ("person.correct-e-mail", "Correct e-mail address"),
@@ -6480,9 +6500,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "personal-field.agent.attempts-on-one-issue",
         "Most attempts on one issue",
     ),
+    ("personal-field.agent.changed-by", "Last changed by"),
     (
         "personal-field.agent.changes-a-minute",
         "Most changes a minute",
+    ),
+    (
+        "personal-field.agent.changes-of-an-import",
+        "Most changes of an import",
     ),
     ("personal-field.agent.id", "Reference"),
     ("personal-field.agent.issues-at-once", "Most issues at once"),
@@ -6494,6 +6519,8 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("personal-field.agent.offered-to", "Offered to"),
     ("personal-field.agent.paused-for", "Limit that paused it"),
     ("personal-field.agent.person", "Person responsible"),
+    ("personal-field.agent.purpose", "What it is for"),
+    ("personal-field.agent.role", "Role"),
     ("personal-field.agent.state", "May it act"),
     ("personal-field.agent.version", "Number of changes"),
     ("personal-field.agreement.confirmed-at", "Confirmed on"),
@@ -9713,6 +9740,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "setting.agents.maximum-issues-at-once.name",
         "Most issues at once for an agent",
+    ),
+    (
+        "setting.agents.of-the-organization-enabled.help",
+        "New installations start with it off. Switch this on and programs can work with the keys of the agents that belong to the organization; switch it off again and they are refused at their next request. The switch for the agents of people does not change this one.",
+    ),
+    (
+        "setting.agents.of-the-organization-enabled.name",
+        "Agents of the organization may work",
     ),
     ("setting.agents.project-follows", "As the organization"),
     (

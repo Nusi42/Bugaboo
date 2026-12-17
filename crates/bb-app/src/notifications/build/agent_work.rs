@@ -11,10 +11,12 @@ use bb_core::event::DomainEvent;
 use bb_core::id::{AgentId, AgentWorkId, HandOverId, IssueId, StandingRuleId};
 use bb_core::notification::{NotificationKind, Once};
 
+use super::files::plain;
 use super::{Hears, Keeps, Round, Subject};
 use crate::agent_work::{event_member, waiting_for};
 use crate::auth::{AppError, AuthStore, Ctx, internal};
 use crate::event_members::text_set;
+use crate::member::agent as member;
 
 /// The kind a new state of agent work is told as, if it is told at all.
 fn kind_of(state: &str, waiting: Option<&str>) -> Option<NotificationKind> {
@@ -79,7 +81,8 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// An agent was stopped, by its person, by an administrator, or because its person lost access,
     /// or paused because it reached a limit: the person responsible for it hears of it. A pause by
-    /// the person themselves is not news to them.
+    /// the person themselves is not news to them. The administrators hear when an agent of the
+    /// organization reached a limit and before a key of one runs out (ADR-0029).
     pub(super) async fn agent_event(
         &self,
         round: &mut Round,
@@ -96,6 +99,12 @@ impl<S: AuthStore> Ctx<'_, S> {
             || text_set(&event.changes, event_member::WORK_STATE)
                 == Some(AgentWorkState::Stopped.code())
             || text_set(&event.changes, event_member::PAUSED_FOR).is_some();
+        if text_set(&event.changes, member::KEY_RUNS_OUT).is_some() {
+            let hears =
+                Box::pin(self.administrators_hear(NotificationKind::AgentKeyRunsOutSoon, event))
+                    .await?;
+            return self.deliver(round, &plain(event), hears).await;
+        }
         if !stopped {
             return Ok(());
         }
@@ -110,20 +119,22 @@ impl<S: AuthStore> Ctx<'_, S> {
         else {
             return Ok(());
         };
-        let subject = Subject {
-            event,
-            issue: None,
-            record: Some(event.entity.id),
-            keeps: Keeps::Nothing,
-            document: None,
+        let hears = match found.person {
+            Some(person) => vec![Hears {
+                person,
+                kinds: vec![Some(NotificationKind::AgentStopped)],
+                follows: false,
+                once: Once::Event(event.id),
+            }],
+            // No person answers for an agent of the organization: the administrators hear when a
+            // limit paused it. That one of them stopped it is no news to them.
+            None if text_set(&event.changes, event_member::PAUSED_FOR).is_some() => {
+                Box::pin(self.administrators_hear(NotificationKind::OrganizationAgentPaused, event))
+                    .await?
+            }
+            None => Vec::new(),
         };
-        let hears = vec![Hears {
-            person: found.person,
-            kinds: vec![Some(NotificationKind::AgentStopped)],
-            follows: false,
-            once: Once::Event(event.id),
-        }];
-        self.deliver(round, &subject, hears).await
+        self.deliver(round, &plain(event), hears).await
     }
 
     /// A hand-over ended, by a person, by its end or with its last piece of work: its agent has

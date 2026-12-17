@@ -1,4 +1,4 @@
-import { dataOf, type Schema } from "@bugaboo/api-client";
+import { dataOf, type ReadonlyDeep, type Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import type { Page } from "@playwright/test";
 
@@ -9,6 +9,9 @@ import { prepareWeb, webIssues } from "./issues.ts";
 import { layoutOf } from "./layout.ts";
 import { chooseFromMore } from "./search-bar.ts";
 import { turnAiAppsAndAgentsOn } from "./organization.ts";
+
+/** An agent as a list of agents gives it; the tests only read it. */
+export type ListedAgent = ReadonlyDeep<Schema<"AgentItem">>;
 
 /** How many scenes this server has had: agent names are taken for good, so each scene has names of its own. */
 let scenesMade = 0;

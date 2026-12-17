@@ -3,7 +3,7 @@ import { t } from "@bugaboo/messages";
 
 import { lea, signedInAdmin } from "./support/access.ts";
 import { ada, bob, idOf, signInThroughApi } from "./support/accounts.ts";
-import { createAgent } from "./support/agents-scene.ts";
+import { createAgent, type ListedAgent } from "./support/agents-scene.ts";
 import { expect, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { expectStill, landmarkOf, movementWhile } from "./support/movement.ts";
@@ -32,7 +32,7 @@ test("priv_04 switch off names what stops and the person's agent stops", async (
   await expect(session.client.GET("/api/v1/auth/me")).rejects.toThrow();
   const admin = await signedInAdmin(server);
   const agents = dataOf(await admin.client.GET("/api/v1/organization/agents"));
-  expect(agents.items.find((each) => each.id === agent)?.state).toBe("stopped");
+  expect(agents.items.find((each: ListedAgent) => each.id === agent)?.state).toBe("stopped");
   // *Switch on* gives the sign-in back.
   await card.getByRole("button", { name: t("person.switch-on"), exact: true }).click();
   await expect(card).toContainText(t("person.active", { name: bob.name }));

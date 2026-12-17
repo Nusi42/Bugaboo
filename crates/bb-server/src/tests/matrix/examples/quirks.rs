@@ -102,3 +102,7 @@ pub(in crate::sign_in_tests::matrix) enum Quirk {
     /// (ADR-0030, amendment M8).
     ShownByWorkTimes,
 }
+
+/// A route only a session reaches, whatever the key may do, that names a thing nobody has.
+pub(in crate::sign_in_tests::matrix) const SESSION_AND_MISSING: &[Quirk] =
+    &[Quirk::SessionOnly, Quirk::NamesAMissingThing];

@@ -39,7 +39,7 @@ use bb_policy::Authorized;
 /// Refuses a call that does not come from an agent. The registry does not offer these tools to
 /// anybody else, and the use cases refuse again.
 pub(super) fn ensure_agent(run: &Run<'_>) -> Result<(), AppError> {
-    if run.actor.agent().is_none() {
+    if run.actor.agent_at_work().is_none() {
         return Err(ErrorCode::Forbidden.into());
     }
     Ok(())

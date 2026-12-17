@@ -91,6 +91,10 @@ pub const PAGE_NOT_FOUND_HOME: MessageKey = MessageKey::new("page.not-found.home
 /// The message `permission-topic.people`.
 pub const PERMISSION_TOPIC_PEOPLE: MessageKey = MessageKey::new("permission-topic.people");
 
+/// The message `personal-field.agent.changed-by`.
+pub const PERSONAL_FIELD_AGENT_CHANGED_BY: MessageKey =
+    MessageKey::new("personal-field.agent.changed-by");
+
 /// The message `personal-field.backup-code.used-at`.
 pub const PERSONAL_FIELD_BACKUP_CODE_USED_AT: MessageKey =
     MessageKey::new("personal-field.backup-code.used-at");

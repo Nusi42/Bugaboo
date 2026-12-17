@@ -7,7 +7,7 @@
 //! agent reads only its own record, whatever work it has; a key of a person is turned away.
 
 use bb_core::ErrorCode;
-use bb_core::agent::{Agent, AgentState, MOST_AGENTS};
+use bb_core::agent::{Agent, AgentOwner, AgentState, MOST_AGENTS};
 use bb_core::agent_work::StopCause;
 use bb_core::backup::replay::ReplayKind;
 use bb_core::event::RecordKind;
@@ -22,7 +22,8 @@ use serde_json::json;
 use super::plan::{CREATING_STOPS, insert_agents, new_agent};
 use super::types::{
     AcceptAgent, AgentAction, AgentPage, AgentPosition, AgentQuery, AgentView, AgentsQuery,
-    ChangeAgent, CreateAgent, HandAgent, RenameAgent, StopAllAgents, TakeBackOffer,
+    ChangeAgent, CreateAgent, HandAgent, OrganizationPart, RenameAgent, StopAllAgents,
+    TakeBackOffer,
 };
 use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, change_failed, internal};
 use crate::auth::{entity, set_to};
@@ -63,15 +64,51 @@ impl<S: AuthStore> Ctx<'_, S> {
         agent: &Agent,
         with_keys: bool,
     ) -> Result<AgentView, AppError> {
+        let organization = self
+            .organization_parts(viewer, std::slice::from_ref(agent))
+            .await?
+            .pop()
+            .flatten();
+        self.agent_view_with(viewer, agent, with_keys, organization)
+            .await
+    }
+
+    /// The agents of a page as the viewer may see them, without their keys.
+    async fn agent_views(
+        &self,
+        viewer: &crate::access::Actor,
+        agents: &[Agent],
+    ) -> Result<Vec<AgentView>, AppError> {
+        let people: Vec<UserId> = agents.iter().filter_map(|agent| agent.person).collect();
+        self.preload_people(&people).await?;
+        let parts = self.organization_parts(viewer, agents).await?;
+        let mut views = Vec::with_capacity(agents.len());
+        for (agent, part) in agents.iter().zip(parts) {
+            views.push(self.agent_view_with(viewer, agent, false, part).await?);
+        }
+        Ok(views)
+    }
+
+    async fn agent_view_with(
+        &self,
+        viewer: &crate::access::Actor,
+        agent: &Agent,
+        with_keys: bool,
+        organization: Option<OrganizationPart>,
+    ) -> Result<AgentView, AppError> {
         let access = self.evaluation_of(viewer, Place::Organization).await?;
-        let person = self
-            .person_ref(
-                &access,
-                bb_core::people_kinds::PeopleKind::ProjectMembers,
-                bb_policy::PeopleContext::Ordinary,
-                agent.person,
-            )
-            .await?;
+        let person = match agent.person {
+            Some(person) => Some(
+                self.person_ref(
+                    &access,
+                    bb_core::people_kinds::PeopleKind::ProjectMembers,
+                    bb_policy::PeopleContext::Ordinary,
+                    person,
+                )
+                .await?,
+            ),
+            None => None,
+        };
         // The keys are listed with one agent, not in a list of agents (one read for each agent).
         let keys = if with_keys {
             self.store()
@@ -91,6 +128,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             state: agent.state,
             paused_for: agent.paused_for,
             person,
+            organization,
             limits: agent.limits(),
             switches: agent.switches(),
             maximums: if with_keys {
@@ -98,7 +136,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             } else {
                 None
             },
-            yours: viewer.person.id == agent.person,
+            yours: Some(viewer.person.id) == agent.person,
             offered: agent.offered_to.is_some(),
             version: agent.version,
             made_at: agent.made_at,
@@ -121,7 +159,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .await
             .map_err(|error| internal::<S>(&error))?;
         found
-            .filter(|agent| agent.person == person || administrator)
+            .filter(|agent| agent.person == Some(person) || administrator)
             .ok_or(AppError::Refused(ErrorCode::NotFound))
     }
 
@@ -152,7 +190,9 @@ pub async fn create_agent<S: AuthStore>(
     let to_store = [agent.clone()];
     ctx.store()
         .record_change(&event, move |transaction| {
-            Box::pin(async move { insert_agents::<S>(transaction, person, &to_store).await })
+            Box::pin(async move {
+                insert_agents::<S>(transaction, AgentOwner::Person(person), &to_store).await
+            })
         })
         .await
         .map_err(|error| change_failed::<S>(&error, CREATING_STOPS))?;
@@ -193,12 +233,7 @@ pub async fn my_agents<S: AuthStore>(
         key: None,
     };
     let next_cursor = page.next_cursor(|last| last.id.to_string());
-    let people: Vec<UserId> = page.items.iter().map(|agent| agent.person).collect();
-    ctx.preload_people(&people).await?;
-    let mut items = Vec::with_capacity(page.items.len());
-    for agent in &page.items {
-        items.push(ctx.agent_view(&actor, agent, false).await?);
-    }
+    let items = ctx.agent_views(&actor, &page.items).await?;
     Ok(ctx
         .evaluate(person, Place::Organization)
         .await?
@@ -233,12 +268,7 @@ pub async fn organization_agents<S: AuthStore>(
         len,
     );
     let next_cursor = page.next_cursor(|last| AgentPosition::of(last).cursor());
-    let people: Vec<UserId> = page.items.iter().map(|agent| agent.person).collect();
-    ctx.preload_people(&people).await?;
-    let mut items = Vec::with_capacity(page.items.len());
-    for agent in &page.items {
-        items.push(ctx.agent_view(&actor, agent, false).await?);
-    }
+    let mut items = ctx.agent_views(&actor, &page.items).await?;
     // One read for the whole page, not one for each agent.
     let ids: Vec<AgentId> = page.items.iter().map(|agent| agent.id).collect();
     let used = ctx
@@ -265,7 +295,7 @@ pub async fn agent<S: AuthStore>(
     input: AgentQuery,
 ) -> Result<Authorized<AgentView>, AppError> {
     let actor = ctx.actor(&input.session_token).await?;
-    let found = if let ActorKind::Agent { agent: own } = actor.kind() {
+    let found = if let ActorKind::Agent { agent: own, .. } = actor.kind() {
         // An agent reads its own record and nothing else.
         if own != input.id {
             return Err(AppError::Refused(ErrorCode::NotFound));
@@ -347,8 +377,9 @@ pub async fn rename_agent<S: AuthStore>(
     .await
 }
 
-/// Pauses, resumes or stops an agent. The person responsible may do all three to their own agent;
-/// an administrator may stop any agent, and the stop is written into the security log. A stopped
+/// Pauses, resumes or stops an agent. The person responsible may do all three to their own agent,
+/// and an administrator to an agent of the organization; an administrator may stop any agent, and
+/// the stop is written into the security log. A stopped
 /// agent does not work again. Its keys stop working with it, because the next request of an agent
 /// that is not active is refused.
 ///
@@ -363,10 +394,10 @@ pub async fn change_agent<S: AuthStore>(
     let person = record.person.id;
     let administrator = ctx.administers_agents(person).await?;
     let found = ctx.agent_to_handle(person, administrator, input.id).await?;
-    let own = found.person == person;
+    let own = found.person == Some(person);
     // An administrator may only stop an agent of somebody else; pausing and resuming are the
-    // responsible person's.
-    if !own && input.action != AgentAction::Stop {
+    // responsible person's. An agent of the organization is every administrator's.
+    if !own && found.person.is_some() && input.action != AgentAction::Stop {
         return Err(AppError::Refused(ErrorCode::NotFound));
     }
     let to = match (input.action, found.state) {
@@ -574,7 +605,7 @@ pub async fn take_back_offer<S: AuthStore>(
         .map_err(|error| internal::<S>(&error))?
         .filter(|agent| {
             agent.offered_to.is_some()
-                && (agent.person == person || agent.offered_to == Some(person))
+                && (agent.person == Some(person) || agent.offered_to == Some(person))
         })
         .ok_or(AppError::Refused(ErrorCode::NotFound))?;
     let event = counted(
@@ -642,7 +673,7 @@ pub async fn accept_agent<S: AuthStore>(
         found.id,
         vec![bb_core::event::FieldChange {
             field: crate::member::agent::PERSON.to_owned(),
-            before: Some(json!(found.person.to_string())),
+            before: found.person.map(|person| json!(person.to_string())),
             after: Some(json!(person.to_string())),
         }],
         found.version,
@@ -653,8 +684,8 @@ pub async fn accept_agent<S: AuthStore>(
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 // The receiver's agents are counted one change at a time, like when one is made.
-                S::lock_agents_of(transaction, person).await?;
-                let held = S::agent_count_of_in(transaction, person).await?;
+                S::lock_agents_of(transaction, AgentOwner::Person(person)).await?;
+                let held = S::agent_count_of_in(transaction, AgentOwner::Person(person)).await?;
                 if usize::try_from(held).map_or(true, |held| held >= MOST_AGENTS) {
                     return Err(S::refused(Refusal::TooMuch));
                 }

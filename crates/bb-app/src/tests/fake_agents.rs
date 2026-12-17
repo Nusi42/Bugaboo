@@ -2,14 +2,14 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use bb_core::agent::{Agent, AgentLimits, AgentState, AgentSwitches};
+use bb_core::agent::{Agent, AgentLimits, AgentOwner, AgentState, AgentSwitches};
 use bb_core::agent_work::Allowance;
-use bb_core::id::{AccessKeyId, AgentId, IssueId, ProjectId, UserId};
+use bb_core::id::{AccessKeyId, AgentId, IssueId, ProjectId, RoleId, UserId};
 
 use super::fake::{FakeError, FakeStore, Tx};
 use crate::agents::{
-    AgentPosition, AgentReach, AgentStore, AgentWorkStore, HandOverByAgent, HistoryAfter, Hold,
-    UndoByAgent,
+    AgentPlaces, AgentPosition, AgentReach, AgentStore, AgentWorkStore, HandOverByAgent,
+    HistoryAfter, Hold, UndoByAgent,
 };
 use crate::auth::AccessKeyRecord;
 
@@ -150,14 +150,34 @@ impl AgentStore for FakeStore {
             .collect())
     }
 
-    async fn agent_count_of_in(tx: &mut Tx, person: UserId) -> Result<i64, FakeError> {
+    async fn agent_count_of_in(tx: &mut Tx, owner: AgentOwner) -> Result<i64, FakeError> {
         let held = tx
             .state
             .agents
             .iter()
-            .filter(|a| a.person == person)
+            .filter(|a| a.owner() == owner)
+            .filter(|a| a.person.is_some() || a.state != AgentState::Stopped)
             .count();
         Ok(i64::try_from(held).unwrap_or(i64::MAX))
+    }
+
+    async fn agent_places_in(
+        tx: &mut Tx,
+        ids: Vec<AgentId>,
+    ) -> Result<BTreeMap<AgentId, AgentPlaces>, FakeError> {
+        let mut places = tx.state.agent_places.clone();
+        places.retain(|agent, _| ids.contains(agent));
+        Ok(places)
+    }
+
+    async fn agents_with_role_in(tx: &mut Tx, role: RoleId) -> Result<Vec<Agent>, FakeError> {
+        Ok(tx
+            .state
+            .agents
+            .iter()
+            .filter(|agent| agent.role == Some(role))
+            .cloned()
+            .collect())
     }
 
     async fn agent_key_count_in(tx: &mut Tx, agent: AgentId) -> Result<i64, FakeError> {
@@ -176,7 +196,7 @@ impl AgentStore for FakeStore {
         after: Option<AgentId>,
         limit: u64,
     ) -> Result<Vec<Agent>, FakeError> {
-        Ok(self.read(|state| page(&state.agents, |a| a.person == person, after, limit)))
+        Ok(self.read(|state| page(&state.agents, |a| a.person == Some(person), after, limit)))
     }
 
     async fn all_agents(
@@ -273,7 +293,7 @@ impl AgentStore for FakeStore {
         ))
     }
 
-    async fn lock_agents_of(_tx: &mut Tx, _person: UserId) -> Result<(), FakeError> {
+    async fn lock_agents_of(_tx: &mut Tx, _owner: AgentOwner) -> Result<(), FakeError> {
         Ok(())
     }
 
@@ -287,6 +307,44 @@ impl AgentStore for FakeStore {
             return Err(FakeError::Duplicate);
         }
         tx.state.agents.push(agent.clone());
+        Ok(())
+    }
+
+    async fn change_agent_of_the_organization(
+        tx: &mut Tx,
+        agent: &Agent,
+    ) -> Result<bool, FakeError> {
+        let taken =
+            tx.state.agents.iter().any(|held| {
+                held.id != agent.id && held.person.is_none() && held.name == agent.name
+            });
+        if taken {
+            return Err(FakeError::Duplicate);
+        }
+        Ok(change(tx, agent.id, agent.version, |held| {
+            held.clone_from(agent);
+        }))
+    }
+
+    async fn set_agent_places(
+        tx: &mut Tx,
+        agent: AgentId,
+        places: &AgentPlaces,
+    ) -> Result<(), FakeError> {
+        tx.state.agent_places.insert(agent, places.clone());
+        Ok(())
+    }
+
+    async fn replace_role_of_agents(
+        tx: &mut Tx,
+        role: RoleId,
+        replacement: Option<RoleId>,
+    ) -> Result<(), FakeError> {
+        for agent in &mut tx.state.agents {
+            if agent.role == Some(role) {
+                agent.role = replacement;
+            }
+        }
         Ok(())
     }
 
@@ -367,7 +425,7 @@ impl AgentStore for FakeStore {
         version: i64,
     ) -> Result<bool, FakeError> {
         Ok(change(tx, id, version, |agent| {
-            agent.person = person;
+            agent.person = Some(person);
             agent.offered_to = None;
             let start = AgentSwitches::default();
             agent.may_hand_over = start.may_hand_over;
@@ -378,7 +436,7 @@ impl AgentStore for FakeStore {
     async fn stop_agents_of(tx: &mut Tx, person: UserId) -> Result<Vec<AgentId>, FakeError> {
         let mut stopped = Vec::new();
         for agent in &mut tx.state.agents {
-            if agent.person == person && agent.state != AgentState::Stopped {
+            if agent.person == Some(person) && agent.state != AgentState::Stopped {
                 agent.state = AgentState::Stopped;
                 agent.version += 1;
                 stopped.push(agent.id);
@@ -393,14 +451,14 @@ impl AgentStore for FakeStore {
             .state
             .agents
             .iter()
-            .filter(|agent| agent.person == person)
+            .filter(|agent| agent.person == Some(person))
             .map(|agent| agent.id)
             .collect();
         let mut keys = Vec::new();
         for agent in agents {
             keys.extend(Self::delete_keys_of_agent(tx, agent).await?);
         }
-        tx.state.agents.retain(|agent| agent.person != person);
+        tx.state.agents.retain(|agent| agent.person != Some(person));
         Ok(keys)
     }
 

@@ -387,7 +387,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             .collect())
     }
 
-    /// The groups the person is in: what a restriction lets in.
+    /// The groups the person, or an agent of the organization, is in: what a restriction lets in. It
+    /// is the only thing the groups of an agent are read for (ADR-0029).
     ///
     /// # Errors
     /// An internal error when the store fails.
@@ -395,6 +396,14 @@ impl<S: AuthStore> Ctx<'_, S> {
         &self,
         person: UserId,
     ) -> Result<BTreeSet<GroupId>, AppError> {
+        if let Some(agent) = person.agent() {
+            return Ok(Box::pin(self.store().agent_places(vec![agent]))
+                .await
+                .map_err(|error| internal::<S>(&error))?
+                .remove(&agent)
+                .map(|places| places.groups)
+                .unwrap_or_default());
+        }
         Ok(self
             .store()
             .groups_of(person)

@@ -202,7 +202,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         actor: &Actor,
         issue: IssueId,
     ) -> Result<(), AppError> {
-        let Some(agent) = actor.agent() else {
+        let Some(agent) = actor.agent_at_work() else {
             return Ok(());
         };
         match self.hold_of_agent_on(agent, issue).await? {
@@ -238,8 +238,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         issue: IssueId,
         members: &[String],
     ) -> Result<(), AppError> {
-        let Some(agent) = actor.agent() else {
-            return Ok(());
+        let Some(agent) = actor.agent_at_work() else {
+            return Box::pin(self.ensure_no_people_by_the_organization(actor, members)).await;
         };
         let Some(Hold {
             handed: true,
@@ -273,9 +273,34 @@ impl<S: AuthStore> Ctx<'_, S> {
         {
             return Err(ErrorCode::Forbidden.into());
         }
+        self.ensure_no_people(members).await
+    }
+
+    /// Refuses a change by an agent of the organization to a member that holds people. It is bound
+    /// to no hand-over, so nothing else is asked of it here; a person is not asked (ADR-0029).
+    ///
+    /// # Errors
+    /// `access.forbidden` for a member that holds people.
+    async fn ensure_no_people_by_the_organization(
+        &self,
+        actor: &Actor,
+        members: &[String],
+    ) -> Result<(), AppError> {
+        if actor.is_of_the_organization() {
+            self.ensure_no_people(members).await
+        } else {
+            Ok(())
+        }
+    }
+
+    /// Refuses members that hold people, built in or own: no agent ever changes one (ADR-0029,
+    /// decision 3; COMP-10).
+    async fn ensure_no_people(&self, members: &[String]) -> Result<(), AppError> {
         for member in members {
-            let named = self.own_field_named(member).await?;
-            if named.is_some_and(|definition| definition.field.kind.holds_people()) {
+            let own = self.own_field_named(member).await?;
+            if key::holds_people(member)
+                || own.is_some_and(|definition| definition.field.kind.holds_people())
+            {
                 return Err(ErrorCode::Forbidden.into());
             }
         }
@@ -295,7 +320,7 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// The work a search of the actor is cut to: for an agent, its own; `None` for a person.
     pub(crate) fn cut_to_work(&self, actor: &Actor) -> Option<crate::search::WorkOf> {
-        actor.agent().map(|agent| crate::search::WorkOf {
+        actor.agent_at_work().map(|agent| crate::search::WorkOf {
             agent,
             at: self.now(),
         })
@@ -324,7 +349,18 @@ impl<S: AuthStore> Ctx<'_, S> {
             return Err(ErrorCode::InvalidRequest.into());
         }
         let parent = parent.map(|found| found.id);
-        let Some(agent) = actor.agent() else {
+        let members = Sets {
+            status: Is::of(input.status.is_some()),
+            priority: Is::of(input.priority.is_some()),
+            estimated_time: Is::of(input.estimated_time.is_some()),
+            start_date: Is::of(input.start_date.is_some()),
+            due_date: Is::of(input.due_date.is_some()),
+            assigned_to: Is::of(input.assigned_to.is_some()),
+            ..Sets::default()
+        }
+        .members(input.fields.keys());
+        let Some(agent) = actor.agent_at_work() else {
+            Box::pin(self.ensure_no_people_by_the_organization(actor, &members)).await?;
             return Ok(parent);
         };
         // The work is read before the change that makes the issue: a hand-over that ends between
@@ -351,16 +387,6 @@ impl<S: AuthStore> Ctx<'_, S> {
             }
             None => return Err(ErrorCode::Forbidden.into()),
         };
-        let members = Sets {
-            status: Is::of(input.status.is_some()),
-            priority: Is::of(input.priority.is_some()),
-            estimated_time: Is::of(input.estimated_time.is_some()),
-            start_date: Is::of(input.start_date.is_some()),
-            due_date: Is::of(input.due_date.is_some()),
-            assigned_to: Is::of(input.assigned_to.is_some()),
-            ..Sets::default()
-        }
-        .members(input.fields.keys());
         self.ensure_allowance_covers(&allowance, &members).await?;
         Ok(parent)
     }

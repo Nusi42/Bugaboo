@@ -22,7 +22,7 @@ use std::collections::BTreeSet;
 use bb_auth::{AccessKeySecret, same_digest};
 use bb_core::ErrorCode;
 use bb_core::access_key::{KeyChoice, MOST_KEYS, MOST_PROJECTS};
-use bb_core::agent::MOST_AGENT_KEYS;
+use bb_core::agent::{AgentOwner, MOST_AGENT_KEYS};
 use bb_core::backup::replay::ReplayKind;
 use bb_core::event::{DomainEvent, EntityRef, RecordKind};
 use bb_core::id::{AccessKeyId, AgentId, ProjectId, UserId};
@@ -45,6 +45,8 @@ use super::types::{
     ProjectChoicesQuery, RequireSessionQuery, SeeOwnCertificateQuery, SeeServerStatusQuery,
 };
 use crate::access::{Actor, CredentialSource, KeyInUse};
+use crate::agent_work::queue;
+use crate::agents::ensure_may_create_a_key_in;
 use crate::input::{clean_name, cursor_or_invalid};
 use crate::privacy::replay::taken_back_in;
 use crate::walk::{Walk, fill_past_hidden};
@@ -139,6 +141,23 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(())
     }
 
+    /// Who is responsible for a key that `person` makes or deletes, and the account it belongs to:
+    /// the person, also for the key of an agent of theirs, or an agent of the organization.
+    async fn key_holder(
+        &self,
+        person: UserId,
+        agent: Option<AgentId>,
+    ) -> Result<(AgentOwner, UserId), AppError> {
+        let Some(agent) = agent else {
+            return Ok((AgentOwner::Person(person), person));
+        };
+        let responsible = self.owner_of_keys(person, agent).await?;
+        let account = responsible
+            .person()
+            .unwrap_or_else(|| UserId::of_agent(agent));
+        Ok((responsible, account))
+    }
+
     /// A person has at most `MOST_KEYS` keys.
     async fn ensure_room_for_a_key(&self, owner: UserId) -> Result<(), AppError> {
         let held = self
@@ -178,7 +197,13 @@ impl<S: AuthStore> Ctx<'_, S> {
         {
             return Ok(None);
         }
-        let Some(owner) = self.active_person(record.key.owner).await? else {
+        // The key of an agent of the organization belongs to no person: it works with the account of
+        // the agent, whose state `agent_narrowing` asks.
+        let owner = match AgentOwner::of_account(record.key.owner) {
+            AgentOwner::Person(person) => self.active_person(person).await?,
+            AgentOwner::Organization => Box::pin(self.person_known(record.key.owner)).await?,
+        };
+        let Some(owner) = owner else {
             return Ok(None);
         };
         Ok(Some((record, owner)))
@@ -203,9 +228,12 @@ impl<S: AuthStore> Ctx<'_, S> {
         };
         // A key follows its owner's two-step requirement: a person who has to set up a second
         // step cannot get around it with a key (ADR-0025, decision 8; M2-F46).
-        let subject = entity(RecordKind::AccessKey, record.key.id);
-        self.owner_may_use_credential(owner.id, SecurityAction::AccessKeyRefused, subject)
-            .await?;
+        // Nobody signs in as an agent of the organization, so it has no second step.
+        if let Some(person) = owner.id.person() {
+            let subject = entity(RecordKind::AccessKey, record.key.id);
+            self.owner_may_use_credential(person, SecurityAction::AccessKeyRefused, subject)
+                .await?;
+        }
         self.via_key
             .store(true, std::sync::atomic::Ordering::Relaxed);
         // A busy key does not write at all within the minute it was last used in.
@@ -321,17 +349,19 @@ fn clean_choice(
 /// A try at making the key: a new secret, the key made from `draft` with it, and the event that
 /// names what the key may do and when it runs out; never the secret or its hash. The public
 /// prefix is 8 symbols and unique, so two keys can (very rarely) draw the same one: the store
-/// refuses the second, and the key is made once more with a new secret.
+/// refuses the second, and the key is made once more with a new secret. `maker` is who makes it: the
+/// owner of the key, or an administrator for an agent of the organization.
 pub(crate) fn a_try_at_the_key<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     draft: &AccessKeyRecord,
+    maker: UserId,
 ) -> Result<(AccessKeySecret, AccessKeyRecord, DomainEvent), AppError> {
     let secret = AccessKeySecret::generate()?;
     let mut stored = draft.clone();
     secret.prefix().clone_into(&mut stored.key.prefix);
     stored.key.secret_hash = secret.hash();
     let event = ctx.event(
-        by(stored.key.owner),
+        by(maker),
         entity(RecordKind::AccessKey, stored.key.id),
         vec![
             set_to("name", json!(stored.key.name)),
@@ -356,7 +386,7 @@ pub(crate) async fn insert_key<S: AuthStore>(
     renews: Option<AccessKeyId>,
 ) -> Result<(), S::Error> {
     if let (Some(agent), None) = (agent, renews) {
-        S::lock_agents_of(transaction, stored.key.owner).await?;
+        S::lock_agents_of(transaction, AgentOwner::of_account(stored.key.owner)).await?;
         let held = S::agent_key_count_in(transaction, agent).await?;
         if usize::try_from(held).map_or(true, |held| held >= MOST_AGENT_KEYS) {
             return Err(S::refused(Refusal::TooMuch));
@@ -385,21 +415,24 @@ pub(crate) async fn insert_key<S: AuthStore>(
 /// # Errors
 /// `auth.wrong-credentials` for a wrong password, `request.invalid` for a name, a date, a choice
 /// or a project that cannot be used (or too many keys), `resource.not-found` for a project the
-/// person may not know about, `auth.access-key-not-allowed` for a key.
+/// person may not know about, `access.too-much` for an agent of the organization whose role the
+/// person could not give, `auth.access-key-not-allowed` for a key.
 pub async fn create_access_key<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: CreateAccessKey,
 ) -> Result<Authorized<CreatedAccessKey>, AppError> {
     let record = ctx.active(&input.session_token).await?;
     ctx.confirm_password(&record.person, input.password).await?;
-    let owner = record.person.id;
+    let person = record.person.id;
+    // Whose key it is: the person's, or the account of an agent of the organization.
+    let (responsible, owner) = ctx.key_holder(person, input.agent).await?;
     let name = match (input.agent, input.renews) {
-        (Some(agent), Some(old)) => ctx.renewed_key_name(owner, agent, old).await?,
+        (Some(agent), Some(old)) => ctx.renewed_key_name(responsible, agent, old).await?,
         (None, Some(_)) => return Err(ErrorCode::InvalidRequest.into()),
         _ => clean_name(&input.name)?,
     };
     if let (Some(agent), None) = (input.agent, input.renews) {
-        ctx.ensure_agent_may_have_a_key(owner, agent).await?;
+        ctx.agent_for_a_key(responsible, agent).await?;
     }
     let permissions = clean_choice(input.choice, &input.permissions)?;
     let projects: Vec<ProjectId> = input
@@ -422,7 +455,7 @@ pub async fn create_access_key<S: AuthStore>(
     let expires_at = key_end(ctx.now(), input.expires_at.as_deref(), &settings)?;
     // The keys of agents are not counted among the person's own keys.
     if input.agent.is_none() {
-        ctx.ensure_room_for_a_key(owner).await?;
+        ctx.ensure_room_for_a_key(person).await?;
     }
     let draft = KeyWanted {
         name,
@@ -435,15 +468,24 @@ pub async fn create_access_key<S: AuthStore>(
     .draft(ctx, owner);
     let mut clashed = false;
     let (secret, stored) = loop {
-        let (secret, stored, event) = a_try_at_the_key(ctx, &draft)?;
+        let (secret, stored, event) = a_try_at_the_key(ctx, &draft, person)?;
         let to_store = stored.clone();
         let (renews, agent) = (input.renews, input.agent);
+        let notice = ctx.key_notice(&stored.key)?;
+        let now = ctx.now();
         let result = ctx
             .store()
             .record_change(&event, move |transaction| {
-                Box::pin(
-                    async move { insert_key::<S>(transaction, &to_store, agent, renews).await },
-                )
+                Box::pin(async move {
+                    if let Some(agent) = agent {
+                        ensure_may_create_a_key_in::<S>(transaction, person, agent).await?;
+                    }
+                    insert_key::<S>(transaction, &to_store, agent, renews).await?;
+                    match notice {
+                        Some(job) => queue::<S>(transaction, &job, now).await,
+                        None => Ok(()),
+                    }
+                })
             })
             .await;
         match result {
@@ -460,11 +502,11 @@ pub async fn create_access_key<S: AuthStore>(
     ctx.write_replay_list().await;
     ctx.note(
         SecurityAction::AccessKeyCreated,
-        Some(owner),
+        Some(person),
         Some(entity(RecordKind::AccessKey, stored.key.id)),
     )
     .await;
-    let access = ctx.evaluate(owner, Place::Organization).await?;
+    let access = ctx.evaluate(person, Place::Organization).await?;
     let key = ctx.key_view(&actor, &stored).await?;
     Ok(access.authorize(CreatedAccessKey {
         key,
@@ -481,7 +523,8 @@ pub async fn delete_access_key<S: AuthStore>(
     input: DeleteAccessKey,
 ) -> Result<Done, AppError> {
     let record = ctx.active(&input.session_token).await?;
-    let (owner, id) = (record.person.id, input.id);
+    let (person, id) = (record.person.id, input.id);
+    let (_, owner) = ctx.key_holder(person, input.agent).await?;
     if let Some(agent) = input.agent {
         let keys = ctx
             .store()
@@ -496,7 +539,7 @@ pub async fn delete_access_key<S: AuthStore>(
         }
     }
     let event = ctx.event(
-        by(owner),
+        by(person),
         entity(RecordKind::AccessKey, id),
         vec![super::events::changed("access_key")],
     )?;
@@ -515,7 +558,7 @@ pub async fn delete_access_key<S: AuthStore>(
         .map_err(|error| change_failed::<S>(&error, Stops::both(ErrorCode::NotFound)))?;
     ctx.note(
         SecurityAction::AccessKeyDeleted,
-        Some(owner),
+        Some(person),
         Some(entity(RecordKind::AccessKey, id)),
     )
     .await;

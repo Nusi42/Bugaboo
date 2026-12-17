@@ -29,6 +29,7 @@ pub use hand_over::hand_over;
 pub(crate) use members::{event_member, payload as job_payload, waiting_for};
 pub use mine::{MOST_SHOWN_IN_MY_AGENTS, my_agent_work};
 pub(crate) use narrow::issue_member;
+pub(crate) use queue::queue;
 pub use read::issue_agent_work;
 pub use review::{answer_question, approve_plan, look_at_work, review_work};
 pub use rules::{

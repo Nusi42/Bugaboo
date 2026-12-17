@@ -610,6 +610,12 @@ macro_rules! each_use_case {
             create_agent(CreateAgent) -> Authorized<AgentView>;
             /// Makes several agents for the person, each with one key, with the password once.
             create_several_agents(CreateSeveralAgents) -> Authorized<CreatedAgents>;
+            /// Makes one more key for each of several agents of the person, with the password once.
+            create_keys_of_agents(CreateKeysOfAgents) -> Authorized<CreatedAgentKeys>;
+            /// Makes an agent of the organization.
+            create_agent_of_the_organization(CreateAgentOfTheOrganization) -> Authorized<AgentView>;
+            /// Changes an agent of the organization.
+            change_agent_of_the_organization(ChangeAgentOfTheOrganization) -> Authorized<AgentView>;
             /// A program asks the person for agents.
             ask_for_agents(AskForAgents) -> Authorized<AgentRequestView>;
             /// The program that asked collects the keys of an approved request.

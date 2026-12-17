@@ -4,7 +4,7 @@
 //! *Totals only* hides it like the days themselves.
 
 use bb_core::ErrorCode;
-use bb_core::event::{Actor as EventActor, DomainEvent};
+use bb_core::event::DomainEvent;
 use bb_core::people_kinds::PeopleKind;
 use bb_core::working_time::{Span, Times};
 use bb_policy::{Authorized, PersonRef};
@@ -44,8 +44,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             .changes
             .iter()
             .find(|change| change.field == member::TIMES);
-        let by = match event.actor {
-            EventActor::Person(person) | EventActor::Agent { person, .. } => {
+        let by = match event.actor.account() {
+            Some(person) => {
                 self.person_ref(
                     &whose.evaluation,
                     PeopleKind::LastChangedBy,
@@ -54,7 +54,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 )
                 .await?
             }
-            EventActor::System => PersonRef::Someone,
+            None => PersonRef::Someone,
         };
         Ok(WorkDayChange {
             at: event.time,

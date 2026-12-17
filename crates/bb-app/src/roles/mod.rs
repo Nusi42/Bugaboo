@@ -18,6 +18,7 @@ use std::collections::BTreeSet;
 
 use bb_core::ErrorCode;
 use bb_core::access::{FieldLevel, PeopleLevel, Role};
+use bb_core::agent::AgentState;
 use bb_core::event::{FieldChange, RecordKind};
 use bb_core::fields::{Field, FieldKey};
 use bb_core::id::RoleId;
@@ -41,6 +42,7 @@ pub use screens::{
 pub use types::*;
 
 use crate::access::{RoleRecord, held_in};
+use crate::agents::ensure_may_give_to_agent_in;
 use crate::auth::{
     AppError, AuthStore, Ctx, Done, Stops, by, change_failed, changed, entity, internal, set_to,
 };
@@ -336,6 +338,22 @@ pub async fn delete_role<S: AuthStore>(
                 let before = S::organization_state_in(transaction).await?;
                 let rows = S::assignments_of_role_in(transaction, id).await?;
                 let mut made = Vec::new();
+                // An agent of the organization holds its role like a person in a row; a stopped one
+                // never works again and loses it.
+                let mut held_by_an_agent = false;
+                for agent in S::agents_with_role_in(transaction, id).await? {
+                    if agent.state == AgentState::Stopped {
+                        continue;
+                    }
+                    held_by_an_agent = true;
+                    let Some(replacement) = replacement else {
+                        return Err(S::refused(Refusal::InUse));
+                    };
+                    ensure_may_give_to_agent_in::<S>(transaction, giver, agent.id, replacement)
+                        .await?;
+                }
+                let takes_its_place = replacement.filter(|_| held_by_an_agent);
+                S::replace_role_of_agents(transaction, id, takes_its_place).await?;
                 if !rows.is_empty() {
                     // Judged on the rows that are stored now, after the lock.
                     let Some(replacement) = replacement else {

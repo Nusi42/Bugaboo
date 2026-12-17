@@ -1,6 +1,7 @@
 //! The projects part of the in-memory store: the tree, what the engine reads for one person or
 //! for everybody, and the old short names.
 
+use bb_core::access::Assignment;
 use bb_core::id::{ProjectId, UserId};
 use bb_core::project::{Project, ProjectAlias, ShortName};
 use bb_core::version::Version;
@@ -14,6 +15,26 @@ fn tree_of(state: &State) -> Vec<Project> {
     let mut projects = state.projects.clone();
     projects.sort_by_key(|project| project.id);
     projects
+}
+
+/// What an agent of the organization holds: its role in each of its projects (ADR-0029).
+fn rows_of_agent(state: &State, account: Option<UserId>) -> Vec<Assignment> {
+    let Some(agent) = account.and_then(UserId::agent) else {
+        return Vec::new();
+    };
+    let role = state
+        .agents
+        .iter()
+        .find(|found| found.id == agent && found.person.is_none())
+        .and_then(|found| found.role);
+    let (Some(role), Some(places)) = (role, state.agent_places.get(&agent)) else {
+        return Vec::new();
+    };
+    places
+        .projects
+        .iter()
+        .filter_map(|project| Assignment::of_agent(agent, role, *project).ok())
+        .collect()
 }
 
 /// Everything the engine reads for `person`, or for everybody when `None` (only everybody's policy
@@ -37,6 +58,7 @@ pub(super) fn policy_of(state: &State, person: Option<UserId>) -> Policy {
             })
         })
         .cloned()
+        .chain(rows_of_agent(state, person))
         .collect();
     let named: Vec<_> = assignments.iter().filter_map(|row| row.role).collect();
     let roles: Vec<_> = state

@@ -138,7 +138,7 @@ pub async fn my_agent_work<S: AuthStore>(
                     &held,
                     PeopleKind::ProjectMembers,
                     PeopleContext::Ordinary,
-                    agent.person,
+                    agent.account(),
                 )
                 .await?,
         });

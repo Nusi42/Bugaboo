@@ -25,6 +25,11 @@ pub const CSRF_HEADER: &str = "x-csrf-token";
 /// (`sec_12_a_background_count_does_not_keep_a_session_alive`). Only a read can carry it.
 pub const BACKGROUND_HEADER: &str = "x-background-read";
 
+/// The request header with which a program that works as an agent of the organization says that AI
+/// wrote the text it sends, so the text is marked *Written by an agent* (ADR-0029, COMP-08). Its
+/// presence is the statement; from anybody else it changes nothing.
+pub const WRITTEN_WITH_AI_HEADER: &str = "x-written-with-ai";
+
 /// How far a browser may send a cookie along with requests from other websites.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SameSite {

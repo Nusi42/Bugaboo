@@ -1,5 +1,6 @@
 //! *Create several agents* (AI-30, ADR-0029 amendment M9): the agents of a list, each with one key,
-//! made in one change with the password once, all or nothing.
+//! made in one change with the password once, all or nothing; and one more key for each of several
+//! agents the person has already, the same way (AI-37).
 //!
 //! It runs the one plan of an agent (`new_agent`, `insert_agents`) and the one plan of a key
 //! (`KeyWanted`, `a_try_at_the_key`, `insert_key`) that making one agent and one key run, so there is
@@ -9,7 +10,7 @@ use std::collections::BTreeSet;
 
 use bb_auth::AccessKeySecret;
 use bb_core::ErrorCode;
-use bb_core::agent::{Agent, MOST_AGENTS, MOST_AGENTS_AT_ONCE};
+use bb_core::agent::{Agent, AgentOwner, MOST_AGENTS, MOST_AGENTS_AT_ONCE};
 use bb_core::agent_request::{AskedAgent, Asker, RequestState};
 use bb_core::event::{DomainEvent, RecordKind};
 use bb_core::id::{AgentRequestId, UserId};
@@ -21,7 +22,10 @@ use bb_policy::{Authorized, Place};
 pub(super) mod requests;
 
 use super::plan::{CREATING_STOPS, insert_agents, new_agent};
-use super::types::{CreateSeveralAgents, CreatedAgent, CreatedAgents, SeveralAgent};
+use super::types::{
+    CreateKeysOfAgents, CreateSeveralAgents, CreatedAgent, CreatedAgentKey, CreatedAgentKeys,
+    CreatedAgents, SeveralAgent,
+};
 use crate::access::Actor;
 use crate::auth::{
     AccessKeyRecord, AppError, AuthStore, CreatedAccessKey, Ctx, KeyWanted, a_try_at_the_key,
@@ -213,7 +217,7 @@ impl AgentsPlan {
             let mut events = agent_events.clone();
             let mut tries = Vec::with_capacity(self.keys.len());
             for draft in &self.keys {
-                let (secret, stored, event) = a_try_at_the_key(ctx, draft)?;
+                let (secret, stored, event) = a_try_at_the_key(ctx, draft, person)?;
                 events.push(event);
                 tries.push((secret, stored));
             }
@@ -225,7 +229,8 @@ impl AgentsPlan {
                 .store()
                 .record_changes(&events, move |transaction| {
                     Box::pin(async move {
-                        insert_agents::<S>(transaction, person, &new_agents).await?;
+                        insert_agents::<S>(transaction, AgentOwner::Person(person), &new_agents)
+                            .await?;
                         for key in &to_store {
                             insert_key::<S>(transaction, key, key.key.agent, None).await?;
                         }
@@ -309,4 +314,65 @@ pub async fn create_several_agents<S: AuthStore>(
         .evaluate(person, Place::Organization)
         .await?
         .authorize(CreatedAgents { items }))
+}
+
+/// Makes one more key for each agent of the list, all of them the person's own, in one change, after
+/// the password once: the person approves them together, and each key has its own event and its own
+/// entry in the security log. When one key cannot be made, none is. The keys of an agent of the
+/// organization are made one at a time, by an administrator.
+///
+/// # Errors
+/// `auth.wrong-credentials` for a wrong password, `request.invalid` for an empty or too long list,
+/// an agent named twice and an agent that has the most keys, `resource.not-found` for an agent that
+/// is not the person's or is stopped, each at its row (`agents/<row>/agent` or
+/// `agents/<row>/expires_at`).
+pub async fn create_keys_of_agents<S: AuthStore>(
+    ctx: &Ctx<'_, S>,
+    input: CreateKeysOfAgents,
+) -> Result<Authorized<CreatedAgentKeys>, AppError> {
+    let record = ctx.active(&input.session_token).await?;
+    let person = record.person.id;
+    if input.agents.is_empty() {
+        return Err(ErrorCode::InvalidRequest.into());
+    }
+    ensure_at_once(&input.agents)?;
+    let settings = ctx.settings().await?;
+    let mut named = BTreeSet::new();
+    let mut drafts = Vec::with_capacity(input.agents.len());
+    for (row, wanted) in input.agents.iter().enumerate() {
+        if !named.insert(wanted.agent) {
+            return Err(at_row(in_the_list(row), "agent")(
+                ErrorCode::InvalidRequest.into(),
+            ));
+        }
+        let agent = ctx
+            .agent_for_a_key(AgentOwner::Person(person), wanted.agent)
+            .await
+            .map_err(at_row(in_the_list(row), "agent"))?;
+        let expires_at = key_end(ctx.now(), wanted.expires_at.as_deref(), &settings)
+            .map_err(at_row(in_the_list(row), "expires_at"))?;
+        drafts.push(KeyWanted::of_agent(agent.id, agent.name, expires_at).draft(ctx, person));
+    }
+    ctx.confirm_password(&record.person, input.password).await?;
+    let (_, keys) = AgentsPlan::keys_only(person, drafts)
+        .record_change(ctx)
+        .await?;
+    let actor = Actor {
+        person: record.person,
+        key: None,
+    };
+    let mut items = Vec::with_capacity(keys.len());
+    for (wanted, (secret, stored)) in input.agents.iter().zip(keys) {
+        items.push(CreatedAgentKey {
+            agent: wanted.agent,
+            key: CreatedAccessKey {
+                key: ctx.key_view(&actor, &stored).await?,
+                secret: secret.encode().as_str().to_owned(),
+            },
+        });
+    }
+    Ok(ctx
+        .evaluate(person, Place::Organization)
+        .await?
+        .authorize(CreatedAgentKeys { items }))
 }

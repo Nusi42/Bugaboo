@@ -8,6 +8,7 @@
 //! ever stored.
 
 use bb_core::ErrorCode;
+use bb_core::agent::AgentOwner;
 use bb_core::agent_request::{
     AgentRequest, AskedAgent, Asker, MOST_APPROVED_AT_ONCE, MOST_WAITING_REQUESTS, REQUESTS_LISTED,
     RequestStands, RequestState, waits,
@@ -328,7 +329,7 @@ pub async fn ask_for_agents<S: AuthStore>(
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
-                S::lock_agents_of(transaction, person).await?;
+                S::lock_agents_of(transaction, AgentOwner::Person(person)).await?;
                 let asker = to_store.asker().ok_or_else(S::aborted)?;
                 let waiting = S::waiting_requests_of_in(transaction, asker, since).await?;
                 if usize::try_from(waiting).map_or(true, |held| held >= MOST_WAITING_REQUESTS) {
@@ -584,7 +585,8 @@ pub async fn collect_agent_keys<S: AuthStore>(
         let agent = asked
             .agent
             .ok_or(AppError::Refused(ErrorCode::InvalidRequest))?;
-        ctx.ensure_agent_may_have_a_key(person, agent).await?;
+        ctx.agent_for_a_key(AgentOwner::Person(person), agent)
+            .await?;
         let expires_at = key_end_in_days(now, asked.key_days, &settings)?;
         drafts.push(KeyWanted::of_agent(agent, asked.name.clone(), expires_at).draft(ctx, person));
     }

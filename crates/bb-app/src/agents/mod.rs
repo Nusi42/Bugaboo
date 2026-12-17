@@ -1,12 +1,15 @@
 //! Agents (AI-30, ADR-0029): accounts of their own that are not people, each with one responsible
-//! person. What an agent may do is never stored: it is its person's evaluation narrowed by its
-//! work (`bb_policy::Narrowing::agent`), made again at every request.
+//! party: a person, or the organization (AUTH-08, `organization`). What an agent may do is never stored: it is its person's evaluation narrowed by its
+//! work (`bb_policy::Narrowing::agent`), or the role of an agent of the organization in its
+//! projects (`Narrowing::agent_of_the_organization`), made again at every request.
 
 mod actor;
 mod history;
+mod key_notice;
 mod limits;
 mod manage;
 mod names;
+mod organization;
 mod plan;
 mod request_store;
 mod several;
@@ -24,20 +27,25 @@ pub use manage::{
 };
 pub(crate) use manage::{agents_stopped, stop_agents_in};
 pub(crate) use names::AgentNames;
+pub use organization::{change_agent_of_the_organization, create_agent_of_the_organization};
+pub(crate) use organization::{ensure_may_create_a_key_in, ensure_may_give_to_agent_in};
 pub use request_store::AgentRequestStore;
-pub use several::create_several_agents;
 pub use several::requests::{
     agent_requests, approve_agent_requests, ask_for_agents, collect_agent_keys,
     decline_agent_request,
 };
+pub use several::{create_keys_of_agents, create_several_agents};
 pub use store::{
-    AgentReach, AgentStore, AgentWorkStore, HandOverByAgent, HistoryAfter, Hold, UndoByAgent,
+    AgentPlaces, AgentReach, AgentStore, AgentWorkStore, HandOverByAgent, HistoryAfter, Hold,
+    UndoByAgent,
 };
 pub use types::{
-    AcceptAgent, AgentAction, AgentAsked, AgentPage, AgentPosition, AgentQuery, AgentRequestPage,
-    AgentRequestView, AgentRequestsQuery, AgentView, AgentsQuery, ApproveAgentRequests,
-    AskForAgents, ChangeAgent, CollectAgentKeys, CollectedKey, CollectedKeys, CreateAgent,
-    CreateSeveralAgents, CreatedAgent, CreatedAgents, DeclineAgentRequest, HandAgent, RenameAgent,
-    SetAgentLimits, SetAgentSwitches, SeveralAgent, StopAllAgents, TakeBackOffer,
+    AcceptAgent, AgentAction, AgentAsked, AgentKeyWanted, AgentPage, AgentPosition, AgentQuery,
+    AgentRequestPage, AgentRequestView, AgentRequestsQuery, AgentView, AgentsQuery,
+    ApproveAgentRequests, AskForAgents, ChangeAgent, ChangeAgentOfTheOrganization,
+    CollectAgentKeys, CollectedKey, CollectedKeys, CreateAgent, CreateAgentOfTheOrganization,
+    CreateKeysOfAgents, CreateSeveralAgents, CreatedAgent, CreatedAgentKey, CreatedAgentKeys,
+    CreatedAgents, DeclineAgentRequest, HandAgent, OrganizationPart, RenameAgent, SetAgentLimits,
+    SetAgentSwitches, SeveralAgent, StopAllAgents, TakeBackOffer, WantedAgent,
 };
 pub use values::{set_agent_limits, set_agent_switches};

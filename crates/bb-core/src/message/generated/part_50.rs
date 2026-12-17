@@ -127,6 +127,10 @@ pub const MCP_INSTRUCTIONS: MessageKey = MessageKey::new("mcp.instructions");
 /// The message `nav.group.system`.
 pub const NAV_GROUP_SYSTEM: MessageKey = MessageKey::new("nav.group.system");
 
+/// The message `notifications.agent-key-runs-out-soon`.
+pub const NOTIFICATIONS_AGENT_KEY_RUNS_OUT_SOON: MessageKey =
+    MessageKey::new("notifications.agent-key-runs-out-soon");
+
 /// The message `notifications.by-mail`.
 pub const NOTIFICATIONS_BY_MAIL: MessageKey = MessageKey::new("notifications.by-mail");
 

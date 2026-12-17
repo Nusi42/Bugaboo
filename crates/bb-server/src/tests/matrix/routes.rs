@@ -88,7 +88,7 @@ fn keys_and_the_persons_own_data(actor: Actor, route: &Operation, example: &Exam
 /// time (the routes of its sign-in data stay session only, like for every key). The routes that
 /// read what is the same for everybody it reads like a key.
 fn is_refused_as_the_persons_own(actor: Actor, route: &Operation, example: &Example) -> bool {
-    actor == Actor::AgentWithoutWork
+    actor.is_an_agent()
         && route.path.starts_with("/api/v1/me/")
         && (example.has(Quirk::KeysActAsThePerson)
             || matches!(route.needs, Declared::Permission(_)))
@@ -96,13 +96,27 @@ fn is_refused_as_the_persons_own(actor: Actor, route: &Operation, example: &Exam
 
 /// An agent reads its own record, and the example names an agent that is nobody's.
 fn reads_its_own_record(actor: Actor, route: &Operation) -> bool {
-    actor == Actor::AgentWithoutWork && route.id == "getAgent"
+    actor.is_an_agent() && route.id == "getAgent"
 }
 
 /// *Undo the run* is the person's own act: a key that may only look and an agent (which is not the
 /// person) are refused before the run is looked up (`may_change_own`).
 fn is_refused_as_the_persons_undo(actor: Actor, route: &Operation) -> bool {
-    route.id == "undoRun" && matches!(actor, Actor::KeySeeOnly | Actor::AgentWithoutWork)
+    route.id == "undoRun" && (actor == Actor::KeySeeOnly || actor.is_an_agent())
+}
+
+/// What no agent does on the API whatever its role allows: the length of a bar and an accepted warning
+/// are a person's judgement of people's time. And an agent of the organization sees no project to
+/// move to but its own.
+fn never_for_an_agent(actor: Actor, route: &Operation) -> Option<Expect> {
+    if actor != Actor::AgentOfTheOrganization {
+        return None;
+    }
+    match route.id.as_str() {
+        "setTimeFactor" | "acceptWarning" => Some(Expect::Forbidden),
+        "previewProjectMove" | "moveProject" => Some(Expect::NotFound),
+        _ => None,
+    }
 }
 
 /// What is answered before the permission of the route is looked at: a subject of a project the
@@ -128,6 +142,9 @@ fn answered_before_the_permission(
         || is_refused_as_the_persons_undo(actor, route)
     {
         return Some(Expect::Forbidden);
+    }
+    if let Some(refused) = never_for_an_agent(actor, route) {
+        return Some(refused);
     }
     if actor.has_a_key() && matches!(route.needs, Declared::SignedIn | Declared::OwnAccount) {
         return Some(keys_and_the_persons_own_data(actor, route, example));
@@ -375,7 +392,7 @@ impl<'a> Fixture<'a> {
                 .map(|permission| Actor::Exactly(Some(*permission))),
         );
         everyone.push(Actor::Exactly(None));
-        everyone.push(Actor::AgentWithoutWork);
+        everyone.extend([Actor::AgentWithoutWork, Actor::AgentOfTheOrganization]);
         everyone.extend(both_actors());
         for actor in everyone {
             if !actor.signed_in() {
@@ -512,6 +529,14 @@ async fn hold(
             org.give_everywhere(member, role(StartingRole::ProjectLead))
                 .await?;
             org.forbid(member, target).await?;
+        }
+        // The agent of the organization belongs to no person: the administrator of the matrix makes
+        // it, and the person of this actor never signs in.
+        Actor::AgentOfTheOrganization => {
+            let role = role(StartingRole::Administrator);
+            return Ok(Some(
+                super::agent_actor::organization_agents_key(rig, &org.admin, role, target).await?,
+            ));
         }
         // An administrator who comes with a key: one that may only see, one for the sibling
         // project (a key made by its owner, with the password asked again), and the key of an

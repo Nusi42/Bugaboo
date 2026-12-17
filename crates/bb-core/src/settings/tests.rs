@@ -319,6 +319,10 @@ const SAFE_STARTS: &[(&str, DefaultValue)] = &[
     // upgrade keeps what an installation had (migration 59).
     ("ai-apps.enabled", DefaultValue::Bool(false)),
     ("agents.enabled", DefaultValue::Bool(false)),
+    (
+        "agents.of-the-organization-enabled",
+        DefaultValue::Bool(false),
+    ),
     ("agents.accept-by-itself", DefaultValue::Bool(false)),
     ("agents.rules-never-run-out", DefaultValue::Bool(false)),
     ("agents.rule-days", DefaultValue::Integer(30)),

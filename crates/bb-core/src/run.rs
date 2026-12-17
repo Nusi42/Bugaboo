@@ -85,23 +85,20 @@ pub fn is_undo_fact(reason: Option<&str>) -> bool {
 /// them. Never both.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RunActor {
-    /// The person responsible.
+    /// The person responsible; the account of the agent for an agent of the organization.
     pub person: UserId,
     /// The name of the AI app, for a session of an app.
     pub app: Option<String>,
-    /// The agent, for an attempt.
+    /// The agent, for an attempt and for a session of an agent of the organization.
     pub agent: Option<AgentId>,
 }
 
 impl RunActor {
     /// The actor an event written inside the run names (the person; the agent when there is one).
     #[must_use]
-    pub const fn event_actor(&self) -> Actor {
+    pub fn event_actor(&self) -> Actor {
         match self.agent {
-            Some(agent) => Actor::Agent {
-                agent,
-                person: self.person,
-            },
+            Some(agent) => Actor::of_agent(agent, self.person),
             None => Actor::Person(self.person),
         }
     }

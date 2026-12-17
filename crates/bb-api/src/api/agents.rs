@@ -31,18 +31,20 @@ use super::auth::{
     AuthHandle, ForbiddenAnswer, Info, InvalidAnswer, NotFoundAnswer, NotSignedInAnswer, Session,
     answer_authorized, done,
 };
+use super::organization_agents::OrganizationAgentRef;
 use super::{NameBody, body_id, path_id};
 use crate::errors::{ApiError, ApiJson, ApiPath, ApiQuery};
 use crate::lean::{FieldSpec, ListParams, Listed, Page};
 
 /// The fields of an agent that can be asked for, and which of them a list holds when the request
 /// names none.
-const AGENT_FIELDS: [FieldSpec; 15] = [
+const AGENT_FIELDS: [FieldSpec; 16] = [
     FieldSpec::by_default("id"),
     FieldSpec::by_default("name"),
     FieldSpec::by_default("state"),
     FieldSpec::by_default("paused_for"),
     FieldSpec::by_default("person"),
+    FieldSpec::by_default("organization"),
     FieldSpec::by_default("changes_a_minute"),
     FieldSpec::by_default("issues_at_once"),
     FieldSpec::by_default("attempts_on_one_issue"),
@@ -72,9 +74,13 @@ pub(crate) struct AgentItem {
     /// `issues-at-once` or `attempts-on-one-issue`. Left out when it was not paused by a limit.
     #[serde(skip_serializing_if = "Option::is_none")]
     paused_for: Option<LimitKind>,
-    /// The person responsible for it, as *Who sees people* says for the person asking.
+    /// The person responsible for it, as *Who sees people* says for the person asking. Left out for
+    /// an agent of the organization.
     #[serde(skip_serializing_if = "Option::is_none")]
     person: Option<PersonRef>,
+    /// What an agent of the organization is for and what it may do. Left out for the agent of a person.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    organization: Option<OrganizationAgentRef>,
     /// Changes it may make in one minute, at most.
     #[serde(skip_serializing_if = "Option::is_none")]
     changes_a_minute: Option<i64>,
@@ -116,7 +122,8 @@ impl From<&AgentView> for AgentItem {
             name: Some(agent.name.clone()),
             state: Some(agent.state),
             paused_for: agent.paused_for,
-            person: Some(agent.person.clone()),
+            person: agent.person.clone(),
+            organization: agent.organization.as_ref().map(OrganizationAgentRef::from),
             changes_a_minute: Some(agent.limits.changes_a_minute),
             issues_at_once: Some(agent.limits.issues_at_once),
             attempts_on_one_issue: Some(agent.limits.attempts_on_one_issue),
@@ -391,7 +398,7 @@ async fn get_agent(
 }
 
 /// Gives an agent another name, or pauses, resumes or stops it. An administrator may stop any
-/// agent.
+/// agent, and pause and resume an agent of the organization.
 #[utoipa::path(
     patch,
     path = "/api/v1/agents/{agent}",

@@ -229,7 +229,7 @@ async fn sec_01_a_hand_over_cannot_name_a_member_that_holds_people_or_is_none() 
 
 #[tokio::test]
 async fn ai_31_a_hand_over_with_one_piece_accepted_still_ends_and_stops_the_other() -> TestResult {
-    each_database("ai_31_end_after_accept", async |db| {
+    Box::pin(each_database("ai_31_end_after_accept", async |db| {
         let (rig, app) = rig_and_app(db).await?;
         rig.turn_ai_apps_and_agents_on().await?;
         let (site, mut ada) = Site::start(&rig, &app).await?;
@@ -305,6 +305,6 @@ async fn ai_31_a_hand_over_with_one_piece_accepted_still_ends_and_stops_the_othe
         assert_eq!(done["state"], "ready-for-review", "{done}");
         assert!(done["stopped_for"].is_null(), "{done}");
         Ok(())
-    })
+    }))
     .await
 }

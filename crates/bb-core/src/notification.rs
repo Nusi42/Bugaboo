@@ -90,6 +90,12 @@ words! {
         RuleRunsOutSoon => "rule-runs-out-soon",
         /// An agent was stopped.
         AgentStopped => "agent-stopped",
+        /// A key of an agent of the organization runs out in 14 days (ADR-0029): told to the
+        /// administrators, always, because no person answers for the agent.
+        AgentKeyRunsOutSoon => "agent-key-runs-out-soon",
+        /// An agent of the organization reached a limit and was paused (ADR-0029): told to the
+        /// administrators, always.
+        OrganizationAgentPaused => "organization-agent-paused",
         /// The file of *Download my data* that the person asked for is ready to download (ADR-0044,
         /// decision 2).
         ExportReady => "export-ready",
@@ -242,6 +248,8 @@ impl NotificationKind {
             // So is the person whose account somebody tries to get into (SEC-14).
             // So are the person whose file the virus check held back and the administrators, who
             // are told of that and of files that wait for their check (ADR-0052).
+            // So are the administrators of an agent of the organization, for whom no person answers
+            // (ADR-0029).
             (
                 Self::ExportByAdministrator
                 | Self::DetailsCorrected
@@ -250,7 +258,9 @@ impl NotificationKind {
                 | Self::FileHeldBack
                 | Self::VirusFound
                 | Self::FilesWaitForCheck
-                | Self::FileLock,
+                | Self::FileLock
+                | Self::AgentKeyRunsOutSoon
+                | Self::OrganizationAgentPaused,
                 _,
             ) => None,
         }
@@ -423,6 +433,8 @@ mod tests {
             NotificationKind::VirusFound,
             NotificationKind::FilesWaitForCheck,
             NotificationKind::FileLock,
+            NotificationKind::AgentKeyRunsOutSoon,
+            NotificationKind::OrganizationAgentPaused,
         ];
         assert_eq!(expected.len() + always.len(), NotificationKind::ALL.len());
         for (kind, (app, mail)) in expected {

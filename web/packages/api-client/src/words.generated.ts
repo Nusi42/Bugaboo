@@ -111,6 +111,8 @@ export const notificationKindWords = [
   "agent-gave-up",
   "rule-runs-out-soon",
   "agent-stopped",
+  "agent-key-runs-out-soon",
+  "organization-agent-paused",
   "export-ready",
   "export-by-administrator",
   "details-corrected",

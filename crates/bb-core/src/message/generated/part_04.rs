@@ -105,6 +105,10 @@ pub const NAV_ORGANIZATION_SECURITY: MessageKey = MessageKey::new("nav.organizat
 pub const NOTIFICATION_KIND_EXPORT_READY: MessageKey =
     MessageKey::new("notification.kind.export-ready");
 
+/// The message `notification.kind.organization-agent-paused`.
+pub const NOTIFICATION_KIND_ORGANIZATION_AGENT_PAUSED: MessageKey =
+    MessageKey::new("notification.kind.organization-agent-paused");
+
 /// The message `personal-field.agent.name`.
 pub const PERSONAL_FIELD_AGENT_NAME: MessageKey = MessageKey::new("personal-field.agent.name");
 

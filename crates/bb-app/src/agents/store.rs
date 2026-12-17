@@ -6,10 +6,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::future::Future;
 
-use bb_core::agent::{Agent, AgentLimits, AgentState, AgentSwitches, LimitKind};
+use bb_core::agent::{Agent, AgentLimits, AgentOwner, AgentState, AgentSwitches, LimitKind};
 use bb_core::agent_work::Allowance;
 use bb_core::event::DomainEvent;
-use bb_core::id::{AgentId, EntityId, HandOverId, IssueId, ProjectId, UserId};
+use bb_core::id::{AgentId, EntityId, GroupId, HandOverId, IssueId, ProjectId, RoleId, UserId};
 use jiff::Timestamp;
 
 use super::types::AgentPosition;
@@ -27,6 +27,16 @@ pub struct AgentReach {
     pub projects: BTreeSet<ProjectId>,
     /// The projects in which the standing rules of the agent may create issues.
     pub creates_in: BTreeSet<ProjectId>,
+}
+
+/// Where an agent of the organization works (ADR-0029): the projects its role counts in, each with
+/// its sub-projects, and the groups that let it pass a restriction.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct AgentPlaces {
+    /// The projects.
+    pub projects: BTreeSet<ProjectId>,
+    /// The groups.
+    pub groups: BTreeSet<GroupId>,
 }
 
 /// What an agent holds on one issue it reaches: handed over to it, or only found by a standing
@@ -88,8 +98,14 @@ pub trait AgentStore: ChangeStore + AgentWorkStore + 'static {
         fn agent(id: AgentId) -> Option<Agent> = agent_in;
         /// The agents with these IDs, read together.
         fn agents_by_ids(ids: Vec<AgentId>) -> Vec<Agent> = agents_by_ids_in;
-        /// How many agents a person is responsible for.
-        fn agent_count_of(person: UserId) -> i64 = agent_count_of_in;
+        /// How many agents a person, or the organization, is responsible for; the stopped agents of
+        /// the organization do not count, because none of them is ever deleted.
+        fn agent_count_of(owner: AgentOwner) -> i64 = agent_count_of_in;
+        /// Where these agents of the organization work, read together: an agent with no project and
+        /// no group has no entry.
+        fn agent_places(ids: Vec<AgentId>) -> BTreeMap<AgentId, AgentPlaces> = agent_places_in;
+        /// The agents of the organization that have this role, whatever their state.
+        fn agents_with_role(role: RoleId) -> Vec<Agent> = agents_with_role_in;
         /// How many keys an agent has.
         fn agent_key_count(agent: AgentId) -> i64 = agent_key_count_in;
     }
@@ -116,11 +132,20 @@ pub trait AgentStore: ChangeStore + AgentWorkStore + 'static {
     }
 
     writes! {
-        /// Takes the lock of one person's agents, so that two changes at the same moment cannot
-        /// both pass the most agents; does nothing where writes cannot overlap.
-        fn lock_agents_of(person: UserId) -> ();
+        /// Takes the lock of the agents of one person, or of the organization, so that two changes at
+        /// the same moment cannot both pass the most agents; does nothing where writes cannot
+        /// overlap.
+        fn lock_agents_of(owner: AgentOwner) -> ();
         /// Adds an agent.
         fn insert_agent(agent: &Agent) -> ();
+        /// Writes what the administrators choose of an agent of the organization (its name, what it is
+        /// for, its role, its limit of changes a minute, the most changes of an import and who changed
+        /// it), counts the version up and says whether the agent was at the version of `agent`.
+        fn change_agent_of_the_organization(agent: &Agent) -> bool;
+        /// Writes where an agent of the organization works, in place of what it had.
+        fn set_agent_places(agent: AgentId, places: &AgentPlaces) -> ();
+        /// Gives every agent that has `role` the role `replacement` instead, or none.
+        fn replace_role_of_agents(role: RoleId, replacement: Option<RoleId>) -> ();
         /// Writes the name, counts the version up and says whether the agent was at `version`.
         fn rename_agent(id: AgentId, name: &str, version: i64) -> bool;
         /// Writes the state and the limit that caused it (only a pause by a limit has one), counts

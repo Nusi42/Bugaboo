@@ -17,7 +17,7 @@ use std::collections::BTreeMap;
 
 use bb_core::ErrorCode;
 use bb_core::access::FieldLevel;
-use bb_core::event::{Actor as EventActor, DomainEvent, EntityKind, EntityRef, RecordKind};
+use bb_core::event::{DomainEvent, EntityKind, EntityRef, RecordKind};
 use bb_core::fields::{Field, FieldKey};
 use bb_core::id::{
     AgentId, AgentWorkId, AwayTimeId, DashboardId, FieldId, GroupId, IssueId, IssueTypeId,
@@ -354,11 +354,12 @@ impl<S: AuthStore> Ctx<'_, S> {
             RecordKind::AwayTime | RecordKind::WorkTimes => {
                 self.work_times_version(kind, bytes).await?
             }
-            // An agent is its person's own: nobody else is told its version.
+            // An agent is its person's own: nobody else is told its version. One of the
+            // organization was changed by an administrator, who is the only one told it is stale.
             RecordKind::Agent => found(AgentId::from_bytes(bytes).ok(), |id| store.agent(id))
                 .await
                 .map_err(failed)?
-                .filter(|agent| agent.person == stale.viewer)
+                .filter(|agent| agent.person.is_none() || agent.person == Some(stale.viewer))
                 .map(|agent| agent.version),
             RecordKind::AgentWork | RecordKind::StandingRule => {
                 self.agent_record_version(stale, kind, bytes).await?
@@ -612,13 +613,12 @@ impl<S: AuthStore> Ctx<'_, S> {
             .latest_version_event_about(&stale.record)
             .await
             .map_err(|error| internal::<S>(&error))?;
-        let changed_by = match last.as_ref().map(|event| event.actor) {
-            Some(EventActor::Person(person) | EventActor::Agent { person, .. }) => Some(
+        let changed_by = match last.as_ref().and_then(|event| event.actor.account()) {
+            Some(person) => Some(
                 self.person_ref(&viewer, PeopleKind::LastChangedBy, context, person)
                     .await?,
             ),
-            Some(EventActor::System) => Some(PersonRef::Someone),
-            None => None,
+            None => last.as_ref().map(|_| PersonRef::Someone),
         };
         let (fields, current) = match &last {
             Some(event) => {

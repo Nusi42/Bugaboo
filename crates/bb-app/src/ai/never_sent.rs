@@ -201,8 +201,10 @@ impl<S: AuthStore> Ctx<'_, S> {
         // A project whose own switch keeps the kind out, while the organization has it on, is kept
         // from AI in the same way as a project with the mark, so every tool, the context builder,
         // MCP and agents honour the switch from this one read (M7-F50). While the organization has
-        // the kind off, the ways in refuse before they read anything.
-        if self.kind_on_in_the_organization(kind).await? {
+        // the kind off, the ways in refuse before they read anything. The switch *Agents* is about
+        // the agents of people: it keeps nothing from an agent of the organization (ADR-0029).
+        let counts = kind != ToolCaller::Agent || !self.acts_for_the_organization();
+        if counts && self.kind_on_in_the_organization(kind).await? {
             withheld
                 .projects
                 .extend(self.projects_with_kind_off(kind, &Tree::of(&tree)).await?);

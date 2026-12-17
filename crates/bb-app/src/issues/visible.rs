@@ -92,7 +92,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// open hand-overs and of the issues its standing rules found, however much its person may
     /// see in the project (ADR-0029, decision 3).
     async fn agent_may_see(&self, actor: &Actor, issue: IssueId) -> Result<bool, AppError> {
-        let Some(agent) = actor.agent() else {
+        let Some(agent) = actor.agent_at_work() else {
             return Ok(true);
         };
         Ok(self.hold_of_agent_on(agent, issue).await?.is_some())

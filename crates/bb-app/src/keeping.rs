@@ -90,6 +90,7 @@ impl JobKind {
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
             | Self::RuleRunsOut
+            | Self::AgentKeyRunsOutSoon
             | Self::RuleAboutToRunOut
             | Self::RuleMatches
             | Self::RulesGetAnEnd
@@ -186,6 +187,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             | JobKind::TimersLongRunning
             | JobKind::HandOverRunsOut
             | JobKind::RuleRunsOut
+            | JobKind::AgentKeyRunsOutSoon
             | JobKind::RuleAboutToRunOut
             | JobKind::RuleMatches
             | JobKind::RulesGetAnEnd

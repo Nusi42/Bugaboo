@@ -1,3 +1,4 @@
+import type { ReadonlyDeep, Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { Link, partOf, part, SelectField } from "@bugaboo/ui";
 
@@ -8,7 +9,7 @@ import { paths } from "../../shared/paths.ts";
 /** The agents of the person that can work now, as the choices of the window. */
 function useAgentChoices() {
   const { agents } = useMyAgents();
-  return agents.flatMap((agent) =>
+  return agents.flatMap((agent: ReadonlyDeep<Schema<"AgentItem">>) =>
     agent.state === "active" && typeof agent.id === "string" && typeof agent.name === "string"
       ? [{ value: agent.id, label: agent.name }]
       : [],

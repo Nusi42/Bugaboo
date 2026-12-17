@@ -70,6 +70,7 @@ impl JobKind {
             | Self::TimersLongRunning
             | Self::HandOverRunsOut
             | Self::RuleRunsOut
+            | Self::AgentKeyRunsOutSoon
             | Self::RuleAboutToRunOut
             | Self::RuleMatches
             | Self::RulesGetAnEnd

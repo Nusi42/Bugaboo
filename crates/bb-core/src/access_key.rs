@@ -64,7 +64,8 @@ pub struct AccessKey {
     /// The ID of the key: what the list shows and what deleting names. It opens nothing.
     #[not_personal]
     pub id: AccessKeyId,
-    /// Whose key it is.
+    /// Whose key it is: the person's, or the account of the agent for a key of an agent of the
+    /// organization, which is nobody's (ADR-0029).
     #[personal(category = "identity", basis = "contract")]
     #[person(holder)]
     pub owner: UserId,

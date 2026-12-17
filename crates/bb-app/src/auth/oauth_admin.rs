@@ -218,10 +218,14 @@ pub async fn mcp_identity<S: AuthStore>(
     input: McpIdentityQuery,
 ) -> Result<McpIdentity, AppError> {
     // Each kind follows its own switch (WP-15): AI apps off turns away an app and an access key, agents
-    // off turns away an agent key (`ctx.actor` does it), and the assistant has no way in here. When
-    // both are off nothing is read at all, so it is no guess of a network.
+    // off turns away the key of a person's agent and *Agents of the organization* the key of one of
+    // its agents (`ctx.actor` does it), and the assistant has no way in here. When all are off
+    // nothing is read at all, so it is no guess of a network.
     let apps_on = ctx.apps_may_sign_in().await?;
-    if !apps_on && !ctx.agents_on_in_the_organization().await? {
+    if !apps_on
+        && !ctx.agents_on_in_the_organization().await?
+        && !ctx.agents_of_the_organization_on().await?
+    {
         return Err(AppError::Refused(ErrorCode::NotSignedIn));
     }
     // Only an access key or the token of an app opens MCP. Anything else (the secret of a session

@@ -67,12 +67,15 @@ use crate::agent_work::{MyAgentWork, MyAgentWorkQuery, my_agent_work};
 use crate::agents::{
     AcceptAgent, AgentHistoryPage, AgentHistoryQuery, AgentPage, AgentQuery, AgentRequestPage,
     AgentRequestView, AgentRequestsQuery, AgentView, AgentsQuery, ApproveAgentRequests,
-    AskForAgents, ChangeAgent, CollectAgentKeys, CollectedKeys, CreateAgent, CreateSeveralAgents,
-    CreatedAgents, DeclineAgentRequest, HandAgent, RenameAgent, SetAgentLimits, SetAgentSwitches,
-    StopAllAgents, TakeBackOffer, accept_agent, agent, agent_history, agent_requests,
-    approve_agent_requests, ask_for_agents, change_agent, collect_agent_keys, create_agent,
-    create_several_agents, decline_agent_request, hand_agent, my_agents, organization_agents,
-    rename_agent, set_agent_limits, set_agent_switches, stop_all_agents, take_back_offer,
+    AskForAgents, ChangeAgent, ChangeAgentOfTheOrganization, CollectAgentKeys, CollectedKeys,
+    CreateAgent, CreateAgentOfTheOrganization, CreateKeysOfAgents, CreateSeveralAgents,
+    CreatedAgentKeys, CreatedAgents, DeclineAgentRequest, HandAgent, RenameAgent, SetAgentLimits,
+    SetAgentSwitches, StopAllAgents, TakeBackOffer, accept_agent, agent, agent_history,
+    agent_requests, approve_agent_requests, ask_for_agents, change_agent,
+    change_agent_of_the_organization, collect_agent_keys, create_agent,
+    create_agent_of_the_organization, create_keys_of_agents, create_several_agents,
+    decline_agent_request, hand_agent, my_agents, organization_agents, rename_agent,
+    set_agent_limits, set_agent_switches, stop_all_agents, take_back_offer,
 };
 use crate::ai::assistant::{
     Applied, ApplyProposal, AskAssistantQuery, AssistantAnswer, AssistantStatus,

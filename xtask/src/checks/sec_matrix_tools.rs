@@ -127,7 +127,8 @@ pub(super) fn tool_findings(record: &str) -> Vec<Finding> {
             let is_agent = actor.starts_with(words::AGENT_PREFIX);
             let allowed = answer(actor) == Some(words::ALLOWED);
             let not_for_them = if tool.is_for_agents() {
-                !is_agent
+                // An agent of the organization has no work that a person gave it (ADR-0029).
+                !is_agent || actor == words::AGENT_OF_THE_ORGANIZATION
             } else {
                 tool.is_for_people() && is_agent
             };
@@ -186,6 +187,7 @@ mod tests {
                         || actor == words::AGENT_ON_ANOTHER_ISSUE
                         || actor == words::AGENT_IN_AN_AI_OFF_PROJECT
                         || (actor == words::AGENT_UNDER_A_RULE && *tool != Tool::Propose)
+                        || (actor == words::AGENT_OF_THE_ORGANIZATION && tool.is_for_agents())
                     {
                         words::FORBIDDEN
                     } else {

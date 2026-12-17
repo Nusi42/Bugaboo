@@ -95,6 +95,8 @@ mod tests {
             NotificationKind::VirusFound.code(),
             NotificationKind::FilesWaitForCheck.code(),
             NotificationKind::FileLock.code(),
+            NotificationKind::AgentKeyRunsOutSoon.code(),
+            NotificationKind::OrganizationAgentPaused.code(),
         ];
         let renamed: Vec<&str> = hyphenated::<NotificationKind>()
             .into_iter()

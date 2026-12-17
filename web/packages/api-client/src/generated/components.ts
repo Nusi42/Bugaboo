@@ -238,6 +238,7 @@ export interface components {
       name?: string | null;
       /** @description Whether it is offered to another person who has not accepted yet. */
       offered?: boolean | null;
+      organization?: components["schemas"]["OrganizationAgentRef"] | null;
       paused_for?: components["schemas"]["LimitKind"] | null;
       person?: components["schemas"]["PersonRef"] | null;
       state?: components["schemas"]["AgentState"] | null;
@@ -248,6 +249,16 @@ export interface components {
       version?: number | null;
       /** @description Whether the person asking is the person responsible for it. */
       yours?: boolean | null;
+    };
+    /** @description An agent of the person that shall get one more key. */
+    AgentKeyWantedBody: {
+      /** @description The ID of the agent. The key is called like it. */
+      agent: string;
+      /**
+       * Format: date-time
+       * @description When the key stops working (a date and time such as `2027-03-01T00:00:00Z`). Left out: the default number of days from now. It cannot be later than the longest time.
+       */
+      expires_at?: string | null;
     };
     /** @description How much an agent may do. Each is at least 1 and at most what the organization allows. */
     AgentLimitsBody: {
@@ -1503,6 +1514,14 @@ export interface components {
        */
       version: number;
     };
+    /** @description What an agent of the organization shall be from now on. */
+    ChangeOrganizationAgentBody: components["schemas"]["OrganizationAgentBody"] & {
+      /**
+       * Format: int64
+       * @description The version the person saw.
+       */
+      version: number;
+    };
     /** @description What renaming or combining a tag or a label would do to the issues the person sees. */
     ChangePreviewBody: {
       /** @description The first of them. */
@@ -2059,6 +2078,13 @@ export interface components {
       /** @description The projects the key is limited to; leave empty for every project. The key counts in them and in their sub-projects, and gives nothing for the whole organization. */
       projects?: string[];
     };
+    /** @description The agents that shall get a key, and the password of the person, asked again. */
+    CreateKeysOfAgentsBody: {
+      /** @description The agents, each once; at least one and at most `agentsAtOnceMost`. */
+      agents: components["schemas"]["AgentKeyWantedBody"][];
+      /** @description The password of the person, asked again once for every key. */
+      password: string;
+    };
     /** @description The agents to make, and the password of the person, asked again. */
     CreateSeveralAgentsBody: {
       /** @description The agents, in the order they are shown; at least one and at most `agentsAtOnceMost`. */
@@ -2082,6 +2108,18 @@ export interface components {
       agent: components["schemas"]["AgentBody"];
       /** @description Its key, with the secret: it is not stored and cannot be shown again. */
       key: components["schemas"]["CreatedAccessKeyBody"];
+    };
+    /** @description A key that was made, and whose it is. */
+    CreatedAgentKeyBody: {
+      /** @description The ID of the agent. */
+      agent: string;
+      /** @description Its key, with the secret: it is not stored and cannot be shown again. */
+      key: components["schemas"]["CreatedAccessKeyBody"];
+    };
+    /** @description The keys that were made, in the order of the list. */
+    CreatedAgentKeysBody: {
+      /** @description The keys with their agents. */
+      items: components["schemas"]["CreatedAgentKeyBody"][];
     };
     /** @description The agents that were made, in the order of the list. */
     CreatedAgentsBody: {
@@ -5074,6 +5112,8 @@ export interface components {
       | "agent-gave-up"
       | "rule-runs-out-soon"
       | "agent-stopped"
+      | "agent-key-runs-out-soon"
+      | "organization-agent-paused"
       | "export-ready"
       | "export-by-administrator"
       | "details-corrected"
@@ -5237,6 +5277,49 @@ export interface components {
     OrderBody: {
       /** @description The pins the person sees, in the new order. */
       pins: components["schemas"]["PinBody"][];
+    };
+    /** @description What an agent of the organization shall be. */
+    OrganizationAgentBody: {
+      /**
+       * Format: int64
+       * @description Changes it may make in one minute. Left out: what it has, or the starting limit.
+       */
+      changes_a_minute?: number | null;
+      /**
+       * Format: int64
+       * @description Changes it may make in one import. Left out: what it has, or the starting limit.
+       */
+      changes_of_an_import?: number | null;
+      /** @description The IDs of the groups it is in. They let it pass a restriction; their roles do not count. */
+      groups?: string[];
+      /** @description What it is called; unique among the agents of the organization. */
+      name: string;
+      /** @description The IDs of the projects its role counts in, each with its sub-projects; at least one. */
+      projects: string[];
+      /** @description What it is for, in a few words. */
+      purpose: string;
+      /** @description The ID of its role: one that the person asking could give to a person in each of the projects. */
+      role: string;
+    };
+    /** @description What an agent of the organization has beyond what every agent has. */
+    OrganizationAgentRef: {
+      changed_by?: components["schemas"]["PersonRef"] | null;
+      /**
+       * Format: int64
+       * @description Changes it may make in one import, at most.
+       */
+      changes_of_an_import: number;
+      /** @description The groups it is in. They let it pass a restriction; their roles do not count for it. */
+      groups: components["schemas"]["NamedRef"][];
+      /** @description Who made it, as *Who sees people* says for the person asking. */
+      maker: components["schemas"]["PersonRef"];
+      /** @description The permissions of the role that the agent does not get, because no agent holds them. */
+      not_given: components["schemas"]["Permission"][];
+      /** @description The projects its role counts in, each with its sub-projects. */
+      projects: components["schemas"]["ProjectLabelBody"][];
+      /** @description What it is for. */
+      purpose: string;
+      role?: components["schemas"]["NamedRef"] | null;
     };
     /** @description Where the certificate the server created itself is, for the AI apps of the organization. */
     OwnCertificateBody: {

@@ -16,6 +16,12 @@ describe("who did it", () => {
     expect(whoOf({ by: ada, app: null })).toBe("Ada Brandt");
   });
 
+  it("auth_08 names an agent of the organization, which has no person", () => {
+    expect(whoOf({ agent: { id: "a", name: "Importer" } })).toBe(
+      "Importer, agent of the organization",
+    );
+  });
+
   it("ai_23 names an agent with its person, only for a reader who is told the person", () => {
     const fixer = { id: "a1", name: "Fixer" };
     expect(whoOf({ by: ada, agent: fixer })).toBe("Fixer, agent of Ada Brandt");

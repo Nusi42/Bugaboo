@@ -9,7 +9,7 @@
 use jiff::Timestamp;
 
 use crate::fields::FieldKey;
-use crate::id::{AssignmentId, GroupId, IssueTypeId, ProjectId, RoleId, UserId};
+use crate::id::{AgentId, AssignmentId, GroupId, IssueTypeId, ProjectId, RoleId, UserId};
 use crate::people_kinds::PeopleKind;
 use crate::personal::Entity;
 use crate::technical::TechnicalName;
@@ -162,6 +162,33 @@ pub struct Assignment {
     /// When the row was made.
     #[personal(category = "activity", basis = "contract")]
     pub given_at: Timestamp,
+}
+
+impl Assignment {
+    /// The row that gives an agent of the organization its role in a project and the projects below
+    /// it, as the row of a person would. It is made from the record of the agent whenever its
+    /// rights are evaluated and is stored nowhere, so it stands in no list of *Who has which role*.
+    ///
+    /// # Errors
+    /// Fails for no project there is: its bytes always make an ID.
+    pub fn of_agent(
+        agent: AgentId,
+        role: RoleId,
+        project: ProjectId,
+    ) -> Result<Self, crate::id::IdError> {
+        // The ID only tells the rows of one evaluation apart: it is made from the project.
+        let mut random = [0; 10];
+        random.copy_from_slice(&project.to_bytes()[6..]);
+        Ok(Self {
+            id: AssignmentId::from_parts(Timestamp::UNIX_EPOCH, random)?,
+            person: Some(UserId::of_agent(agent)),
+            group: None,
+            role: Some(role),
+            project: Some(project),
+            applies_to: AppliesTo::ProjectAndSubProjects,
+            given_at: Timestamp::UNIX_EPOCH,
+        })
+    }
 }
 
 /// The level of a field for a role in the whole organization (the role's own level).

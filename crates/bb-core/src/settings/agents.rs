@@ -21,6 +21,19 @@ settings! {
         lockable: false,
     }
 
+    /// Whether agents of the organization may work (AUTH-08, ADR-0029): a switch of its own, off at
+    /// the start, that [`AGENTS_ENABLED`] does not touch. While it is off their keys are refused at
+    /// the next request and nothing that runs as one of them works.
+    AGENTS_OF_THE_ORGANIZATION_ENABLED: Bool = {
+        key: "agents.of-the-organization-enabled",
+        name: message::SETTING_AGENTS_OF_THE_ORGANIZATION_ENABLED_NAME,
+        default: false,
+        levels: [Organization],
+        changed_by: Administrators,
+        help: message::SETTING_AGENTS_OF_THE_ORGANIZATION_ENABLED_HELP,
+        lockable: false,
+    }
+
     /// The most changes a minute any agent may be given as its limit (ADR-0029, decision 9).
     AGENTS_MAXIMUM_CHANGES_A_MINUTE: Integer = {
         key: "agents.maximum-changes-a-minute",
