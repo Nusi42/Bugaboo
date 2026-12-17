@@ -1,13 +1,16 @@
 //! The commands that look after the secrets of an installation: checking the security log
-//! (`security-log verify`, M1-F19, M1-F20), making a new master key (`rotate-key`) and copying
-//! the key files for a backup (`keys export`, M1-F22). They work on the stored data and never
+//! (`security-log verify`, M1-F19, M1-F20) and copying the key files out and in (`keys export`,
+//! M1-F22, and `keys import`). They work on the stored data and never
 //! listen, so they need no port.
 
 use std::path::{Path, PathBuf};
 
 use anyhow::{Context as _, anyhow};
+use bb_app::backups::{KeysDone, record_keys_done};
+use bb_app::context::SystemIds;
 use bb_app::status::{LogBreak, LogState};
 use bb_core::message::{self, Message, MessageKey};
+use bb_store::AuthStorage;
 use jiff::Timestamp;
 
 use super::service::account_name;
@@ -212,24 +215,11 @@ pub(super) fn summarize(state: &LogState) -> anyhow::Result<()> {
     }
 }
 
-/// `bugaboo rotate-key`: adds a new master key, wraps every stored secret with it and drops the
-/// old keys that nothing uses any more.
-pub(super) async fn rotate_key(args: &StoreArgs) -> anyhow::Result<()> {
-    let (_, store) = open(args, "rotate-key", None).await?;
-    let secrets = store
-        .database
-        .rotate_master_key(&store.keys, Timestamp::now())
-        .await?;
-    // The new key file was written beside the old one and renamed: it gets its own access list.
-    protect_key_files(&data_keys(args)?).map_err(|reason| anyhow!(reason))?;
-    output::line(&message::keys_rotated(i64::try_from(secrets).unwrap_or(i64::MAX)).render());
-    Ok(())
-}
-
 /// `bugaboo keys export <folder>`: copies the key files into a folder that only its owner can
 /// open (a folder that others can open is refused). Every copy is a new file that is made
 /// private before the key goes in; a copy that is already there is never replaced, and a run that
-/// meets one takes back what it made.
+/// meets one takes back what it made. The database remembers which keys were exported and when,
+/// never where to (SEC-20).
 pub(super) async fn export_keys(args: &StoreArgs, folder: &Path) -> anyhow::Result<()> {
     let (settings, store) = open(args, "keys export", Some(folder)).await?;
     // The replay list goes beside the keys, so a computer lost with its data folder does not take
@@ -241,17 +231,24 @@ pub(super) async fn export_keys(args: &StoreArgs, folder: &Path) -> anyhow::Resu
             files.push(list);
         }
     }
+    // Read before the copy: a key made meanwhile is not taken for one that was copied.
+    let exported = store.keys.ids()?;
     copy_keys(&files, folder)?;
     output::line(&message::keys_exported(folder.display()).render());
+    if store.database.asks_about_encryption().await? {
+        let storage = AuthStorage::new(store.database, store.keys, store.seal);
+        record_keys_done(
+            &storage,
+            &mut SystemIds,
+            KeysDone::Exported(&exported),
+            Timestamp::now(),
+        )
+        .await
+        .map_err(|error| anyhow!("{error:?}"))?;
+    } else {
+        output::warning(&Message::from(message::KEYS_EXPORT_NOT_REMEMBERED).render());
+    }
     Ok(())
-}
-
-/// The keys folder of the installation the arguments name.
-fn data_keys(args: &StoreArgs) -> anyhow::Result<PathBuf> {
-    let settings = load_settings(args.config.as_deref(), &args.settings(), false)?;
-    Ok(DataFolder::existing(&settings.data_dir)
-        .ok_or_else(|| anyhow!(message::cli_no_data(settings.data_dir.display()).render()))?
-        .keys())
 }
 
 /// `bugaboo keys import <folder>`: the twin of `keys export`. Copies the key files from `folder`
@@ -309,6 +306,16 @@ pub(super) async fn import_keys(args: &StoreArgs, folder: &Path) -> anyhow::Resu
             Err(error) => return Err(failed(error)),
         }
         changes.push((target, bytes));
+    }
+    // The imported keys may have wrapped backups made elsewhere: without the list of those here,
+    // every one of them counts as such and is kept (`KeyRing::kept_for_backups`).
+    if !changes.is_empty() {
+        match std::fs::remove_file(data.keys().join(bb_store::KEYS_OF_BACKUPS_FILE)) {
+            Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+                return Err(failed(error));
+            }
+            _ => {}
+        }
     }
     place_together(&changes).map_err(failed)?;
     protect_key_files(&data.keys()).map_err(|reason| anyhow!(reason))?;

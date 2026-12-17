@@ -88,7 +88,10 @@ impl<S: AuthStore> Ctx<'_, S> {
         let names: Vec<_> = files.iter().map(|file| file.name.clone()).collect();
         let gone = to_delete(&names, keep, &zone, self.now());
         // By its place in the list, not by its name: both folders may hold a file of one name.
-        let goes = |at: usize| gone.iter().any(|gone| std::ptr::eq(*gone, &names[at]));
+        let goes = |at: usize| {
+            gone.iter()
+                .any(|gone| std::ptr::eq(*gone, &raw const names[at]))
+        };
         let mut deleted = 0;
         for (_, file) in files.into_iter().enumerate().filter(|(at, _)| goes(*at)) {
             backups

@@ -219,7 +219,8 @@ use crate::settings::{SecurityTxt, SecurityTxtQuery, security_txt};
 use crate::keeping::{PeriodEffect, PeriodEffectQuery, period_effect};
 
 use crate::backups::{
-    AskedBackup, Backups, CreateBackup, ListBackupsQuery, create_backup, list_backups,
+    AskedBackup, BackupEncryption, Backups, ChangeBackupEncryption, CreateBackup, ListBackupsQuery,
+    change_backup_encryption, create_backup, list_backups,
 };
 
 each_use_case!(use_cases);

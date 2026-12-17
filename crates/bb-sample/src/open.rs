@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use bb_app::auth::{AuthServices, NoFailureLimit};
 use bb_auth::{CsrfKey, PasswordHasher};
+use bb_core::backup::form::BackupForm;
 use bb_core::data_folder::{BACKUPS_FOLDER, PRIVACY_FOLDER, REPLAY_LIST_FILE};
 use bb_core::message::{self, Message};
 use bb_files::{DiskExports, EXPORTS_FOLDER, FILES_FOLDER, PreviewCommand, StoredFiles};
@@ -77,9 +78,12 @@ fn backups(
             std::fs::write(path, bytes)
         }),
         keys,
+        // The setting says it for each backup.
+        form: BackupForm::Encrypted,
     };
     let folder_of: FolderOf = Arc::new(move |_| Ok(folder.clone()));
-    FolderBackups::new(database.clone(), places, folder_of)
+    // The server that opens the sample writes the file for the backup before an upgrade itself.
+    FolderBackups::new(database.clone(), places, folder_of, Arc::new(|_| Ok(())))
 }
 
 /// The services with the folders of `data_folder` a server keeps its files in.

@@ -38,6 +38,10 @@ pub const DOCUMENTS_VERSIONS_COMPARE_HINT: MessageKey =
 /// The message `editing.the-description`.
 pub const EDITING_THE_DESCRIPTION: MessageKey = MessageKey::new("editing.the-description");
 
+/// The message `error.backup.keys-not-exported`.
+pub const ERROR_BACKUP_KEYS_NOT_EXPORTED: MessageKey =
+    MessageKey::new("error.backup.keys-not-exported");
+
 /// The message `error.release.name-taken`.
 pub const ERROR_RELEASE_NAME_TAKEN: MessageKey = MessageKey::new("error.release.name-taken");
 

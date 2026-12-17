@@ -141,6 +141,9 @@ pub const SETTING_MAIL_SECURITY_HELP: MessageKey = MessageKey::new("setting.mail
 /// The message `setting.shortcuts.keys.name`.
 pub const SETTING_SHORTCUTS_KEYS_NAME: MessageKey = MessageKey::new("setting.shortcuts.keys.name");
 
+/// The message `setup.export-keys`.
+pub const SETUP_EXPORT_KEYS: MessageKey = MessageKey::new("setup.export-keys");
+
 /// The message `setup.next`.
 pub const SETUP_NEXT: MessageKey = MessageKey::new("setup.next");
 

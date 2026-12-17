@@ -31,13 +31,18 @@ const ON: &str = "true";
 pub(super) fn steps() -> Vec<Step> {
     SWITCHES
         .into_iter()
-        .map(|key| Step::SeedAt(Box::new(move |now| keep_on(key, now))))
+        .map(|key| Step::SeedAt(Box::new(move |now| keep_for_people(key, ON, now))))
         .collect()
 }
 
-/// The organization's row `key = on`, written at `now`, when a person exists and the organization
-/// has no value of its own for `key`.
-fn keep_on(key: &str, now: Timestamp) -> Result<InsertStatement, sea_query::error::Error> {
+/// The organization's row `key = value` (JSON), written at `now`, when a person exists and the
+/// organization has no value of its own for `key`: how a migration keeps what an installation had
+/// when the default of a setting is new (migration 88 does it too).
+pub(super) fn keep_for_people(
+    key: &str,
+    value: &str,
+    now: Timestamp,
+) -> Result<InsertStatement, sea_query::error::Error> {
     let mut people = Query::select();
     people.expr(Expr::val(1_i64)).from(PersonRow::Table);
     let mut own = Query::select();
@@ -49,7 +54,7 @@ fn keep_on(key: &str, now: Timestamp) -> Result<InsertStatement, sea_query::erro
     row.expr(Expr::val(key))
         .expr(Expr::val(ORGANIZATION))
         .expr(Expr::val(Vec::<u8>::new()))
-        .expr(Expr::val(ON))
+        .expr(Expr::val(value))
         .expr(Expr::val(false))
         .expr(Expr::val(to_micros(now)))
         .and_where(Expr::exists(people))

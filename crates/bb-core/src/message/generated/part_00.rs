@@ -266,6 +266,15 @@ pub fn documents_versions_delete_confirm(number: impl std::fmt::Display) -> Mess
     )
 }
 
+/// The message `keys.drop-not-confirmed`.
+#[must_use]
+pub fn keys_drop_not_confirmed(command: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-not-confirmed"),
+        vec![("command", Value::Text(command.to_string()))],
+    )
+}
+
 /// The values of the message `labels.combine-dialog-text`, by name.
 #[derive(Clone, Copy)]
 pub struct LabelsCombineDialogText<'a> {

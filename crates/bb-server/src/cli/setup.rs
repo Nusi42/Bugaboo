@@ -231,6 +231,7 @@ fn execute(
     save(target, &answers.settings())?;
     terminal.say(&message::setup_saved(target.display()).render());
     terminal.say(&Message::from(message::SETUP_NEXT).render());
+    terminal.say(&Message::from(message::SETUP_EXPORT_KEYS).render());
     terminal.say(&Message::from(message::SETUP_SERVICE_HINT).render());
     Ok(())
 }

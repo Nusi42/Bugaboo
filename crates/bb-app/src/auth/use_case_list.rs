@@ -741,6 +741,8 @@ macro_rules! each_use_case {
             list_backups(ListBackupsQuery) -> Authorized<Backups>;
             /// Creates a backup now.
             create_backup(CreateBackup) -> Authorized<AskedBackup>;
+            /// Switches the encryption of backups on or off.
+            change_backup_encryption(ChangeBackupEncryption) -> Authorized<BackupEncryption>;
             /// Changes the name of the person, at once.
             change_my_name(ChangeMyName) -> Authorized<MyName>;
             /// Asks for a new e-mail address: a link goes to it.

@@ -76,6 +76,7 @@ const reading: Reading = {
   known,
   backupBeforeUpgrade: "bugaboo-before-upgrade-20261119T055821Z-0.5.1.backup",
   backupFileThere: true,
+  backupOfOldProgram: "bugaboo-by-hand-20261118T055821Z-0.5.1.backup",
 };
 
 describe("ops_06 the upgrade test holds the reading against the old dump", () => {

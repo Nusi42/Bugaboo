@@ -8,11 +8,13 @@
 use std::fmt;
 use std::sync::Arc;
 
+use bb_core::backup::form::BackupForm;
 use bb_core::message::{self, Message};
 use bb_store::backup::{CreatedBackup, VERSION};
-use bb_store::{Database, Due, KeyRing, StoreError, Upgrade, UpgradeError};
+use bb_store::{Database, Due, KeyRing, OpenMode, StoreError, Upgrade, UpgradeError};
 use jiff::Timestamp;
 
+use crate::backup_form;
 use crate::cli::backup::places;
 use crate::config::Settings;
 use crate::data_folder::{DataFolder, Existing, write_private};
@@ -127,12 +129,16 @@ pub(crate) async fn bring_up_to_date(
         .await
         .map_err(|error| refused(error, &written))?;
     let up_to_date = if due == Due::Some {
-        let keys = open_keys(database, data).await?;
+        let form = backup_form::without_settings(data, database).await;
+        let keys = match backup_form::remembered(data) {
+            Some(BackupForm::Encrypted) => keys_of_encrypted_backups(data)?,
+            _ => open_keys(database, data).await?,
+        };
         // The backup before the upgrade holds the files too, from the store the settings name.
         let files = open_files(settings, data, database, &keys).await?;
         let upgraded = database
             .upgrade(
-                &places(data, data.backups(), Arc::clone(&keys), files),
+                &places(data, data.backups(), Arc::clone(&keys), files, form),
                 now,
                 |backup| begin_upgrade(&written, backup, data),
             )
@@ -217,6 +223,23 @@ async fn open_keys(database: &Database, data: &DataFolder) -> anyhow::Result<Arc
             .await
             .map_err(|error| database_failed(&error))?,
     ))
+}
+
+/// The keys for the backup of an installation whose backups are encrypted. No key is made here:
+/// without the key files the upgrade stops before anything changes, and never makes a backup that
+/// is not encrypted instead (SEC-20).
+fn keys_of_encrypted_backups(data: &DataFolder) -> anyhow::Result<Arc<KeyRing>> {
+    match KeyRing::open(&data.keys(), OpenMode::ExistingOnly) {
+        Ok(keys) => Ok(Arc::new(keys)),
+        Err(StoreError::KeysMissing) => Err(stop(
+            message::server_upgrade_keys_missing(message::ServerUpgradeKeysMissing {
+                path: &data.keys().display(),
+                version: &VERSION,
+            })
+            .render(),
+        )),
+        Err(error) => Err(database_failed(&error)),
+    }
 }
 
 /// The words for a database this program refuses before anything changes.

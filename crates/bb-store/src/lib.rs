@@ -31,6 +31,7 @@ mod document_search;
 mod document_sight;
 mod documents;
 mod editing;
+mod envelope;
 mod error;
 mod events;
 mod fields;
@@ -98,7 +99,10 @@ pub use db::{
 pub use documents::StoredDocument;
 pub use error::{SecretProblem, SettingProblem, StoreError};
 pub use jobs::{NewJob, backoff};
-pub use keys::{KEY_BACKUP_FILES, KeyRing, MASTER_KEY_FILE, MasterKey, OpenMode, SigningKey};
+pub use keys::{
+    KEY_BACKUP_FILES, KEYS_OF_BACKUPS_FILE, KeyRing, MASTER_KEY_FILE, MasterKey, OpenMode,
+    SigningKey,
+};
 pub use layout::{DATABASE_FILE, KEYS_FOLDER, LOGS_FOLDER, SECURITY_LOG_ANCHOR_FILE};
 pub use migrations::{Due, SchemaState, Upgrade, UpgradeError, known_migrations, latest_version};
 pub use schema::{StoredTable, tables};

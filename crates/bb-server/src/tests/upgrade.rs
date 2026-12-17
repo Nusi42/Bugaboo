@@ -5,7 +5,7 @@
 
 use bb_core::backup::name::{BackupName, Purpose};
 use bb_core::backup::run::BackupMaker;
-use bb_store::backup::{VERSION, backups_in};
+use bb_store::backup::{VERSION, backups_in, key_needed};
 use bb_testing::{Failure, TestResult, each_database};
 use jiff::Timestamp;
 
@@ -21,17 +21,26 @@ fn stop_of(error: &anyhow::Error) -> Result<String, Failure> {
     Ok(stopped.to_string())
 }
 
+/// A data folder and a database that lacks the newest migration, with its keys.
+async fn used_by_an_older_one(
+    folder: &std::path::Path,
+    url: &str,
+) -> Result<(DataFolder, Settings, Database), Failure> {
+    let data = DataFolder::prepare(&folder.join("data"))?;
+    let settings = settings(data.root(), Some(url))?;
+    let older = crate::wiring::connect(&settings, &data).await?;
+    older
+        .migrate_up_to(bb_store::latest_version() - 1, Timestamp::now())
+        .await?;
+    older.open_keys(&data.keys()).await?;
+    Ok((data, settings, older))
+}
+
 #[tokio::test]
 async fn ops_06_an_upgrade_makes_a_backup_before_the_first_migration() -> TestResult {
     each_database("ops_06_server_upgrade", async |db| {
         let folder = tempfile::tempdir()?;
-        let data = DataFolder::prepare(&folder.path().join("data"))?;
-        let settings = settings(data.root(), Some(db.url()))?;
-        let older = crate::wiring::connect(&settings, &data).await?;
-        older
-            .migrate_up_to(bb_store::latest_version() - 1, Timestamp::now())
-            .await?;
-        older.open_keys(&data.keys()).await?;
+        let (data, settings, older) = used_by_an_older_one(folder.path(), db.url()).await?;
 
         let wired = wire(&settings, &data, Serving::default()).await?;
         drop(wired);
@@ -297,4 +306,70 @@ fn ops_06_a_start_that_stopped_at_the_upgrade_has_an_exit_code_of_its_own() {
         crate::cli::exit_code_of(&anyhow::anyhow!("another failure")),
         std::process::ExitCode::FAILURE
     );
+}
+
+#[tokio::test]
+async fn sec_20_the_backup_before_an_upgrade_is_encrypted_like_the_others() -> TestResult {
+    for (name, form) in [
+        ("sec_20_upgrade_encrypted", BackupForm::Encrypted),
+        ("sec_20_upgrade_open", BackupForm::Open),
+    ] {
+        each_database(name, async |db| {
+            let folder = tempfile::tempdir()?;
+            let (data, settings, older) = used_by_an_older_one(folder.path(), db.url()).await?;
+            older.close().await;
+            backup_form::remember(&data, form)?;
+            drop(wire(&settings, &data, Serving::default()).await?);
+            let found = backups_in(&data.backups())?;
+            let [(_, file, _)] = found.as_slice() else {
+                return Err(format!("one backup was expected: {found:?}").into());
+            };
+            assert_eq!(
+                key_needed(file)?.is_some(),
+                form == BackupForm::Encrypted,
+                "{form:?}"
+            );
+            Ok(())
+        })
+        .await?;
+    }
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_an_upgrade_without_the_keys_of_encrypted_backups_stops_before_it_changes_anything()
+-> TestResult {
+    each_database("sec_20_upgrade_no_keys", async |db| {
+        let folder = tempfile::tempdir()?;
+        let (data, settings, older) = used_by_an_older_one(folder.path(), db.url()).await?;
+        // A file that nobody can read says *encrypted* too.
+        for said in ["encrypted\n", "encr", ""] {
+            std::fs::write(data.backup_form_file(), said)?;
+            let keys = data.keys().join("master.key");
+            let away = folder.path().join("master.key");
+            std::fs::rename(&keys, &away)?;
+            let error = wire(&settings, &data, Serving::default())
+                .await
+                .err()
+                .ok_or("the upgrade went on without the keys")?;
+            let words = stop_of(&error)?;
+            assert!(words.contains("Nothing was changed"), "{words}");
+            assert!(
+                words.contains(&data.keys().display().to_string()),
+                "{words}"
+            );
+            assert_eq!(stop_code(&error), Some(UPGRADE_STOPPED));
+            assert!(!keys.exists(), "no new key was made");
+            assert!(backups_in(&data.backups())?.is_empty());
+            assert_eq!(older.migrations_due().await?, Due::Some);
+            std::fs::rename(&away, &keys)?;
+        }
+        // With the key files back, the upgrade runs, and its backup is encrypted.
+        drop(wire(&settings, &data, Serving::default()).await?);
+        let (_, file, _) = backups_in(&data.backups())?.pop().ok_or("no backup")?;
+        assert!(key_needed(&file)?.is_some());
+        older.close().await;
+        Ok(())
+    })
+    .await
 }

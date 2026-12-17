@@ -63,6 +63,7 @@ argon2 = { version = "0.6.0", default-features = false, features = ["alloc", "pa
 base64ct = { version = "1.8.3", features = ["alloc"] }
 axum = { version = "0.8.9", default-features = false }
 brotli = { version = "9.0.0", default-features = false, features = ["std"] }
+aead-stream = { version = "0.6.0", default-features = false }
 chacha20poly1305 = { version = "0.11.0", default-features = false, features = ["alloc", "zeroize"] }
 clap = { version = "4.6.7", features = ["derive"] }
 ctrlc = { version = "3.5.2", features = ["termination"] }
@@ -182,6 +183,32 @@ opt-level = 3
 opt-level = 3
 
 [profile.dev.package.sha1]
+opt-level = 3
+
+# Every backup is encrypted (SEC-20); unoptimised, the cipher of one backup of a small test took
+# longer than the rest of its test.
+[profile.dev.package.aead]
+opt-level = 3
+
+[profile.dev.package.aead-stream]
+opt-level = 3
+
+[profile.dev.package.chacha20]
+opt-level = 3
+
+[profile.dev.package.chacha20poly1305]
+opt-level = 3
+
+[profile.dev.package.cipher]
+opt-level = 3
+
+[profile.dev.package.inout]
+opt-level = 3
+
+[profile.dev.package.poly1305]
+opt-level = 3
+
+[profile.dev.package.universal-hash]
 opt-level = 3
 
 # `cargo xtask release sign` and `release keygen` open a secret key with scrypt (32 MiB, a million

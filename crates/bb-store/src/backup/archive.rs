@@ -14,9 +14,10 @@ use bb_core::security_log::Digest;
 use sha2::{Digest as _, Sha256};
 use tar::{Archive, Builder, EntryType, Header};
 
+use super::encrypted::{self, Encrypting};
 use super::seal;
 use crate::error::StoreError;
-use crate::keys::KeyRing;
+use crate::keys::{KeyRing, MasterKey};
 
 /// The most bytes the seal may have: 64 hex digits and room for a line end.
 const SEAL_LIMIT: u64 = 128;
@@ -113,14 +114,39 @@ fn header(size: u64, moment: i64) -> Header {
     header
 }
 
-/// Writes the archive `target` (a new file): the manifest first, with the size and checksum of
-/// every member counted into it, then its seal under `keys`, then the members. Returns the size and
-/// SHA-256 of the archive.
+/// The file an archive is written into, counted as it is on the disk: encrypted on its way there
+/// with the master key, or as it is.
+enum Target {
+    Encrypted(Box<Encrypting<Counting<BufWriter<File>>>>),
+    Open(Counting<BufWriter<File>>),
+}
+
+impl Write for Target {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Encrypted(writer) => writer.write(bytes),
+            Self::Open(writer) => writer.write(bytes),
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        match self {
+            Self::Encrypted(writer) => writer.flush(),
+            Self::Open(writer) => writer.flush(),
+        }
+    }
+}
+
+/// Writes the archive `target` (a new file), encrypted with a key of its own that `wrapped_by`
+/// wraps, or open when there is none: the manifest first, with the size and checksum of every
+/// member counted into it, then its seal under `keys`, then the members. Returns the size and
+/// SHA-256 of the file.
 pub(crate) fn write(
     target: &Path,
     manifest: &mut Manifest,
     sources: &[Source],
     keys: &KeyRing,
+    wrapped_by: Option<&MasterKey>,
 ) -> Result<(u64, Digest), StoreError> {
     manifest.members = sources
         .iter()
@@ -134,8 +160,16 @@ pub(crate) fn write(
         .collect::<Result<_, StoreError>>()?;
     let json = manifest.to_json().map_err(refused)?;
     let moment = manifest.moment.as_second();
-    let file = create_private(target).map_err(io)?;
-    let mut builder = Builder::new(Counting::new(BufWriter::new(file)));
+    let file = Counting::new(BufWriter::new(create_private(target).map_err(io)?));
+    let mut builder = Builder::new(match wrapped_by {
+        Some(master) => Target::Encrypted(Box::new(Encrypting::new(
+            file,
+            master,
+            &manifest.version,
+            manifest.moment,
+        )?)),
+        None => Target::Open(file),
+    });
     let mut head = header(u64::try_from(json.len()).unwrap_or(u64::MAX), moment);
     builder
         .append_data(&mut head, member::MANIFEST, json.as_slice())
@@ -153,7 +187,10 @@ pub(crate) fn write(
             .append_data(&mut head, source.name.as_str(), BufReader::new(file))
             .map_err(io)?;
     }
-    let counting = builder.into_inner().map_err(io)?;
+    let counting = match builder.into_inner().map_err(io)? {
+        Target::Encrypted(writer) => writer.finish().map_err(io)?,
+        Target::Open(writer) => writer,
+    };
     let (writer, size, digest) = counting.finish();
     let file = writer
         .into_inner()
@@ -220,9 +257,11 @@ fn next_bytes(
 /// returns its manifest. The seal is checked under `keys` before any member is written: a backup
 /// this installation did not seal is refused with nothing written. Nothing outside `into` is
 /// written. A backup that fails a check leaves a refusal, and the caller removes `into`.
+///
+/// An encrypted backup is decrypted as it is read ([`encrypted`]); it is read to its very end, so
+/// one that was cut off or added to behind its last member is refused too.
 pub(crate) fn read(archive: &Path, into: &Path, keys: &KeyRing) -> Result<Manifest, StoreError> {
-    let file = File::open(archive).map_err(io)?;
-    let mut archive = Archive::new(BufReader::new(file));
+    let mut archive = Archive::new(encrypted::open_archive(archive, keys)?);
     let mut entries = archive
         .entries()
         .map_err(|_| refused(BackupProblem::Unreadable))?;
@@ -259,6 +298,8 @@ pub(crate) fn read(archive: &Path, into: &Path, keys: &KeyRing) -> Result<Manife
         found.push(member);
     }
     manifest.check_complete(&found).map_err(refused)?;
+    std::io::copy(&mut archive.into_inner(), &mut std::io::sink())
+        .map_err(|_| refused(BackupProblem::Unreadable))?;
     Ok(manifest)
 }
 

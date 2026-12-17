@@ -48,6 +48,7 @@ mod assistant_limits;
 mod assistant_look_ups;
 mod assistant_status;
 mod assistant_words;
+mod backup_encryption;
 mod backups;
 mod check_access_types;
 mod choice_numbers;

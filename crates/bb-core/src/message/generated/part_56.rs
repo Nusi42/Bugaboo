@@ -41,6 +41,9 @@ pub const CHECK_ACCESS_FIELDS_HEADING: MessageKey = MessageKey::new("check-acces
 /// The message `choice-color.cat11`.
 pub const CHOICE_COLOR_CAT11: MessageKey = MessageKey::new("choice-color.cat11");
 
+/// The message `cli.help.keys-drop-key`.
+pub const CLI_HELP_KEYS_DROP_KEY: MessageKey = MessageKey::new("cli.help.keys-drop-key");
+
 /// The message `common.share-done`.
 pub const COMMON_SHARE_DONE: MessageKey = MessageKey::new("common.share-done");
 

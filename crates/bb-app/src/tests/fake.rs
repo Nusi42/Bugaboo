@@ -219,6 +219,9 @@ pub(crate) struct State {
     pub(crate) search_mails: Vec<bb_core::search_mail::SearchMail>,
     /// The records of backups (OPS-07).
     pub(crate) backup_runs: Vec<bb_core::backup::run::BackupRun>,
+    /// When each master key was exported, by its ID (SEC-20).
+    pub(crate) key_exports: std::collections::BTreeMap<String, Timestamp>,
+    pub(crate) backup_encryption_version: i64,
     pub(crate) data_exports: Vec<bb_core::data_export::DataExport>,
     pub(crate) agent_requests: Vec<bb_core::agent_request::AgentRequest>,
     pub(crate) walk: Vec<super::fake_exports::WalkedRow>,

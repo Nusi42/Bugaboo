@@ -415,4 +415,9 @@ pub(super) const ALL: &[Definition] = &[
         name: "recently_opened",
         steps: || Ok(super::m0084_recently_opened::steps()),
     },
+    Definition {
+        version: bb_core::backup::key_export::ENCRYPTION_MIGRATION,
+        name: "encrypted_backups",
+        steps: || Ok(super::m0088_encrypted_backups::steps()),
+    },
 ];

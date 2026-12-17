@@ -177,6 +177,10 @@ pub const SEARCH_HELP_COMPARING_TEXT: MessageKey = MessageKey::new("search.help-
 /// The message `search.saved-none`.
 pub const SEARCH_SAVED_NONE: MessageKey = MessageKey::new("search.saved-none");
 
+/// The message `setting.backups.encrypted.name`.
+pub const SETTING_BACKUPS_ENCRYPTED_NAME: MessageKey =
+    MessageKey::new("setting.backups.encrypted.name");
+
 /// The message `setting.keeping.dead-job-days.name`.
 pub const SETTING_KEEPING_DEAD_JOB_DAYS_NAME: MessageKey =
     MessageKey::new("setting.keeping.dead-job-days.name");

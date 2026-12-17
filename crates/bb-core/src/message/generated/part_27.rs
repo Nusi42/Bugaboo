@@ -186,6 +186,9 @@ pub const READY_MADE_BOX_TIME_ON_THIS_SEARCH: MessageKey =
 /// The message `related-issues.title`.
 pub const RELATED_ISSUES_TITLE: MessageKey = MessageKey::new("related-issues.title");
 
+/// The message `restore.not-encrypted`.
+pub const RESTORE_NOT_ENCRYPTED: MessageKey = MessageKey::new("restore.not-encrypted");
+
 /// The message `runs.changes-heading`.
 pub const RUNS_CHANGES_HEADING: MessageKey = MessageKey::new("runs.changes-heading");
 

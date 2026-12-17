@@ -16,8 +16,8 @@ use crate::message::MessageKey;
 pub mod ai;
 pub mod backups;
 pub use backups::{
-    BACKUPS_DAILY, BACKUPS_FOLDER, BACKUPS_KEEP_BEFORE_UPGRADE, BACKUPS_KEEP_DAILY,
-    BACKUPS_KEEP_WEEKLY,
+    BACKUPS_DAILY, BACKUPS_ENCRYPTED, BACKUPS_FOLDER, BACKUPS_KEEP_BEFORE_UPGRADE,
+    BACKUPS_KEEP_DAILY, BACKUPS_KEEP_WEEKLY,
 };
 mod catalog;
 mod format;
@@ -610,6 +610,7 @@ pub fn changed_only_on_its_own_screen(key: &str) -> bool {
     .iter()
     .any(|definition| definition.key() == key)
         || key == FILES_VIRUS_CHECK.definition().key()
+        || key == BACKUPS_ENCRYPTED.definition().key()
         || is_ai_setting(key)
 }
 

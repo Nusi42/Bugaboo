@@ -87,6 +87,9 @@ pub const ISSUES_TIME_FACTOR_NOTHING: MessageKey = MessageKey::new("issues.time-
 pub const KEEP_RULES_WOULD_DELETE_NONE: MessageKey =
     MessageKey::new("keep-rules.would-delete-none");
 
+/// The message `keys.export-not-remembered`.
+pub const KEYS_EXPORT_NOT_REMEMBERED: MessageKey = MessageKey::new("keys.export-not-remembered");
+
 /// The message `labels.groups-nothing`.
 pub const LABELS_GROUPS_NOTHING: MessageKey = MessageKey::new("labels.groups-nothing");
 

@@ -69,6 +69,10 @@ pub enum StoreError {
     /// backup was written by another installation or by somebody else, or changed after
     /// (ADR-0046, amendment). Nothing was changed.
     BackupNotSealed,
+    /// The key files here do not have the master key with this ID that a backup is encrypted with,
+    /// or have another key of that ID; a backup whose open head was changed looks the same
+    /// (SEC-20). Nothing was changed.
+    BackupKeyMissing(bb_core::technical::TechnicalName),
 }
 
 /// Why a setting value was refused.
@@ -97,6 +101,8 @@ pub enum SecretProblem {
     Tampered,
     /// The master key that wrapped the secret is not in the key file any more.
     UnknownKey,
+    /// The master key is the newest one or wraps a stored secret, so it cannot be dropped.
+    KeyInUse,
     /// The key file has a line that is not a key.
     BadKeyFile,
     /// The operating system gave no secure random bytes.
@@ -149,6 +155,10 @@ impl fmt::Display for StoreError {
             Self::BackupNotSealed => {
                 formatter.write_str("the backup does not carry the seal of this installation")
             }
+            Self::BackupKeyMissing(id) => write!(
+                formatter,
+                "the key files do not have the master key {id} that the backup is encrypted with"
+            ),
             Self::AnchorFile(error) => {
                 write!(formatter, "the security log anchor file failed: {error}")
             }

@@ -153,6 +153,29 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/admin/backups/encryption": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    /**
+     * Switches the encryption of backups on or off; backups made before stay as they are. It is
+     *     switched on only when the newest master key was exported (`backup.keys-not-exported`) and
+     *     `export_kept_elsewhere` confirms that the export is kept somewhere else
+     *     (`backup.export-not-confirmed`). A change made on another version than the one read is refused
+     *     (`edit.version-changed`). Needs *Change organization settings*, from a session.
+     */
+    put: operations["changeBackupEncryption"];
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/admin/certificate": {
     parameters: {
       query?: never;
@@ -7728,6 +7751,23 @@ export interface components {
       /** @description The codes. They are not stored in this form and cannot be shown again. */
       codes: string[];
     };
+    /** @description Whether backups are encrypted, and whether the keys that open them were exported. */
+    BackupEncryptionBody: {
+      /** @description Whether a backup made now is encrypted. */
+      encrypted: boolean;
+      /**
+       * Format: date-time
+       * @description When the newest master key was exported with `bugaboo keys export`; `null` while it never
+       *     was, also after a rotation made a new one. Without the keys nobody can restore an encrypted
+       *     backup.
+       */
+      keys_exported_at: string | null;
+      /**
+       * Format: int64
+       * @description The version of the setting, to send with a change.
+       */
+      version: number;
+    };
     /** @description A backup file in the folder of the backups. */
     BackupFileBody: {
       /**
@@ -7785,6 +7825,8 @@ export interface components {
     /** @description The backups and the newest records. */
     BackupsBody: {
       asked: components["schemas"]["AskedBackupBody"] | null;
+      /** @description Whether backups are encrypted, and whether the keys were exported. */
+      encryption: components["schemas"]["BackupEncryptionBody"];
       /** @description The backup files, newest first. */
       files: components["schemas"]["BackupFileBody"][];
       /** @description The newest records of backups created and restored, newest first. */
@@ -8322,6 +8364,18 @@ export interface components {
       /**
        * Format: int64
        * @description The version the person looked at.
+       */
+      version: number;
+    };
+    /** @description A change of the encryption of backups. */
+    ChangeBackupEncryptionBody: {
+      /** @description Whether backups are encrypted from now on. */
+      encrypted: boolean;
+      /** @description Needed to switch it on: that the exported keys are kept somewhere else than on this server. */
+      export_kept_elsewhere?: boolean;
+      /**
+       * Format: int64
+       * @description The version of the setting that was read.
        */
       version: number;
     };
@@ -9792,6 +9846,8 @@ export interface components {
       | "assignment.conflict"
       | "setting.locked"
       | "backup.running"
+      | "backup.keys-not-exported"
+      | "backup.export-not-confirmed"
       | "setting.hosts-not-bare"
       | "setting.unknown-time-zone"
       | "setting.contact-not-an-address"
@@ -17454,6 +17510,38 @@ export interface operations {
           "application/problem+json": components["schemas"]["ConflictProblem"];
         };
       };
+      429: components["responses"]["TooManyRequests"];
+      500: components["responses"]["InternalError"];
+      503: components["responses"]["Unavailable"];
+    };
+  };
+  changeBackupEncryption: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": components["schemas"]["ChangeBackupEncryptionBody"];
+      };
+    };
+    responses: {
+      /** @description The encryption after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": components["schemas"]["BackupEncryptionBody"];
+        };
+      };
+      400: components["responses"]["BadRequest"];
+      401: components["responses"]["NotSignedIn"];
+      403: components["responses"]["Forbidden"];
+      409: components["responses"]["Conflict"];
+      413: components["responses"]["TooLarge"];
       429: components["responses"]["TooManyRequests"];
       500: components["responses"]["InternalError"];
       503: components["responses"]["Unavailable"];

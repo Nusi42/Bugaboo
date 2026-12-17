@@ -420,6 +420,27 @@ pub fn roles_used_projects(count: i64) -> Message {
     )
 }
 
+/// The values of the message `server.upgrade-keys-missing`, by name.
+#[derive(Clone, Copy)]
+pub struct ServerUpgradeKeysMissing<'a> {
+    /// The value of `{path}`.
+    pub path: &'a dyn std::fmt::Display,
+    /// The value of `{version}`.
+    pub version: &'a dyn std::fmt::Display,
+}
+
+/// The message `server.upgrade-keys-missing`.
+#[must_use]
+pub fn server_upgrade_keys_missing(values: ServerUpgradeKeysMissing<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("server.upgrade-keys-missing"),
+        vec![
+            ("path", Value::Text(values.path.to_string())),
+            ("version", Value::Text(values.version.to_string())),
+        ],
+    )
+}
+
 /// The message `service.answer-not-trusted`.
 #[must_use]
 pub fn service_answer_not_trusted(path: impl std::fmt::Display) -> Message {

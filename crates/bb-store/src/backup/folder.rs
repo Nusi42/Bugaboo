@@ -9,6 +9,7 @@ use std::sync::Arc;
 use bb_app::agent_work::Pause;
 use bb_app::backups::{BackupFile, BackupFiles, BackupFolder, KeepLease};
 use bb_app::ports::BoxFuture;
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::name::Purpose;
 use bb_core::backup::run::CreatedFile;
 use jiff::Timestamp;
@@ -27,12 +28,18 @@ pub type FolderOf = Arc<dyn Fn(Option<&str>) -> std::io::Result<PathBuf> + Send 
 /// drive, a mounted share); the caller knows its system, so it answers.
 pub type Elsewhere = Arc<dyn Fn(&str) -> bool + Send + Sync>;
 
+/// Writes into the file of the data folder whether backups are encrypted, unless it says so
+/// already; the data folder knows how to keep a file private.
+pub type WriteForm = Arc<dyn Fn(BackupForm) -> std::io::Result<()> + Send + Sync>;
+
 /// The backup files of one installation.
 pub struct FolderBackups {
     database: Database,
-    /// Where everything but the folder of the backups is; the folder comes from `folder_of`.
+    /// Where everything but the folder of the backups is; the folder comes from `folder_of`, and
+    /// the form from whoever asks for a backup.
     places: BackupPlaces,
     folder_of: FolderOf,
+    write_form: WriteForm,
     /// `None`: the adapter cannot tell, so no folder is taken for one on another computer.
     elsewhere: Option<Elsewhere>,
 }
@@ -40,11 +47,17 @@ pub struct FolderBackups {
 impl FolderBackups {
     /// The backups of the installation whose database and data folder `places` name.
     #[must_use]
-    pub fn new(database: Database, places: BackupPlaces, folder_of: FolderOf) -> Self {
+    pub fn new(
+        database: Database,
+        places: BackupPlaces,
+        folder_of: FolderOf,
+        write_form: WriteForm,
+    ) -> Self {
         Self {
             database,
             places,
             folder_of,
+            write_form,
             elsewhere: None,
         }
     }
@@ -124,6 +137,7 @@ impl BackupFiles for FolderBackups {
     fn create<'a>(
         &'a self,
         folder: Option<String>,
+        form: BackupForm,
         purpose: Purpose,
         now: Timestamp,
         keep: Option<KeepLease<'a>>,
@@ -131,6 +145,7 @@ impl BackupFiles for FolderBackups {
         Box::pin(async move {
             let places = BackupPlaces {
                 folder: self.folder(folder).await?,
+                form,
                 ..self.places.clone()
             };
             // Boxed: the backup holds the state of the copy across many awaits.
@@ -146,6 +161,11 @@ impl BackupFiles for FolderBackups {
             made.map(|created| created.file)
                 .map_err(|error| plain(&error))
         })
+    }
+
+    fn remember_form(&self, form: BackupForm) -> BoxFuture<'_, std::io::Result<()>> {
+        let write_form = Arc::clone(&self.write_form);
+        Box::pin(on_disk(move || write_form(form)))
     }
 
     fn list(&self, folder: Option<String>) -> BoxFuture<'_, std::io::Result<Vec<BackupFile>>> {

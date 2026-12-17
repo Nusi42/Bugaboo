@@ -79,10 +79,10 @@ pub(crate) async fn change_usual_days_scenario(world: &World) -> Added {
 }
 
 pub(crate) async fn enter_away_time_scenario(world: &World) -> Added {
-    measured(
+    Box::pin(measured(
         &world.store,
         entered(world, None, days(date(2027, 2, 1), date(2027, 2, 5))),
-    )
+    ))
     .await
 }
 

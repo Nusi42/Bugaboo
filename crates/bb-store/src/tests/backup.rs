@@ -116,6 +116,7 @@ impl Installation {
                 std::fs::write(path, bytes)
             }),
             keys,
+            form: BackupForm::Open,
         };
         Ok(Self {
             folder,
@@ -777,3 +778,6 @@ mod replay;
 
 #[path = "backup_large.rs"]
 mod large;
+
+#[path = "backup_secret.rs"]
+mod secret;

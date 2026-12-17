@@ -1,4 +1,5 @@
-//! The table of the backups made and restored (OPS-07, migration 54).
+//! The tables of the backups made and restored (OPS-07, migration 54) and of the master keys that
+//! were exported (SEC-20, migration 88).
 
 use super::{Iden, StoredTable};
 
@@ -20,7 +21,20 @@ pub(crate) enum BackupRunRow {
     LostTo,
 }
 
+/// When each master key was exported (migration 88).
+#[derive(Clone, Copy, Iden)]
+pub(crate) enum KeyExportRow {
+    #[iden = "key_export"]
+    Table,
+    KeyId,
+    ExportedAt,
+}
+
 stored_tables! {
+    KeyExportRow => bb_core::backup::key_export::KeyExport {
+        KeyId => key_id,
+        ExportedAt => exported_at,
+    },
     BackupRunRow => bb_core::backup::run::BackupRun {
         Id => id,
         Event => event,

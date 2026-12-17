@@ -20,13 +20,17 @@ use bb_core::hex;
 use super::io;
 use crate::error::StoreError;
 
-/// The start of the name of the folder a backup works in, after its dot.
-const LABEL: &str = "backup";
+/// The start of the name of the folder a backup works in.
+const OF_A_BACKUP: &str = ".backup-";
+
+/// The start of the name of the folder a restore works in. It holds the backup decrypted, so it
+/// is held, deleted and cleared away like the other.
+const OF_A_RESTORE: &str = ".restore-";
 
 /// The file in a work folder whose lock says that the backup of the folder still runs.
 pub(super) const HELD: &str = "held";
 
-/// The folder of the work of one backup, deleted with its last holder.
+/// The folder of the work of one backup or restore, deleted with its last holder.
 #[derive(Debug)]
 pub(crate) struct WorkFolder {
     path: PathBuf,
@@ -40,7 +44,16 @@ impl WorkFolder {
     /// A new folder for the owner only, for the work of one backup, in `near`, with the lock that
     /// keeps it from [`remove_stale`]. Blocking: call it on a blocking thread.
     pub(crate) fn new(near: &Path) -> Result<Arc<Self>, StoreError> {
-        let path = new_folder(near, LABEL)?;
+        Self::named(near, OF_A_BACKUP)
+    }
+
+    /// The same for the work of one restore.
+    pub(crate) fn of_a_restore(near: &Path) -> Result<Arc<Self>, StoreError> {
+        Self::named(near, OF_A_RESTORE)
+    }
+
+    fn named(near: &Path, start: &str) -> Result<Arc<Self>, StoreError> {
+        let path = new_folder(near, start)?;
         let held = File::create_new(path.join(HELD)).map_err(io)?;
         held.lock().map_err(io)?;
         Ok(Arc::new(Self {
@@ -127,10 +140,10 @@ fn remove(path: &Path) {
 }
 
 /// A new folder for the owner only, for the work of one backup or restore, beside `near`.
-pub(super) fn new_folder(near: &Path, label: &str) -> Result<PathBuf, StoreError> {
+fn new_folder(near: &Path, start: &str) -> Result<PathBuf, StoreError> {
     let mut random = [0_u8; 8];
     getrandom::fill(&mut random).map_err(|_| StoreError::Corrupt("no random bytes"))?;
-    let folder = near.join(format!(".{label}-{}", hex::encode(&random)));
+    let folder = near.join(format!("{start}{}", hex::encode(&random)));
     let builder = std::fs::DirBuilder::new();
     #[cfg(unix)]
     let builder = {
@@ -162,15 +175,14 @@ fn still_held(path: &Path) -> bool {
     matches!(held.try_lock(), Err(std::fs::TryLockError::WouldBlock))
 }
 
-/// Deletes from `folder` the work folders of backups that never finished (the program was killed
-/// while it copied), once nothing in them changed for `after`. The folder of a backup that runs,
+/// Deletes from `folder` the work folders of backups and restores that never finished (the program
+/// was killed on the way), once nothing in them changed for `after`. The folder of one that runs,
 /// in this program or another, is never deleted: it holds its lock ([`still_held`]).
 pub(super) fn remove_stale(folder: &Path, after: std::time::Duration) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
     let now = std::time::SystemTime::now();
-    let prefix = format!(".{LABEL}-");
     let old = |data: &std::fs::Metadata| {
         data.modified()
             .ok()
@@ -178,10 +190,11 @@ pub(super) fn remove_stale(folder: &Path, after: std::time::Duration) {
             .is_some_and(|age| age >= after)
     };
     for entry in entries.flatten() {
-        let ours = entry
-            .file_name()
-            .to_str()
-            .is_some_and(|name| name.starts_with(&prefix));
+        let ours = entry.file_name().to_str().is_some_and(|name| {
+            [OF_A_BACKUP, OF_A_RESTORE]
+                .iter()
+                .any(|start| name.starts_with(start))
+        });
         let path = entry.path();
         if !ours
             || !std::fs::symlink_metadata(&path).is_ok_and(|data| data.is_dir())

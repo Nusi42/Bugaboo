@@ -251,6 +251,15 @@ pub fn issues_deleted(key: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `keys.drop-none-here`.
+#[must_use]
+pub fn keys_drop_none_here(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-none-here"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The values of the message `list.many`, by name.
 #[derive(Clone, Copy)]
 pub struct ListMany<'a> {

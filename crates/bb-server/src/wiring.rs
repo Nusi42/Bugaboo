@@ -18,6 +18,7 @@ use bb_ai::HttpAiProvider;
 use bb_api::tls::ServedCertificate;
 use bb_api::{AuthHandle, FailureLimits, ProbeHandle};
 use bb_app::auth::{AuthServices, RequestInfo};
+use bb_app::backups::backup_form_of;
 use bb_app::context::SystemClock;
 use bb_app::first_start::first_start;
 use bb_app::ports::SetupCodeFile;
@@ -29,13 +30,15 @@ use crate::file_storage::server_store;
 use bb_notify::SmtpMailer;
 use bb_store::{AuthStorage, Database, LogSeal};
 
-use bb_store::backup::{FolderBackups, FolderOf, RuntimePause};
+use bb_store::backup::{FolderBackups, FolderOf, RuntimePause, WriteForm};
 
+use crate::backup_form;
 use crate::cli::backup::{folder_of_the_settings, places, record_made};
 use crate::config::{Settings, TlsMode};
 use crate::data_folder::{DataFolder, protect_key_files};
 use crate::probe::{HostPaths, Probe, database_kind};
 use crate::upgrade::{UpToDate, bring_up_to_date};
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::run::BackupMaker;
 
 /// The subcommand of the program that creates a preview, which the server starts as a child
@@ -118,14 +121,20 @@ pub(crate) fn server_backups(
     keys: Arc<bb_store::KeyRing>,
     files: Arc<StoredFiles>,
 ) -> FolderBackups {
-    let places = places(&data, data.backups(), keys, files);
+    // The folder and the form of each backup come with it, from the settings.
+    let places = places(&data, data.backups(), keys, files, BackupForm::Encrypted);
+    let data = Arc::new(data);
+    let write_form: WriteForm = {
+        let data = Arc::clone(&data);
+        Arc::new(move |form| backup_form::remember(&data, form))
+    };
     let folder_of: FolderOf = Arc::new(move |named| {
         folder_of_the_settings(&data, named)
             .map_err(|error| std::io::Error::other(error.to_string()))
     });
-    FolderBackups::new(database, places, folder_of).judging_elsewhere(Arc::new(|folder| {
-        crate::system::on_another_computer(std::path::Path::new(folder))
-    }))
+    FolderBackups::new(database, places, folder_of, write_form).judging_elsewhere(Arc::new(
+        |folder| crate::system::on_another_computer(std::path::Path::new(folder)),
+    ))
 }
 
 /// The stored data of an installation that exists, opened by the commands that look after it
@@ -210,6 +219,8 @@ pub(crate) async fn wire(
     let seal = LogSeal::new(&keys, data.security_log_anchor());
     let csrf = CsrfKey::from_bytes(keys.csrf_key().to_bytes());
     let storage = AuthStorage::new(database.clone(), Arc::clone(&keys), seal.clone());
+    // The settings can be read now: the next backup without them knows what they say.
+    backup_form::follow_the_settings(data, backup_form_of(&storage).await?);
     let (files, preview_shut_in) = server_store(settings, data, &database, &keys).await?;
     if let Some(backup) = backup {
         // Like every backup, the one before the upgrade has its record and its line in the

@@ -174,5 +174,5 @@ pub(crate) async fn the_check_on(world: &World) -> Result<(), String> {
 }
 
 pub(crate) async fn change_virus_check_scenario(world: &World) -> Added {
-    measured(&world.store, the_check_on(world)).await
+    Box::pin(measured(&world.store, the_check_on(world))).await
 }

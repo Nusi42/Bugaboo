@@ -22,10 +22,15 @@ export interface Reading {
   readonly backupBeforeUpgrade: string | undefined;
   /** Whether that backup is among the files of the backups folder. */
   readonly backupFileThere: boolean;
+  /** The name of the oldest backup in the folder, which the old program made. */
+  readonly backupOfOldProgram: string | undefined;
 }
 
 /** What the old program wrote, as the reading names it. */
-export type Expected = Omit<Reading, "backupBeforeUpgrade" | "backupFileThere">;
+export type Expected = Omit<
+  Reading,
+  "backupBeforeUpgrade" | "backupFileThere" | "backupOfOldProgram"
+>;
 
 /**
  * Whether the upgrade had a migration due and so made its backup first (`made`), or had none due and

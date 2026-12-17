@@ -129,6 +129,8 @@ export const messages = {
   "setup.saved": "Saved your answers in {path}.",
   "setup.next":
     "Start Bugaboo with: bugaboo serve. The first start shows a setup code in that window. You need it to create the first administrator in your browser.",
+  "setup.export-keys":
+    "After the first start, run: bugaboo keys export <folder>. Keep that folder somewhere else than on this computer. Backups are encrypted, and without the key files nobody can restore them.",
   "setup.service-hint": "To have Bugaboo start with the computer, run: bugaboo service install",
   "common.choose-role": "Choose a role",
   "common.cancel": "Cancel",
@@ -286,6 +288,10 @@ export const messages = {
   "error.setting.locked": "An administrator locked this setting, so it cannot be changed here.",
   "error.backup.running":
     "A backup is being created right now. Wait until it is done, then try again.",
+  "error.backup.keys-not-exported":
+    'The keys of this installation were not exported yet. Run "bugaboo keys export" on the server, then try again.',
+  "error.backup.export-not-confirmed":
+    "Confirm that the exported keys are kept somewhere else than on this server.",
   "error.assignment.conflict":
     "This person or group already has a role here, so it cannot also have No access here, and the other way round. Take the other row away first.",
   "files.drop": "Drop files here, paste a screenshot, or use Upload.",

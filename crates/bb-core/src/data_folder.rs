@@ -16,3 +16,6 @@ pub const REPLAY_LIST_FILE: &str = "replay.list";
 pub const SETUP_CODE_FILE: &str = "setup-code.txt";
 /// The version of the program that last started on the data.
 pub const VERSION_FILE: &str = "version.txt";
+/// Whether backups are encrypted, for the backup before an upgrade, which cannot read the settings
+/// (SEC-20).
+pub const BACKUP_FORM_FILE: &str = "backup-form.txt";

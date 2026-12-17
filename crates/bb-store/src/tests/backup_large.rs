@@ -193,20 +193,25 @@ fn ops_07_the_work_folder_of_a_backup_whose_program_was_killed_goes_after_an_hou
     };
     let killed = work(".backup-00aa", true)?;
     let running = work(".backup-00bb", false)?;
-    let restoring = work(".restore-00cc", true)?;
+    // What a restore decrypted goes the same way (SEC-20).
+    let killed_restore = work(".restore-00cc", true)?;
+    let restoring = WorkFolder::of_a_restore(folder.path())?;
     // A backup beside the server (the command line) that has run for hours, in a folder whose
     // times say nothing changed: it holds its lock, so it stays.
     let long = WorkFolder::new(folder.path())?;
-    for entry in std::fs::read_dir(long.path())? {
-        std::fs::File::options()
-            .write(true)
-            .open(entry?.path())?
-            .set_modified(long_ago)?;
+    for running in [&long, &restoring] {
+        for entry in std::fs::read_dir(running.path())? {
+            std::fs::File::options()
+                .write(true)
+                .open(entry?.path())?
+                .set_modified(long_ago)?;
+        }
     }
     remove_leftovers(folder.path());
     assert!(!killed.exists());
     assert!(running.exists());
-    assert!(restoring.exists());
+    assert!(!killed_restore.exists());
+    assert!(restoring.path().exists());
     assert!(long.path().exists());
     Ok(())
 }
@@ -353,6 +358,7 @@ async fn adr_0017_a_backup_of_a_job_keeps_its_lease_and_stops_when_another_worke
             database.clone(),
             installation.places.clone(),
             Arc::new(move |_| Ok(named.clone())),
+            Arc::new(|_| Ok(())),
         );
         let renewed = AtomicUsize::new(0);
         let renewals = &renewed;
@@ -365,13 +371,25 @@ async fn adr_0017_a_backup_of_a_job_keeps_its_lease_and_stops_when_another_worke
         };
         // While the worker holds the job, the lease is renewed and the backup is made.
         backups
-            .create(None, Purpose::Regular, at(10), Some(keep(true)))
+            .create(
+                None,
+                BackupForm::Open,
+                Purpose::Regular,
+                at(10),
+                Some(keep(true)),
+            )
             .await?;
         assert!(renewed.load(Ordering::SeqCst) > 0, "the lease was renewed");
         assert_eq!(backups_in(&folder)?.len(), 1);
         // Once another worker has it, the backup stops and leaves nothing.
         let lost = backups
-            .create(None, Purpose::Regular, at(20), Some(keep(false)))
+            .create(
+                None,
+                BackupForm::Open,
+                Purpose::Regular,
+                at(20),
+                Some(keep(false)),
+            )
             .await;
         assert!(lost.is_err());
         let_go(&folder).await?;
@@ -382,6 +400,7 @@ async fn adr_0017_a_backup_of_a_job_keeps_its_lease_and_stops_when_another_worke
         let lost = backups
             .create(
                 None,
+                BackupForm::Open,
                 Purpose::Regular,
                 at(30),
                 Some(KeepLease {

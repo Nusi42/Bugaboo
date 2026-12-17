@@ -1,7 +1,8 @@
 //! The settings of backups (OPS-07, OPS-06, ADR-0046 decisions 3, 5 and 6): whether the schedule
-//! creates one every day at the quiet hour, how many daily and weekly backups it keeps, how many of
-//! the backups made before an upgrade, and the folder they go into. They are part of the registry
-//! like every other setting ([`super::registry`] lists them); administrators change them on
+//! creates one every day at the quiet hour, whether they are encrypted, how many daily and weekly
+//! backups it keeps, how many of the backups made before an upgrade, and the folder they go into.
+//! They are part of the registry like every other setting ([`super::registry`] lists them);
+//! administrators change them on
 //! *Organization settings › System › Backups*.
 
 use super::{Bool, ChangedBy, Format, Integer, Level, Setting, SettingDefinition, Text, settings};
@@ -17,6 +18,20 @@ settings! {
         levels: [Organization],
         changed_by: Administrators,
         help: message::SETTING_BACKUPS_DAILY_HELP,
+        lockable: false,
+    }
+
+    /// Whether backups are encrypted with the keys of the installation (SEC-20). On at the start of
+    /// a new installation; one that existed before has *off* of its own since migration 88. Changed
+    /// only through its own route (`changed_only_on_its_own_screen`): switching it on needs an
+    /// export of the newest master key and the word of a person that it is kept somewhere else.
+    BACKUPS_ENCRYPTED: Bool = {
+        key: "backups.encrypted",
+        name: message::SETTING_BACKUPS_ENCRYPTED_NAME,
+        default: true,
+        levels: [Organization],
+        changed_by: Administrators,
+        help: message::SETTING_BACKUPS_ENCRYPTED_HELP,
         lockable: false,
     }
 

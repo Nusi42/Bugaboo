@@ -8,6 +8,7 @@ use std::sync::Arc;
 use anyhow::anyhow;
 use bb_app::backups::{backups_folder_of, record_backup_run};
 use bb_app::context::SystemIds;
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::manifest::BackupProblem;
 use bb_core::backup::run::{BackupEvent, BackupMaker, BackupRun, CreatedFile};
 use bb_core::event::{Actor, Channel};
@@ -23,6 +24,7 @@ use jiff::Timestamp;
 
 use super::secrets::{command_line, open, require_own_installation, summarize};
 use super::{StoreArgs, load_settings, text};
+use crate::backup_form;
 use crate::data_folder::{DataFolder, create_private, open_to_others};
 use crate::file_storage::{open_files, write_mark};
 use crate::output;
@@ -58,12 +60,14 @@ pub(crate) struct RestoreArgs {
 }
 
 /// Where the backups of an installation go, what they copy besides the database (the stored
-/// files, from the store the settings name), and the keys that seal them.
+/// files, from the store the settings name), the keys that seal them and whether they are
+/// encrypted.
 pub(crate) fn places(
     data: &DataFolder,
     folder: PathBuf,
     keys: Arc<KeyRing>,
     files: Arc<StoredFiles>,
+    form: BackupForm,
 ) -> BackupPlaces {
     BackupPlaces {
         folder,
@@ -71,6 +75,7 @@ pub(crate) fn places(
         replay_list: data.replay_list(),
         write_replay_list: Arc::new(crate::replay_list::write_list),
         keys,
+        form,
     }
 }
 
@@ -144,10 +149,11 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
     let now = Timestamp::now();
     let maker = BackupMaker::CommandLine;
     let files = open_files(&settings, &data, &store.database, &store.keys).await?;
+    let form = backup_form::of_the_settings(&storage).await?;
     let created = store
         .database
         .create_backup(
-            &places(&data, folder, Arc::clone(&store.keys), files),
+            &places(&data, folder, Arc::clone(&store.keys), files, form),
             maker.purpose(),
             now,
         )
@@ -224,12 +230,13 @@ pub(super) async fn restore(args: &RestoreArgs) -> anyhow::Result<()> {
     // A restore writes the files into the store the settings name (ADR-0052, decision 12).
     let files = open_files(&settings, &data, &database, &keys).await?;
     let place = files.place();
+    let form = backup_form::without_settings(&data, &database).await;
     let target = RestoreTarget::of(database).await;
     let result = bb_store::backup::restore(
         RestoreInput {
             archive: &args.file,
             target: &target,
-            places: &places(&data, data.backups(), Arc::clone(&keys), files),
+            places: &places(&data, data.backups(), Arc::clone(&keys), files, form),
             seal: &seal,
             more_replay_lists: &more,
             now: Timestamp::now(),
@@ -240,7 +247,11 @@ pub(super) async fn restore(args: &RestoreArgs) -> anyhow::Result<()> {
     match result {
         Ok(report) => {
             write_mark(&data, &place)?;
+            backup_form::follow_the_settings(&data, report.form);
             say(&report);
+            if (form, report.form) == (BackupForm::Encrypted, BackupForm::Open) {
+                output::warning(&text(message::RESTORE_NOT_ENCRYPTED));
+            }
             Ok(())
         }
         Err(failure) => Err(failed(args, &failure)),
@@ -333,13 +344,7 @@ fn failed(args: &RestoreArgs, failure: &RestoreFailure) -> anyhow::Error {
             )
         }
         StoreError::KeysDoNotOpen | StoreError::BackupNotSealed => {
-            let import = command_line(
-                "keys import",
-                &args.store,
-                Some(Path::new(
-                    &Message::from(message::KEYS_FOLDER_PLACEHOLDER).render(),
-                )),
-            );
+            let import = import_line(args);
             if matches!(failure.error, StoreError::BackupNotSealed) {
                 anyhow!(
                     message::restore_not_sealed(message::RestoreNotSealed {
@@ -358,13 +363,32 @@ fn failed(args: &RestoreArgs, failure: &RestoreFailure) -> anyhow::Error {
                 )
             }
         }
+        StoreError::BackupKeyMissing(key) => anyhow!(
+            message::restore_key_missing(message::RestoreKeyMissing {
+                command: &import_line(args),
+                key: &key,
+                path: &path
+            })
+            .render()
+        ),
         other => anyhow!("{other}"),
     }
 }
 
+/// The command that copies the key files of another installation, or of an export, in here.
+fn import_line(args: &RestoreArgs) -> String {
+    command_line(
+        "keys import",
+        &args.store,
+        Some(Path::new(
+            &Message::from(message::KEYS_FOLDER_PLACEHOLDER).render(),
+        )),
+    )
+}
+
 #[cfg(test)]
 #[path = "../tests/backup.rs"]
-mod tests;
+pub(super) mod tests;
 
 #[cfg(test)]
 #[path = "../tests/exit_demo_m9.rs"]

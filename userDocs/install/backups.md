@@ -1,5 +1,7 @@
 # Backups and restore
 
+**Export the keys first, and keep them somewhere else than on the server.** Backups are encrypted, and only the key files of your installation open them. Whoever loses the key files loses every encrypted backup: nobody can open them again, not even the makers of Bugaboo. Run `bugaboo keys export <folder>` once now, and again after every `bugaboo rotate-key`.
+
 A backup is one file that holds the organization's data and its attached files at one moment. It holds no keys. Bugaboo creates backups while people go on working, so you never have to stop it for one.
 
 ## What a backup holds
@@ -8,7 +10,22 @@ A backup is one file that holds the organization's data and its attached files a
 - The files that the database points to, whichever [file storage](file-storage.md) holds them. A file that somebody adds after that moment is not in the backup. A restore writes them into the file storage the settings name.
 - A copy of the replay list: the people who were removed or switched off, and the keys, accesses of AI apps and passkeys that were taken back. A restore does these again, so an old backup cannot bring them back.
 
-A backup holds no keys. Back up the keys apart from the backups with `bugaboo keys export <folder>`, and keep them in another safe place. Whoever has a backup and the keys can read everything Bugaboo stores.
+A backup holds no keys. Keep the exported keys apart from the backups, in another safe place. Whoever has a backup and the keys can read everything Bugaboo stores.
+
+## Encrypted backups
+
+A new installation encrypts every backup. Only a short start of the file can be read without the keys: the version of Bugaboo, the moment, and the name of the master key that opens it, like `k1`.
+
+**An installation from before encrypted backups** (0.7 or older) goes on as before: its backups are not encrypted until an administrator switches it on. Before that, two things are needed, and Bugaboo checks both:
+
+1. Run `bugaboo keys export <folder>` on the server, and move the folder to a safe place that is not on the server.
+2. Confirm, when you switch it on, that the exported keys are kept somewhere else.
+
+Backups from before stay as they are. A restore takes both kinds.
+
+**A new master key.** `bugaboo rotate-key` makes a new master key for the backups from now on, so export the keys again afterwards. The old keys stay in the key file as long as a backup may need them. To give one up, run `bugaboo keys drop <key>`: it names the backups it finds that need the key and changes nothing yet. With `--confirm` it gives the key up, and nobody can open those backups any more, nor copies of them that lie somewhere else.
+
+**Before an upgrade**, Bugaboo creates a backup in the same way as the others. When backups are encrypted and the key files are missing, the upgrade stops before it changes anything. Put the key files back with `bugaboo keys import <folder>`, then start Bugaboo again.
 
 The file is called `bugaboo-<moment>-<version>.backup`, for example `bugaboo-20261118T031500Z-0.6.0.backup`. The moment is in UTC. A backup that you create by hand, on the page or on the command line, is called `bugaboo-by-hand-<moment>-<version>.backup`, so its name still says so after a restore. A backup that a new version created before it changed the database is called `bugaboo-before-upgrade-<moment>-<version>.backup`: [Upgrade Bugaboo](upgrade.md).
 
@@ -60,11 +77,13 @@ A restore puts the data of a backup back in place of what is there now. It runs 
 The restore:
 
 - checks the whole backup first: a damaged backup, one from a newer Bugaboo, or one of another kind of database is refused, and nothing changes;
+- opens an encrypted backup with its master key; when the key files here do not have that key, it says which one is missing, and nothing changes;
 - checks that this installation's keys sealed the backup, so a file that another installation or somebody else wrote, or changed, is refused, and nothing changes;
 - checks that the keys of this installation are the keys of the backup and open its stored secrets; when they are not, it stops before anything changes and says which command to run;
 - creates a backup of what is there now, so you can go back to it the same way;
 - puts the data and the files back, and brings an older backup up to this version of Bugaboo;
 - signs everybody out;
+- takes the settings of the backup, also whether backups are encrypted: when an older backup switches that off, the restore says so;
 - does again what the replay list says (see below);
 - checks the security log, writes into it what was restored and which entries are gone, and starts its anchor again from the restored log, so the status page stays green.
 
@@ -85,4 +104,4 @@ Some things must stay done even after a restore of an older backup: a person who
 
 ## How much room a backup takes
 
-A backup is about as big as the database and the attached files together. While the built-in database is copied, the file it writes its newest changes into grows by the changes saved during the copy, and shrinks again after it.
+A backup is about as big as the database and the attached files together, encrypted or not. While the built-in database is copied, the file it writes its newest changes into grows by the changes saved during the copy, and shrinks again after it.

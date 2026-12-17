@@ -20,6 +20,9 @@ pub const AI_SETUP_WHERE_PEOPLE: MessageKey = MessageKey::new("ai-setup.where-pe
 /// The message `ai-tool.search-totals`.
 pub const AI_TOOL_SEARCH_TOTALS: MessageKey = MessageKey::new("ai-tool.search-totals");
 
+/// The message `cli.about.keys-drop`.
+pub const CLI_ABOUT_KEYS_DROP: MessageKey = MessageKey::new("cli.about.keys-drop");
+
 /// The message `cli.help.tls-cert`.
 pub const CLI_HELP_TLS_CERT: MessageKey = MessageKey::new("cli.help.tls-cert");
 

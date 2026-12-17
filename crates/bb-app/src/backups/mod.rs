@@ -11,6 +11,7 @@
 //! files); the records go through [`BackupStore`] with their event, and every backup writes its
 //! line to the security log.
 
+mod encryption;
 mod ports;
 mod schedule;
 
@@ -31,6 +32,10 @@ use bb_policy::{Authorized, Masked, PeopleContext, Permission, PersonRef, Place}
 use jiff::Timestamp;
 use serde_json::{Value, json};
 
+pub use encryption::{
+    BackupEncryption, ChangeBackupEncryption, KeysDone, backup_form_of, change_backup_encryption,
+    record_keys_done,
+};
 pub use ports::{
     BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease, NoBackupFiles, StoredFileCopies,
 };
@@ -98,6 +103,8 @@ pub struct Backups {
     /// The backup asked for with the button that is not made yet: while its job waits or works,
     /// and after it failed until a backup is made. `None` otherwise.
     pub asked: Option<AskedBackup>,
+    /// Whether backups are encrypted, and whether the keys that open them were exported.
+    pub encryption: BackupEncryption,
 }
 
 impl Masked for Backups {}
@@ -159,6 +166,7 @@ pub async fn list_backups<S: AuthStore>(
         runs,
         people,
         asked,
+        encryption: ctx.backup_encryption().await?,
     }))
 }
 
@@ -406,13 +414,21 @@ impl<S: AuthStore> Ctx<'_, S> {
         let _running = OneAtATime::take(&self.services.backup_running)
             .ok_or(AppError::Refused(ErrorCode::BackupRunning))?;
         let folder = self.backups_folder().await?;
+        let form = self.backup_form().await?;
+        // The setting may have been changed on another server of this database, whose data folder
+        // is not this one's.
+        self.services
+            .backups
+            .remember_form(form)
+            .await
+            .map_err(|error| AppError::Internal(error.to_string()))?;
         // The backup takes a copy of the replay list: the lines that wait go into it first.
         self.write_replay_list().await;
         let now = self.now();
         let created = self
             .services
             .backups
-            .create(folder, maker.purpose(), now, keep)
+            .create(folder, form, maker.purpose(), now, keep)
             .await
             .map_err(|error| AppError::Internal(error.to_string()))?;
         let run = BackupRun::new(id, BackupEvent::Made, &created, maker, person, now);

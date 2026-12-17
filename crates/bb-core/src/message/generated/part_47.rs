@@ -335,6 +335,15 @@ pub fn issues_totals_over(values: IssuesTotalsOver<'_>) -> Message {
     )
 }
 
+/// The message `keys.drop-unknown`.
+#[must_use]
+pub fn keys_drop_unknown(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-unknown"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The values of the message `labels.combine-dialog-title`, by name.
 #[derive(Clone, Copy)]
 pub struct LabelsCombineDialogTitle<'a> {

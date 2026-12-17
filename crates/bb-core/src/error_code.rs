@@ -120,6 +120,12 @@ error_codes! {
     SettingLocked => ("setting.locked", 409),
     /// A backup is being created already; one is created at a time (OPS-07).
     BackupRunning => ("backup.running", 409),
+    /// The encryption of backups is switched on only when the newest master key was exported
+    /// (SEC-20).
+    BackupKeysNotExported => ("backup.keys-not-exported", 409),
+    /// The encryption of backups is switched on only by a person who confirms that the exported
+    /// keys are kept somewhere else (SEC-20).
+    BackupExportNotConfirmed => ("backup.export-not-confirmed", 409),
     /// A list of hosts has an address or a path in it, not only host names (SEC-13).
     SettingHostsNotBare => ("setting.hosts-not-bare", 400),
     /// A time zone that is not on the list of zones the server carries (M2-F72).

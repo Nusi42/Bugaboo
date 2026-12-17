@@ -157,6 +157,19 @@ fn is_digest(text: &str) -> bool {
     hex::decode::<{ Digest::LENGTH }>(text).is_some()
 }
 
+/// Refuses JSON whose `format` is newer than `newest`, whatever else it holds.
+pub(super) fn known_format(bytes: &[u8], newest: u32) -> Result<(), BackupProblem> {
+    #[derive(Deserialize)]
+    struct Format {
+        format: u32,
+    }
+    let found: Format = serde_json::from_slice(bytes).map_err(|_| BackupProblem::Unreadable)?;
+    if found.format > newest {
+        return Err(BackupProblem::NewerFormat(found.format));
+    }
+    Ok(())
+}
+
 impl Manifest {
     /// Reads a manifest and checks what it says on its own: its format, the names of its members
     /// (each once, the copy of its kind of database among them) and the form of its checksums.
@@ -164,15 +177,7 @@ impl Manifest {
     /// # Errors
     /// The [`BackupProblem`] of the first thing that does not fit.
     pub fn read(bytes: &[u8]) -> Result<Self, BackupProblem> {
-        #[derive(Deserialize)]
-        struct Format {
-            format: u32,
-        }
-        let format: Format =
-            serde_json::from_slice(bytes).map_err(|_| BackupProblem::Unreadable)?;
-        if format.format > FORMAT {
-            return Err(BackupProblem::NewerFormat(format.format));
-        }
+        known_format(bytes, FORMAT)?;
         let manifest: Self =
             serde_json::from_slice(bytes).map_err(|_| BackupProblem::Unreadable)?;
         manifest.check_form()?;

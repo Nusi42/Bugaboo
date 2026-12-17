@@ -83,7 +83,7 @@ The first time Bugaboo starts, nobody has an account. So that only you can creat
 
 ## Keep the key files safe
 
-Bugaboo keeps secrets in its database, such as the keys of code apps. The key files that open them are in the folder `keys` inside the data folder. A database backup without the key files cannot be read, and key files that lie around are a risk. Copy them to a safe place, away from the database backup:
+Bugaboo keeps secrets in its database, such as the keys of code apps. The key files that open them are in the folder `keys` inside the data folder. Backups are encrypted with them too: whoever loses the key files loses every encrypted backup, and key files that lie around are a risk. Copy them to a safe place, away from the server and the backups, once Bugaboo has started for the first time, and again after every `bugaboo rotate-key`:
 
 ```text
 bugaboo keys export <folder>
@@ -93,7 +93,7 @@ The folder can be on a USB stick. A stick with the file system FAT32 or exFAT ca
 
 ### When Bugaboo runs as a service
 
-The key files, the database and the security log belong to the account of the service. The commands `bugaboo keys export`, `bugaboo rotate-key` and `bugaboo security-log verify` therefore check which account runs them. On Linux they refuse to run from another account (root included), and say so: a command from another account could leave files that the service can no longer read. Run them as the account of the service, and name the settings file of the service with `--config`:
+The key files, the database and the security log belong to the account of the service. The commands `bugaboo keys export`, `bugaboo keys drop`, `bugaboo rotate-key` and `bugaboo security-log verify` therefore check which account runs them. On Linux they refuse to run from another account (root included), and say so: a command from another account could leave files that the service can no longer read. Run them as the account of the service, and name the settings file of the service with `--config`:
 
 - On Linux: `sudo -u bugaboo bugaboo keys export <folder> --config <settings file>`
 

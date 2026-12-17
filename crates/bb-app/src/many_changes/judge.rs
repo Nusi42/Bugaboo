@@ -122,7 +122,7 @@ const WORDED: [(ErrorCode, SkipReason); 14] = [
 /// Every other refusal says the single change would not take this issue as it is and has no word of
 /// its own. The codes are listed, so a new one is a decision made here: a test fails until it is in
 /// [`WORDED`] or in this list.
-const UNWORDED: [ErrorCode; 137] = [
+const UNWORDED: [ErrorCode; 139] = [
     ErrorCode::ReleaseNameTaken,
     ErrorCode::ReleaseNotOffered,
     ErrorCode::ReleaseInUse,
@@ -180,6 +180,8 @@ const UNWORDED: [ErrorCode; 137] = [
     ErrorCode::AssignmentConflict,
     ErrorCode::SettingLocked,
     ErrorCode::BackupRunning,
+    ErrorCode::BackupKeysNotExported,
+    ErrorCode::BackupExportNotConfirmed,
     ErrorCode::SettingHostsNotBare,
     ErrorCode::SettingUnknownTimeZone,
     ErrorCode::SettingContactNotAnAddress,

@@ -1,13 +1,19 @@
 //! What a backup is (OPS-07, ADR-0046): one file, `bugaboo-<moment>-<version>.backup`, a tar
 //! archive with a manifest, the copy of the database, the files the database points to and a copy
-//! of the replay list. It holds no keys.
+//! of the replay list. It holds no keys. The archive is encrypted unless the installation says
+//! otherwise (SEC-20).
 //!
 //! This module is the one description of a backup, and it is pure: the names of its members and
 //! the check that refuses a name leaving the restore's own folder ([`member`]), the manifest with
-//! its checks ([`manifest`]), the name of the file ([`name`]) and which backups the schedule keeps
-//! ([`rotation`]). The copy of the database and the archive itself are written by `bb-store`; the
-//! commands, the route and the restore read this description and nothing else.
+//! its checks ([`manifest`]), the open head of an encrypted backup ([`head`]) and whether backups
+//! are encrypted ([`form`]), which master keys were exported ([`key_export`]), the name of the file
+//! ([`name`]) and which backups the schedule keeps ([`rotation`]). The copy of the database and the
+//! archive itself are written by `bb-store`; the commands, the route and the restore read this
+//! description and nothing else.
 
+pub mod form;
+pub mod head;
+pub mod key_export;
 pub mod manifest;
 pub mod member;
 pub mod name;

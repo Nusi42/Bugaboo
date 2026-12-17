@@ -15,14 +15,27 @@ use bb_testing::s3::FakeS3;
 use super::*;
 use crate::file_storage::check_mark;
 use crate::wiring::tests::put_setting;
-use bb_store::backup::backups_in;
+use bb_store::backup::{backups_in, key_needed};
 
-fn backup_args(store: &StoreArgs) -> BackupArgs {
+pub(crate) fn backup_args(store: &StoreArgs) -> BackupArgs {
     BackupArgs {
         store: store.clone(),
         to: None,
         command: None,
     }
+}
+
+pub(crate) fn restore_args(store: &StoreArgs, file: &Path) -> RestoreArgs {
+    RestoreArgs {
+        store: store.clone(),
+        file: file.to_path_buf(),
+        replay_list: None,
+    }
+}
+
+/// Whether `bytes` holds `part` as it is.
+fn holds(bytes: &[u8], part: &[u8]) -> bool {
+    bytes.windows(part.len()).any(|window| window == part)
 }
 
 /// Names `folder` in the setting of the folder of the backups.
@@ -50,12 +63,7 @@ async fn ops_07_the_commands_back_up_list_and_restore_an_installation() -> TestR
         ..backup_args(&store)
     })
     .await?;
-    restore(&RestoreArgs {
-        store: store.clone(),
-        file: found[0].1.clone(),
-        replay_list: None,
-    })
-    .await?;
+    restore(&restore_args(&store, &found[0].1)).await?;
     // The backup of the present is there beside the one restored, and the log still verifies.
     assert_eq!(backups_in(&data.backups())?.len(), 2);
     super::super::secrets::verify_security_log(&store).await?;
@@ -101,14 +109,10 @@ async fn ops_07_restore_refuses_a_running_server_and_another_account() -> TestRe
     let file = backups_in(&data.backups())?[0].1.clone();
     // A running server holds the lock of the data folder.
     let running = data.lock_server()?.ok_or("the folder was locked already")?;
-    let error = restore(&RestoreArgs {
-        store: store.clone(),
-        file: file.clone(),
-        replay_list: None,
-    })
-    .await
-    .err()
-    .ok_or("the restore went on beside a running server")?;
+    let error = restore(&restore_args(&store, &file))
+        .await
+        .err()
+        .ok_or("the restore went on beside a running server")?;
     assert!(format!("{error:#}").contains("Stop it"), "{error:#}");
     assert_eq!(backups_in(&data.backups())?.len(), 1, "nothing was changed");
     drop(running);
@@ -379,6 +383,7 @@ async fn ops_07_the_server_makes_no_backup_into_a_share_of_another_computer() ->
         let refused = backups
             .create(
                 Some(share.to_owned()),
+                BackupForm::Encrypted,
                 Purpose::Regular,
                 Timestamp::now(),
                 None,
@@ -415,20 +420,55 @@ async fn att_06_a_backup_holds_the_files_of_the_s3_compatible_store_and_a_restor
     backup(&backup_args(&args)).await?;
     let found = backups_in(&data.backups())?;
     let (_, archive, _) = found.last().ok_or("a backup")?;
+    // A new installation encrypts its backups, the files of the storage included (SEC-20).
+    assert!(key_needed(archive)?.is_some());
+    assert!(!holds(&std::fs::read(archive)?, &bytes));
     // The storage loses the file; the restore puts it back there from the backup.
     s3.delete(hash).await?;
     assert!(read(&s3, hash).await?.is_none());
-    restore(&RestoreArgs {
-        store: args.clone(),
-        file: archive.clone(),
-        replay_list: None,
-    })
-    .await?;
+    restore(&restore_args(&args, archive)).await?;
     assert_eq!(read(&s3, hash).await?, Some(bytes));
     assert_eq!(objects_in(&fake).len(), 1);
     assert!(
         !data.files().join("content").exists(),
         "nothing went to this computer"
     );
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_the_command_line_makes_a_backup_in_the_form_of_the_setting() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    let (store, data) = installation(folder.path()).await?;
+    assert_eq!(
+        backup_form::remembered(&data),
+        Some(BackupForm::Encrypted),
+        "the first start wrote it down"
+    );
+    put_setting(
+        &opened(&store).await?.1.database,
+        Timestamp::now(),
+        bb_core::settings::BACKUPS_ENCRYPTED.definition().key(),
+        bb_core::settings::SettingValue::Bool(false),
+    )
+    .await?;
+    backup(&backup_args(&store)).await?;
+    let (_, open, _) = backups_in(&data.backups())?.pop().ok_or("no backup")?;
+    assert_eq!(key_needed(&open)?, None);
+
+    // A restore takes the open one; the backup of the present it makes first is encrypted, as the
+    // file says, and afterwards the file says what the restored setting says.
+    restore(&restore_args(&store, &open)).await?;
+    let before: Vec<_> = backups_in(&data.backups())?
+        .into_iter()
+        .filter(|(_, path, _)| path != &open)
+        .collect();
+    let [(_, before, _)] = before.as_slice() else {
+        return Err(format!("one more backup was expected: {before:?}").into());
+    };
+    assert!(key_needed(before)?.is_some());
+    assert_eq!(backup_form::remembered(&data), Some(BackupForm::Open));
+    // And the encrypted one is taken as well.
+    restore(&restore_args(&store, before)).await?;
     Ok(())
 }

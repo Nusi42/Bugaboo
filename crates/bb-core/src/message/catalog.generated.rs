@@ -1677,6 +1677,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     ("cli.about.keys", "Look after the key files"),
     (
+        "cli.about.keys-drop",
+        "Give up an old master key that was kept for older backups",
+    ),
+    (
         "cli.about.keys-export",
         "Copy the key files into a folder, for your backup",
     ),
@@ -1770,6 +1774,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "cli.help.files-to",
         "The file storage the files go to: this-computer or s3",
+    ),
+    (
+        "cli.help.keys-drop-confirm",
+        "Give the key up now. Without it, the command only names the backups that need the key",
+    ),
+    (
+        "cli.help.keys-drop-key",
+        "The old master key to give up, by its name, like k1",
     ),
     (
         "cli.help.keys-folder",
@@ -2913,6 +2925,14 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "error.auth.wrong-setup-code",
         "That setup code is not right. Copy it again from the window where Bugaboo is running.",
+    ),
+    (
+        "error.backup.export-not-confirmed",
+        "Confirm that the exported keys are kept somewhere else than on this server.",
+    ),
+    (
+        "error.backup.keys-not-exported",
+        "The keys of this installation were not exported yet. Run \"bugaboo keys export\" on the server, then try again.",
     ),
     (
         "error.backup.running",
@@ -4849,6 +4869,35 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "--database-url <the address of your database>",
     ),
     (
+        "keys.drop-copies",
+        "Copies of backups that lie somewhere else and need the key {key} cannot be opened any more either. Bugaboo does not know them.",
+    ),
+    (
+        "keys.drop-in-use",
+        "The master key {key} is in use, so it cannot be given up. Run bugaboo rotate-key first. Nothing was changed.",
+    ),
+    (
+        "keys.drop-needed",
+        "These backups need the key {key}. Without it nobody can ever restore them:",
+    ),
+    (
+        "keys.drop-none-here",
+        "No backup in the folders of this installation needs the key {key}.",
+    ),
+    (
+        "keys.drop-not-confirmed",
+        "Nothing was changed. To give the key up, run: {command}",
+    ),
+    (
+        "keys.drop-unknown",
+        "This installation has no master key {key}. Nothing was changed.",
+    ),
+    (
+        "keys.drop-unreadable-backup",
+        "The start of the backup {path} cannot be read, so Bugaboo cannot tell whether it needs the key. Move that file away, then try again. Nothing was changed.",
+    ),
+    ("keys.dropped", "Gave up the master key {key}."),
+    (
         "keys.export-exists",
         "The folder {path} already holds a copy of a key file. Choose another folder, so no copy is overwritten.",
     ),
@@ -4861,8 +4910,12 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "The folder {path} can be opened by other accounts on this computer. Choose a folder that only you can open, or a new one, so the key files are not left where others can copy them.",
     ),
     (
+        "keys.export-not-remembered",
+        "Bugaboo cannot remember this export yet, because the database is of an older version. Start Bugaboo once, then export the keys again.",
+    ),
+    (
         "keys.exported",
-        "Copied the key files into {path}. They can read everything Bugaboo stores in secret: keep them in a safe place, away from the database backup.",
+        "Copied the key files into {path}. They can read everything Bugaboo stores in secret: keep them in a safe place, away from the backups. Without them nobody can restore an encrypted backup.",
     ),
     (
         "keys.folder-placeholder",
@@ -4894,6 +4947,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Copied the key files from {path} into this installation.",
     ),
     (
+        "keys.kept-for-backups",
+        "Kept for opening older encrypted backups: {keys}. To give one up, run bugaboo keys drop with its name.",
+    ),
+    (
         "keys.no-access",
         "This account cannot read and change the key files in {path}. If Bugaboo runs as a service, run the command as the account that runs it: {how}",
     ),
@@ -4903,7 +4960,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "keys.rotated",
-        "Created a new master key and used it for {secrets, plural, one {# stored secret} other {# stored secrets}}. Back up the key files again.",
+        "Created a new master key and used it for {secrets, plural, one {# stored secret} other {# stored secrets}}. Export the key files again with bugaboo keys export: without the new key nobody can restore the encrypted backups created from now on.",
     ),
     (
         "keys.settings-placeholder",
@@ -8131,6 +8188,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "The restore stopped half way: {reason}. The data that was there before is in the backup {before}. To put it back, run: {command}",
     ),
     (
+        "restore.key-missing",
+        "The backup {path} was not restored, and nothing was changed: it is encrypted, and the key files of this installation do not have the key {key} that opens it, or the start of the file is damaged. Copy the key files that were exported with that key, then restore again: {command}",
+    ),
+    (
         "restore.keys-do-not-open",
         "The backup {path} was not restored, and nothing was changed: the key files of this installation do not open its stored secrets. Copy the key files of the installation it comes from, then restore again: {command}",
     ),
@@ -8145,6 +8206,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "restore.nobody-decides-roles",
         "After the switch-offs and removals were done again, nobody can manage roles and decide who has which role. Setup is open again: start Bugaboo and enter the setup code it shows to create an administrator.",
+    ),
+    (
+        "restore.not-encrypted",
+        "The restored settings do not encrypt backups, so the next ones are not encrypted. An administrator can switch it on in Organization settings, Backups.",
     ),
     (
         "restore.not-replayed",
@@ -9398,6 +9463,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "An earlier upgrade of this database did not finish, so the database may be half changed: do not start Bugaboo on it. Keep the backup Bugaboo created before that upgrade, {path}: it holds the database as the program you used before left it. Report the problem.",
     ),
     (
+        "server.upgrade-keys-missing",
+        "Bugaboo {version} stopped before changing the database of the older Bugaboo: backups of this installation are encrypted, and the key files in {path} are missing, so the backup it creates first cannot be created. Nothing was changed. Put the key files back with bugaboo keys import, then start Bugaboo again.",
+    ),
+    (
         "server.upgrade-previous",
         "The program you used before works with this database: start it again and report the problem.",
     ),
@@ -9793,6 +9862,11 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "Bugaboo creates a backup at the quiet hour of the organization, in the night. Backups hold all the organization's data and its files, but no keys.",
     ),
     ("setting.backups.daily.name", "Create a backup every day"),
+    (
+        "setting.backups.encrypted.help",
+        "An encrypted backup can be opened only with the keys of this installation. Without the key files, nobody can restore it.",
+    ),
+    ("setting.backups.encrypted.name", "Encrypt backups"),
     (
         "setting.backups.folder.help",
         "The folder on the computer of the server that backups go into. Leave it empty for the backups folder of the data folder. Only the account that runs Bugaboo may be able to open it.",
@@ -10567,6 +10641,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "setup.exists",
         "The settings file {path} already exists. Add --overwrite to replace it.",
+    ),
+    (
+        "setup.export-keys",
+        "After the first start, run: bugaboo keys export <folder>. Keep that folder somewhere else than on this computer. Backups are encrypted, and without the key files nobody can restore them.",
     ),
     (
         "setup.input-ended",

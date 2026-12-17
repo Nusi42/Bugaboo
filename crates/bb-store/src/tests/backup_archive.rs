@@ -47,7 +47,7 @@ fn written(folder: &Path) -> PathBuf {
             measured: None,
         },
     ];
-    write(&archive, &mut manifest(), &sources, &keys(folder)).unwrap();
+    write(&archive, &mut manifest(), &sources, &keys(folder), None).unwrap();
     archive
 }
 

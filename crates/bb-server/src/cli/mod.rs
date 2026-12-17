@@ -17,6 +17,7 @@
 
 pub(crate) mod backup;
 mod files;
+mod keys;
 mod preview;
 mod renewal;
 pub(crate) mod search_index;
@@ -148,6 +149,8 @@ enum KeysCommand {
         #[arg(help = text(message::CLI_HELP_KEYS_FOLDER))]
         folder: PathBuf,
     },
+    #[command(about = text(message::CLI_ABOUT_KEYS_DROP))]
+    Drop(keys::DropArgs),
     #[command(about = text(message::CLI_ABOUT_KEYS_IMPORT))]
     Import {
         #[command(flatten)]
@@ -271,7 +274,7 @@ async fn run(cli: Cli) -> ExitCode {
         Command::SecurityLog {
             command: SecurityLogCommand::Verify(args),
         } => secrets::verify_security_log(&args).await,
-        Command::RotateKey(args) => secrets::rotate_key(&args).await,
+        Command::RotateKey(args) => keys::rotate_key(&args).await,
         Command::SearchIndex {
             command: SearchIndexCommand::Rebuild(args),
         } => search_index::rebuild(&args).await,
@@ -281,6 +284,9 @@ async fn run(cli: Cli) -> ExitCode {
         Command::Keys {
             command: KeysCommand::Import { store, folder },
         } => secrets::import_keys(&store, &folder).await,
+        Command::Keys {
+            command: KeysCommand::Drop(args),
+        } => keys::drop_key(&args).await,
         Command::Backup(args) => backup::backup(&args).await,
         Command::Restore(args) => backup::restore(&args).await,
         Command::Files { command } => files::files(command).await,

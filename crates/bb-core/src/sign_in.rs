@@ -188,6 +188,14 @@ words! {
         /// A backup was restored; the entry points to its record, which names the backup and the
         /// entries of this log that are gone (OPS-07, M2-F09).
         BackupRestored => "backup.restored",
+        /// An administrator switched the encryption of backups on or off (SEC-20).
+        BackupEncryptionChanged => "backup.encryption_changed",
+        /// The key files were copied out with `bugaboo keys export`; the event names the keys by
+        /// their IDs (SEC-20).
+        KeysExported => "keys.exported",
+        /// An old master key was dropped with `bugaboo keys drop`: the backups it encrypted cannot
+        /// be opened any more (SEC-20).
+        KeyDropped => "keys.dropped",
         /// The virus check found something harmful in a file and held it back; the entry points
         /// to the attachment and names the person who added it (ATT-05, ADR-0052, decision 5).
         FileHeldBack => "file.held_back",

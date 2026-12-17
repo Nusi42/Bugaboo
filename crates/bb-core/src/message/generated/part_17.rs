@@ -197,6 +197,10 @@ pub const SEARCH_BAR_KIND_OPERATOR: MessageKey = MessageKey::new("search.bar.kin
 /// The message `search.recent-heading`.
 pub const SEARCH_RECENT_HEADING: MessageKey = MessageKey::new("search.recent-heading");
 
+/// The message `setting.backups.encrypted.help`.
+pub const SETTING_BACKUPS_ENCRYPTED_HELP: MessageKey =
+    MessageKey::new("setting.backups.encrypted.help");
+
 /// The message `setting.keeping.dead-job-days.help`.
 pub const SETTING_KEEPING_DEAD_JOB_DAYS_HELP: MessageKey =
     MessageKey::new("setting.keeping.dead-job-days.help");

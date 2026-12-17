@@ -310,6 +310,19 @@ pub(super) async fn organization_request(
             "/api/v1/auth/sign-up-policy".into(),
             Some(json!({"enabled": false, "domains": [], "version": 0})),
         ),
+        // How many people with a role still have to set up a second step.
+        "getSecondStepGap" => (
+            "GET",
+            format!("/api/v1/roles/{}/second-step-gap", fixture.a_role()?),
+            None,
+        ),
+        _ => return Ok(server_request(operation)),
+    }))
+}
+
+/// The server: its status, virus check, certificate and backups.
+fn server_request(operation: &str) -> Option<Request> {
+    Some(match operation {
         "getServerStatus" => ("GET", "/api/v1/admin/status".into(), None),
         // The matrix keeps the virus check off: switching it off while it is off changes nothing,
         // and *Check now* asks an address where nobody listens, which answers that it did not.
@@ -328,14 +341,15 @@ pub(super) async fn organization_request(
         "downloadOwnCertificate" => ("GET", "/api/v1/admin/certificate/file".into(), None),
         "listBackups" => ("GET", "/api/v1/admin/backups".into(), None),
         "createBackup" => ("POST", "/api/v1/admin/backups".into(), None),
-        // How many people with a role still have to set up a second step.
-        "getSecondStepGap" => (
-            "GET",
-            format!("/api/v1/roles/{}/second-step-gap", fixture.a_role()?),
-            None,
+        // Already on in a new installation: it changes nothing, so everybody it lets through gets
+        // the same answer.
+        "changeBackupEncryption" => (
+            "PUT",
+            "/api/v1/admin/backups/encryption".into(),
+            Some(json!({"encrypted": true, "version": 0})),
         ),
-        _ => return Ok(None),
-    }))
+        _ => return None,
+    })
 }
 
 /// The projects.

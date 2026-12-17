@@ -50,6 +50,10 @@ pub const ERROR_AUTH_NOT_SIGNED_IN: MessageKey = MessageKey::new("error.auth.not
 pub const ERROR_AUTH_PASSWORD_BREACHED: MessageKey =
     MessageKey::new("error.auth.password-breached");
 
+/// The message `error.backup.export-not-confirmed`.
+pub const ERROR_BACKUP_EXPORT_NOT_CONFIRMED: MessageKey =
+    MessageKey::new("error.backup.export-not-confirmed");
+
 /// The message `error.document.version-kept`.
 pub const ERROR_DOCUMENT_VERSION_KEPT: MessageKey = MessageKey::new("error.document.version-kept");
 
@@ -337,6 +341,30 @@ pub fn relation_map_start_from_key(key: impl std::fmt::Display) -> Message {
     Message::with_arguments(
         MessageKey::new("relation-map.start-from-key"),
         vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
+/// The values of the message `restore.key-missing`, by name.
+#[derive(Clone, Copy)]
+pub struct RestoreKeyMissing<'a> {
+    /// The value of `{command}`.
+    pub command: &'a dyn std::fmt::Display,
+    /// The value of `{key}`.
+    pub key: &'a dyn std::fmt::Display,
+    /// The value of `{path}`.
+    pub path: &'a dyn std::fmt::Display,
+}
+
+/// The message `restore.key-missing`.
+#[must_use]
+pub fn restore_key_missing(values: RestoreKeyMissing<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("restore.key-missing"),
+        vec![
+            ("command", Value::Text(values.command.to_string())),
+            ("key", Value::Text(values.key.to_string())),
+            ("path", Value::Text(values.path.to_string())),
+        ],
     )
 }
 

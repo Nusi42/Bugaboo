@@ -3,9 +3,12 @@
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::name::{BackupName, Purpose};
 use bb_core::backup::run::{BackupRun, CreatedFile};
 use bb_core::security_log::Digest;
+use bb_core::technical::TechnicalName;
+use bb_core::version::Version;
 use jiff::Timestamp;
 
 use super::fake::{FakeError, FakeStore, Tx};
@@ -30,6 +33,37 @@ impl BackupStore for FakeStore {
     async fn lock_backup_asks(_tx: &mut Tx) -> Result<(), FakeError> {
         Ok(())
     }
+
+    async fn newest_key_exported_at(&self) -> Result<Option<Timestamp>, FakeError> {
+        // The newest key of the fake installation is `k1`.
+        Ok(self.read(|state| state.key_exports.get("k1").copied()))
+    }
+
+    async fn backup_encryption_version(&self) -> Result<i64, FakeError> {
+        Ok(self.read(|state| state.backup_encryption_version))
+    }
+
+    async fn put_key_export(
+        tx: &mut Tx,
+        key: &TechnicalName,
+        at: Timestamp,
+    ) -> Result<(), FakeError> {
+        tx.state.key_exports.insert(key.as_str().to_owned(), at);
+        Ok(())
+    }
+
+    async fn forget_key_export(tx: &mut Tx, key: &TechnicalName) -> Result<(), FakeError> {
+        tx.state.key_exports.remove(key.as_str());
+        Ok(())
+    }
+
+    async fn count_backup_encryption_up(tx: &mut Tx, version: Version) -> Result<bool, FakeError> {
+        if tx.state.backup_encryption_version != version.get() {
+            return Ok(false);
+        }
+        tx.state.backup_encryption_version += 1;
+        Ok(true)
+    }
 }
 
 /// How a folder on a mapped network drive of the fake begins: the system would say it lies on
@@ -42,11 +76,25 @@ pub(crate) struct MemoryBackups {
     pub(crate) files: Mutex<Vec<BackupFile>>,
     /// The folders whose leftovers were removed, in order.
     pub(crate) cleaned: Mutex<Vec<Option<String>>>,
+    /// The form of each backup created, in order.
+    pub(crate) forms: Mutex<Vec<BackupForm>>,
+    /// What the file of the data folder says about the form of the backups.
+    pub(crate) remembered: Mutex<Option<BackupForm>>,
     /// Whether a backup fails (the disk is full).
     pub(crate) broken: AtomicBool,
 }
 
 impl BackupFiles for MemoryBackups {
+    fn remember_form(&self, form: BackupForm) -> BoxFuture<'_, std::io::Result<()>> {
+        Box::pin(async move {
+            *self
+                .remembered
+                .lock()
+                .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(form);
+            Ok(())
+        })
+    }
+
     fn on_another_computer(&self, folder: &str) -> bool {
         folder.starts_with(A_SHARE_BEHIND_A_DRIVE)
     }
@@ -54,6 +102,7 @@ impl BackupFiles for MemoryBackups {
     fn create<'a>(
         &'a self,
         _folder: Option<String>,
+        form: BackupForm,
         purpose: Purpose,
         now: Timestamp,
         _keep: Option<KeepLease<'a>>,
@@ -66,6 +115,10 @@ impl BackupFiles for MemoryBackups {
             .files
             .lock()
             .unwrap_or_else(std::sync::PoisonError::into_inner);
+        self.forms
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .push(form);
         files.push(BackupFile {
             name: name.clone(),
             size: 100,

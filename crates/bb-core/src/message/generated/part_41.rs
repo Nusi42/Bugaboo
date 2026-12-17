@@ -388,6 +388,15 @@ pub fn issues_time_factor_estimate(estimate: impl std::fmt::Display) -> Message 
     )
 }
 
+/// The message `keys.drop-unreadable-backup`.
+#[must_use]
+pub fn keys_drop_unreadable_backup(path: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-unreadable-backup"),
+        vec![("path", Value::Text(path.to_string()))],
+    )
+}
+
 /// The message `layouts.section-up`.
 #[must_use]
 pub fn layouts_section_up(number: impl std::fmt::Display) -> Message {

@@ -523,6 +523,60 @@
         "x-permission": "change-organization-settings"
       }
     },
+    "/api/v1/admin/backups/encryption": {
+      "put": {
+        "tags": ["admin"],
+        "summary": "Switches the encryption of backups on or off; backups made before stay as they are. It is\nswitched on only when the newest master key was exported (`backup.keys-not-exported`) and\n`export_kept_elsewhere` confirms that the export is kept somewhere else\n(`backup.export-not-confirmed`). A change made on another version than the one read is refused\n(`edit.version-changed`). Needs *Change organization settings*, from a session.",
+        "operationId": "changeBackupEncryption",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeBackupEncryptionBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "The encryption after the change.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupEncryptionBody"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/BadRequest"
+          },
+          "401": {
+            "$ref": "#/components/responses/NotSignedIn"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "409": {
+            "$ref": "#/components/responses/Conflict"
+          },
+          "413": {
+            "$ref": "#/components/responses/TooLarge"
+          },
+          "429": {
+            "$ref": "#/components/responses/TooManyRequests"
+          },
+          "500": {
+            "$ref": "#/components/responses/InternalError"
+          },
+          "503": {
+            "$ref": "#/components/responses/Unavailable"
+          }
+        },
+        "x-permission": "change-organization-settings"
+      }
+    },
     "/api/v1/admin/certificate": {
       "get": {
         "tags": ["admin"],
@@ -27211,6 +27265,27 @@
           }
         }
       },
+      "BackupEncryptionBody": {
+        "type": "object",
+        "description": "Whether backups are encrypted, and whether the keys that open them were exported.",
+        "required": ["encrypted", "keys_exported_at", "version"],
+        "properties": {
+          "encrypted": {
+            "type": "boolean",
+            "description": "Whether a backup made now is encrypted."
+          },
+          "keys_exported_at": {
+            "type": ["string", "null"],
+            "description": "When the newest master key was exported with `bugaboo keys export`; `null` while it never\nwas, also after a rotation made a new one. Without the keys nobody can restore an encrypted\nbackup.",
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the setting, to send with a change."
+          }
+        }
+      },
       "BackupFileBody": {
         "type": "object",
         "description": "A backup file in the folder of the backups.",
@@ -27297,7 +27372,7 @@
       "BackupsBody": {
         "type": "object",
         "description": "The backups and the newest records.",
-        "required": ["files", "runs", "asked"],
+        "required": ["files", "runs", "asked", "encryption"],
         "properties": {
           "asked": {
             "oneOf": [
@@ -27309,6 +27384,10 @@
                 "type": "null"
               }
             ]
+          },
+          "encryption": {
+            "$ref": "#/components/schemas/BackupEncryptionBody",
+            "description": "Whether backups are encrypted, and whether the keys were exported."
           },
           "files": {
             "type": "array",
@@ -28385,6 +28464,26 @@
             "type": "integer",
             "format": "int64",
             "description": "The version the person looked at."
+          }
+        }
+      },
+      "ChangeBackupEncryptionBody": {
+        "type": "object",
+        "description": "A change of the encryption of backups.",
+        "required": ["encrypted", "version"],
+        "properties": {
+          "encrypted": {
+            "type": "boolean",
+            "description": "Whether backups are encrypted from now on."
+          },
+          "export_kept_elsewhere": {
+            "type": "boolean",
+            "description": "Needed to switch it on: that the exported keys are kept somewhere else than on this server."
+          },
+          "version": {
+            "type": "integer",
+            "format": "int64",
+            "description": "The version of the setting that was read."
           }
         }
       },
@@ -31193,6 +31292,8 @@
           "assignment.conflict",
           "setting.locked",
           "backup.running",
+          "backup.keys-not-exported",
+          "backup.export-not-confirmed",
           "setting.hosts-not-bare",
           "setting.unknown-time-zone",
           "setting.contact-not-an-address",

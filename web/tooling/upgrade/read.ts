@@ -206,10 +206,10 @@ async function agentNames(client: Client): Promise<readonly string[]> {
   return names.toSorted();
 }
 
-/** The backup the upgrade made, by its record, and whether it is among the files. */
+/** The backup the upgrade made, by its record, whether it is among the files, and the old program's. */
 async function backupOfUpgrade(
   client: Client,
-): Promise<Pick<Reading, "backupBeforeUpgrade" | "backupFileThere">> {
+): Promise<Pick<Reading, "backupBeforeUpgrade" | "backupFileThere" | "backupOfOldProgram">> {
   const backups = dataOf(await client.GET("/api/v1/admin/backups", {}));
   let made: string | undefined;
   for (const run of backups.runs) {
@@ -219,7 +219,12 @@ async function backupOfUpgrade(
   for (const file of backups.files) {
     fileThere ||= file.name === made;
   }
-  return { backupBeforeUpgrade: made, backupFileThere: fileThere };
+  const old = backups.files.findLast((file) => file.name !== made);
+  return {
+    backupBeforeUpgrade: made,
+    backupFileThere: fileThere,
+    backupOfOldProgram: old?.name,
+  };
 }
 
 /** How many away times the person of the goal has around the end of the sample. */

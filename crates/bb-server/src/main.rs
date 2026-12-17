@@ -2,6 +2,7 @@
 
 #![forbid(unsafe_code)]
 
+mod backup_form;
 mod cli;
 mod config;
 mod data_folder;

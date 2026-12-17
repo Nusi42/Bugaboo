@@ -116,6 +116,7 @@ mod m0080_document_links;
 mod m0081_document_texts;
 mod m0082_file_locks_and_keeping;
 mod m0084_recently_opened;
+mod m0088_encrypted_backups;
 mod release_layouts;
 
 pub(crate) use m0057_person_standing::VERSION as REPLAY_WAITING_FROM;

@@ -358,6 +358,15 @@ pub fn history_by(values: HistoryBy<'_>) -> Message {
     )
 }
 
+/// The message `keys.drop-copies`.
+#[must_use]
+pub fn keys_drop_copies(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-copies"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The message `keys.rotated`.
 #[must_use]
 pub fn keys_rotated(secrets: i64) -> Message {

@@ -29,6 +29,7 @@ bb-app = { path = "../bb-app" }
 bb-core = { path = "../bb-core", features = ["canonical-text"] }
 bb-searchlang = { path = "../bb-searchlang" }
 bb-policy = { path = "../bb-policy" }
+aead-stream = { workspace = true }
 chacha20poly1305 = { workspace = true }
 # Reads the rows of the copy of a backup as PostgreSQL sends them (`TryStreamExt::try_next`).
 futures-util = { workspace = true }

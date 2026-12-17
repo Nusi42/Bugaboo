@@ -32,7 +32,7 @@ pub(super) fn changed_backup(
         &MemberName::parse(manifest.database.member()).map_err(|problem| format!("{problem}"))?,
     );
     change(&database)?;
-    archive::write(into, &mut manifest, &sources, keys)?;
+    archive::write(into, &mut manifest, &sources, keys, None)?;
     Ok(())
 }
 

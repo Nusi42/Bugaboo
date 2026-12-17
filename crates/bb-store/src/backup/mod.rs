@@ -3,12 +3,13 @@
 //!
 //! What a backup is, is described once in [`bb_core::backup`]. Here is what touches the disk and
 //! the database: the copy of the database, one routine per database (`copy.rs`), the archive
-//! (`archive.rs`), the folder the work is done in (`work.rs`), the records of the backups made and
-//! restored (`runs.rs`) and the restore (`restore.rs`).
+//! (`archive.rs`) and its encryption (`encrypted.rs`), the folder the work is done in (`work.rs`),
+//! the records of the backups made and restored (`runs.rs`) and the restore (`restore.rs`).
 
 mod archive;
 mod catalog;
 mod copy;
+mod encrypted;
 mod fill;
 mod folder;
 mod restore;
@@ -22,6 +23,7 @@ use std::sync::Arc;
 
 use bb_app::backups::StoredFileCopies;
 use bb_core::backup::DatabaseKind;
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::manifest::{AppliedMigration, FORMAT, LogHead, Manifest};
 use bb_core::backup::member::{self, MemberName};
 use bb_core::backup::name::{BackupName, EXTENSION, Purpose};
@@ -34,7 +36,8 @@ use crate::db::{Database, Dialect};
 use crate::error::StoreError;
 use crate::keys::KeyRing;
 
-pub use folder::{Elsewhere, FolderBackups, FolderOf, RuntimePause, backups_of};
+pub use encrypted::key_needed;
+pub use folder::{Elsewhere, FolderBackups, FolderOf, RuntimePause, WriteForm, backups_of};
 pub(crate) use restore::put_back_before_upgrade;
 pub use restore::{RestoreFailure, RestoreInput, RestoreReport, RestoreTarget, restore};
 use work::{OwnHold, WorkFolder};
@@ -63,6 +66,9 @@ pub struct BackupPlaces {
     /// The keys of the installation: a backup carries a seal and the check values of its master
     /// keys, and a restore checks both before anything changes.
     pub keys: Arc<KeyRing>,
+    /// Whether a backup made here is encrypted (SEC-20). What cannot be encrypted fails; nothing
+    /// falls back to the other form.
+    pub form: BackupForm,
 }
 
 /// A backup that was created.
@@ -261,10 +267,10 @@ pub fn remove_leftovers(folder: &Path) {
 
 impl Database {
     /// Creates a backup in `places.folder` while people go on working (ADR-0046, decisions 1 and
-    /// 2): the copy of the database, then the files it points to (a file uploaded after the copy
-    /// is not in it, so nothing in the backup points to a missing file), and a copy of the replay
-    /// list. No key goes in. The file appears whole or not at all. The files are written on
-    /// blocking threads, never on a worker of the runtime.
+    /// 2), encrypted or not as `places` say: the copy of the database, then the files it points to
+    /// (a file uploaded after the copy is not in it, so nothing in the backup points to a missing
+    /// file), and a copy of the replay list. No key goes in. The file appears whole or not at all.
+    /// The files are written on blocking threads, never on a worker of the runtime.
     ///
     /// # Errors
     /// Fails when the database or a file cannot be read or the backup cannot be written; nothing
@@ -434,15 +440,29 @@ fn archive_and_place(
         keys: seal::key_checks(&places.keys)?,
         members: Vec::new(),
     };
+    let wrapped_by = match places.form {
+        BackupForm::Encrypted => Some(places.keys.key_for_backup()?),
+        BackupForm::Open => None,
+    };
     let partial = staged_archive(work.path());
-    let (size, checksum) = archive::write(&partial, &mut manifest, &sources, &places.keys)?;
+    let (size, checksum) = archive::write(
+        &partial,
+        &mut manifest,
+        &sources,
+        &places.keys,
+        wrapped_by.as_ref(),
+    )?;
     if work.let_go() {
         // Stopped while the archive was written: nobody records it, and a second backup may be
         // under way for the same job.
         return Err(io(std::io::Error::other("the backup was stopped")));
     }
     let purpose = name.purpose;
-    let (name, target) = place_under_free_name(&partial, &places.folder, purpose, name.moment)?;
+    let place = || place_under_free_name(&partial, &places.folder, purpose, name.moment);
+    let (name, target) = match &wrapped_by {
+        Some(master) => places.keys.while_kept(master.id(), place)?,
+        None => place()?,
+    };
     Ok(CreatedBackup {
         file: CreatedFile {
             name,

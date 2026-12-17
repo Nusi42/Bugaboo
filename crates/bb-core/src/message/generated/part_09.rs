@@ -356,6 +356,15 @@ pub fn history_time_booked(values: HistoryTimeBooked<'_>) -> Message {
     )
 }
 
+/// The message `keys.kept-for-backups`.
+#[must_use]
+pub fn keys_kept_for_backups(keys: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.kept-for-backups"),
+        vec![("keys", Value::Text(keys.to_string()))],
+    )
+}
+
 /// The values of the message `layouts.limited-form`, by name.
 #[derive(Clone, Copy)]
 pub struct LayoutsLimitedForm<'a> {

@@ -30,6 +30,9 @@ function run(name: string, maker: string): Run {
   };
 }
 
+/** Every answer says this too; nothing here depends on it. */
+const encryption: Backups["encryption"] = { encrypted: true, keys_exported_at: null, version: 0 };
+
 describe("who made a backup", () => {
   it("is read from the record of the backup with the same name", () => {
     const runs = [run("a.backup", "schedule"), run("b.backup", "person")];
@@ -56,7 +59,12 @@ describe("who made a backup", () => {
 
 describe("the rows of the list", () => {
   it("keep the order of the server, which is newest first", () => {
-    const body: Backups = { files: [file("b.backup"), file("a.backup")], runs: [], asked: null };
+    const body: Backups = {
+      files: [file("b.backup"), file("a.backup")],
+      runs: [],
+      asked: null,
+      encryption,
+    };
     expect(backupRows(body).map((row) => row.name)).toEqual(["b.backup", "a.backup"]);
   });
 });
@@ -68,14 +76,22 @@ describe("the person of a row", () => {
       files: [file("a.backup")],
       runs: [{ ...run("a.backup", "person"), person }],
       asked: null,
+      encryption,
     };
     expect(backupRows(body)[0]?.person).toEqual(person);
-    expect(backupRows({ files: [file("a.backup")], runs: [], asked: null })[0]?.person).toBeNull();
+    expect(
+      backupRows({ files: [file("a.backup")], runs: [], asked: null, encryption })[0]?.person,
+    ).toBeNull();
   });
 });
 
 describe("the backup a restore command is shown for", () => {
-  const rows = backupRows({ files: [file("b.backup"), file("a.backup")], runs: [], asked: null });
+  const rows = backupRows({
+    files: [file("b.backup"), file("a.backup")],
+    runs: [],
+    asked: null,
+    encryption,
+  });
 
   it("is the chosen one while it is in the list", () => {
     expect(chosenName(rows, "a.backup")).toBe("a.backup");

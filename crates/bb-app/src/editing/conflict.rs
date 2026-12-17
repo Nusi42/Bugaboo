@@ -33,7 +33,7 @@ use serde_json::Value;
 
 use super::records::Shown;
 use crate::auth::{AppError, AuthStore, Ctx, fixed_entity, internal};
-use bb_core::settings::{FILES_VIRUS_CHECK, SIGN_UP_POLICY};
+use bb_core::settings::{BACKUPS_ENCRYPTED, FILES_VIRUS_CHECK, SIGN_UP_POLICY};
 
 use crate::fields::member as fields_member;
 use crate::issues::member as issue_member;
@@ -257,6 +257,26 @@ impl<S: AuthStore> Ctx<'_, S> {
         .map(|dashboard| dashboard.version))
     }
 
+    /// The version of a setting that has one: the sign-up policy, the virus check, the encryption of
+    /// backups and the marks Never sent to AI.
+    async fn setting_version(&self, record: &EntityRef) -> Result<Option<i64>, AppError> {
+        let store = self.store();
+        let failed = |error| internal::<S>(&error);
+        let is = |key| Ok::<_, AppError>(*record == fixed_entity(RecordKind::Setting, key)?);
+        if is(SIGN_UP_POLICY)? {
+            return Ok(Some(store.sign_up_policy_version().await.map_err(failed)?));
+        }
+        if is(FILES_VIRUS_CHECK.definition().key())? {
+            return Ok(Some(store.virus_check_version().await.map_err(failed)?));
+        }
+        if is(BACKUPS_ENCRYPTED.definition().key())? {
+            return Ok(Some(
+                store.backup_encryption_version().await.map_err(failed)?,
+            ));
+        }
+        self.never_sent_version(record).await
+    }
+
     async fn version_now(&self, stale: &Stale) -> Result<Option<i64>, AppError> {
         let record = &stale.record;
         let bytes = record.id.to_bytes();
@@ -274,19 +294,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 .await
                 .map_err(failed)?
                 .map(|group| group.version),
-            RecordKind::Setting => {
-                // The setting records with a version: the sign-up policy and the marks Never sent to AI.
-                if *record == fixed_entity(RecordKind::Setting, SIGN_UP_POLICY)? {
-                    Some(store.sign_up_policy_version().await.map_err(failed)?)
-                } else if *record
-                    == fixed_entity(RecordKind::Setting, FILES_VIRUS_CHECK.definition().key())?
-                {
-                    Some(store.virus_check_version().await.map_err(failed)?)
-                } else {
-                    // The marks Never sent to AI are settings with a version of their own.
-                    self.never_sent_version(record).await?
-                }
-            }
+            RecordKind::Setting => self.setting_version(record).await?,
             RecordKind::IssueType => found(IssueTypeId::from_bytes(bytes).ok(), |id| {
                 store.issue_type(id)
             })

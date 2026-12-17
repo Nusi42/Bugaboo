@@ -9,6 +9,7 @@ use bb_store::NewSecurityLogEntry;
 use bb_testing::{Failure, TestResult};
 use jiff::Timestamp;
 
+use super::super::keys::rotate_key;
 use super::*;
 use crate::config::{SettingName, Sources, resolve};
 use crate::wiring::{Serving, wire};

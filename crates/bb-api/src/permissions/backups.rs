@@ -19,4 +19,9 @@ pub(super) const ROUTES: &[Route] = &[
         Declared::Permission(Permission::ChangeOrganizationSettings),
         Answer::Ordinary,
     ),
+    route(
+        "changeBackupEncryption",
+        Declared::Permission(Permission::ChangeOrganizationSettings),
+        Answer::Ordinary,
+    ),
 ];

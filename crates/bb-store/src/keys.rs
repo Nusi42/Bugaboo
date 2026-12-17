@@ -15,6 +15,9 @@
 //!   links that confirm a new address and of corrected values), so it is made even when the
 //!   database already has data.
 //!
+//! - `keys-of-backups.list` names the master keys that wrapped a backup and so are never dropped by
+//!   themselves ([`of_backups`]). It holds no key.
+//!
 //! Keys are made on the first start only. If the database already holds secrets or a security log
 //! and a key file is missing, [`Database::open_keys`](crate::Database::open_keys) refuses instead
 //! of making new keys, which could never read what the old ones protected. Keys live in memory as
@@ -24,6 +27,8 @@
 //! A [`KeyRing`] checks the modification time and size of `master.key` whenever it is asked for a
 //! key, and reads the file again when it changed, so a server keeps up with a rotation made by the
 //! command line without a restart.
+
+mod of_backups;
 
 use std::fs;
 use std::io::Write as _;
@@ -37,6 +42,8 @@ use hmac::{Hmac, KeyInit as _, Mac as _};
 use sha2::Sha256;
 use zeroize::Zeroizing;
 
+pub use of_backups::KEYS_OF_BACKUPS_FILE;
+
 use crate::error::{SecretProblem, StoreError};
 
 /// The master key file's name inside the keys folder.
@@ -48,8 +55,8 @@ const CSRF_FILE: &str = "csrf.key";
 /// The key files a backup of the keys holds (`bugaboo keys export` and `keys import`): the CSRF
 /// key protects nothing stored, so it is made new instead.
 pub const KEY_BACKUP_FILES: [&str; 2] = [MASTER_KEY_FILE, LOG_FILE];
-/// The same master file while it is being replaced.
-const NEW_MASTER_FILE: &str = "master.key.new";
+/// What the name of a file ends with while its replacement is written.
+const NEW: &str = ".new";
 /// The size of a key.
 pub(crate) const KEY_LENGTH: usize = 32;
 /// How long a start waits for the other process that made the key files at the same moment.
@@ -223,6 +230,7 @@ impl KeyRing {
         let keys = if let Some(text) = read_complete(&master_path)? {
             parse_master(&text)?
         } else {
+            of_backups::begin(folder)?;
             let first = MasterKey::generate(key_id(1)?)?;
             write_first(&master_path, &render_master(std::slice::from_ref(&first)))?;
             // Whoever made the file first wins; read what is really there.
@@ -347,25 +355,6 @@ impl KeyRing {
         keys.push(MasterKey::generate(key_id(number)?)?);
         replace_master(&self.folder, &keys)?;
         self.current().map(|_| ())
-    }
-
-    /// Removes the keys that nothing uses any more (never the newest) and saves the file.
-    pub(crate) fn retire_unused(&self, in_use: &[TechnicalName]) -> Result<(), StoreError> {
-        let keys = self.current()?;
-        let newest = keys
-            .last()
-            .map(|key| key.id().clone())
-            .ok_or(StoreError::Secret(SecretProblem::BadKeyFile))?;
-        let kept: Vec<MasterKey> = keys
-            .iter()
-            .filter(|key| key.id() == &newest || in_use.contains(key.id()))
-            .cloned()
-            .collect();
-        if kept.len() != keys.len() {
-            replace_master(&self.folder, &kept)?;
-            self.current()?;
-        }
-        Ok(())
     }
 }
 
@@ -498,18 +487,24 @@ fn write_first(path: &Path, text: &str) -> Result<(), StoreError> {
     }
 }
 
-/// Replaces `master.key` with a new file in one step, so a crash leaves the old or the new
-/// content, and makes the replacement durable.
+/// Replaces `master.key` with one that holds `keys`.
 fn replace_master(folder: &Path, keys: &[MasterKey]) -> Result<(), StoreError> {
-    let temporary = folder.join(NEW_MASTER_FILE);
+    replace_file(folder, MASTER_KEY_FILE, &render_master(keys))
+}
+
+/// Replaces the file `name` with a new one in one step, so a crash leaves the old or the new
+/// content, and makes the replacement durable.
+fn replace_file(folder: &Path, name: &str, text: &str) -> Result<(), StoreError> {
+    let temporary = folder.join(format!("{name}{NEW}"));
     let _ = fs::remove_file(&temporary);
     let mut file = create_private(&temporary).map_err(StoreError::KeyFile)?;
-    file.write_all(render_master(keys).as_bytes())
+    file.write_all(text.as_bytes())
         .map_err(StoreError::KeyFile)?;
     file.sync_all().map_err(StoreError::KeyFile)?;
     drop(file);
-    fs::rename(&temporary, folder.join(MASTER_KEY_FILE)).map_err(StoreError::KeyFile)?;
-    sync_folder(&folder.join(MASTER_KEY_FILE));
+    let target = folder.join(name);
+    fs::rename(&temporary, &target).map_err(StoreError::KeyFile)?;
+    sync_folder(&target);
     Ok(())
 }
 
@@ -564,192 +559,5 @@ fn check_permissions(path: &Path) -> Result<(), StoreError> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn id(number: u64) -> TechnicalName {
-        key_id(number).unwrap()
-    }
-
-    #[test]
-    fn the_first_start_makes_both_files_and_the_next_start_reads_them() {
-        let folder = tempfile::tempdir().unwrap();
-        let first = KeyRing::open_or_create(folder.path()).unwrap();
-        assert_eq!(first.ids().unwrap(), [id(1)]);
-        let again = KeyRing::open(folder.path(), OpenMode::ExistingOnly).unwrap();
-        assert_eq!(
-            again.newest().unwrap().bytes(),
-            first.newest().unwrap().bytes()
-        );
-        let probe: &[u8] = b"probe";
-        assert_eq!(
-            again.log_key().sign(&[probe]).unwrap(),
-            first.log_key().sign(&[probe]).unwrap()
-        );
-        let text = fs::read_to_string(folder.path().join(MASTER_KEY_FILE)).unwrap();
-        assert!(
-            text.starts_with("k1 ") && text.len() == 3 + 64 + 1,
-            "{} bytes",
-            text.len()
-        );
-        assert_eq!(
-            fs::read_to_string(folder.path().join(LOG_FILE))
-                .unwrap()
-                .len(),
-            65
-        );
-    }
-
-    #[test]
-    fn sec_16_missing_key_files_are_not_made_again_unless_it_is_the_first_start() {
-        let folder = tempfile::tempdir().unwrap();
-        assert!(matches!(
-            KeyRing::open(folder.path(), OpenMode::ExistingOnly),
-            Err(StoreError::KeysMissing)
-        ));
-        KeyRing::open(folder.path(), OpenMode::CreateMissing).unwrap();
-        fs::remove_file(folder.path().join(LOG_FILE)).unwrap();
-        assert!(matches!(
-            KeyRing::open(folder.path(), OpenMode::ExistingOnly),
-            Err(StoreError::KeysMissing)
-        ));
-        assert!(!folder.path().join(LOG_FILE).exists(), "nothing was made");
-    }
-
-    #[test]
-    fn a_key_file_that_is_still_being_written_is_waited_for() {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().to_owned();
-        let first = KeyRing::open_or_create(&path).unwrap();
-        let expected = *first.newest().unwrap().bytes();
-        // The writer made the file but has not written it yet.
-        let master = path.join(MASTER_KEY_FILE);
-        let content = fs::read(&master).unwrap();
-        fs::write(&master, "").unwrap();
-        let written = master.clone();
-        let writer = std::thread::spawn(move || {
-            std::thread::sleep(Duration::from_millis(300));
-            fs::write(&written, content).unwrap();
-        });
-        // A patience of its own: a computer that is busy may run the writer late, which is not
-        // what the test is about.
-        let text = wait_for_within(&master, Duration::from_mins(1)).unwrap();
-        writer.join().unwrap();
-        let keys = parse_master(&text).unwrap();
-        assert_eq!(*keys[0].bytes(), expected);
-    }
-
-    #[test]
-    fn two_starts_at_the_same_moment_end_with_the_same_keys() {
-        let folder = tempfile::tempdir().unwrap();
-        let path = folder.path().to_owned();
-        let handles: Vec<_> = (0..4)
-            .map(|_| {
-                let path = path.clone();
-                std::thread::spawn(move || {
-                    let ring = KeyRing::open_or_create(&path).unwrap();
-                    let key = ring.newest().unwrap();
-                    (*key.bytes(), ring.log_key().sign(&[b"x"]).unwrap())
-                })
-            })
-            .collect();
-        let results: Vec<_> = handles.into_iter().map(|h| h.join().unwrap()).collect();
-        assert!(results.windows(2).all(|pair| pair[0] == pair[1]));
-    }
-
-    #[test]
-    fn adding_a_key_keeps_the_old_one_and_retiring_drops_unused_old_ones() {
-        let folder = tempfile::tempdir().unwrap();
-        let ring = KeyRing::open_or_create(folder.path()).unwrap();
-        ring.add_key().unwrap();
-        ring.add_key().unwrap();
-        assert_eq!(ring.ids().unwrap(), [id(1), id(2), id(3)]);
-        assert_eq!(
-            KeyRing::open_or_create(folder.path())
-                .unwrap()
-                .ids()
-                .unwrap()
-                .len(),
-            3
-        );
-        ring.retire_unused(&[id(1)]).unwrap();
-        assert_eq!(
-            ring.ids().unwrap(),
-            [id(1), id(3)],
-            "the newest key is never retired"
-        );
-    }
-
-    #[test]
-    fn a_ring_notices_when_another_process_rotated_the_keys() {
-        let folder = tempfile::tempdir().unwrap();
-        let server = KeyRing::open_or_create(folder.path()).unwrap();
-        let command_line = KeyRing::open_or_create(folder.path()).unwrap();
-        command_line.add_key().unwrap();
-        command_line.retire_unused(&[]).unwrap();
-        // The server never restarted, but it no longer encrypts with the retired key.
-        assert_eq!(server.newest().unwrap().id(), &id(2));
-        assert_eq!(server.ids().unwrap(), [id(2)]);
-        assert!(server.get(&id(1)).unwrap().is_none());
-    }
-
-    #[test]
-    fn bad_example_a_damaged_key_file_is_refused() {
-        let zeros = "0".repeat(64);
-        let ones = "1".repeat(64);
-        for text in [
-            String::new(),
-            "k1\n".to_owned(),
-            "k1 abcd\n".to_owned(),
-            format!("K1 {zeros}\n"),
-            format!("k1 {zeros}\nk1 {ones}\n"),
-            format!("k1 {}\n", "zz".repeat(32)),
-        ] {
-            assert!(parse_master(&text).is_err(), "{text}");
-        }
-        assert!(parse_master(&format!("k1 {}\n", "ab".repeat(32))).is_ok());
-        assert!(parse_log("abcd\n").is_err());
-    }
-
-    #[test]
-    fn keys_never_show_in_debug_output() {
-        let folder = tempfile::tempdir().unwrap();
-        let ring = KeyRing::open_or_create(folder.path()).unwrap();
-        let key = ring.newest().unwrap();
-        let shown = format!("{ring:?} {key:?} {:?}", ring.log_key());
-        let hex = to_hex(key.bytes());
-        assert!(!shown.contains(hex.as_str()));
-        assert!(shown.contains("<hidden>"));
-    }
-
-    #[test]
-    fn the_signing_key_signs_and_checks_in_a_way_that_depends_on_every_byte() {
-        let key = SigningKey::generate().unwrap();
-        let signature = key.sign(&[b"a", b"bc"]).unwrap();
-        assert!(key.verify(&[b"abc"], &signature));
-        assert!(!key.verify(&[b"xyz"], &signature));
-        assert!(
-            !SigningKey::generate()
-                .unwrap()
-                .verify(&[b"abc"], &signature)
-        );
-    }
-
-    #[cfg(unix)]
-    #[test]
-    fn bad_example_a_key_file_others_can_read_is_refused() {
-        use std::os::unix::fs::PermissionsExt as _;
-        let folder = tempfile::tempdir().unwrap();
-        KeyRing::open_or_create(folder.path()).unwrap();
-        for name in [MASTER_KEY_FILE, LOG_FILE] {
-            let path = folder.path().join(name);
-            assert_eq!(
-                fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-                0o600
-            );
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o644)).unwrap();
-            assert!(KeyRing::open_or_create(folder.path()).is_err());
-            fs::set_permissions(&path, fs::Permissions::from_mode(0o600)).unwrap();
-        }
-    }
-}
+#[path = "tests/keys.rs"]
+mod tests;

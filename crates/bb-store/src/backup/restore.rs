@@ -20,12 +20,13 @@ use std::sync::Arc;
 
 use bb_app::access::PolicyStore as _;
 use bb_app::auth::{AuthStore as _, OAuthStore as _, SecondStepStore as _, SecurityEvent};
-use bb_app::backups::record_backup_run;
+use bb_app::backups::{backup_form_of, record_backup_run};
 use bb_app::people::switch_off_in;
 use bb_app::ports::ChangeStore;
 use bb_app::privacy::removal::{NotPrepared, prepare_removal, remove_in};
 use bb_app::privacy::replay::Asked;
 use bb_core::backup::DatabaseKind;
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::manifest::{BackupProblem, KnownMigration, Manifest};
 use bb_core::backup::member::{self, MemberName};
 use bb_core::backup::name::{BackupName, Purpose};
@@ -41,7 +42,7 @@ use bb_policy::guards::ensure_a_manager_remains;
 use jiff::Timestamp;
 use sea_query::{Expr, ExprTrait as _, Query};
 
-use super::work::new_folder;
+use super::work::WorkFolder;
 use super::{BackupPlaces, CreatedBackup, archive, files_below, fill, io, seal};
 use crate::anchor::{Anchored, LogSeal};
 use crate::auth::AuthStorage;
@@ -143,6 +144,8 @@ pub struct RestoreReport {
     pub lost: Option<(i64, i64)>,
     /// What checking the restored security log found.
     pub log: Verification,
+    /// Whether the restored settings encrypt backups.
+    pub form: BackupForm,
 }
 
 /// Why a restore failed, and the backup of the present it made, if it got that far: restoring
@@ -171,9 +174,9 @@ pub async fn restore(
     input: RestoreInput<'_>,
     ids: &mut impl IdSource,
 ) -> Result<RestoreReport, RestoreFailure> {
-    let work = new_folder(&input.places.folder, "restore").map_err(early)?;
-    let result = run(&input, ids, &work).await;
-    let _ = std::fs::remove_dir_all(&work);
+    let work = WorkFolder::of_a_restore(&input.places.folder).map_err(early)?;
+    let result = run(&input, ids, work.path()).await;
+    work.remove_now();
     result
 }
 
@@ -311,9 +314,9 @@ pub(crate) async fn put_back_before_upgrade(
     now: Timestamp,
 ) -> Result<(), StoreError> {
     let target = RestoreTarget::of(database.clone()).await;
-    let work = new_folder(&places.folder, "restore")?;
-    let result = put_back_checked(archive, &target, places, now, &work).await;
-    let _ = std::fs::remove_dir_all(&work);
+    let work = WorkFolder::of_a_restore(&places.folder)?;
+    let result = put_back_checked(archive, &target, places, now, work.path()).await;
+    work.remove_now();
     result
 }
 
@@ -416,12 +419,12 @@ async fn finish(
     let lost = (present_head > backup_seq).then_some((backup_seq + 1, present_head));
     input.seal.restart(head, lost.unwrap_or((0, 0)))?;
     record(input, ids, restored, manifest, before, lost).await?;
+    let storage = AuthStorage::new(
+        restored.clone(),
+        Arc::clone(&input.places.keys),
+        input.seal.clone(),
+    );
     if replay.nobody_decides_roles {
-        let storage = AuthStorage::new(
-            restored.clone(),
-            Arc::clone(&input.places.keys),
-            input.seal.clone(),
-        );
         storage
             .append_security_log(&SecurityEvent {
                 time: input.now,
@@ -446,6 +449,7 @@ async fn finish(
         nobody_decides_roles: replay.nobody_decides_roles,
         lost,
         log,
+        form: backup_form_of(&storage).await?,
     })
 }
 

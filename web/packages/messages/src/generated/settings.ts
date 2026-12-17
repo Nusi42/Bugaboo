@@ -213,6 +213,9 @@ export const messages = {
   "setting.backups.daily.name": "Create a backup every day",
   "setting.backups.daily.help":
     "Bugaboo creates a backup at the quiet hour of the organization, in the night. Backups hold all the organization's data and its files, but no keys.",
+  "setting.backups.encrypted.name": "Encrypt backups",
+  "setting.backups.encrypted.help":
+    "An encrypted backup can be opened only with the keys of this installation. Without the key files, nobody can restore it.",
   "setting.backups.keep-daily.name": "Daily backups to keep",
   "setting.backups.keep-daily.help":
     "How many days keep their newest backup. A backup created by hand is kept for at least as many days. Older ones are deleted when the next backup is created.",

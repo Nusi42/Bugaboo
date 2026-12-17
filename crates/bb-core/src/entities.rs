@@ -32,6 +32,7 @@ crate::entities! {
     crate::access::StartingRolesMade,
     crate::access_key::AccessKey,
     crate::backup::run::BackupRun,
+    crate::backup::key_export::KeyExport,
     crate::document::Document,
     crate::document::DocumentVersion,
     crate::document::Folder,

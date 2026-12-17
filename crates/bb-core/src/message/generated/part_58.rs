@@ -432,6 +432,15 @@ pub fn issues_time_factor_not_a_factor(example: impl std::fmt::Display) -> Messa
     )
 }
 
+/// The message `keys.drop-needed`.
+#[must_use]
+pub fn keys_drop_needed(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-needed"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The message `notifications.file-lock-ended`.
 #[must_use]
 pub fn notifications_file_lock_ended(days: i64) -> Message {

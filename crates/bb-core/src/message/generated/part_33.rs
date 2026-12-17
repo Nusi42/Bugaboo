@@ -374,6 +374,15 @@ pub fn issues_time_factor_takes(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `keys.dropped`.
+#[must_use]
+pub fn keys_dropped(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.dropped"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The values of the message `layouts.section-named`, by name.
 #[derive(Clone, Copy)]
 pub struct LayoutsSectionNamed<'a> {

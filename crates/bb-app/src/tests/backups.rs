@@ -36,14 +36,14 @@ pub(crate) async fn create_backup_scenario(world: &World) -> Added {
 }
 
 /// A backup asked for with the button, and the jobs run as a server runs them.
-async fn backed_up(world: &World) -> Outcome {
+pub(super) async fn backed_up(world: &World) -> Outcome {
     create_backup_scenario(world).await?;
     run_jobs(world).await?;
     Ok(())
 }
 
 /// The list of backups, as the administrator sees it.
-async fn listed(world: &World) -> Result<Backups, AppError> {
+pub(super) async fn listed(world: &World) -> Result<Backups, AppError> {
     Ok(list_backups(
         &world.ctx(),
         ListBackupsQuery {

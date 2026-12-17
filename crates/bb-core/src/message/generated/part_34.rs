@@ -409,6 +409,15 @@ pub fn history_file_restored(values: HistoryFileRestored<'_>) -> Message {
     )
 }
 
+/// The message `keys.drop-in-use`.
+#[must_use]
+pub fn keys_drop_in_use(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-in-use"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The message `keys.import-server-running`.
 #[must_use]
 pub fn keys_import_server_running(path: impl std::fmt::Display) -> Message {

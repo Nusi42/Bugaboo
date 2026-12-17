@@ -146,6 +146,7 @@ pub(super) const EXAMPLES: &[Example] = &[
     Example::with("downloadOwnCertificate", &[Quirk::NamesAMissingThing]),
     Example::with("listBackups", &[Quirk::SessionOnly]),
     Example::with("createBackup", &[Quirk::SessionOnly]),
+    Example::with("changeBackupEncryption", &[Quirk::SessionOnly]),
     Example::route("acceptInvitation"),
     Example::route("lookUpInvitation"),
     Example::route("listInvitations"),

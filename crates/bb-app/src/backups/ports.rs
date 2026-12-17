@@ -1,9 +1,13 @@
 //! The ports of backups: the files (the server copies the database and the files and writes the
-//! archive) and the records of the backups (the store).
+//! archive) and the records of the backups (the store), with what it remembers of the keys that
+//! open them.
 
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::name::{BackupName, Purpose};
 use bb_core::backup::run::{BackupRun, CreatedFile};
 use bb_core::security_log::Digest;
+use bb_core::technical::TechnicalName;
+use bb_core::version::Version;
 use std::path::{Path, PathBuf};
 use std::task::Poll;
 
@@ -99,14 +103,20 @@ impl KeepLease<'_> {
 /// backups folder of the data folder.
 pub trait BackupFiles: Send + Sync {
     /// Creates a backup into the folder while people go on working (ADR-0046, decision 2); with
-    /// `keep`, the lease of the job that makes it is renewed while it works.
+    /// `keep`, the lease of the job that makes it is renewed while it works. A backup that cannot
+    /// be made in `form` is not made at all.
     fn create<'a>(
         &'a self,
         folder: Option<String>,
+        form: BackupForm,
         purpose: Purpose,
         now: Timestamp,
         keep: Option<KeepLease<'a>>,
     ) -> BoxFuture<'a, std::io::Result<CreatedFile>>;
+
+    /// Writes `form` into the file of the data folder that the backup before an upgrade reads
+    /// (ADR-0046); nothing is written when the file says it already.
+    fn remember_form(&self, form: BackupForm) -> BoxFuture<'_, std::io::Result<()>>;
 
     /// The backups whose names Bugaboo reads, newest first: those in the folder and, when it names
     /// another one, those in the backups folder of the data folder too, each file once.
@@ -147,10 +157,15 @@ impl BackupFiles for NoBackupFiles {
     fn create<'a>(
         &'a self,
         _folder: Option<String>,
+        _form: BackupForm,
         _purpose: Purpose,
         _now: Timestamp,
         _keep: Option<KeepLease<'a>>,
     ) -> BoxFuture<'a, std::io::Result<CreatedFile>> {
+        Box::pin(async { none() })
+    }
+
+    fn remember_form(&self, _form: BackupForm) -> BoxFuture<'_, std::io::Result<()>> {
         Box::pin(async { none() })
     }
 
@@ -171,11 +186,16 @@ impl BackupFiles for NoBackupFiles {
     }
 }
 
-/// What the use cases of backups need from storage: the records of the backups (migration 54).
+/// What the use cases of backups need from storage: the records of the backups (migration 54),
+/// and which keys were exported (migration 88).
 pub trait BackupStore: ChangeStore + 'static {
     reads! {
         /// The newest `limit` records of backups created and restored, newest first.
         fn backup_runs(limit: u64) -> Vec<BackupRun>;
+        /// When the newest master key of the installation was exported; `None` when it never was.
+        fn newest_key_exported_at() -> Option<Timestamp>;
+        /// The version of the setting of the encryption: 0 until its first change.
+        fn backup_encryption_version() -> i64;
     }
 
     writes! {
@@ -184,6 +204,13 @@ pub trait BackupStore: ChangeStore + 'static {
         /// Holds the asks for a backup until the end of the change: two asks at the same moment
         /// cannot both find no backup asked for that is not made yet.
         fn lock_backup_asks() -> ();
+        /// Remembers that the master key with this ID was exported at `at`.
+        fn put_key_export(key: &TechnicalName, at: Timestamp) -> ();
+        /// Forgets the export of a master key that was dropped.
+        fn forget_key_export(key: &TechnicalName) -> ();
+        /// Counts the version of the setting of the encryption up; `false` when it is not at
+        /// `version`.
+        fn count_backup_encryption_up(version: Version) -> bool;
     }
 }
 

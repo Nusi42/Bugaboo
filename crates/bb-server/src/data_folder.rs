@@ -57,6 +57,8 @@ const PRIVACY: &str = bb_core::data_folder::PRIVACY_FOLDER;
 const REPLAY_LIST: &str = bb_core::data_folder::REPLAY_LIST_FILE;
 const SERVER_LOCK: &str = "server.lock";
 const VERSION_FILE: &str = bb_core::data_folder::VERSION_FILE;
+/// Whether backups are encrypted ([`crate::backup_form`]).
+const BACKUP_FORM_FILE: &str = bb_core::data_folder::BACKUP_FORM_FILE;
 /// The folders `prepare` makes inside the data folder.
 pub(crate) const SUB_FOLDERS: [&str; 6] = [FILES, EXPORTS, KEYS, BACKUPS, TLS, LOGS];
 /// What the built-in database (SQLite) keeps next to its file.
@@ -210,6 +212,11 @@ impl DataFolder {
         self.root.join(VERSION_FILE)
     }
 
+    /// The file that says whether backups are encrypted ([`crate::backup_form`]).
+    pub(crate) fn backup_form_file(&self) -> PathBuf {
+        self.root.join(BACKUP_FORM_FILE)
+    }
+
     /// The replay list (ADR-0044, decision 8).
     pub(crate) fn replay_list(&self) -> PathBuf {
         self.root.join(PRIVACY).join(REPLAY_LIST)
@@ -247,6 +254,7 @@ impl DataFolder {
         files.push(self.setup_code_file());
         files.push(self.root.join(SERVER_LOCK));
         files.push(self.version_file());
+        files.push(self.backup_form_file());
         // A link is not Bugaboo's file, whatever it points to: `symlink_metadata` does not follow.
         files.retain(|file| std::fs::symlink_metadata(file).is_ok_and(|data| data.is_file()));
         files

@@ -26,7 +26,7 @@ use super::layouts_http::{AN_EDITOR, LAYOUTS, LOCKS, customize};
 const AHEAD: i64 = 50;
 
 /// The routes of the API description that take a `version`, by operation ID: the rows of the table.
-const VERSIONED: [&str; 71] = [
+const VERSIONED: [&str; 72] = [
     "deleteIssue",
     "acceptWarning",
     "setTimeFactor",
@@ -46,6 +46,7 @@ const VERSIONED: [&str; 71] = [
     "endWorkDay",
     "changeSignUpPolicy",
     "changeVirusCheck",
+    "changeBackupEncryption",
     "changeMySetting",
     "saveComment",
     "changeField",
@@ -220,6 +221,15 @@ async fn prepare_settings(id: &str, ada: &mut Browser) -> Result<Save, Failure> 
                 "/api/v1/admin/virus-check".to_owned(),
                 json!({"address": ""}),
                 &now["version"],
+            )
+        }
+        "changeBackupEncryption" => {
+            let now = read(ada, "/api/v1/admin/backups").await?;
+            Save::new(
+                "PUT",
+                "/api/v1/admin/backups/encryption".to_owned(),
+                json!({"encrypted": false}),
+                &now["encryption"]["version"],
             )
         }
         "changeMySetting" => {

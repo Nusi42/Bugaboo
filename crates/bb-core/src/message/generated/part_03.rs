@@ -29,6 +29,9 @@ pub const ASSISTANT_LABEL: MessageKey = MessageKey::new("assistant.label");
 /// The message `cli.about.service`.
 pub const CLI_ABOUT_SERVICE: MessageKey = MessageKey::new("cli.about.service");
 
+/// The message `cli.help.keys-drop-confirm`.
+pub const CLI_HELP_KEYS_DROP_CONFIRM: MessageKey = MessageKey::new("cli.help.keys-drop-confirm");
+
 /// The message `cli.help.sample-start`.
 pub const CLI_HELP_SAMPLE_START: MessageKey = MessageKey::new("cli.help.sample-start");
 
