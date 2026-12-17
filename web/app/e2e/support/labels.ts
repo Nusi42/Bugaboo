@@ -53,27 +53,36 @@ export async function addTag(within: Page | Locator, name: string): Promise<void
   await add.click();
 }
 
-/** Makes a label and puts it on an issue, as an administrator does through the API. */
-export async function putNewLabelOn(server: Instance, issue: string, name: string): Promise<void> {
-  const admin = await signedInAdmin(server);
-  const label = await createLabel(admin, name);
+/** Puts the label with the ID `label` on an issue, as an administrator does through the API. */
+export async function labelIssue(admin: ApiSession, issue: string, label: string): Promise<void> {
   dataOf(
     await admin.client.POST("/api/v1/issues/{issue}/labels", {
       params: { path: { issue } },
       body: { label },
     }),
   );
-  await admin.dispose();
 }
 
 /** Puts a tag on an issue, which makes the tag, as an administrator does through the API. */
-export async function putTagOn(server: Instance, issue: string, name: string): Promise<void> {
-  const admin = await signedInAdmin(server);
+export async function tagIssue(admin: ApiSession, issue: string, name: string): Promise<void> {
   dataOf(
     await admin.client.POST("/api/v1/issues/{issue}/tags", {
       params: { path: { issue } },
       body: { name },
     }),
   );
+}
+
+/** Makes a label and puts it on an issue, signed in as an administrator for it. */
+export async function putNewLabelOn(server: Instance, issue: string, name: string): Promise<void> {
+  const admin = await signedInAdmin(server);
+  await labelIssue(admin, issue, await createLabel(admin, name));
+  await admin.dispose();
+}
+
+/** Puts a tag on an issue, signed in as an administrator for it. */
+export async function putTagOn(server: Instance, issue: string, name: string): Promise<void> {
+  const admin = await signedInAdmin(server);
+  await tagIssue(admin, issue, name);
   await admin.dispose();
 }

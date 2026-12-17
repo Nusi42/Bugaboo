@@ -1,6 +1,7 @@
 import { dataOf } from "@bugaboo/api-client";
 
 import { versionOf, type MadeIssue } from "./issues.ts";
+import { labelIssue, tagIssue } from "./labels.ts";
 import { comment } from "./notifications.ts";
 import { idOf, type People } from "./readme-company.ts";
 import {
@@ -108,14 +109,11 @@ async function workOn(shop: Workshop, job: Job, issue: MadeIssue): Promise<void>
     }),
   );
   if (job.label !== undefined) {
-    await admin.client.POST("/api/v1/issues/{issue}/labels", {
-      ...path,
-      body: { label: known(shop.ways.labels, job.label) },
-    });
+    await labelIssue(admin, issue.key, known(shop.ways.labels, job.label));
   }
   await inOrder(
     (job.tags ?? []).map((name) => async () => {
-      await admin.client.POST("/api/v1/issues/{issue}/tags", { ...path, body: { name } });
+      await tagIssue(admin, issue.key, name);
     }),
   );
 }

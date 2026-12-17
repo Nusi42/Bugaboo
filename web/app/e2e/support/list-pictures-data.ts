@@ -1,7 +1,7 @@
 import { signedInAdmin } from "./access.ts";
 import { bob, signInThroughApi, ownId } from "./accounts.ts";
 import { assignTo, issueOf, prepareManyWeb, versionOf } from "./issues.ts";
-import { createLabel } from "./labels.ts";
+import { createLabel, labelIssue } from "./labels.ts";
 import { prepareLook } from "./list-look.ts";
 import { type Instance } from "./server.ts";
 import { inOrder } from "./sequence.ts";
@@ -24,11 +24,7 @@ export async function prepareFull(server: Instance): Promise<void> {
         ["passkey", passkey],
       ] as const
     ).map(([name, issue]) => async () => {
-      const label = await createLabel(admin, name);
-      await admin.client.POST("/api/v1/issues/{issue}/labels", {
-        params: { path: { issue: issue.key } },
-        body: { label },
-      });
+      await labelIssue(admin, issue.key, await createLabel(admin, name));
     }),
   );
   await teamMember.dispose();
