@@ -4,10 +4,18 @@ The lead updates this file after every step (builder started, report in, review 
 
 ## Now
 
-- **Milestone:** none is being built. M11, documents, is done (approved on 2026-12-17, plan in `docs/milestones/M11/`). M12, teams, integrations and AI 1.0, is planned in [`milestones/M12/`](milestones/M12/README.md); its sixteen questions wait for the maintainer.
+- **Milestone:** M12, teams, integrations and AI 1.0 ([plan](milestones/M12/README.md)), wave 0. The maintainer took every recommendation of M12-Q1 to Q16 on 2026-12-17.
 - **Done:** M0 to M11 (`m0-done` to `m11-done`; M11 tagged on 2026-12-17). Version 0.7.0 (ADR-0040: 178 of 225 features make the minor number 7), GitHub release `v0.7.0` published on 2026-12-17 with five files and one signature, after the try-out of the install on a clean Windows and a clean Linux passed. The M11 review page is published (link outside the repository).
 - **The exit of M11 (2026-12-17):** the maintainer took all recommended answers. A backup made by hand stays as many days as daily backups are kept (M10-F242, ADR-0046). The calendar month of the biggest project on PostgreSQL is an accepted known gap: 301.6 ms against 300, at most 400 (M10-F245). Documents in the load driver wait for the next release (M10-F238). vite is at 8.3.7 for an advisory. In the last full run 28 browser tests failed while the computer was busy; all passed in the reruns, 12 of them only in the second, because their servers started at the same moment and needed more than 30 seconds.
 - **`main`:** fast-forwarded to the last green `WIN1`.
+
+## Work packages (M12)
+
+| WP | Name | State | Folder / branch | Notes |
+|----|------|-------|-----------------|-------|
+| WP-01 | Decision records, words and the answers | building (since 2026-12-17) | `win1` / `WIN1` | Wave 0; docs only |
+| WP-02 | Tests that do not fail by chance | building (since 2026-12-17) | `win2` / `WIN2` | Wave 0; Opus |
+| WP-03 | Small leftovers of the screens | building (since 2026-12-17) | `win3` / `WIN3` | Wave 0; Sonnet |
 
 ## Work packages (M10)
 
@@ -109,7 +117,7 @@ Recorded with their target package in the follow-up tables of the milestone fold
 
 ## Next action
 
-Wait for the maintainer's answers to M12-Q1 to Q16 (plan page published on 2026-12-17, link outside the repository). Then write the answers into the plan and the records (WP-01), write the package files, and start WP-02 and WP-03. The open points are in [`milestones/M10/follow-ups.md`](milestones/M10/follow-ups.md) and, from before, in the follow-ups of the earlier milestones.
+Builders work on WP-02 (`win2`) and WP-03 (`win3`); the lead writes WP-01 (the records, the words, the frames, the package files of wave 1). Then review and land WP-02 and WP-03, and start wave 1. The open points are in [`milestones/M10/follow-ups.md`](milestones/M10/follow-ups.md) and, from before, in the follow-ups of the earlier milestones.
 
 The repository is public on GitHub, with GitHub Actions switched off and private reporting of security problems switched on (`SECURITY.md`). Before the push, every folder moved onto the one rewrite of the history; the old history is kept outside the repository. The push of a whole history reads every version of every file, so one old made-up example that a later rule reads as a profile path is listed as an old version in `tools/checks/private-exemptions.toml`.
 
