@@ -5,14 +5,13 @@ import { ada } from "./support/accounts.ts";
 import { signedInAdmin } from "./support/access.ts";
 import {
   agentWorkOf,
-  agentWorkRead,
+  changeWorkUnderTheAnswer,
   firstWorkOf,
   handOverOne,
   createAgent,
   openDetails,
   openHandOver,
   openWindow,
-  changeWorkBehindTheScreen,
   putScene,
   tickTwo,
   workByAgent,
@@ -236,10 +235,9 @@ test("ai_34 an answer to work that changed meanwhile reads the work again and ca
   await signIn(page, ada);
   await page.goto(issueAddress(issue.key));
   await expect(page.getByText("Which phone?")).toBeVisible();
-  changeWorkBehindTheScreen(server, work);
+  const { readAgain } = await changeWorkUnderTheAnswer(page, server, work, issue.key);
   const answer = page.getByLabel(t("agent-work.question-answer"), { exact: true });
   await answer.fill("An old one");
-  const readAgain = agentWorkRead(page, issue.key);
   await page.getByRole("button", { name: t("agent-work.question-send"), exact: true }).click();
   // The refusal is said, the work is read again, and the same answer goes through on the new version
   // once the page has it (sent before, it would go on the old version once more).

@@ -8,11 +8,8 @@ import { ownId } from "./accounts.ts";
 import { handOverOne, putScene, type WorkScene } from "./agent-work.ts";
 import { type AgentsScene } from "./agents-scene.ts";
 import { createIssue } from "./issues.ts";
-import { stored } from "./runs.ts";
+import { databaseFile, stored } from "./runs.ts";
 import type { Instance } from "./server.ts";
-
-/** The file the program keeps its data in. */
-const databaseFile = "bugaboo.db";
 
 /** The plan of the piece of work that waits for *Approve plan*. */
 const PLAN = "1. Find the check\n2. Cut the lifetime of a reset link\n3. Add a test";

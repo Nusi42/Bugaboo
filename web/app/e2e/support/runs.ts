@@ -12,7 +12,7 @@ import { inOrder } from "./sequence.ts";
 import type { Instance } from "./server.ts";
 
 /** The file the program keeps its data in. */
-const databaseFile = "bugaboo.db";
+export const databaseFile = "bugaboo.db";
 const MICROSECONDS = 1000;
 const UUID_SEVEN_VARIANT = 0x80;
 

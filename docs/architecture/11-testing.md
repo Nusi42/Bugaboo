@@ -653,6 +653,7 @@ A test that is right on a quiet computer can lose a race in the full run, where 
 
 - **Before it stops the page's clock** (`page.clock.pauseAt`, `page.clock.setFixedTime`), it waits until the screen it tests has drawn. The page reads its data on timers, and a stopped clock holds them back (`access-key-day.spec.ts`).
 - **Before a second window reads**, it waits until the first window shows that the change is stored, not only that the text is on screen (`concurrent/locks.spec.ts`: the watcher reloads only after *Save mine* is saved).
+- **Before it changes something behind the back of the page**, it waits until the page can no longer hear of it by itself: a page that still loads may read the same thing twice (`changeWorkUnderTheAnswer` in `support/agent-work-changed.ts` changes the work while the answer is on its way).
 
 No retry and no longer timeout is added to hide a race; the fix is the missing wait.
 

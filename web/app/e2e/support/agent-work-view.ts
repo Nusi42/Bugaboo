@@ -5,7 +5,6 @@ import { part } from "../../../packages/ui/src/tokens.ts";
 import { waitUntilStill } from "./agent-work-still.ts";
 import { issueMoreOf } from "./layout.ts";
 import { partIn } from "./parts.ts";
-import { answerTo } from "./sequence.ts";
 
 /**
  * Opens *More* of the issue and chooses *Hand over to an agent*; the window it opens. *More* is the
@@ -34,9 +33,4 @@ export async function showsTheAgentWork(page: Page, text: string): Promise<void>
       node.scrollIntoView({ block: "start" });
     });
   await expect(page.getByText(text).first()).toBeInViewport();
-}
-
-/** The next read of the agent work of an issue that the page makes, as it does again after a refusal. */
-export function agentWorkRead(page: Page, issue: string): Promise<unknown> {
-  return answerTo(page, "GET", `/api/v1/issues/${issue}/agent-work`);
 }

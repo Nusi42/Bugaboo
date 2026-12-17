@@ -7,16 +7,15 @@ import { t } from "@bugaboo/messages";
 import { expect, type Locator, type Page } from "@playwright/test";
 
 import type { ApiSession } from "./api.ts";
-import { stored } from "./runs.ts";
+import { databaseFile, stored } from "./runs.ts";
 import type { Instance } from "./server.ts";
 
-/** The file the program keeps its data in. */
-const databaseFile = "bugaboo.db";
 const MICROSECONDS = 1000;
 
 export { tickTwo } from "./labels.ts";
 export { prepareWebWithAgents } from "./agents-scene.ts";
-export { agentWorkRead, openHandOver, showsTheAgentWork } from "./agent-work-view.ts";
+export { changeWorkUnderTheAnswer } from "./agent-work-changed.ts";
+export { openHandOver, showsTheAgentWork } from "./agent-work-view.ts";
 
 /** Makes an agent of the person who is signed in, through the API; its ID. */
 export async function createAgent(admin: ApiSession, name: string): Promise<string> {
@@ -266,14 +265,3 @@ export async function openDetails(page: Page): Promise<void> {
 }
 
 export { readyForReview } from "./agent-work-ready.ts";
-
-/** Counts the version of a piece of work up, as if somebody else answered it meanwhile. */
-export function changeWorkBehindTheScreen(server: Instance, work: string): void {
-  const database = new DatabaseSync(join(server.dataDir, databaseFile));
-  try {
-    database.exec("PRAGMA busy_timeout = 30000");
-    database.prepare("UPDATE issue_work SET version = version + 1 WHERE id = ?").run(stored(work));
-  } finally {
-    database.close();
-  }
-}

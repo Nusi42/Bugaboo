@@ -1,10 +1,8 @@
 import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 
+import { databaseFile } from "./runs.ts";
 import type { Instance } from "./server.ts";
-
-/** The file the program keeps its data in. */
-const databaseFile = "bugaboo.db";
 
 /**
  * Writes the text of a saved search the way it was stored before D3 (the old language, with no
