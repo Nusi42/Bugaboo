@@ -97,6 +97,8 @@ test("ops_07 the daily backup is switched on and off on the page", async ({ page
   const was = await daily.isChecked();
   await page.getByText(t("setting.backups.daily.name"), { exact: true }).click();
   await expect(daily).toBeChecked({ checked: !was });
+  // The switch turns at once; reading the page again before the answer of the server would cut the save.
+  await expect(page.getByText(t("save.saved"), { exact: true })).toBeVisible();
   await page.reload();
   await expect(daily).toBeChecked({ checked: !was });
   await expect(page.getByText(t("setting.backups.keep-daily.name"), { exact: true })).toBeVisible();
