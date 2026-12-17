@@ -13,9 +13,13 @@ The lead updates this file after every step (builder started, report in, review 
 
 | WP | Name | State | Folder / branch | Notes |
 |----|------|-------|-----------------|-------|
-| WP-01 | Decision records, words and the answers | building (since 2026-12-17) | `win1` / `WIN1` | Wave 0; docs only |
+| WP-01 | Decision records, words and the answers | done (2026-12-17; one review round) | `win1` / `WIN1` | Wave 0; docs only; ADR-0053, ADR-0054, ADR-0055 |
 | WP-02 | Tests that do not fail by chance | building (since 2026-12-17) | `win2` / `WIN2` | Wave 0; Opus |
 | WP-03 | Small leftovers of the screens | building (since 2026-12-17) | `win3` / `WIN3` | Wave 0; Sonnet |
+| WP-04 | Restricted issues on the server | ready | `win2` / `WIN2` | Wave 1; Opus; migration 85; starts when WP-02 has landed |
+| WP-05 | Company sign-in on the server | ready | `win3` / `WIN3` | Wave 1; Opus; migration 86; starts when WP-03 has landed |
+| WP-06 | Agents of the organization | building (since 2026-12-17) | `win4` / `WIN4` | Wave 1; Opus; migration 87 |
+| WP-07 | Encrypted backups | building (since 2026-12-17) | `win5` / `WIN5` | Wave 1; Opus; migration 88 if needed |
 
 ## Work packages (M10)
 
@@ -117,7 +121,7 @@ Recorded with their target package in the follow-up tables of the milestone fold
 
 ## Next action
 
-Builders work on WP-02 (`win2`) and WP-03 (`win3`); the lead writes WP-01 (the records, the words, the frames, the package files of wave 1). Then review and land WP-02 and WP-03, and start wave 1. The open points are in [`milestones/M10/follow-ups.md`](milestones/M10/follow-ups.md) and, from before, in the follow-ups of the earlier milestones.
+Builders work on WP-02 (`win2`), WP-03 (`win3`), WP-06 (`win4`) and WP-07 (`win5`). Review and land WP-02 and WP-03, then start WP-04 in `win2` and WP-05 in `win3`. The open points are in [`milestones/M10/follow-ups.md`](milestones/M10/follow-ups.md) and, from before, in the follow-ups of the earlier milestones.
 
 The repository is public on GitHub, with GitHub Actions switched off and private reporting of security problems switched on (`SECURITY.md`). Before the push, every folder moved onto the one rewrite of the history; the old history is kept outside the repository. The push of a whole history reads every version of every file, so one old made-up example that a later rule reads as a profile path is listed as an old version in `tools/checks/private-exemptions.toml`.
 
