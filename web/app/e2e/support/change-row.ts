@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page } from "@playwright/test";
 
+import { expectAllRead } from "./checks.ts";
 import { openIssueWithDetails } from "./flows.ts";
 import { issuePageLandmarks, type ScreenLandmarks } from "./landmarks.ts";
 import { detailRow } from "./parts.ts";
@@ -53,6 +54,8 @@ export const NOT_FOLLOWED = "WEB-3";
 export async function openIssue(page: Page, issue: string): Promise<void> {
   await openIssueWithDetails(page, issue);
   await expect(page.locator('[data-part="history.entry"]').first()).toBeVisible();
+  // The network is also idle in a pause between two reads, so the parts that wait for theirs are asked first.
+  await expectAllRead(page);
   await page.waitForLoadState("networkidle");
 }
 
