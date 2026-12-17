@@ -373,6 +373,17 @@ impl Database {
         self.migrate_through(ALL, last, now).await
     }
 
+    /// Starts a transaction that looks at or changes the schema, after every other program that
+    /// migrates this database now ([`while_others_migrate`]).
+    async fn begin_migrating(&self) -> Result<Transaction, StoreError> {
+        while_others_migrate(
+            || self.begin(),
+            // A record that cannot be read is not made yet: nothing was applied.
+            || async { self.applied_migrations().await.map_or(0, |list| list.len()) },
+        )
+        .await
+    }
+
     /// Applies the migrations of `list` up to number `last`, one transaction each.
     async fn migrate_through(
         &self,
@@ -383,7 +394,7 @@ impl Database {
         let mut done = Vec::new();
         loop {
             // One transaction for each migration, so a failure keeps the ones before it.
-            let mut transaction = self.begin().await?;
+            let mut transaction = self.begin_migrating().await?;
             let applied = apply_next(
                 &mut transaction,
                 migrations,
@@ -396,6 +407,36 @@ impl Database {
                 Some(version) => done.push(version),
                 None => return Ok(done),
             }
+        }
+    }
+}
+
+/// Tries `begin` again when the database stayed busy, for as long as the number of migrations
+/// `recorded` grows.
+///
+/// A program that migrates a SQLite file takes the write lock again right after each migration, and
+/// SQLite asks for the lock only now and then, so another one may be passed by until all are
+/// applied: longer than the busy timeout, which is meant for one change. PostgreSQL lets them in
+/// by turns (the advisory lock) and never answers busy.
+async fn while_others_migrate<T, Begun, Recorded>(
+    begin: impl Fn() -> Begun,
+    recorded: impl Fn() -> Recorded,
+) -> Result<T, StoreError>
+where
+    Begun: Future<Output = Result<T, StoreError>>,
+    Recorded: Future<Output = usize>,
+{
+    let mut known = 0;
+    loop {
+        match begin().await {
+            Err(StoreError::Busy) => {
+                let now = recorded().await;
+                if now <= known {
+                    return Err(StoreError::Busy);
+                }
+                known = now;
+            }
+            other => return other,
         }
     }
 }

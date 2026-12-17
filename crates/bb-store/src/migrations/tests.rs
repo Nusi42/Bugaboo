@@ -434,6 +434,34 @@ async fn two_processes_migrating_at_once_apply_each_migration_once() -> TestResu
     .await
 }
 
+/// A program that found the database busy waits on while another one applies migrations, however
+/// long they take together, and gives up once the other one no longer gets on.
+#[tokio::test]
+async fn a_program_waits_only_while_another_goes_on_migrating() {
+    /// How often the lock was asked for, and what came of it, when the migrations recorded at each
+    /// busy answer are `recorded` and the lock is free after `busy` such answers.
+    async fn asked(busy: usize, recorded: &[usize]) -> (usize, bool) {
+        let tries = std::cell::Cell::new(0);
+        let begun = while_others_migrate(
+            || {
+                tries.set(tries.get() + 1);
+                std::future::ready(if tries.get() <= busy {
+                    Err(StoreError::Busy)
+                } else {
+                    Ok(())
+                })
+            },
+            || std::future::ready(recorded[tries.get() - 1]),
+        )
+        .await;
+        (tries.get(), begun.is_ok())
+    }
+    assert_eq!(asked(0, &[]).await, (1, true), "nobody else migrates");
+    assert_eq!(asked(3, &[5, 9, 10]).await, (4, true), "the other goes on");
+    assert_eq!(asked(9, &[5, 9, 9]).await, (3, false), "the other stopped");
+    assert_eq!(asked(9, &[0]).await, (1, false), "no migration was applied");
+}
+
 #[tokio::test]
 async fn the_schema_state_is_older_current_or_newer_than_the_program() -> TestResult {
     each_database("the_schema_state", async |db| {
