@@ -14,17 +14,6 @@ export async function createLabel(admin: ApiSession, name: string): Promise<stri
   return dataOf(await admin.client.POST("/api/v1/labels", { body: { name } })).id;
 }
 
-/** The ID of the label with this name. */
-export async function labelIdOf(admin: ApiSession, name: string): Promise<string> {
-  const found = dataOf(await admin.client.GET("/api/v1/labels")).items.find(
-    (label) => label.name === name,
-  );
-  if (found?.id === undefined || found.id === null) {
-    throw new TypeError(`The server has no label ${name}.`);
-  }
-  return found.id;
-}
-
 /** Opens the details of the issue where they sit behind *All details* (a smaller screen). */
 export async function showDetails(page: Page): Promise<void> {
   if (layoutOf(page) !== "computer") {
@@ -64,12 +53,27 @@ export async function addTag(within: Page | Locator, name: string): Promise<void
   await add.click();
 }
 
-/** Puts a label that exists on an issue, as an administrator does through the API. */
-export async function putLabelOn(server: Instance, issue: string, label: string): Promise<void> {
+/** Makes a label and puts it on an issue, as an administrator does through the API. */
+export async function putNewLabelOn(server: Instance, issue: string, name: string): Promise<void> {
   const admin = await signedInAdmin(server);
-  await admin.client.POST("/api/v1/issues/{issue}/labels", {
-    params: { path: { issue } },
-    body: { label: await labelIdOf(admin, label) },
-  });
+  const label = await createLabel(admin, name);
+  dataOf(
+    await admin.client.POST("/api/v1/issues/{issue}/labels", {
+      params: { path: { issue } },
+      body: { label },
+    }),
+  );
+  await admin.dispose();
+}
+
+/** Puts a tag on an issue, which makes the tag, as an administrator does through the API. */
+export async function putTagOn(server: Instance, issue: string, name: string): Promise<void> {
+  const admin = await signedInAdmin(server);
+  dataOf(
+    await admin.client.POST("/api/v1/issues/{issue}/tags", {
+      params: { path: { issue } },
+      body: { name },
+    }),
+  );
   await admin.dispose();
 }

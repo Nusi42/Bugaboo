@@ -7,7 +7,7 @@ import { expect, refusal, test } from "./support/fixtures.ts";
 import { signIn } from "./support/flows.ts";
 import { itemArea } from "./support/layout.ts";
 import { detailRow, expectStatus, issueNote, prepareWeb, startWorking } from "./support/issues.ts";
-import { addTag, putLabelOn, showDetails } from "./support/labels.ts";
+import { addTag, putNewLabelOn, putTagOn, showDetails } from "./support/labels.ts";
 import { issueAddress, paths } from "../src/shared/paths.ts";
 
 // Labels and tags (TAG-01, TAG-02, TAG-03, M3 WP-08): the page of the people who look after them,
@@ -139,14 +139,14 @@ test("tag_03 renaming a label shows which issues change before it is saved", asy
   page,
   server,
 }) => {
-  await putLabelOn(server, "WEB-1", "frontend");
+  await putNewLabelOn(server, "WEB-1", "backend");
   await signIn(page, ada);
   await page.goto(paths.labels);
   await listNamed(page, t("labels.labels-search"))
-    .getByRole("button", { name: "frontend", exact: true })
+    .getByRole("button", { name: "backend", exact: true })
     .click();
-  const panel = itemArea(page, "frontend");
-  await panel.getByLabel(t("labels.field-name"), { exact: true }).fill("front end");
+  const panel = itemArea(page, "backend");
+  await panel.getByLabel(t("labels.field-name"), { exact: true }).fill("back end");
   await panel.getByRole("button", { name: t("labels.show-changes"), exact: true }).click();
   await expect(panel.getByText(t("preview.summary", { changed: 1, skipped: 0 }))).toBeVisible();
   await expect(panel.getByText("WEB-1", { exact: true })).toBeVisible();
@@ -155,11 +155,13 @@ test("tag_03 renaming a label shows which issues change before it is saved", asy
   await expect(page.getByText(t("save.saved"), { exact: true })).toBeVisible();
   await page.goto(paths.labels);
   await expect(
-    listNamed(page, t("labels.labels-search")).getByRole("button", { name: "front end" }),
+    listNamed(page, t("labels.labels-search")).getByRole("button", { name: "back end" }),
   ).toBeVisible();
 });
 
-test("tag_02 the page of labels and tags is good in every theme", async ({ page }) => {
+test("tag_02 the page of labels and tags is good in every theme", async ({ page, server }) => {
+  // The list of tags shows once there is a tag.
+  await putTagOn(server, "WEB-1", "listed");
   await signIn(page, ada);
   await page.goto(paths.labels);
   await expect(listNamed(page, t("labels.tags-search"))).toBeVisible();
