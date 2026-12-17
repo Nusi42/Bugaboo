@@ -323,8 +323,9 @@ M12 adds sign-in through a company's provider ([ADR-0053](../adr/0053-company-si
 
 | STRIDE | Threat | Mitigation | Proven by |
 |--------|--------|------------|-----------|
-| Spoofing | Somebody takes over an account through a company account with the same e-mail address, a made-up or replayed answer of the provider, or an answer meant for another browser (AUTH-04) | A person is known by issuer and subject; linking needs the old sign-in or an invitation; PKCE, state and nonce, each once, for ten minutes and one browser; signature, issuer, audience and times checked by one library, public-key algorithms only (ADR-0053, decisions 1 to 3) | the tests of M12 WP-05 (planned) |
+| Spoofing | Somebody takes over an account through a company account with the same e-mail address, a made-up or replayed answer of the provider, or an answer meant for another browser (AUTH-04) | A person is known by issuer and subject; linking needs the old sign-in and the password again, or an invitation; PKCE, state and nonce, each once, for ten minutes and one browser; signature, issuer, audience and times checked by one library, public-key algorithms only (ADR-0053, decisions 1 to 3) | the tests of M12 WP-05 (planned) |
 | Elevation of privilege | Whoever manages groups at the provider makes themselves an administrator here (AUTH-04) | Pairing a group with such a role needs a second look and the password, every change of a membership is in the security log, and the last administrator stays (ADR-0053, decisions 5 and 6) | SEC-MATRIX, ARCH-EVENTS; the tests of M12 WP-05 (planned) |
+| Elevation of privilege | Somebody removed at the provider goes on with the password they still have here (AUTH-04) | *Company account only*, or *Switch off*; the settings page says it beside the switch. Accepted where both ways stay (ADR-0053, decision 8) | the tests of M12 WP-05 (planned) |
 | Denial of service | The provider is silent or set up wrongly, and nobody gets in | Administrators keep their own sign-in; *Company account only* is switched on only from a session that began with a company account, and off on the command line (ADR-0053, decision 6) | the tests of M12 WP-05 (planned) |
 | Information disclosure | A restricted issue tells of itself in one of the many places an issue shows (SEC-05) | One condition of sight for every read; the answers equal those of a world without it (ADR-0054, decisions 3 and 4) | SEC-MATRIX; the tests of M12 WP-04 (planned) |
 | Information disclosure, repudiation | *See as …* shows an administrator more than they may see, or is used to watch a person (SEC-07) | At most what both may see, nothing private to the person, a reason, a notice to the person, the security log, 30 minutes (ADR-0054, decisions 8 to 11) | SEC-MATRIX; the tests of M12 WP-11 (planned) |
@@ -729,11 +730,13 @@ Decided by [ADR-0053](../adr/0053-company-sign-in.md), [ADR-0054](../adr/0054-re
 | Import, exported project | who, when, how many rows | yes | `activity` | `contract` |
 | Use of AI of a person | day, use, tokens, cost | yes | `activity` | `contract` |
 | Remembered consent | person, app, when | yes | `activity` | `contract` |
+| Last two visits to an issue | person, issue, when | yes | `activity` | `contract` |
 
 | Data | Purpose | Legal basis (GDPR Art. 6) | Kept | Where it goes |
 |------|---------|---------------------------|------|--------------|
 | Link to a company account | Signing in | (b) contract | Until it is unlinked or at *Remove a person* | The person; administrators see that a link exists |
 | Looks as a person | Protecting the person and the organization | (f) legitimate interest | In the security log, with its period; the notice as other notifications | The person; readers of the security log |
 | Use of AI of a person | Keeping to the budget | (b) contract | 3 months | The person only; administrators learn only that a limit is reached |
+| Last two visits to an issue | *What changed since my last visit* | (b) contract | 90 days; at *Remove a person* | The person only |
 | What a webhook sends | What the administrator set it up for | (f) legitimate interest | Not kept; the record of a delivery for 7 days | The receiver, without names of people unless switched on |
 | An exported project | The person's task | (b) contract | 7 days | The person who made it |

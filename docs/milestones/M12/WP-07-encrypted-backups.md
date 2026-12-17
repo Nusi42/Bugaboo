@@ -16,12 +16,12 @@ A stolen backup is of no use without the keys, and nobody loses a backup because
 
 The amendment of ADR-0046 is the decision; what it leaves to this package:
 
-- **No encryption of our own making.** The chained form is the STREAM construction of the library that exists (`chacha20poly1305`, through `aead`); the key of a backup is wrapped by the code that wraps stored secrets. If that needs another library, stop and ask.
+- **No encryption of our own making.** The chained form is the STREAM construction of the crate `aead-stream`, made by the authors of the `chacha20poly1305` that exists (a new dependency, judged by coding-standards §5 first); the key of a backup is wrapped by the code that wraps stored secrets. If that needs another library, stop and ask.
 - **The open head is judged before it is trusted:** it is read to a named most of bytes, and everything in it counts as data that the encryption checks.
 - **Old backups restore as before,** with a test on a backup made by the released program 0.7.0.
 - **Room and time.** Encryption runs while the archive is written, so a backup needs no more room on the disk than today; the time is measured on the sample and written down.
 - **The export of the keys:** the moment and the IDs of the keys exported are remembered. A rotation makes the answer *not exported* again.
-- **M10-F246** as the amendment says, with its own commit.
+- **M10-F246** as the amendment says, with its own commit. The folder of the backups before an upgrade stays the data folder.
 
 ## Tasks
 
@@ -30,7 +30,7 @@ The amendment of ADR-0046 is the decision; what it leaves to this package:
 3. The setting: on in a new installation, asked in one that exists; the check of the confirmation on the server.
 4. The rotation of the master key with backups that need an old one.
 5. M10-F246.
-6. The upgrade test: a backup before the upgrade is made in the kind the installation uses.
+6. The backup before an upgrade, with the file in the data folder that tells its kind; the upgrade test.
 
 ## Acceptance tests (write first)
 

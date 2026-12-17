@@ -535,7 +535,7 @@ sort by priority, highest first</div>
       <div class="u-font-size-12-5px">Only people in these groups see this issue. Nobody gets more than the project gives them.</div>
       <div class="u-display-flex--gap-6px--flex-wrap-wrap"><span class="chip"><button type="button">Security</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip"><button type="button">Project leads</button><span class="x"><svg class="ico"><use href="#i-x"/></svg></span></span><span class="chip add">+ Add a group</span></div>
       <div class="explain"><b>These people will not see it any more:</b> Ana Costa (reported it), Ben Hale (assigned to it)</div>
-      <label class="u-font-size-12-5px"><input type="checkbox" class="cb" checked> Its 2 parts too</label>
+      <label class="u-font-size-12-5px"><input type="checkbox" class="cb" checked> The 2 parts you see too</label>
       <label class="u-font-size-12-5px"><input type="checkbox" class="cb"> Never sent to AI</label>
       <div class="muted u-font-size-11px">Written to the history and the security log.</div>
     </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm primary">Restrict the issue</span></div></div>
@@ -1085,7 +1085,7 @@ sort by priority, highest first</div>
       <li><b>The conversation lives in the open panel only.</b> Closing the panel ends it; nothing of it is stored on the server (M7-Q6).</li>
       <li>Answers never load outside images, and links show their full address (AI-05).</li>
       <li>When AI is switched off, for the organization or the project, the <i>Assistant</i> button and the panel are gone. Administrators see one <i>Set up the assistant</i> item in Organization settings (§5.1).</li>
-      <li><b>Later, 1.0 (M12):</b> sparkle buttons where they help (<i>Summarize comments</i>, <i>Write it up for me</i>, <i>Suggest fields</i>), catching up on what changed, and suggestions next to the fields of a new issue as ✓ / ✕ buttons (AI-12, AI-13, AI-14).</li>
+      <li><b>Sparkle buttons where they help</b> (<i>Summarize</i>, <i>Write it up for me</i>, <i>Suggest fields</i>), catching up on what changed, and suggestions next to the fields of a new issue as ✓ / ✕ buttons (AI-12, AI-13, AI-14).</li>
     </ul></div></div>
 
     <div class="demo"><div class="frame phone"><div class="frame-cap">Phone · the assistant as a full screen</div><div class="frame-body"><div class="scr">
@@ -1142,7 +1142,7 @@ sort by priority, highest first</div>
     <ul>
       <li><b>Summarize</b> and <b>What changed since my last visit</b> are in the <i>More</i> menu of the comments and at the top of the history. The answer opens in its own place above the comments and numbers the comments it rests on; a number jumps to its comment. Nothing is stored unless the person puts it into a comment, which then carries <i>Written with the assistant</i>.</li>
       <li><b>Every use waits for a click.</b> When AI is off, none of these buttons is there.</li>
-      <li><b>The budget</b> counts in money when the two prices are entered, otherwise in tokens. <i>My settings › Assistant</i> shows a person their own use. At 80 percent the administrators get a notice.</li>
+      <li><b>The budget</b> counts in money when the two prices are entered, otherwise in tokens. <i>My settings › Assistant</i> shows a person their own use. At 80 percent of the organization's budget the administrators get a notice, at 80 percent of a person's only that person.</li>
     </ul>
 
     <h3 id="s4-13"><button type="button" class="sec" data-sec>§4.13</button>My settings</h3>
@@ -1231,7 +1231,7 @@ sort by priority, highest first</div>
     </div></div></div></div>
     <ul>
       <li>The page after an unknown company account says the same whether an account with that address exists or not.</li>
-      <li><b>Remember this app</b> is a tick on the page an app opens, off at the start: for 90 days the app signs in again without the page, as long as it asks for the same or less. <i>Take back</i> forgets it.</li>
+      <li><b>Remember this app</b> is a tick on the page an app opens, off at the start: for 90 days the app signs in again without the page, as long as it asks for the same or less. An app on this computer still shows the page, with one button and no password. <i>Take back</i> forgets it.</li>
       <li>Under <i>Sign in to Bugaboo</i> the button carries the name the administrator gave: <i>Sign in with ACME</i>. With <i>Company account only</i> it is the main button, and <i>Administrators sign in here</i> opens the other form.</li>
     </ul>
 
@@ -1504,7 +1504,7 @@ sort by priority, highest first</div>
           <li><b>People:</b> People (with <i>Invite</i> and the sign-up rule), Groups, Roles &amp; permissions (roles, <i>Who has which role</i> for the whole organization, field permissions, <i>Who sees people</i>, <i>Check access</i>), Sign-in rules</li>
           <li><b>Work:</b> Projects, Issue types, Fields, Workflows, Kinds of relation, Layouts, Labels &amp; tags, Working hours, Releases, Templates, Ready-made pages (§4.8)</li>
           <li><b>Look:</b> Themes, Logo &amp; name</li>
-          <li><b>Connections:</b> AI, Agents, E-mail &amp; notifications, Webhooks, Company sign-in (SSO)</li>
+          <li><b>Connections:</b> AI, Agents, E-mail &amp; notifications, Webhooks, Company sign-in</li>
           <li><b>Privacy:</b> Keep and delete rules, Remove a person, Data exports, Outside services, Record of processing</li>
           <li><b>System:</b> Safety check, Security log, Virus check, File storage, Backups (the daily backup, <i>Create a backup now</i>, the list, and the command that restores the chosen backup), Status. <i>About</i> (version, support period, license, the parts inside, parts list and third-party notices to download) is for everybody, so it is a topic of <i>My settings</i>, also under System.</li>
         </ul></li>
@@ -1597,8 +1597,8 @@ sort by priority, highest first</div>
       <div class="muted u-font-size-11px">Accepted (1): AI sends text to an outside provider. "Agreed with the data protection officer", Ada Brandt, 12 Dec</div>
     </div></div></div></div>
     <ul>
-      <li><b>Company sign-in:</b> saved only after <i>Check now</i> worked. Pairing a group whose role manages people, roles or settings asks again with the password. <i>Company account only</i> can be switched on only by an administrator who signed in with a company account. The page says that somebody removed at the provider may stay signed in for up to 12 hours, and that <i>Switch off</i> works at once.</li>
-      <li><b>Webhooks:</b> a webhook has a name, an address, its kinds of events, optionally a saved search, its agent of the organization, <i>Send names of people</i> (off) and <i>May use plain HTTP or our own network</i> (off, with a warning). <i>Deliveries</i> lists the last 7 days with <i>Send again</i>.</li>
+      <li><b>Company sign-in:</b> saved only after <i>Check now</i> worked. Pairing a group whose role manages people, roles or settings asks again with the password. <i>Company account only</i> can be switched on only by an administrator who signed in with a company account. The page says that somebody removed at the provider may stay signed in for up to 12 hours, that a password they have here keeps working unless <i>Company account only</i> is on, and that <i>Switch off</i> works at once.</li>
+      <li><b>Webhooks:</b> a webhook has a name, an address, its kinds of events, optionally a saved search, its agent of the organization, <i>Send names of people</i> (off) and <i>May use plain HTTP or our own network</i> (off, with a warning). <i>Deliveries</i> lists the last 7 days with <i>Send again</i>; an issue the reader may not see is <i>an issue</i>.</li>
       <li><b>Safety check:</b> urgent first, then what to look at, then what is fine as one line that opens. Each point has one sentence why and a button to the place that changes it; the page changes nothing itself. <i>Accept …</i> needs a reason and keeps the point in its own list. No score.</li>
       <li><b>Backups</b> (SEC-20): the page says whether backups are encrypted and, until it is done, <i>"The keys were never exported. Without them an encrypted backup cannot be opened."</i> An installation made before 0.7.1 finds <i>Encrypt backups …</i>, whose window asks to confirm that the exported keys are kept somewhere else.</li>
       <li><b>API:</b> the page <i>API</i> in the help tells how another program gets a key, with examples to copy, the limits, the errors, how to check a webhook and the list of routes.</li>
@@ -1693,15 +1693,15 @@ sort by priority, highest first</div>
       <li>For each kind of people information, each role gets <b>Names</b>, <b>Role only</b> (<i>"Someone (Team member)"</i>, the words of the glossary) or <b>Hidden</b> (<i>"Someone"</i>). Set on a project and inherited by its sub-projects.</li>
       <li>It applies everywhere: issue pages, lists, history, notifications and e-mails, exports, the assistant, AI apps (MCP) and the relation map.</li>
       <li>If you can't see names for something, you can't search, sort or filter by it either, and you can only mention groups or roles.</li>
-      <li><i>See as …</i> shows exactly what a role sees, so admins can check their settings.</li>
+      <li><i>See as …</i> (§5.2) shows what a role or a person sees, as far as the administrator may see it too, so admins can check their settings.</li>
     </ul>
 
     <h4>See as … <span class="ids">SEC-07, ADR-0054</span></h4>
     <div class="demo"><div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · before it starts</div><div class="frame-body"><div class="scr">
 <div class="dialog-demo u-margin-10px-auto"><div class="dh">See as …</div><div class="db">
       <div class="field"><label>Person or role</label><input type="text" value="Ben Hale" readonly></div>
-      <div class="field"><label>Why</label><input type="text" value="He cannot find WEB-139" readonly></div>
-      <div class="muted u-font-size-11px">Ben gets a notice with your name and the reason. You see nothing that is private to Ben, and nothing you may not see yourself. It ends after 30 minutes.</div>
+      <div class="field"><label>Why</label><input type="text" value="He asks why a button is missing" readonly></div>
+      <div class="muted u-font-size-11px">Ben reads this reason with your name. You see nothing that is private to Ben, and nothing you may not see yourself. It ends after 30 minutes.</div>
     </div><div class="df"><span class="btn sm">Cancel</span><span class="btn sm primary">See as Ben Hale</span></div></div>
     </div></div></div>
     <div class="frame narrow u-flex-basis-360px"><div class="frame-cap">Computer · the frame</div><div class="frame-body"><div class="scr u-padding-12px--display-flex--flex-direction-column--gap-8px">

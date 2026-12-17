@@ -17,7 +17,7 @@ An issue can be restricted to chosen groups, and for everybody else nothing anyw
 
 ADR-0054 is the decision; what it leaves to this package:
 
-- **One way to restrict.** The groups, their most, *may restrict* and *a group in use cannot be deleted* are shared with documents (`bb_core::document_restriction`, `groups_allowed_at`, `may_restrict`): the shared part gets a name that fits both. A copy for issues is a finding.
+- **One way to restrict.** The record of a restriction, its groups, their most and *a group in use cannot be deleted* are shared with documents (`bb_core::document_restriction`): the shared part gets a name that fits both, and a copy for issues is a finding. `groups_allowed_at` and `may_restrict` stay with documents, because nothing above an issue limits its groups (ADR-0054, decision 5).
 - **Who reads without the condition.** List every read of the table of issues in `bb-store` and every port that answers one issue by its ID, and write down for each whether it goes through `sight_condition` or why it need not (a job, a count for the server). The list goes into the report for the security review.
 - **What waits.** Notifications, e-mails, digests and e-mailed searches judge sight when they are sent.
 - **Speed.** Measure on 1 M issues before the push, when the lead gives the go: the searches of `tools/checks/perf-bench.toml` with no restriction, and with 1 in 100 issues restricted. A search that gets slower by more than a tenth is reported with its plan before anything else is built on it.

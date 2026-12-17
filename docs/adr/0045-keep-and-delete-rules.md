@@ -79,5 +79,7 @@ New rows of the group *Deleted by itself*, each with a fixed period and its reas
 | Exported projects | 7 days | fetching the file |
 | Files of an import | until the import ends, at most 7 days | going on after a restart |
 | Remembered consents | 90 days | ADR-0042, amendment 2026-12-17 |
+| Company sign-ins begun | 10 minutes | the answer of the provider works once (ADR-0053, decision 1) |
+| The last visits to an issue | 90 days | *What changed since my last visit* (ADR-0013, amendment 2026-12-17) |
 
 Enforced by: the test `priv_05_every_kind_of_data_has_one_row_and_one_group`.

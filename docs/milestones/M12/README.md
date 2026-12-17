@@ -85,7 +85,7 @@ M12 runs in **six waves**, at most four builders at once in `bugaboo.win2` to `b
 
 **Migrations given out:** 85 (WP-04), 86 (WP-05), 87 (WP-06), 88 (WP-07, only if needed), 89 (WP-08), 90 (WP-09), 91 (WP-10), 92 (WP-11, only if needed), 93 (WP-16).
 
-**New dependencies:** `openidconnect` (WP-05, M12-Q3), `csv` (WP-09). Each is judged by coding-standards §5 before it is added; a package that finds it needs another stops and asks.
+**New dependencies:** `openidconnect` (WP-05, M12-Q3), `aead-stream` (WP-07; the chained encryption that left the crate `aead`), `csv` (WP-09). Each is judged by coding-standards §5 before it is added; a package that finds it needs another stops and asks.
 
 **Not taken into M12:** the slow reads of the biggest projects (M10-F150 to F153, F104), which need counts that are kept instead of made, a change of its own; M10-F205, F231, F234, F124, F128 (M13) and the rest of the open rows, which wait for the package that touches their place.
 

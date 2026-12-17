@@ -254,7 +254,7 @@ Rules:
 | **Check access**         | See what someone can do in a project, and why, in sentences (*"Ana is in the group Backend, which has the role Team member in ACME"*) | effective permissions |
 | **See as …**             | Look at Bugaboo as another person or role sees it                  | impersonate, preview as            |
 | **See as someone else** | The permission to use *See as …* | — |
-| **Agent**                | An account that works on its own and is not a person: an AI app or a script. It has one responsible person and can do at most what that person can. Shown as *"Fixer, agent of Ada Brandt"* | bot, bot account, service account, AI worker (in UI) |
+| **Agent**                | An account that works on its own and is not a person: an AI app or a script. It has one responsible person and can do at most what that person can; an *agent of the organization* has a role instead. Shown as *"Fixer, agent of Ada Brandt"* | bot, bot account, service account, AI worker (in UI) |
 | **Agent key**            | The access key an agent signs in with; it belongs to the agent and always runs out | bot token, service token (in UI) |
 | **Create agents that work for you** | The permission to create agents of your own                 | — |
 | **Agent of the organization** | An agent that belongs to the organization and to no person: it has one role in chosen projects and works for a webhook, an import or a program (ADR-0029) | system bot (in UI) |

@@ -17,8 +17,10 @@ People sign in with their company account, their groups come with them, and nobo
 
 ADR-0053 is the decision; what it leaves to this package:
 
-- **The library.** `openidconnect` without its own client for the network; the calls go through `ureq` behind the port. Check its weight and its duplicates first (DEP-REGISTER, DEP-LICENSES, DEP-SBOM, SEC-ADVISORIES). The accepted advisory is RUSTSEC-2023-0071 and no other: a second one stops the package. Its reason in `deny.toml` and the register names this use too.
-- **The session.** The way a session is opened, its cookies and its second step are the ones that exist (`session_open.rs`); a company sign-in is one more way to the same place.
+- **The library.** `openidconnect` without its own client for the network; the calls go through `ureq` behind the port. Check its weight and its duplicates first (DEP-REGISTER, DEP-LICENSES, DEP-SBOM, SEC-ADVISORIES). The accepted advisory is RUSTSEC-2023-0071 and no other: a second one stops the package. Its reason in `deny.toml` and the register names this use and both versions of `rsa` (0.9 here, 0.10 through `webauthn-rs`).
+- **The session.** The way a session is opened, its cookies and its second step are the ones that exist (`session_open.rs`, `session.rs`, `cookies.rs`); a company sign-in is one more way to the same place. What differs is when the second step is asked (ADR-0053, decision 7).
+- **Confirming a person.** The fresh company sign-in joins `confirm_password` in one helper, and every caller of it gets the new way (decision 10, M9-F200).
+- **The rule of outside addresses** moves here from the AI part to a place that this package, the AI provider and later the webhooks use (ADR-0055, decision 5).
 - **The way back.** The provider sends the browser back with a plain GET from another site, so the cookie that ties the sign-in to the browser is `SameSite=Lax`, `__Host-`, in the one table of cookies, and lives ten minutes.
 - **The page after a refusal** says the same for an address that has an account here and one that has none.
 - **Limits:** sign-ins begun count per network like failed tries; what the provider sends is read to a named most of bytes and groups.
@@ -29,7 +31,7 @@ ADR-0053 is the decision; what it leaves to this package:
 1. The acceptance tests and the fake provider.
 2. The library and its register entry, the checks, the port and its adapter.
 3. Begin, way back, link, unlink, invitation, *Let new people in*.
-4. Paired groups, *Company account only*, the second step, the hours of a session.
+4. Confirming without a password, in the one helper. Paired groups, *Company account only*, the second step, the hours of a session.
 5. *Switch off*, *Remove a person*, *Download my data*.
 
 ## Acceptance tests (write first)

@@ -19,7 +19,7 @@ The amendment of ADR-0029 is the decision; what it leaves to this package:
 
 - **One kind of agent with two kinds of owner.** The responsible party becomes a person or the organization, in one type, and every place that asks for the person of an agent says what it does without one. A second table of agents is a finding.
 - **The actor of an event** names the agent and no person. *Who answers for it* is empty, and the places that read it (the history, the security log, time entries, *Download my data*) are listed and tested.
-- **What it may do** is judged by the evaluation of a role at a place, as for a row of *Who has which role*, less `NOT_FOR_AGENTS`.
+- **What it may do** is judged by the evaluation of a role at a place, as for a row of *Who has which role*, less what `Permission::agents_may_hold` refuses. A group lets it pass a restriction and gives it no role.
 - **An import's number of changes** is a limit of its own that WP-09 uses; this package gives the place.
 
 ## Tasks
