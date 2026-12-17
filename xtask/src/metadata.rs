@@ -31,6 +31,9 @@ pub(crate) struct Dependency {
 /// A library, binary or other target of a package.
 #[derive(Deserialize, Clone, Debug)]
 pub(crate) struct Target {
+    /// The name Cargo gives the target, which the test runner names its test program by (`bb_store`
+    /// for the library of `bb-store`, `bugaboo` for a `[[bin]]`, `preview` for `tests/preview.rs`).
+    pub(crate) name: String,
     pub(crate) kind: Vec<String>,
     pub(crate) src_path: PathBuf,
 }
@@ -247,6 +250,7 @@ pub(crate) mod fixtures {
                 })
                 .collect(),
             targets: vec![Target {
+                name: name.replace('-', "_"),
                 kind: vec!["lib".to_owned()],
                 src_path: PathBuf::from(format!("crates/{name}/src/lib.rs")),
             }],

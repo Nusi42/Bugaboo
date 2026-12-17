@@ -12,16 +12,27 @@ threads-required = "num-cpus"
 # database and search them. Beside every other test the load of the others decides whether a search
 # keeps its time (`search.too-slow`), so each of them runs alone, on every database, with the limit
 # that people get. A new test that searches many rows belongs here. The patterns are parts of the
-# names of the tests: when one is renamed, change its pattern here.
+# names of the tests, one choice for each module, and each must match a test that can run
+# (TEST-RUNNER-PATTERNS): when a test is renamed, change its pattern here.
 [[profile.default.overrides]]
-filter = "test(/::(documents_search_http|list_labels_http|perf_timeline_http|releases_http|search_http|search_totals_more_http)::perf_05_|::dashboards_boxes_http::perf_05_a_dashboard_runs|::perf_queries::perf_05_a_page_|::search_groups_names::qry_04_the_groups_of_own_values_have/)"
+filter = """
+test(/::documents_search_http::perf_05_/)
+| test(/::list_labels_http::perf_05_/)
+| test(/::perf_timeline_http::perf_05_/)
+| test(/::releases_http::perf_05_/)
+| test(/::search_http::perf_05_/)
+| test(/::search_totals_more_http::perf_05_/)
+| test(/::dashboards_boxes_http::perf_05_a_dashboard_runs/)
+| test(/::perf_queries::perf_05_a_page_/)
+| test(/::search_groups_names::qry_04_the_groups_of_own_values_have/)
+"""
 threads-required = "num-cpus"
 
 # The runner starts tests in the order of the test programs, so the longest tests may start last
 # and alone make the run longer than the rest. These start first (a higher priority starts
 # earlier; every test still runs). The list is the tests that took more than half a minute.
-# The patterns are parts of the names of those tests: when one is renamed, change its pattern here
-# (a pattern that matches nothing is not an error, the test just loses its early start).
+# The patterns are parts of the names of those tests, and each must match a test that can run
+# (TEST-RUNNER-PATTERNS): when one is renamed, change its pattern here.
 [[profile.default.overrides]]
 filter = "test(/sec_01_every_route_answers_every_actor/)"
 priority = 100

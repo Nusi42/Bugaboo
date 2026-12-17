@@ -4,7 +4,10 @@
 //!
 //! - it has a test attribute (`#[test]`, `#[tokio::test]`),
 //! - no `#[ignore]` in any form (`#[ignore = "…"]`, `#[cfg_attr(…, ignore)]`) and no `cfg(…)` on the
-//!   function or on a block around it (`#[cfg(test)]` alone is fine: a test only runs under it),
+//!   function or on a block around it whose condition fails where the tests run: `test`, `unix`,
+//!   `windows`, an `any(…)` with one of them and an `all(…)` of them hold (a test only runs under
+//!   `test`; the checks run on both systems); a `feature`, a `target_os` or a `not(…)` does not,
+//!   and the finding says that a test behind it cannot be named,
 //! - its file is part of the crate: a chain of `mod name;` (or `#[path = "…"]`) leads from a crate
 //!   root (`lib.rs`, `main.rs`, a file in `tests/`) to it, without a `cfg` on the way,
 //! - no inner `#![cfg(…)]` at the top of its file or of a module around it switches it off,
@@ -16,6 +19,9 @@
 //! The lists and the words of the findings are the checks' own.
 
 use std::collections::{HashMap, HashSet};
+
+use self::cfg::has_cfg;
+use self::roots::is_root;
 
 use super::Finding;
 use crate::docs::text::has_extension;
@@ -107,9 +113,17 @@ const BOTH_DATABASES: &str = "each_database(";
 /// Every Rust file of the crates, the folders of tests too: the tests are there. Whatever changed,
 /// all of them are read.
 pub(super) fn crate_sources(repo: &Repo) -> anyhow::Result<Vec<Source>> {
+    rust_sources(repo, |file| file.starts_with("crates/"))
+}
+
+/// Every Rust file of the repository for which `keep` says yes, with its text.
+pub(super) fn rust_sources(
+    repo: &Repo,
+    keep: impl Fn(&str) -> bool,
+) -> anyhow::Result<Vec<Source>> {
     let mut sources = Vec::new();
     for file in repo.all_files()? {
-        if file.starts_with("crates/") && has_extension(&file, "rs") {
+        if keep(&file) && has_extension(&file, "rs") {
             let text = read_text(repo, &file)?;
             sources.push((file, text));
         }
@@ -125,9 +139,11 @@ struct Declared {
     /// The inline modules (`mod a { mod b; }`) around the declaration, outermost first: the files
     /// of a module declared inside them are looked for in folders of these names.
     inline: Vec<String>,
+    /// Whether no `cfg` switches it off ([`has_cfg`]).
+    on: bool,
 }
 
-/// The modules a file declares with `mod name;` and no `cfg` that switches them off. `blank` is the
+/// The modules a file declares with `mod name;`, each marked whether a `cfg` switches it off. `blank` is the
 /// code with comments and strings blanked (a `mod x;` in a string is no module), `kept` the same
 /// code with the strings kept, from which the `#[path]` is read; both have the same positions.
 fn declarations(blank: &str, kept: &str) -> Vec<Declared> {
@@ -141,16 +157,14 @@ fn declarations(blank: &str, kept: &str) -> Vec<Declared> {
             continue;
         }
         let attributes = attributes_before(&blank[..at]);
-        // A `cfg` on the declaration, on a block around it, or an inner `#![cfg(…)]` at the top of
-        // the file or of that block switches the module off.
-        if has_cfg(attributes) || inside_switched_off_block(blank, at) {
-            continue;
-        }
         let kept_attributes = &kept[at - attributes.len()..at];
         modules.push(Declared {
             name: rest[..end].trim().to_owned(),
             path: path_attribute(kept_attributes),
             inline: inline_modules(blank, at),
+            // A `cfg` on the declaration, on a block around it, or an inner `#![cfg(…)]` at the
+            // top of the file or of that block switches the module off.
+            on: !has_cfg(attributes) && !inside_switched_off_block(blank, at),
         });
     }
     modules
@@ -197,19 +211,6 @@ fn path_attribute(attributes: &str) -> Option<String> {
 fn attributes_before(before: &str) -> &str {
     let start = before.rfind(['}', ';', '{']).map_or(0, |end| end + 1);
     &before[start..]
-}
-
-/// Whether attributes can switch an item off: a `cfg(…)` among them. `#[cfg(test)]` alone does not,
-/// because a test only runs under it (a module of tests that clippy lets unwrap is written so); nor
-/// do `#[cfg(unix)]` and `#[cfg(windows)]`: the checks run on both systems, so a test of one of them
-/// does run (the code for the other system has its own test).
-fn has_cfg(attributes: &str) -> bool {
-    attributes
-        .replace("#[cfg(test)]", "")
-        .replace("#![cfg(test)]", "")
-        .replace("#[cfg(unix)]", "")
-        .replace("#[cfg(windows)]", "")
-        .contains("cfg(")
 }
 
 /// Whether a `#![cfg(…)]` is among the inner attributes that start `body` (the top of a file, or
@@ -273,11 +274,23 @@ fn has_test_attribute(attributes: &str) -> bool {
 /// and an attribute over several lines is read whole. `ignore` anywhere in them counts as off, and
 /// so does `cfg(` in them or in the attributes of a block around the function.
 fn is_live_test(code: &str, at: usize) -> bool {
+    is_test(code, at) && !switched_off_by_cfg(code, at)
+}
+
+/// Whether the function at `at` has a test attribute and no `ignore`.
+fn is_test(code: &str, at: usize) -> bool {
     let attributes = attributes_before(&code[..at]);
-    has_test_attribute(attributes)
-        && !attributes.contains("ignore")
-        && !has_cfg(attributes)
-        && !inside_switched_off_block(code, at)
+    has_test_attribute(attributes) && !attributes.contains("ignore")
+}
+
+/// Whether a `cfg` on the function or on a block around it switches it off.
+fn switched_off_by_cfg(code: &str, at: usize) -> bool {
+    has_cfg(attributes_before(&code[..at])) || inside_switched_off_block(code, at)
+}
+
+/// Whether the function at `at` is a test that only a `cfg` switches off.
+fn behind_cfg(code: &str, at: usize) -> bool {
+    is_test(code, at) && switched_off_by_cfg(code, at)
 }
 
 /// The text of the function that starts at `at`: up to the next item of the same level (or the
@@ -308,13 +321,15 @@ fn body_at(code: &str, at: usize) -> &str {
 /// Where every file of the crates is declared as a module, so that "does a crate root reach this
 /// file" is a walk up.
 struct Tree {
-    /// For a file, the files that declare it (without a `cfg`).
-    declared_by: HashMap<String, Vec<String>>,
+    /// For a file, the files that declare it, each with the modules the declaration adds below the
+    /// declaring file (the inline modules around it and its name) and whether no `cfg` switches the
+    /// declaration off.
+    declared_by: HashMap<String, Vec<(String, Vec<String>, bool)>>,
 }
 
 impl Tree {
     fn of(code: &[(&str, String, String)]) -> Self {
-        let mut declared_by: HashMap<String, Vec<String>> = HashMap::new();
+        let mut declared_by: HashMap<String, Vec<(String, Vec<String>, bool)>> = HashMap::new();
         for (path, text, blank) in code {
             let (folder, file) = path.rsplit_once('/').unwrap_or(("", path));
             // The modules of a root or of a `mod.rs` are beside it, those of `a.rs` in `a/`.
@@ -328,6 +343,7 @@ impl Tree {
                     name,
                     path: explicit,
                     inline,
+                    on,
                 } = declared;
                 // The files of a module are in a folder per inline module around its declaration.
                 let base = join(&children, &inline.join("/"));
@@ -338,32 +354,50 @@ impl Tree {
                         vec![join(from, &relative)]
                     },
                 );
+                let mut modules = inline;
+                modules.push(name);
                 for target in targets {
-                    declared_by
-                        .entry(target)
-                        .or_default()
-                        .push((*path).to_owned());
+                    declared_by.entry(target).or_default().push((
+                        (*path).to_owned(),
+                        modules.clone(),
+                        on,
+                    ));
                 }
             }
         }
         Self { declared_by }
     }
 
-    /// Whether a chain of declarations leads from a crate root to the file.
+    /// Whether a chain of declarations that no `cfg` switches off leads from a crate root to the
+    /// file.
     fn reaches(&self, path: &str) -> bool {
-        self.walk(path, &mut HashSet::new())
+        self.modules_of(path, true, &mut HashSet::new()).is_some()
     }
 
-    fn walk(&self, path: &str, seen: &mut HashSet<String>) -> bool {
+    /// The modules from the root of its program to the file `path`, by a chain of declarations
+    /// that reaches it (a `#[path]` names the file, the declaration the module); `None` when no
+    /// chain does. With `only_on`, a declaration a `cfg` switches off breaks the chain.
+    fn modules_of(
+        &self,
+        path: &str,
+        only_on: bool,
+        seen: &mut HashSet<String>,
+    ) -> Option<Vec<String>> {
         if is_root(path) {
-            return true;
+            return Some(Vec::new());
         }
         if !seen.insert(path.to_owned()) {
-            return false;
+            return None;
         }
         self.declared_by
-            .get(path)
-            .is_some_and(|declarers| declarers.iter().any(|from| self.walk(from, seen)))
+            .get(path)?
+            .iter()
+            .filter(|(_, _, on)| *on || !only_on)
+            .find_map(|(from, modules, _)| {
+                let mut chain = self.modules_of(from, only_on, seen)?;
+                chain.extend(modules.iter().cloned());
+                Some(chain)
+            })
     }
 }
 
@@ -380,20 +414,6 @@ fn join(folder: &str, relative: &str) -> String {
         }
     }
     parts.join("/")
-}
-
-/// Whether Cargo builds the file by itself: `crates/<crate>/src/{lib,main}.rs`, `build.rs`, a file in
-/// `src/bin/`, one directly in `tests/`, `benches/` or `examples/`, or the `main.rs` of a folder there.
-fn is_root(path: &str) -> bool {
-    let parts: Vec<&str> = path.split('/').collect();
-    matches!(
-        parts.as_slice(),
-        ["crates", _, "src", "lib.rs" | "main.rs"]
-            | ["crates", _, "build.rs"]
-            | ["crates", _, "src", "bin", _]
-            | ["crates", _, "tests" | "benches" | "examples", _]
-            | ["crates", _, "tests" | "benches" | "examples", _, "main.rs"]
-    )
 }
 
 /// Whether `path` is `within` or below it, on a folder boundary (`…/editing` does not hold
@@ -417,7 +437,9 @@ enum Verdict<'a> {
     OneDatabase(&'a str),
 }
 
-const NO_ATTRIBUTE: &str = "it has no test attribute, or an `#[ignore]` or a `cfg` switches it off";
+const NO_ATTRIBUTE: &str = "it has no test attribute, or an `#[ignore]` switches it off";
+const BEHIND_CFG: &str = "a `cfg` of a feature, a system or `not(…)` switches it off, and a test \
+                          behind such a `cfg` cannot be named in a list of tests that must run";
 const NO_MODULE: &str = "no `mod` leads to its file from the root of the crate (or only behind a \
                          `cfg`), so it never runs";
 
@@ -472,6 +494,46 @@ impl<'a> Crates<'a> {
             })
             .collect()
     }
+
+    /// Every test that can run (the same definition as for [`Crates::missing`]), named as the test
+    /// runner names it inside its test program: the modules that the chain of declarations from
+    /// the root of the program leads through (so a `#[path]` gives the declared name, not the
+    /// file's), the inline modules around it and the function, joined by `::`
+    /// (`migrations::tests::a_test` for a test in `crates/bb-store/src/migrations/tests.rs`).
+    pub(super) fn live_tests(&self) -> Vec<String> {
+        self.test_names(true)
+    }
+
+    /// The tests that a `cfg` of a feature, a system or `not(…)` switches off ([`has_cfg`]), named
+    /// as in [`Crates::live_tests`]: they exist, but whether they run depends on the build.
+    pub(super) fn tests_behind_cfg(&self) -> Vec<String> {
+        self.test_names(false)
+    }
+
+    /// The names of the tests that can run (`live`), or of those only a `cfg` switches off.
+    fn test_names(&self, live: bool) -> Vec<String> {
+        let mut names = Vec::new();
+        for (name, places) in &self.functions {
+            for &(file, at) in places {
+                let (path, _, text) = &self.code[file];
+                let chain = self.tree.modules_of(path, true, &mut HashSet::new());
+                let wanted = if live {
+                    chain.is_some() && is_live_test(text, at)
+                } else {
+                    behind_cfg(text, at) || (chain.is_none() && is_test(text, at))
+                };
+                let modules =
+                    chain.or_else(|| self.tree.modules_of(path, false, &mut HashSet::new()));
+                if let (true, Some(mut parts)) = (wanted, modules) {
+                    parts.extend(inline_modules(text, at));
+                    parts.push(name.clone());
+                    names.push(parts.join("::"));
+                }
+            }
+        }
+        names.sort();
+        names
+    }
 }
 
 /// Where every function is defined: its name, and for each place the file (an index into the
@@ -514,9 +576,20 @@ fn judge<'a>(
             continue;
         }
         if !is_live_test(text, at) {
-            off = Some((*path, NO_ATTRIBUTE));
+            let why = if behind_cfg(text, at) {
+                BEHIND_CFG
+            } else {
+                NO_ATTRIBUTE
+            };
+            off = Some((*path, why));
         } else if !tree.reaches(path) {
-            off = off.or(Some((*path, NO_MODULE)));
+            let only_behind_cfg = tree.modules_of(path, false, &mut HashSet::new()).is_some();
+            let why = if only_behind_cfg {
+                BEHIND_CFG
+            } else {
+                NO_MODULE
+            };
+            off = off.or(Some((*path, why)));
         } else if each.both_databases && !body_at(text, at).contains(BOTH_DATABASES) {
             one_database = Some(*path);
         } else {
@@ -604,6 +677,9 @@ pub(super) fn evaluate(
         .chain(unreached)
         .collect()
 }
+
+mod cfg;
+mod roots;
 
 #[cfg(test)]
 mod tests;

@@ -946,6 +946,20 @@ files = ["web/tooling/**", "web/app/e2e/**", "package.json", "xtask/src/ci.rs"]
 status = "active"
 
 [[check]]
+id = "TEST-RUNNER-PATTERNS"
+title = "Every filter in the settings of the Rust test runner names tests, crates and test programs that exist, so a renamed test cannot drop out of its list unseen"
+rule = "architecture §11"
+tool = "xtask (reads the filters of every override, script and default-filter of every profile in .config/nextest.toml; splits each `test(/…/)` at its choices and matches each, unanchored, against the names the runner shows for the tests of the crates that can run (the modules inside the test program, by the chain of declarations, with the definition of the required-tests checks); `package(…)` must name a crate of the workspace and `binary(…)` a test program; a test pattern in a filter that narrows with `&`, `and`, `-` or `not`, an empty choice, a group of choices, a glob, another form of `test(…)` and any other predicate are refused; a test behind a `cfg` of a feature, a system or `not(…)` cannot be named; the members, xtask too, are read from the manifest of the workspace)"
+when = ["commit", "ci"]
+files = [
+  ".config/nextest.toml",
+  "crates/**/*.rs",
+  "xtask/src/checks/test_runner_patterns.rs",
+  "xtask/src/checks/required_tests.rs",
+]
+status = "active"
+
+[[check]]
 id = "PLAN-TRACE"
 title = "Every M and V1 feature is in exactly one milestone, MVP features only in MVP milestones, and every work package names its features"
 rule = "04-milestones.md"

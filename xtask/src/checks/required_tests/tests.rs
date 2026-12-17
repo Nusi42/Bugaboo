@@ -387,6 +387,60 @@ fn {NAME}() {{}}
 }
 
 #[test]
+fn good_and_bad_example_a_cfg_holds_when_any_of_its_conditions_is_test_or_a_system() {
+    for on in [
+        "#[cfg(any(windows, test))]",
+        "#[cfg(any(unix, test))]",
+        "#[cfg(any(test, feature = \"testing\"))]",
+        "#[cfg(all(test, windows))]",
+    ] {
+        let module = vec![
+            (
+                "crates/x/src/lib.rs".to_owned(),
+                format!("{on}\nmod tests;\n"),
+            ),
+            (
+                "crates/x/src/tests.rs".to_owned(),
+                format!("#[test]\nfn {NAME}() {{}}\n"),
+            ),
+        ];
+        assert_eq!(found(&module), 0, "{on}");
+    }
+    for off in [
+        "#[cfg(feature = \"slow\")]",
+        "#[cfg(target_os = \"linux\")]",
+        "#[cfg(not(unix))]",
+        "#[cfg(all(test, not(unix)))]",
+        "#[cfg(all(unix, windows))]",
+    ] {
+        let module = vec![
+            (
+                "crates/x/src/lib.rs".to_owned(),
+                format!("{off}\nmod tests;\n"),
+            ),
+            (
+                "crates/x/src/tests.rs".to_owned(),
+                format!("#[test]\nfn {NAME}() {{}}\n"),
+            ),
+        ];
+        let findings = evaluate(&module, &[Required::anywhere(NAME)], "");
+        assert_eq!(findings.len(), 1, "{off}");
+        assert!(
+            findings
+                .iter()
+                .all(|finding| finding.message.contains(BEHIND_CFG)),
+            "{off}: the finding says a test behind such a cfg cannot be named"
+        );
+        let on_the_test = crate_with(&format!("{off}\n#[test]\nfn {NAME}() {{}}\n"));
+        let findings = evaluate(&on_the_test, &[Required::anywhere(NAME)], "");
+        assert!(
+            findings.len() == 1 && findings[0].message.contains(BEHIND_CFG),
+            "{off} on the test"
+        );
+    }
+}
+
+#[test]
 fn a_folder_of_tests_with_a_main_is_a_root() {
     let sources = vec![
         (

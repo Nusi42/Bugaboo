@@ -100,6 +100,7 @@ mod test_connections;
 mod test_edit_locks;
 mod test_issue_ids;
 mod test_prompt_injection;
+mod test_runner_patterns;
 pub(crate) mod test_sample_data;
 mod test_search_roundtrip;
 mod test_upgrade;
@@ -289,6 +290,7 @@ fn the_tests_and_after() -> Vec<Box<dyn Check>> {
         Box::new(test_a11y::TestA11y),
         Box::new(test_concurrent::TestConcurrent),
         Box::new(test_connections::TestConnections),
+        Box::new(test_runner_patterns::TestRunnerPatterns),
         Box::new(test_edit_locks::TestEditLocks),
         Box::new(test_issue_ids::TestIssueIds),
         Box::new(test_search_roundtrip::TestSearchRoundtrip),
