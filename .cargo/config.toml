@@ -8,3 +8,9 @@ xtask = "run --quiet --package xtask --"
 # C++ runtime installed (a clean computer has none; the try-out in Windows Sandbox showed it).
 [target.x86_64-pc-windows-msvc]
 rustflags = ["-C", "target-feature=+crt-static"]
+
+# SQLite takes a name in double quotes that is no column for a text, unless it is built without that.
+# A connection that still knew a table as it was before a migration then read the name of a new
+# column as a text, and its answer had no column of that name. Built so, it reads the table again.
+[env]
+LIBSQLITE3_FLAGS = "-DSQLITE_DQS=0"

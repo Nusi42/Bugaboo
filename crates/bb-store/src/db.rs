@@ -668,6 +668,15 @@ impl Database {
         Ok((mode, keys, sync))
     }
 
+    /// The most connections the pool holds, for the tests that use them all at once.
+    pub(crate) fn most_connections(&self) -> usize {
+        let most = match &self.pool {
+            Pool::Sqlite(pool) => pool.options().get_max_connections(),
+            Pool::Postgres(pool) => pool.options().get_max_connections(),
+        };
+        usize::try_from(most).unwrap_or(usize::MAX)
+    }
+
     /// Runs fixed statements on one SQLite connection, for the tests of the statistics.
     pub(crate) async fn sqlite_run(&self, texts: &[&'static str]) -> Result<(), StoreError> {
         let Pool::Sqlite(pool) = &self.pool else {

@@ -27,6 +27,30 @@ pub(super) const CHANGES_NOTHING: Definition = Definition {
     steps: || Ok(changes_nothing()),
 };
 
+/// A migration of the tests that adds a column to a table that has rows on every database.
+const ADDS_A_COLUMN: Definition = Definition {
+    version: 1_004,
+    name: "adds_a_column_in_tests",
+    steps: || Ok(adds_a_column()),
+};
+
+/// The column that [`ADDS_A_COLUMN`] adds, and what its rows hold.
+const ADDED: (&str, i64) = ("added_in_tests", 7);
+
+fn adds_a_column() -> Vec<Step> {
+    vec![Step::Alter(
+        Table::alter()
+            .table(Migration::Table)
+            .add_column(
+                ColumnDef::new(ADDED.0)
+                    .big_integer()
+                    .not_null()
+                    .default(ADDED.1),
+            )
+            .to_owned(),
+    )]
+}
+
 fn changes_saved() -> Vec<Step> {
     vec![Step::Update(
         Query::update()
@@ -325,6 +349,53 @@ async fn priv_09_rows_of_the_history_that_were_there_get_their_shown_moment_and_
         hashes.sort();
         hashes.dedup();
         assert_eq!(hashes.len(), rows.len(), "every row has a hash of its own");
+        Ok(())
+    })
+    .await
+}
+
+/// A pool may hold several connections while the schema changes on one of them, and each knows the
+/// tables as it read them last. All of them must read a column the migration added: SQLite
+/// otherwise takes the name of a column it does not know for a text (`SQLITE_DQS`).
+#[tokio::test]
+async fn a_connection_open_before_a_migration_reads_the_column_it_added() -> TestResult {
+    /// Reads `column` of every row on `count` connections of the pool at once.
+    async fn read_on(
+        database: &Database,
+        count: usize,
+        column: &'static str,
+    ) -> Result<Vec<crate::db::Row>, StoreError> {
+        let mut select = Query::select();
+        select.column(column).from(Migration::Table);
+        let mut open = Vec::new();
+        for _ in 0..count {
+            open.push(database.begin_read().await?);
+        }
+        let mut rows = Vec::new();
+        for transaction in &mut open {
+            rows.extend(transaction.fetch_all(&select).await?);
+        }
+        for transaction in open {
+            transaction.commit().await?;
+        }
+        Ok(rows)
+    }
+    each_database("a_connection_open_before_a_migration", async |db| {
+        /// More than the statements of a migration use one after the other, so some stay stale.
+        const CONNECTIONS: usize = 8;
+        let database = Database::connect(db.url()).await?;
+        let connections = database.most_connections().min(CONNECTIONS);
+        database.migrate(at(0)).await?;
+        read_on(&database, connections, "version").await?;
+        let applied = database
+            .migrate_list(&program_with(&[ADDS_A_COLUMN]), at(1))
+            .await?;
+        assert_eq!(applied, [ADDS_A_COLUMN.version]);
+        let rows = read_on(&database, connections, ADDED.0).await?;
+        assert_eq!(rows.len(), connections * (ALL.len() + 1));
+        for row in rows {
+            assert_eq!(row.get::<i64>(ADDED.0)?, ADDED.1);
+        }
         Ok(())
     })
     .await
