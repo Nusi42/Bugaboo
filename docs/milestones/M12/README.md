@@ -2,6 +2,8 @@
 
 Goal, features and exit demo: see [04-milestones.md](../../04-milestones.md) (M12). Rules: "Working in a folder", "Life of a work package", "Definition of done" and "The lead's routine" in [04-milestones.md](../../04-milestones.md), the [coding standards](../../coding-standards.md) (the SSOT/DRY/ODR review gate first), the [glossary](../../glossary.md).
 
+Points accepted for later: [follow-ups](follow-ups.md).
+
 **Decided (2026-12-17): the maintainer took every recommendation below.** Nothing is cut up front; M12-Q15 is the order of cuts if wave 3 runs late. A package file is written before its wave starts.
 
 **Goal:** Bugaboo fits into an organization that already has its own accounts, programs and rules. People sign in with their company account, and their groups come with them. A single issue can be closed to everybody outside chosen groups, and nothing anywhere tells that it exists. Other programs are told of changes by signed webhooks, work through the API as agents of the organization, and lists and projects go in and out as files. An administrator can look at Bugaboo as somebody else sees it, reads on one page what is set up weakly, and has backups that are of no use to a thief. The assistant turns a sentence into a search, sums up a long issue, writes a bug report from a pasted error and suggests fields, inside a budget.
