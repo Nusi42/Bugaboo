@@ -6,12 +6,14 @@ use axum::Router;
 use bb_app::access::StartingRole;
 use bb_app::auth::RequestInfo;
 use bb_core::event::{EntityKind, RecordKind};
+use bb_core::id::{AgentId, UserId};
 use bb_core::time::SECONDS_PER_DAY;
 use bb_testing::{Failure, TestResult, each_database};
 use serde_json::{Value, json};
 
 use super::http::{ADA_EMAIL, Browser, Reply, called, rig_and_app};
 use super::issues_site::{Site, id_of, key_of, ok};
+use super::removal_http::{remove, switch_off};
 use super::rig::{PASSWORD, Rig};
 use super::time_http::MY_ENTRIES;
 
@@ -191,6 +193,34 @@ async fn priv_05_delete_them_deletes_only_what_the_administrator_counted() -> Te
         // A date that is no date is refused.
         let wrong = delete(&mut ada, "soon").await?;
         assert_eq!(wrong.code(), "request.invalid", "{}", wrong.body);
+        Ok(())
+    })
+    .await
+}
+
+/// *Delete them* of one person takes somebody who is or was a person: a person who was removed is
+/// one, an ID of nobody is not there, and neither is the account of an agent of the organization.
+#[tokio::test]
+async fn priv_05_delete_them_of_one_person_takes_only_a_person() -> TestResult {
+    each_database("priv_05_one_person", async |db| {
+        let (rig, app) = rig_and_app(db).await?;
+        let (site, mut ada) = Site::start(&rig, &app).await?;
+        let (_, max) = site.person(StartingRole::TeamMember, "max").await?;
+        switch_off(&mut ada, max).await?;
+        let removed = remove(&mut ada, max, json!({})).await?;
+        assert_eq!(removed["status"], 204, "{removed}");
+        let counted = ok(&ada.send("GET", PAST, None).await?)?.clone();
+        let before = counted["before"].as_str().ok_or("no date in the count")?;
+        let delete = async |browser: &mut Browser, person: UserId| {
+            let path = format!("{DELETE_PAST}?before={before}&person={person}");
+            browser.send("POST", &path, None).await
+        };
+        assert_eq!(ok(&delete(&mut ada, max).await?)?["deleted"], 0);
+        let nobody = delete(&mut ada, UserId::from_random([7; 16])).await?;
+        assert_eq!(nobody.code(), "resource.not-found", "{}", nobody.body);
+        let account = UserId::of_agent(AgentId::from_random([9; 16]));
+        let account = delete(&mut ada, account).await?;
+        assert_eq!(account.code(), "resource.not-found", "{}", account.body);
         Ok(())
     })
     .await

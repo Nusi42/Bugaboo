@@ -46,6 +46,18 @@ impl<S: AuthStore> Ctx<'_, S> {
             .ok_or(AppError::Refused(ErrorCode::NotFound))
     }
 
+    /// The person a request may name, when it names one: `resource.not-found` for nobody, as
+    /// [`Self::known_person_or_missing`].
+    pub(crate) async fn named_person_or_missing(
+        &self,
+        person: Option<UserId>,
+    ) -> Result<(), AppError> {
+        if let Some(person) = person {
+            self.known_person_or_missing(person).await?;
+        }
+        Ok(())
+    }
+
     /// The person with this ID, looked up once for the request, whatever their standing: a
     /// switched-off or removed person is still the person their records name.
     pub(crate) async fn person_known(&self, id: UserId) -> Result<Option<Person>, AppError> {
