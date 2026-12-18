@@ -430,8 +430,12 @@ pub async fn change_agent<S: AuthStore>(
             Box::pin(async move {
                 // An agent of the organization that works again gives its holders its role and
                 // its groups: only somebody who could give them lets it.
-                if to == AgentState::Active {
-                    super::ensure_may_give_agent_in::<S>(transaction, person, id, None).await?;
+                if to == AgentState::Active
+                    && let Some((agent, places)) =
+                        super::organization_agent_in::<S>(transaction, id).await?
+                {
+                    let all = (&agent, &places);
+                    super::ensure_may_give_agent_in::<S>(transaction, person, all, None).await?;
                 }
                 if !S::set_agent_state(transaction, id, to, None, version).await? {
                     return Err(S::aborted());

@@ -98,6 +98,11 @@ pub trait PolicyStore: ChangeStore + 'static {
         fn assignments_of_role(role: RoleId) -> Vec<Assignment> = assignments_of_role_in;
         /// One project.
         fn project(id: ProjectId) -> Option<Project> = project_in;
+        /// Every level the roles have set, their own and those for the projects from the top down
+        /// to `project`; `None` when the project does not exist. Inside a change, whether an edit
+        /// of a level lets a role see more is judged on what is stored now.
+        fn level_rules(roles: Vec<RoleId>, project: Option<ProjectId>) -> Option<PlaceLevels>
+            = level_rules_in;
     }
 
     reads! {
@@ -130,9 +135,6 @@ pub trait PolicyStore: ChangeStore + 'static {
         fn project_chain(id: ProjectId) -> Option<Vec<ProjectId>>;
         /// The project with this short name.
         fn project_by_short_name(name: &ShortName) -> Option<Project>;
-        /// Every level the roles have set, their own and those for the projects from the top down
-        /// to `project`; `None` when the project does not exist.
-        fn level_rules(roles: Vec<RoleId>, project: Option<ProjectId>) -> Option<PlaceLevels>;
         /// Every level these roles have set, for the organization and for all projects: what a
         /// decision over many projects at once is made from, in memory, for a view that was read
         /// without them (the groups of labels in use).

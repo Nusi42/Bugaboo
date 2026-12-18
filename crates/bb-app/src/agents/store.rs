@@ -145,8 +145,6 @@ pub trait AgentStore: ChangeStore + AgentWorkStore + 'static {
         fn change_agent_of_the_organization(agent: &Agent) -> bool;
         /// Writes where an agent of the organization works, in place of what it had.
         fn set_agent_places(agent: AgentId, places: &AgentPlaces) -> ();
-        /// Gives every agent that has `role` the role `replacement` instead, or none.
-        fn replace_role_of_agents(role: RoleId, replacement: Option<RoleId>) -> ();
         /// Writes the name, counts the version up and says whether the agent was at `version`.
         fn rename_agent(id: AgentId, name: &str, version: i64) -> bool;
         /// Writes the state and the limit that caused it (only a pause by a limit has one), counts

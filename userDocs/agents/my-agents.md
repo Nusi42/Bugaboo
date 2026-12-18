@@ -57,7 +57,7 @@ An **agent of the organization** belongs to no person. It is for a program that 
 
 - It has a name, what it is for, **one role** and the **projects** where the role counts, with their sub-projects. It sees and does nothing in other projects. You can only give it a role that you could give to a person there.
 - It never gets the part of a role that no agent may have, such as changing settings or deciding who has which role. The answer of the API lists what it does not get.
-- It can be in **groups**. A group only lets it see what is restricted to the group; the roles of the group do not count for it. While it is in a group, you need *Manage groups* to create a key for it, to let it work again, or to give it a wider role or more projects.
+- It can be in **groups**. A group only lets it see what is restricted to the group; the roles of the group do not count for it. While it is in a group, you need *Manage groups* and the right to give each row of the group to create a key for it, to let it work again, to give it a wider role or more projects, or to delete its role with another one in its place. The same holds for changing its role so that it does more: see [roles and permissions](../people/roles-and-permissions.md).
 - It signs in with **agent keys** only. A key runs out after the organization's default time of a key unless you choose another date, and administrators are told 14 days before.
 - It keeps working when the person who created it leaves.
 - It never changes a field that holds people, and it has no hand-overs, no standing rules and no questions.

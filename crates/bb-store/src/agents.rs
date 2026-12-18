@@ -504,20 +504,6 @@ impl AgentStore for AuthStorage {
         Ok(())
     }
 
-    async fn replace_role_of_agents(
-        transaction: &mut Transaction,
-        role: RoleId,
-        replacement: Option<RoleId>,
-    ) -> Result<(), StoreError> {
-        let mut update = Query::update();
-        update
-            .table(AgentRow::Table)
-            .value(AgentRow::Role, replacement.map(StoredId::stored))
-            .and_where(Expr::col(AgentRow::Role).eq(role.stored()));
-        transaction.execute(&update).await?;
-        Ok(())
-    }
-
     async fn rename_agent(
         transaction: &mut Transaction,
         id: AgentId,

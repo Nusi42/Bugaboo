@@ -102,23 +102,6 @@ impl PolicyStore for FakeStore {
         }))
     }
 
-    async fn level_rules(
-        &self,
-        roles: Vec<RoleId>,
-        project: Option<ProjectId>,
-    ) -> Result<Option<PlaceLevels>, FakeError> {
-        Ok(self.read(|state| {
-            let chain = match project {
-                None => Vec::new(),
-                Some(project) => Tree::of(&state.projects).chain(project)?,
-            };
-            Some(PlaceLevels {
-                rules: state.rules.at(&roles.into_iter().collect(), &chain),
-                chain,
-            })
-        }))
-    }
-
     async fn level_rules_of_roles(&self, roles: Vec<RoleId>) -> Result<LevelRules, FakeError> {
         Ok(self.read(|state| state.rules.of_roles(&roles.into_iter().collect())))
     }
@@ -282,6 +265,25 @@ impl PolicyStore for FakeStore {
             .filter(|row| row.role == Some(role))
             .cloned()
             .collect())
+    }
+
+    async fn level_rules_in(
+        tx: &mut Tx,
+        roles: Vec<RoleId>,
+        project: Option<ProjectId>,
+    ) -> Result<Option<PlaceLevels>, FakeError> {
+        let state = &tx.state;
+        let chain = match project {
+            None => Vec::new(),
+            Some(project) => match Tree::of(&state.projects).chain(project) {
+                Some(chain) => chain,
+                None => return Ok(None),
+            },
+        };
+        Ok(Some(PlaceLevels {
+            rules: state.rules.at(&roles.into_iter().collect(), &chain),
+            chain,
+        }))
     }
 
     async fn role_in(tx: &mut Tx, id: RoleId) -> Result<Option<RoleRecord>, FakeError> {

@@ -117,6 +117,7 @@ mod list_labels_http;
 mod matrix;
 mod me_permissions_http;
 mod organization_agents_http;
+mod organization_agents_roles_http;
 mod own_access_http;
 mod own_certificate;
 mod passkeys;

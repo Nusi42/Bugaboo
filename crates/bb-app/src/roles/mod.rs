@@ -18,17 +18,16 @@ use std::collections::BTreeSet;
 
 use bb_core::ErrorCode;
 use bb_core::access::{FieldLevel, PeopleLevel, Role};
-use bb_core::agent::AgentState;
 use bb_core::event::{FieldChange, RecordKind};
 use bb_core::fields::{Field, FieldKey};
-use bb_core::id::RoleId;
+use bb_core::id::{RoleId, UserId};
 use bb_core::names::is_new_or_changed;
 use bb_core::people_kinds::PeopleKind;
 use bb_core::sign_in::SecurityAction;
 use bb_core::technical::TechnicalName;
 use bb_core::version::{FIRST_VERSION, counted_up, next};
 use bb_policy::guards::{Refusal, ensure_a_manager_remains, ensure_no_escalation};
-use bb_policy::{Authorized, Permission, Place, StartingRole};
+use bb_policy::{Authorized, Evaluation, Permission, Place, StartingRole};
 use serde_json::json;
 
 pub use assignments::{assign_role, assignments, remove_assignment};
@@ -42,7 +41,10 @@ pub use screens::{
 pub use types::*;
 
 use crate::access::{RoleRecord, held_in};
-use crate::agents::ensure_may_give_agent_in;
+use crate::agents::{
+    ensure_may_give_agent_in, ensure_may_give_its_agents_in, take_role_from_agents_in,
+    working_agents_with_role_in,
+};
 use crate::auth::{
     AppError, AuthStore, Ctx, Done, Stops, by, change_failed, changed, entity, internal, set_to,
 };
@@ -182,6 +184,25 @@ pub async fn create_role<S: AuthStore>(
     Ok(access.authorize(view(&RoleRecord { role, permissions })))
 }
 
+/// Refuses, inside a change after the policy lock, permissions added to the role that `editor` does
+/// not hold, judged on what they hold now; says what they hold in the organization and whether the
+/// edit adds any (`None`: it leaves the permissions as they are). Taking a permission away needs
+/// nothing.
+async fn adds_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    editor: UserId,
+    current: &RoleRecord,
+    wanted: Option<&BTreeSet<Permission>>,
+) -> Result<(Evaluation, bool), S::Error> {
+    let held = held_in::<S>(transaction, editor, Place::Organization).await?;
+    let Some(wanted) = wanted else {
+        return Ok((held, false));
+    };
+    let added: BTreeSet<Permission> = wanted.difference(&current.permissions).copied().collect();
+    ensure_no_escalation(&held, &added).map_err(S::refused)?;
+    Ok((held, !added.is_empty()))
+}
+
 /// Changes a role: its name, its permissions, its two-step switch.
 ///
 /// # Errors
@@ -252,20 +273,15 @@ pub async fn change_role<S: AuthStore>(
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 S::lock_policy(transaction).await?;
-                // Nobody adds a permission they do not hold; taking one away needs nothing. Both
-                // the role and what the person holds are read now, after the lock.
+                // The role is read now, after the lock.
                 let Some(current) = S::role_in(transaction, id).await? else {
                     return Err(stopped.stop::<S>(ErrorCode::NotFound));
                 };
                 if current.role.version != version {
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
                 }
-                let held = held_in::<S>(transaction, editor, Place::Organization).await?;
-                if let Some(wanted) = &wanted {
-                    let added: BTreeSet<Permission> =
-                        wanted.difference(&current.permissions).copied().collect();
-                    ensure_no_escalation(&held, &added).map_err(S::refused)?;
-                }
+                let (_, adds) =
+                    adds_in::<S>(transaction, editor, &current, wanted.as_ref()).await?;
                 let state_before = S::organization_state_in(transaction).await?;
                 if !S::update_role(transaction, id, &new_name, two_step, Version::new(version))
                     .await?
@@ -273,6 +289,9 @@ pub async fn change_role<S: AuthStore>(
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
                 }
                 S::replace_role_permissions(transaction, id, &new_permissions).await?;
+                if adds {
+                    ensure_may_give_its_agents_in::<S>(transaction, editor, id).await?;
+                }
                 let state_after = S::organization_state_in(transaction).await?;
                 ensure_a_manager_remains(&state_before, &state_after).map_err(S::refused)
             })
@@ -330,6 +349,7 @@ pub async fn delete_role<S: AuthStore>(
         ],
     )?;
     let (giver, now, mut ids) = (actor.person.id, ctx.now(), ctx.owned_ids());
+    let events = ctx.event_maker(by(giver));
     let made = ctx
         .store()
         .record_change(&event, move |transaction| {
@@ -339,22 +359,21 @@ pub async fn delete_role<S: AuthStore>(
                 let rows = S::assignments_of_role_in(transaction, id).await?;
                 let mut made = Vec::new();
                 // An agent of the organization holds its role like a person in a row; a stopped one
-                // never works again and loses it.
-                let mut held_by_an_agent = false;
-                for agent in S::agents_with_role_in(transaction, id).await? {
-                    if agent.state == AgentState::Stopped {
-                        continue;
-                    }
-                    held_by_an_agent = true;
-                    let Some(replacement) = replacement else {
-                        return Err(S::refused(Refusal::InUse));
-                    };
-                    // What the agent holds afterwards, in its groups too.
-                    let instead = Some(replacement);
-                    ensure_may_give_agent_in::<S>(transaction, giver, agent.id, instead).await?;
+                // never works again and loses it. A working one holds the replacement afterwards,
+                // in its groups too: only somebody who could give it that deletes the role.
+                let agents = working_agents_with_role_in::<S>(transaction, id).await?;
+                let takes_its_place = match (agents.is_empty(), replacement) {
+                    (true, _) => None,
+                    (false, None) => return Err(S::refused(Refusal::InUse)),
+                    (false, Some(replacement)) => Some(replacement),
+                };
+                for (mut agent, places) in agents {
+                    agent.role = takes_its_place;
+                    ensure_may_give_agent_in::<S>(transaction, giver, (&agent, &places), None)
+                        .await?;
                 }
-                let takes_its_place = replacement.filter(|_| held_by_an_agent);
-                S::replace_role_of_agents(transaction, id, takes_its_place).await?;
+                take_role_from_agents_in::<S>(transaction, &events, (giver, id), takes_its_place)
+                    .await?;
                 if !rows.is_empty() {
                     // Judged on the rows that are stored now, after the lock.
                     let Some(replacement) = replacement else {
@@ -464,9 +483,10 @@ pub async fn reset_role<S: AuthStore>(
             counted_up(before.role.version),
         ],
     )?;
-    let (name, new_permissions) = (
+    let (name, new_permissions, wanted) = (
         before.role.name.clone(),
         permissions.iter().copied().collect::<Vec<_>>(),
+        permissions.clone(),
     );
     let why = Why::default();
     let stopped = why.clone();
@@ -482,13 +502,8 @@ pub async fn reset_role<S: AuthStore>(
                 if current.role.version != version {
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
                 }
-                let held = held_in::<S>(transaction, editor, Place::Organization).await?;
-                let added: BTreeSet<Permission> = new_permissions
-                    .iter()
-                    .copied()
-                    .filter(|permission| !current.permissions.contains(permission))
-                    .collect();
-                ensure_no_escalation(&held, &added).map_err(S::refused)?;
+                let (held, adds) =
+                    adds_in::<S>(transaction, editor, &current, Some(&wanted)).await?;
                 if fields
                     .iter()
                     .any(|(field, level)| held.field_level(*field) < *level)
@@ -499,12 +514,17 @@ pub async fn reset_role<S: AuthStore>(
                     return Err(S::refused(Refusal::TooMuch));
                 }
                 let state_before = S::organization_state_in(transaction).await?;
+                let levels_before = levels::levels_in::<S>(transaction, id, None).await?;
                 let version = Version::new(version);
                 if !S::update_role(transaction, id, &name, starting.two_step(), version).await? {
                     return Err(stopped.stop::<S>(ErrorCode::VersionChanged));
                 }
                 S::replace_role_permissions(transaction, id, &new_permissions).await?;
                 S::replace_role_levels(transaction, id, &fields, &people).await?;
+                let levels_after = levels::levels_in::<S>(transaction, id, None).await?;
+                if adds || levels::sees_more(&levels_before, &levels_after, id) {
+                    ensure_may_give_its_agents_in::<S>(transaction, editor, id).await?;
+                }
                 let state_after = S::organization_state_in(transaction).await?;
                 ensure_a_manager_remains(&state_before, &state_after).map_err(S::refused)
             })

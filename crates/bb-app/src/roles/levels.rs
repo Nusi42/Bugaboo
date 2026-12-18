@@ -8,17 +8,22 @@
 //! *Decide what roles see* is needed where the level is set. Nobody sets a level above their own
 //! at that place (the same rule as for permissions: nobody gives what they do not have).
 
+use std::collections::BTreeSet;
+
 use bb_core::ErrorCode;
 use bb_core::event::{FieldChange, RecordKind};
+use bb_core::fields::FieldKey;
 use bb_core::id::{IssueTypeId, ProjectId, RoleId};
+use bb_core::people_kinds::PeopleKind;
 use bb_core::sign_in::SecurityAction;
 use bb_core::words::Word as _;
 use bb_policy::guards::Refusal;
-use bb_policy::{Authorized, LevelKind, LevelSubject, Permission, Place};
+use bb_policy::{Authorized, LevelKind, LevelRules, LevelSubject, Permission, Place};
 use serde_json::json;
 
 use super::types::{FieldLevelView, LevelRequest, Levels, LevelsQuery, PeopleLevelView};
-use crate::access::held_in;
+use crate::access::{PlaceLevels, held_in};
+use crate::agents::ensure_may_give_its_agents_in;
 use crate::auth::{AppError, AuthStore, Ctx, Done, Stops, by, change_failed, entity, internal};
 use crate::projects::sub_projects_in;
 
@@ -52,10 +57,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .chain
             .split_last()
             .map_or(&[][..], |(_, parents)| parents);
-        Ok(
-            K::level_for(&found.rules, parents, role, subject, issue_type)
-                .map_or(K::CLOSED, |(_, _, level)| level),
-        )
+        Ok(level_from(&found.rules, parents, role, subject, issue_type))
     }
 
     /// The level a role has set for a subject in one place, if it has set one there.
@@ -75,6 +77,65 @@ impl<S: AuthStore> Ctx<'_, S> {
             .find(|(known, _)| *known == subject)
             .map(|(_, level)| level))
     }
+}
+
+/// The level `role` has for the subject at the end of `chain` (the organization when it is empty),
+/// for an item of one issue type: the nearest that is set, else the closed one.
+fn level_from<K: LevelSubject>(
+    rules: &LevelRules,
+    chain: &[ProjectId],
+    role: RoleId,
+    subject: K,
+    issue_type: Option<IssueTypeId>,
+) -> K::Level {
+    K::level_for(rules, chain, role, subject, issue_type).map_or(K::CLOSED, |(_, _, level)| level)
+}
+
+/// The levels of `role` that reach the project (`None`: its own), with the chain of the project,
+/// as stored now: inside a change, after the policy lock.
+pub(super) async fn levels_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    role: RoleId,
+    project: Option<ProjectId>,
+) -> Result<PlaceLevels, S::Error> {
+    S::level_rules_in(transaction, vec![role], project)
+        .await?
+        .ok_or_else(S::aborted)
+}
+
+/// Whether `role` sees more at the place of `after` (the end of its chain) than it did `before` an
+/// edit, for any field or kind of people: for all issue types, and for each issue type a rule of
+/// the role names before or after. The level there is the nearest rule along the chain, so an edit
+/// of a rule for all issue types can widen what an issue type sees that a higher rule for it
+/// narrowed. The one meaning of "widens a level" for the levels of an agent's role (ADR-0029).
+pub(super) fn sees_more(before: &PlaceLevels, after: &PlaceLevels, role: RoleId) -> bool {
+    let issue_types: BTreeSet<Option<IssueTypeId>> = before
+        .rules
+        .typed
+        .iter()
+        .chain(&after.rules.typed)
+        .filter(|rule| rule.role == role)
+        .map(|rule| Some(rule.issue_type))
+        .chain([None])
+        .collect();
+    issue_types.into_iter().any(|issue_type| {
+        more_of::<FieldKey>(before, after, role, issue_type)
+            || more_of::<PeopleKind>(before, after, role, issue_type)
+    })
+}
+
+/// Whether `after` gives `role` a higher level than `before` for a subject of one kind, at the end
+/// of the chain.
+fn more_of<K: LevelSubject>(
+    before: &PlaceLevels,
+    after: &PlaceLevels,
+    role: RoleId,
+    issue_type: Option<IssueTypeId>,
+) -> bool {
+    K::universe(&after.rules).into_iter().any(|subject| {
+        level_from(&after.rules, &after.chain, role, subject, issue_type)
+            > level_from(&before.rules, &before.chain, role, subject, issue_type)
+    })
 }
 
 /// The name of the member of the event of a changed level: `field.title`, `people.followers`, and
@@ -160,7 +221,15 @@ pub async fn set_level<S: AuthStore, R: LevelRequest>(
                         }
                     }
                 }
-                S::put_level(transaction, role, project, issue_type, subject, level).await
+                let was = levels_in::<S>(transaction, role, project).await?;
+                S::put_level(transaction, role, project, issue_type, subject, level).await?;
+                // A role that sees more lets its agents see more: as giving it to them. Judged
+                // for every issue type, as a rule for all of them can outrank a typed one.
+                let now = levels_in::<S>(transaction, role, project).await?;
+                if sees_more(&was, &now, role) {
+                    ensure_may_give_its_agents_in::<S>(transaction, editor, role).await?;
+                }
+                Ok(())
             })
         })
         .await

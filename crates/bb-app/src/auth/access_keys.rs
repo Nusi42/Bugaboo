@@ -46,7 +46,7 @@ use super::types::{
 };
 use crate::access::{Actor, CredentialSource, KeyInUse};
 use crate::agent_work::queue;
-use crate::agents::ensure_may_give_agent_in;
+use crate::agents::{ensure_may_give_agent_in, organization_agent_in};
 use crate::input::{clean_name, cursor_or_invalid};
 use crate::privacy::replay::taken_back_in;
 use crate::walk::{Walk, fill_past_hidden};
@@ -474,8 +474,13 @@ pub async fn create_access_key<S: AuthStore>(
             .store()
             .record_change(&event, move |transaction| {
                 Box::pin(async move {
-                    if let Some(agent) = agent {
-                        ensure_may_give_agent_in::<S>(transaction, person, agent, None).await?;
+                    // Its holder has the role and groups of an agent of the organization.
+                    if let Some(agent) = agent
+                        && let Some((found, places)) =
+                            organization_agent_in::<S>(transaction, agent).await?
+                    {
+                        let all = (&found, &places);
+                        ensure_may_give_agent_in::<S>(transaction, person, all, None).await?;
                     }
                     insert_key::<S>(transaction, &to_store, agent, renews).await?;
                     match notice {

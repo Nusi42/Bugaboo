@@ -335,19 +335,6 @@ impl AgentStore for FakeStore {
         Ok(())
     }
 
-    async fn replace_role_of_agents(
-        tx: &mut Tx,
-        role: RoleId,
-        replacement: Option<RoleId>,
-    ) -> Result<(), FakeError> {
-        for agent in &mut tx.state.agents {
-            if agent.role == Some(role) {
-                agent.role = replacement;
-            }
-        }
-        Ok(())
-    }
-
     async fn rename_agent(
         tx: &mut Tx,
         id: AgentId,

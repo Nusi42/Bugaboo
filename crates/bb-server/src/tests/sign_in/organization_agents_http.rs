@@ -32,7 +32,7 @@ use super::rig::{PASSWORD, Rig};
 const ORGANIZATION_AGENTS: &str = "/api/v1/organization/agents";
 
 /// A server where agents of the organization may work, and nothing else of agents is on.
-async fn start(db: &TestDatabase) -> Result<(Rig, Router), Failure> {
+pub(super) async fn start(db: &TestDatabase) -> Result<(Rig, Router), Failure> {
     let (rig, app) = rig_and_app(db).await?;
     rig.set_organization_switch(AGENTS_OF_THE_ORGANIZATION_ENABLED.definition().key(), true)
         .await?;
@@ -40,7 +40,7 @@ async fn start(db: &TestDatabase) -> Result<(Rig, Router), Failure> {
 }
 
 /// What an administrator asks: an agent with this role in these projects.
-fn asked(name: &str, role: &str, projects: &[&str]) -> Value {
+pub(super) fn asked(name: &str, role: &str, projects: &[&str]) -> Value {
     json!({
         "name": name,
         "purpose": "Brings issues over from the old tracker",
@@ -50,7 +50,7 @@ fn asked(name: &str, role: &str, projects: &[&str]) -> Value {
 }
 
 /// An agent of the organization made by `browser`, which has to be made: its answer.
-async fn made(browser: &mut Browser, body: Value) -> Result<Value, Failure> {
+pub(super) async fn made(browser: &mut Browser, body: Value) -> Result<Value, Failure> {
     Ok(ok(&browser
         .send("POST", ORGANIZATION_AGENTS, Some(body))
         .await?)?

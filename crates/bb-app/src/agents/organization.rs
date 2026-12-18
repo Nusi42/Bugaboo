@@ -22,6 +22,7 @@ use bb_core::agent::{
 use bb_core::event::{FieldChange, RecordKind};
 use bb_core::id::{AgentId, GroupId, ProjectId, RoleId, UserId};
 use bb_core::sign_in::SecurityAction;
+use bb_core::version::counted_up;
 use bb_policy::guards::Refusal;
 use bb_policy::{Authorized, PeopleContext, Permission, Place};
 use serde_json::{Value, json};
@@ -34,7 +35,9 @@ use super::types::{
     OrganizationPart, WantedAgent,
 };
 use crate::access::{Actor, ensure_may_give_in, held_in};
-use crate::auth::{AppError, AuthStore, Ctx, Stops, change_failed, entity, internal, set_to};
+use crate::auth::{
+    AppError, AuthStore, Ctx, EventMaker, Stops, change_failed, entity, internal, set_to,
+};
 use crate::input::{clean_name, clean_text};
 use crate::member::agent as member;
 use crate::people::GroupView;
@@ -88,34 +91,98 @@ async fn ensure_may_give_groups_in<S: AuthStore>(
     Ok(())
 }
 
-/// Refuses, inside a change, what lets `agent` do something afterwards, by a person who could not
-/// give it all it would then hold: `role` (the stored role when `None`, the replacement of a
-/// deleted role otherwise) in its projects, and its groups. A new key, letting it work again and
-/// deleting its role ask this. Nothing is asked for the agent of a person.
+/// An agent of the organization and where it works, read inside a change after the policy lock, so
+/// that a check judges what is stored now; `None` for the agent of a person, which holds no role of
+/// its own.
 ///
 /// # Errors
-/// [`bb_policy::guards::Refusal::TooMuch`] (as the error of the store), or the error of the store.
-pub(crate) async fn ensure_may_give_agent_in<S: AuthStore>(
+/// The error of the store; aborts for an agent that is not there.
+pub(crate) async fn organization_agent_in<S: AuthStore>(
     transaction: &mut S::Transaction,
-    giver: UserId,
     agent: AgentId,
-    role: Option<RoleId>,
-) -> Result<(), S::Error> {
+) -> Result<Option<(Agent, AgentPlaces)>, S::Error> {
+    S::lock_policy(transaction).await?;
     let Some(found) = S::agent_in(transaction, agent).await? else {
         return Err(S::aborted());
     };
     if found.owner() != AgentOwner::Organization {
-        return Ok(());
+        return Ok(None);
     }
-    S::lock_policy(transaction).await?;
     let places = S::agent_places_in(transaction, vec![agent])
         .await?
         .remove(&agent)
         .unwrap_or_default();
-    if let Some(role) = role.or(found.role) {
-        ensure_may_give_at::<S>(transaction, giver, agent, role, &places.projects).await?;
+    Ok(Some((found, places)))
+}
+
+/// The agents of the organization that hold `role` and may still work, each with where it works,
+/// read inside a change after the policy lock. A stopped agent never works again: it is left out.
+///
+/// # Errors
+/// The error of the store.
+pub(crate) async fn working_agents_with_role_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    role: RoleId,
+) -> Result<Vec<(Agent, AgentPlaces)>, S::Error> {
+    S::lock_policy(transaction).await?;
+    let agents: Vec<Agent> = S::agents_with_role_in(transaction, role)
+        .await?
+        .into_iter()
+        .filter(|agent| agent.state != AgentState::Stopped)
+        .collect();
+    if agents.is_empty() {
+        return Ok(Vec::new());
     }
-    ensure_may_give_groups_in::<S>(transaction, giver, places.groups.into_iter().collect()).await
+    let mut places =
+        S::agent_places_in(transaction, agents.iter().map(|agent| agent.id).collect()).await?;
+    Ok(agents
+        .into_iter()
+        .map(|agent| {
+            let at = places.remove(&agent.id).unwrap_or_default();
+            (agent, at)
+        })
+        .collect())
+}
+
+/// Takes `role` from every agent of the organization that holds it, inside a change after the
+/// policy lock: a working one holds `replacement` instead, a stopped one, which never works again,
+/// none. Each agent is changed as every change of an agent is: its version counts up and its
+/// history says what its role was and is, by `by`. Whether `by` may give the replacement is asked
+/// first, by [`ensure_may_give_agent_in`].
+pub(crate) async fn take_role_from_agents_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    events: &EventMaker,
+    (by, role): (UserId, RoleId),
+    replacement: Option<RoleId>,
+) -> Result<(), S::Error> {
+    for found in S::agents_with_role_in(transaction, role).await? {
+        let given = match found.state {
+            AgentState::Stopped => None,
+            _ => replacement,
+        };
+        let changed = Agent {
+            role: given,
+            changed_by: Some(by),
+            ..found.clone()
+        };
+        if !S::change_agent_of_the_organization(transaction, &changed).await? {
+            return Err(S::aborted());
+        }
+        let held = |agent: &Agent| Some(json!(agent.role.map(|role| role.to_string())));
+        let history = vec![
+            FieldChange {
+                field: member::ROLE.to_owned(),
+                before: held(&found),
+                after: held(&changed),
+            },
+            counted_up(found.version),
+        ];
+        let event = events
+            .create(entity(RecordKind::Agent, found.id), history)
+            .map_err(|_| S::aborted())?;
+        S::append_follow_up_event(transaction, &event).await?;
+    }
+    Ok(())
 }
 
 /// Whether an agent does more than before: a new one, another role, or a project it did not have.
@@ -128,14 +195,19 @@ fn widens(
     before.is_none_or(|(was, at)| was.role != role || !places.projects.is_subset(&at.projects))
 }
 
-/// Refuses, inside a change, what the giver may not give: the role in the projects when either
-/// changed, and the groups that are new, as for a person who is put there; all its groups when it
-/// does more than before.
-async fn ensure_may_give_all<S: AuthStore>(
+/// Refuses, inside a change, what lets an agent of the organization do more, by a person who could
+/// not give it what it then holds (ADR-0025, decision 6): its role in its projects, as to a person
+/// there, when the role or the projects are wider than `before`; and its groups, as to a person put
+/// into them: the new ones, or all of them when it does more than before. With no `before`,
+/// everything it holds is given now: a new agent, a key, letting it work again, the replacement of
+/// its deleted role, an edit that lets its role do more.
+///
+/// # Errors
+/// [`bb_policy::guards::Refusal::TooMuch`] (as the error of the store), or the error of the store.
+pub(crate) async fn ensure_may_give_agent_in<S: AuthStore>(
     transaction: &mut S::Transaction,
     giver: UserId,
-    agent: &Agent,
-    places: &AgentPlaces,
+    (agent, places): (&Agent, &AgentPlaces),
     before: Option<(&Agent, &AgentPlaces)>,
 ) -> Result<(), S::Error> {
     S::lock_policy(transaction).await?;
@@ -150,6 +222,23 @@ async fn ensure_may_give_all<S: AuthStore>(
         .copied()
         .collect();
     ensure_may_give_groups_in::<S>(transaction, giver, groups).await
+}
+
+/// Refuses an edit of `role` that lets the agents of the organization that hold it do more, by an
+/// editor who could not give each of them what it then holds (ADR-0029, amendment 2026-12-17). It
+/// runs in the change after the write, so the role is judged as the edit leaves it.
+///
+/// # Errors
+/// [`bb_policy::guards::Refusal::TooMuch`] (as the error of the store), or the error of the store.
+pub(crate) async fn ensure_may_give_its_agents_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    editor: UserId,
+    role: RoleId,
+) -> Result<(), S::Error> {
+    for (agent, places) in working_agents_with_role_in::<S>(transaction, role).await? {
+        ensure_may_give_agent_in::<S>(transaction, editor, (&agent, &places), None).await?;
+    }
+    Ok(())
 }
 
 /// The IDs of a set as an event writes them.
@@ -366,7 +455,8 @@ pub async fn create_agent_of_the_organization<S: AuthStore>(
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
-                ensure_may_give_all::<S>(transaction, person, &to_store, &places, None).await?;
+                ensure_may_give_agent_in::<S>(transaction, person, (&to_store, &places), None)
+                    .await?;
                 insert_agents::<S>(
                     transaction,
                     AgentOwner::Organization,
@@ -464,7 +554,8 @@ pub async fn change_agent_of_the_organization<S: AuthStore>(
         .record_change(&event, move |transaction| {
             Box::pin(async move {
                 let before = Some((&found, &at));
-                ensure_may_give_all::<S>(transaction, person, &changed, &places, before).await?;
+                let after = (&changed, &places);
+                ensure_may_give_agent_in::<S>(transaction, person, after, before).await?;
                 if !S::change_agent_of_the_organization(transaction, &changed).await? {
                     return Err(S::aborted());
                 }

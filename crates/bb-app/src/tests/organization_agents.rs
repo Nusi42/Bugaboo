@@ -7,11 +7,12 @@ use std::collections::BTreeMap;
 use bb_core::ErrorCode;
 use bb_core::access::AppliesTo;
 use bb_core::agent::{AgentState, MOST_PROJECTS_OF_AN_AGENT};
-use bb_core::event::{Actor, Channel};
+use bb_core::event::{Actor, Channel, RecordKind};
 use bb_core::id::{AgentId, IssueId, ProjectId, RoleId, UserId};
 use bb_core::settings::{AGENTS_OF_THE_ORGANIZATION_ENABLED, Scope, SettingValue};
 use bb_core::sign_in::SecurityAction;
 use bb_policy::{Permission, StartingRole};
+use serde_json::json;
 
 use super::agents::{an_agent, key_of, list, refused};
 use super::scenarios::{Added, a_project, measured, text, token};
@@ -25,7 +26,7 @@ use crate::agents::{
     change_agent_of_the_organization, create_agent_of_the_organization, create_keys_of_agents,
     create_several_agents,
 };
-use crate::auth::{AppError, RequestInfo, Started};
+use crate::auth::{AppError, RequestInfo, Started, entity};
 use crate::issues::{ChangeIssue, ChangedIssue, change_issue};
 use crate::people::{CreateGroup, create_group};
 use crate::projects::projects;
@@ -480,6 +481,56 @@ async fn auth_08_a_role_is_deleted_only_by_who_could_put_its_agents_into_their_g
     let error = delete_role(&world.ctx(), delete(&rita.session_token)).await;
     assert!(refused(&error.unwrap_err(), ErrorCode::TooMuch));
     delete_role(&world.ctx(), delete(&token(world))).await?;
+    Ok(())
+}
+
+/// A deleted role is taken from its agents as every change of an agent is made: the version of
+/// each counts up and its history says what its role was and is. A working agent holds the
+/// replacement; a stopped one, which never works again, holds none.
+#[tokio::test]
+async fn auth_08_a_deleted_role_is_taken_from_its_agents_as_every_change_of_an_agent() -> Outcome {
+    let given = an_importer().await?;
+    let world = &given.world;
+    let role = starting_role(world, StartingRole::TeamMember).await?;
+    let viewer = starting_role(world, StartingRole::Viewer).await?;
+    let old = made(world, &token(world), wanted("Old", role, &[given.web])).await?;
+    let stop = ChangeAgent {
+        session_token: token(world),
+        id: old.id,
+        action: AgentAction::Stop,
+        version: old.version,
+    };
+    change_agent(&world.ctx(), stop).await?;
+    let version_of = |id: AgentId| {
+        let state = &world.store.lock().state;
+        let found = state.agents.iter().find(|agent| agent.id == id).cloned();
+        found.map(|agent| (agent.role, agent.version))
+    };
+    let (importer_was, old_was) = (version_of(given.importer.id), version_of(old.id));
+    let deleting = DeleteRole {
+        session_token: token(world),
+        role,
+        replacement: Some(viewer),
+    };
+    delete_role(&world.ctx(), deleting).await?;
+    let counted = |was: Option<(Option<RoleId>, i64)>| was.map_or(0, |(_, version)| version + 1);
+    assert_eq!(
+        version_of(given.importer.id),
+        Some((Some(viewer), counted(importer_was)))
+    );
+    assert_eq!(version_of(old.id), Some((None, counted(old_was))));
+    // Each says so in its history: the role it had and has, and the version it is at.
+    for (agent, now) in [(given.importer.id, Some(viewer)), (old.id, None)] {
+        let told = world.store.lock().events.iter().any(|event| {
+            event.entity == entity(RecordKind::Agent, agent)
+                && event.changes.iter().any(|change| {
+                    change.field == crate::member::agent::ROLE
+                        && change.before == Some(json!(role.to_string()))
+                        && change.after == Some(json!(now.map(|role| role.to_string())))
+                })
+        });
+        assert!(told, "the history of {agent} does not tell");
+    }
     Ok(())
 }
 

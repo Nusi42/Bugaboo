@@ -20,6 +20,8 @@ Bugaboo asks first when a change would take away **your own** way to manage role
 
 You can only add a permission to a role that you hold yourself.
 
+A role that an [agent of the organization](../agents/my-agents.md#agents-of-the-organization) has, and that is not stopped, asks one thing more. When you add a permission to it, reset it, or let it see a field or people more widely ([what roles see](../permissions/field-permissions.md)), the agent can do more too. So you must be able to give the agent what it then holds: the role in each of its projects and, while it is in a group, *Manage groups* and the right to give each row of the group. Otherwise Bugaboo refuses the change and nothing changes. Taking something away from a role needs nothing more.
+
 ## Reset to the starting permissions
 
 A starting role has "Reset to the starting permissions": the permissions and the two-step switch it had at the start come back, and the name stays. A role you created yourself has no starting permissions, so it has no reset.
@@ -28,4 +30,4 @@ A starting role has "Reset to the starting permissions": the permissions and the
 
 A role that nobody has is deleted at once, and cannot come back.
 
-A role that somebody has is deleted only with **the role that takes its place**: pick it in the dialog, and everybody who had the old role gets the other one, in the same place and with the same reach. The dialog says so before anything happens. You can pick a role only if you hold all its permissions in those places yourself, and Bugaboo refuses a deletion that would leave nobody who can manage roles.
+A role that somebody has is deleted only with **the role that takes its place**: pick it in the dialog, and everybody who had the old role gets the other one, in the same place and with the same reach. The dialog says so before anything happens. You can pick a role only if you hold all its permissions in those places yourself, and Bugaboo refuses a deletion that would leave nobody who can manage roles. An agent of the organization that has the role gets the other one too; while it is in a group, that needs *Manage groups* and the right to give each row of the group.

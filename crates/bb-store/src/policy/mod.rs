@@ -203,26 +203,25 @@ impl PolicyStore for AuthStorage {
         roles::roles_in(&mut transaction, None).await
     }
 
-    async fn level_rules(
-        &self,
+    async fn level_rules_in(
+        transaction: &mut Transaction,
         roles: Vec<RoleId>,
         project: Option<ProjectId>,
     ) -> Result<Option<PlaceLevels>, StoreError> {
-        let mut transaction = self.database().begin_read().await?;
         let chain = match project {
             None => Vec::new(),
-            Some(project) => match chain_of(&mut transaction, project).await? {
+            Some(project) => match chain_of(transaction, project).await? {
                 Some(chain) => chain,
                 None => return Ok(None),
             },
         };
         let levels = if roles.is_empty() {
-            loading::own_fields_only(&mut transaction).await?
+            loading::own_fields_only(transaction).await?
         } else {
             // The query narrows to the roles and the chain; what applies at the place is decided
             // once, by `LevelRules::at`, here as in the test double.
             loading::rules_of(
-                &mut transaction,
+                transaction,
                 Which::At {
                     roles: &roles,
                     chain: &chain,
