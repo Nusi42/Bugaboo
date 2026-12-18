@@ -59,6 +59,9 @@ const SERVER_LOCK: &str = "server.lock";
 const VERSION_FILE: &str = bb_core::data_folder::VERSION_FILE;
 /// Whether backups are encrypted ([`crate::backup_form`]).
 const BACKUP_FORM_FILE: &str = bb_core::data_folder::BACKUP_FORM_FILE;
+/// The mark in the keys folder that `keys import` put another master key in place and the database
+/// has not forgotten the exports of the keys yet (SEC-20).
+const EXPORTS_TO_FORGET: &str = "exports-to-forget.mark";
 /// The folders `prepare` makes inside the data folder.
 pub(crate) const SUB_FOLDERS: [&str; 6] = [FILES, EXPORTS, KEYS, BACKUPS, TLS, LOGS];
 /// What the built-in database (SQLite) keeps next to its file.
@@ -168,6 +171,13 @@ impl DataFolder {
 
     pub(crate) fn keys(&self) -> PathBuf {
         self.root.join(KEYS)
+    }
+
+    /// The mark that the database still has to forget the exports of the keys: written by `keys
+    /// import` before it puts another master key in place, deleted once they are forgotten, by the
+    /// import or by the next start ([`crate::wiring::forget_imported_exports`]).
+    pub(crate) fn exports_to_forget(&self) -> PathBuf {
+        self.keys().join(EXPORTS_TO_FORGET)
     }
 
     /// Where the bytes of files and their previews are kept (ADR-0032).

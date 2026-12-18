@@ -35,6 +35,7 @@ fn written(folder: &Path, keys: &KeyRing) -> (Vec<u8>, usize) {
         migrations: Vec::new(),
         security_log_head: None,
         keys: Vec::new(),
+        needed_keys: None,
         members: Vec::new(),
     };
     let target = folder.join("whole.backup");

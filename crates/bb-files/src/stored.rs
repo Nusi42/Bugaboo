@@ -16,7 +16,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use bb_app::backups::StoredFileCopies;
+use bb_app::backups::{DiskRoom, FilesRoom, StoredFileCopies};
 use bb_app::context::SystemIds;
 use bb_app::files::{ChunkReader, FileBody, FileHold, FileStore, Inspected, PartError, Sniffed};
 use bb_app::ports::BoxFuture;
@@ -200,6 +200,21 @@ impl StoredFiles {
         Ok(found)
     }
 
+    /// What the files with these hashes take in a backup beyond their sizes (ADR-0046): the sizes
+    /// of their previews, and whether [`Self::fetch_copies`] uses them where they lie.
+    async fn room_of(&self, hashes: &[Digest]) -> io::Result<FilesRoom> {
+        let mut previews: u64 = 0;
+        for hash in hashes {
+            if let Some(size) = self.objects.size(&preview_key(hash)).await? {
+                previews = previews.saturating_add(size);
+            }
+        }
+        let in_place = hashes
+            .iter()
+            .all(|hash| self.objects.local_path(&content_key(hash)).is_some());
+        Ok(FilesRoom { previews, in_place })
+    }
+
     /// Puts a file of a backup back under its key (a restore, ADR-0052 decision 12); an object
     /// that is there already is the same file (it is named by its content) and stays. The file at
     /// `local` may be gone afterwards. A key that names no stored file or preview is refused.
@@ -381,6 +396,10 @@ impl StoredFileCopies for StoredFiles {
         Box::pin(self.fetch_copies(hash, work))
     }
 
+    fn room<'a>(&'a self, hashes: &'a [Digest]) -> BoxFuture<'a, io::Result<FilesRoom>> {
+        Box::pin(self.room_of(hashes))
+    }
+
     fn put_back<'a>(&'a self, path: &'a str, local: &'a Path) -> BoxFuture<'a, io::Result<()>> {
         Box::pin(self.put_back_copy(path, local))
     }
@@ -393,6 +412,43 @@ impl StoredFileCopies for StoredFiles {
 /// When the system cannot tell.
 pub fn free_room(folder: &Path) -> io::Result<u64> {
     fs4::available_space(folder)
+}
+
+/// How many bytes are free on the disks of the work folder of a backup and of the folder of the
+/// backups, which must both be there, and whether they are one disk: then a backup needs room for
+/// its copies and its archive on it together ([`bb_app::backups::BackupSize::refusal`]).
+///
+/// # Errors
+/// When the system cannot tell.
+pub fn backup_room(work: &Path, folder: &Path) -> io::Result<DiskRoom> {
+    Ok(DiskRoom {
+        work: free_room(work)?,
+        folder: free_room(folder)?,
+        one_disk: one_disk(work, folder)?,
+    })
+}
+
+/// Whether two folders that are there lie on one device.
+#[cfg(unix)]
+fn one_disk(first: &Path, second: &Path) -> io::Result<bool> {
+    use std::os::unix::fs::MetadataExt as _;
+    Ok(std::fs::metadata(first)?.dev() == std::fs::metadata(second)?.dev())
+}
+
+/// Whether two folders that are there lie on one volume: the drive or share their real paths
+/// begin with. A volume mounted into a folder of another counts as that one, so its room is
+/// counted once for both, which asks for more room, never for less.
+#[cfg(windows)]
+fn one_disk(first: &Path, second: &Path) -> io::Result<bool> {
+    let volume = |path: &Path| -> io::Result<String> {
+        Ok(path
+            .canonicalize()?
+            .components()
+            .next()
+            .map(|start| start.as_os_str().to_string_lossy().to_lowercase())
+            .unwrap_or_default())
+    };
+    Ok(volume(first)? == volume(second)?)
 }
 
 impl FileStore for StoredFiles {

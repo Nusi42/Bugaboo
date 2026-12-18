@@ -72,6 +72,33 @@ fn sec_20_a_key_dropped_while_a_backup_is_made_stops_the_backup() {
 }
 
 #[test]
+fn sec_20_a_key_made_while_a_backup_copies_is_named_after_the_copy() {
+    let (_folder, ring) = ring();
+    ring.keep_for_backup(&[], None).unwrap();
+    // Two rotations while the copy ran: the copy may hold secrets wrapped by either new key, and
+    // no stored secret of the live database names the first of them any more.
+    ring.add_key().unwrap();
+    ring.add_key().unwrap();
+    ring.keep_for_backup(&[], Some(&id(1))).unwrap();
+    assert_eq!(ring.kept_for_backups().unwrap(), [id(1), id(2), id(3)]);
+}
+
+#[test]
+fn sec_20_a_key_is_not_dropped_while_a_backup_is_made() {
+    let (_folder, ring) = ring();
+    ring.add_key().unwrap();
+    let copying = ring.copying().unwrap();
+    assert!(matches!(
+        ring.drop_old(&id(1)),
+        Err(StoreError::BackupRunning)
+    ));
+    assert_eq!(ring.ids().unwrap(), [id(1), id(2)]);
+    drop(copying);
+    ring.drop_old(&id(1)).unwrap();
+    assert_eq!(ring.ids().unwrap(), [id(2)]);
+}
+
+#[test]
 fn sec_20_a_damaged_list_counts_as_a_missing_one_and_backups_go_on() {
     let (folder, ring) = ring();
     ring.keep_for_backup(&[], None).unwrap();

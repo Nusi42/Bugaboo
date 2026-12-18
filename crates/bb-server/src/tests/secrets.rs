@@ -398,3 +398,28 @@ async fn m5_f53_search_index_rebuild_refuses_data_that_is_older_or_newer_than_th
     assert!(format!("{refused:#}").contains("newer"), "{refused:#}");
     Ok(())
 }
+
+#[tokio::test]
+async fn sec_20_a_start_forgets_the_exports_a_keys_import_left_to_forget() -> TestResult {
+    use bb_app::backups::BackupStore as _;
+    let folder = tempfile::tempdir()?;
+    let (args, data) = installation(folder.path()).await?;
+    export_keys(&args, &folder.path().join("exported")).await?;
+    // What a `keys import` that put another master key in place leaves when it could not reach
+    // the database, or was stopped, before the exports were forgotten.
+    std::fs::write(data.exports_to_forget(), b"")?;
+    let settings = load_settings(args.config.as_deref(), &args.settings(), false)?;
+    drop(wire(&settings, &data, Serving::default()).await?);
+    assert!(!data.exports_to_forget().exists());
+    let (_, store) = open(&args, "keys export", None).await?;
+    let storage = AuthStorage::new(store.database, store.keys, store.seal);
+    assert_eq!(storage.newest_key_exported_at().await?, None);
+    let logged = storage.database().security_log_entries(0, 100).await?;
+    assert!(
+        logged
+            .iter()
+            .any(|entry| entry.action.as_str() == SecurityAction::KeysImported.code())
+    );
+    storage.database().clone().close().await;
+    Ok(())
+}

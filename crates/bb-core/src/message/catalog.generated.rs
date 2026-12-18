@@ -1397,7 +1397,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ("backups.listed", "{path} ({size} bytes)"),
     (
         "backups.no-room",
-        "There is no room for the backup on the disk of {folder}: it needs {size} free there, for the copy of the database and the stored files, and for the room that is always kept free. Free up room, then try again. Nothing was written.",
+        "There is no room for the backup on the disk of {folder}: it needs {size} bytes free there, for what the backup writes there and for the room that is always kept free. Free up room, then try again. Nothing was written.",
     ),
     ("backups.none", "There are no backups in {path}."),
     ("board.announce-can-go", "{key} can go here"),
@@ -4873,6 +4873,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "--database-url <the address of your database>",
     ),
     (
+        "keys.drop-backup-running",
+        "A backup is being created now, and it may need the master key {key}. Try again when it is done. Nothing was changed.",
+    ),
+    (
         "keys.drop-copies",
         "Copies of backups that lie somewhere else and need the key {key} cannot be opened any more either. Bugaboo does not know them.",
     ),
@@ -4931,8 +4935,12 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "On Windows that account is {owner}. It has no password, so you cannot sign in as it: stop the service, start a terminal as that account with a tool that can do this, and run: {command}",
     ),
     (
+        "keys.import-exports-not-forgotten",
+        "The database could not note that the new master key was not exported from here, so the Backups page may still say that it was. Bugaboo tries again when it starts. Export the keys again once Bugaboo runs. The reason: {reason}",
+    ),
+    (
         "keys.import-exports-unknown",
-        "The database could not be reached, so the Backups page may still say that the master key was exported. Export the keys again once Bugaboo runs. The reason: {reason}",
+        "The database could not be reached, so the Backups page may still say that the master key was exported. Bugaboo notes it when it starts and can reach the database. Export the keys again once Bugaboo runs. The reason: {reason}",
     ),
     (
         "keys.import-missing",

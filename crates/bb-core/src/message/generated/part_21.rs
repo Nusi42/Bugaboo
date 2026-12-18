@@ -286,6 +286,15 @@ pub fn documents_download_named(name: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `keys.import-exports-not-forgotten`.
+#[must_use]
+pub fn keys_import_exports_not_forgotten(reason: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.import-exports-not-forgotten"),
+        vec![("reason", Value::Text(reason.to_string()))],
+    )
+}
+
 /// The values of the message `keys.import-missing`, by name.
 #[derive(Clone, Copy)]
 pub struct KeysImportMissing<'a> {

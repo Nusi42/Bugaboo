@@ -12,7 +12,9 @@ use bb_core::version::Version;
 use jiff::Timestamp;
 
 use super::fake::{FakeError, FakeStore, Tx};
-use crate::backups::{BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease};
+use crate::backups::{
+    BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease, NoRoomForBackup,
+};
 use crate::ports::BoxFuture;
 
 impl BackupStore for FakeStore {
@@ -82,6 +84,8 @@ pub(crate) struct MemoryBackups {
     pub(crate) remembered: Mutex<Option<BackupForm>>,
     /// Whether a backup fails (the disk is full).
     pub(crate) broken: AtomicBool,
+    /// The disk without room that a backup is refused for, if any.
+    pub(crate) no_room: Mutex<Option<NoRoomForBackup>>,
 }
 
 impl BackupFiles for MemoryBackups {
@@ -109,6 +113,19 @@ impl BackupFiles for MemoryBackups {
     ) -> BoxFuture<'a, std::io::Result<CreatedFile>> {
         if self.broken.load(Ordering::SeqCst) {
             return Box::pin(async { Err(std::io::Error::other("the disk is full")) });
+        }
+        let no_room = self
+            .no_room
+            .lock()
+            .unwrap_or_else(std::sync::PoisonError::into_inner)
+            .clone();
+        if let Some(no_room) = no_room {
+            return Box::pin(async {
+                Err(std::io::Error::new(
+                    std::io::ErrorKind::StorageFull,
+                    no_room,
+                ))
+            });
         }
         let name = BackupName::new(purpose, now, "0.6.0");
         let mut files = self

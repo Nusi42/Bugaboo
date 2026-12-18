@@ -481,12 +481,17 @@ async fn sec_20_a_backup_into_another_folder_puts_no_readable_byte_there() -> Te
         assert!(work_folders(&installation.places.work)?.is_empty());
 
         // A program killed while it wrote leaves its `.partial`, which nobody holds: it is not
-        // listed, and the next backup into the folder deletes it. One that is held stays.
+        // listed, and the next backup into the folder deletes it once it did not change for a
+        // while. One that is held stays.
         let killed = target.path().join(format!(
             "{}{PARTIAL}",
             BackupName::new(Purpose::Regular, at(5), VERSION)
         ));
         std::fs::copy(&first.path, &killed)?;
+        std::fs::File::options()
+            .write(true)
+            .open(&killed)?
+            .set_modified(std::time::SystemTime::now() - PARTIAL_GRACE * 2)?;
         let writing = target.path().join(format!(
             "{}{PARTIAL}",
             BackupName::new(Purpose::Regular, at(6), VERSION)

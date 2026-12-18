@@ -132,8 +132,15 @@ impl Pause for RuntimePause {
     }
 }
 
+/// The error of the port: a backup refused for want of room keeps its reason, so the use case
+/// tells it in the same words as the command line.
 fn plain(error: &StoreError) -> std::io::Error {
-    std::io::Error::other(error.to_string())
+    match error {
+        StoreError::BackupNoRoom(no_room) => {
+            std::io::Error::new(std::io::ErrorKind::StorageFull, no_room.clone())
+        }
+        other => std::io::Error::other(other.to_string()),
+    }
 }
 
 impl BackupFiles for FolderBackups {

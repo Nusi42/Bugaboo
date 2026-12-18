@@ -85,7 +85,7 @@ Besides the tests of the plan and the texts, the services are installed, started
 ```text
 bugaboo.db   the built-in database (made by the store)
 files/       files of attachments and documents (with `files_store = "disk"`; with `s3` only uploads/ and previews/work/ stay here): uploads/ (files on their way), content/ (finished files, by the SHA-256 of the content), previews/ (the small pictures; previews/work/ is the working folder of the preview child)
-keys/        the master key and other secrets; keys-of-backups.list names the master keys a backup needs (IDs only), keys-of-backups.lock is held while they change, keys-of-backups.copying is held, shared, by every backup while it copies
+keys/        the master key and other secrets; keys-of-backups.list names the master keys a backup needs (IDs only), keys-of-backups.lock is held while they change, keys-of-backups.copying is held, shared, by every backup from its start to its end, exports-to-forget.mark is there while the database has yet to forget the exports after a keys import
 backups/     backups (`bugaboo-<moment>-<version>.backup`, `bugaboo-by-hand-…`, `bugaboo-before-restore-…` and `bugaboo-before-upgrade-…`: a tar archive with `manifest.json`, the copy of the database, the files it points to and a copy of the replay list; no keys; encrypted behind a short open head when `backups.encrypted` says so, SEC-20)
 backup-form.txt  whether backups are encrypted, for the ones made while the settings cannot be read (before an upgrade or a restore)
 tls/         the generated certificate and its key

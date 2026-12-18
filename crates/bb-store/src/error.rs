@@ -73,14 +73,12 @@ pub enum StoreError {
     /// or have another key of that ID; a backup whose open head was changed looks the same
     /// (SEC-20). Nothing was changed.
     BackupKeyMissing(bb_core::technical::TechnicalName),
-    /// The disk of the folder a backup works in has no room for its copies of the database and
-    /// the stored files with the room that is always kept free besides; nothing was written.
-    BackupNoRoom {
-        /// How many bytes must be free there.
-        needed: u64,
-        /// The folder.
-        folder: std::path::PathBuf,
-    },
+    /// A disk a backup writes to has no room for what it writes there, with the room that is
+    /// always kept free besides; nothing was written.
+    BackupNoRoom(bb_app::backups::NoRoomForBackup),
+    /// A backup is being made, and holds the master keys its copy may need until it is done: a
+    /// key is not dropped meanwhile (SEC-20). Nothing was changed; try again when it is done.
+    BackupRunning,
 }
 
 /// Why a setting value was refused.
@@ -167,11 +165,10 @@ impl fmt::Display for StoreError {
                 formatter,
                 "the key files do not have the master key {id} that the backup is encrypted with"
             ),
-            Self::BackupNoRoom { needed, folder } => write!(
-                formatter,
-                "the disk of {} has no room for the backup: it needs {needed} bytes free",
-                folder.display()
-            ),
+            Self::BackupNoRoom(no_room) => write!(formatter, "{no_room}"),
+            Self::BackupRunning => {
+                formatter.write_str("a backup is being created; try again when it is done")
+            }
             Self::AnchorFile(error) => {
                 write!(formatter, "the security log anchor file failed: {error}")
             }
@@ -184,6 +181,7 @@ impl std::error::Error for StoreError {
         match self {
             Self::Database(error) => Some(error),
             Self::KeyFile(error) | Self::AnchorFile(error) | Self::Backup(error) => Some(error),
+            Self::BackupNoRoom(no_room) => Some(no_room),
             _ => None,
         }
     }

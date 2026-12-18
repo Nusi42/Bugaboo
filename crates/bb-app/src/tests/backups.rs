@@ -541,3 +541,41 @@ async fn ops_07_the_folder_of_backups_is_on_this_computer_and_its_change_is_logg
     assert_eq!(changes(&world), 1);
     Ok(())
 }
+
+#[tokio::test]
+async fn ops_07_a_backup_without_room_says_why_in_the_round_and_for_the_button() -> Outcome {
+    let world = World::new().await?;
+    let no_room = crate::backups::NoRoomForBackup {
+        needed: 5_000,
+        folder: std::path::PathBuf::from("backups"),
+    };
+    *world
+        .backups
+        .no_room
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(no_room.clone());
+    let words = no_room.message().render();
+    // The daily round.
+    let refused = world.ctx().backup_round(None).await;
+    assert!(
+        matches!(&refused, Err(AppError::Internal(said)) if *said == words),
+        "{refused:?}"
+    );
+    // The button: its job fails with the same words.
+    create_backup_scenario(&world).await?;
+    let job = world
+        .store
+        .lock()
+        .state
+        .jobs
+        .iter()
+        .find(|job| job.kind.as_str() == JobKind::BackupNow.code())
+        .cloned()
+        .ok_or("no job makes the backup")?;
+    let refused = world.ctx().run_backup_now(&job).await;
+    assert!(
+        matches!(&refused, Err(AppError::Internal(said)) if *said == words),
+        "{refused:?}"
+    );
+    Ok(())
+}

@@ -18,8 +18,9 @@ use crate::hex;
 use crate::security_log::Digest;
 
 /// The format of the manifest this program writes and reads. A backup of a newer format is
-/// refused, whatever else it holds.
-pub const FORMAT: u32 = 1;
+/// refused, whatever else it holds. Format 2 added [`Manifest::needed_keys`]; a manifest of format 1
+/// is read without it.
+pub const FORMAT: u32 = 2;
 
 /// The one description of a backup.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,6 +41,12 @@ pub struct Manifest {
     /// A check value of each master key of the installation that made the backup, so a restore
     /// with the master key of another installation is refused.
     pub keys: Vec<KeyCheck>,
+    /// The IDs of the master keys the backup needs (SEC-20): the one that wraps its key when it is
+    /// encrypted, and those that wrap the stored secrets in its copy of the database. `None` in a
+    /// backup of an older Bugaboo, which did not name them: then any key of [`Self::keys`] may be
+    /// needed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub needed_keys: Option<Vec<String>>,
     /// Every member of the archive but the manifest itself and its seal.
     pub members: Vec<Member>,
 }
@@ -234,6 +241,16 @@ impl Manifest {
         serde_json::to_vec_pretty(self).map_err(|_| BackupProblem::Unreadable)
     }
 
+    /// Whether the backup may need the master key `id`: as [`Self::needed_keys`] names them, or,
+    /// in a backup that names none, when the installation that made it had the key.
+    #[must_use]
+    pub fn may_need_key(&self, id: &str) -> bool {
+        match &self.needed_keys {
+            Some(needed) => needed.iter().any(|named| named == id),
+            None => self.keys.iter().any(|check| check.id == id),
+        }
+    }
+
     /// The member listed under `name`.
     #[must_use]
     pub fn member(&self, name: &str) -> Option<&Member> {
@@ -337,6 +354,7 @@ mod tests {
                 id: "k1".to_owned(),
                 check: hex::encode(digest(8).as_bytes()),
             }],
+            needed_keys: Some(vec!["k1".to_owned()]),
             members: vec![
                 Member::new(
                     &MemberName::parse(member::DATABASE_SQLITE).unwrap(),
@@ -363,8 +381,11 @@ mod tests {
     #[test]
     fn a_manifest_refuses_a_newer_format_an_unknown_migration_and_changed_bytes() {
         // A newer format is refused before anything else is read.
-        let newer = br#"{"format": 2, "anything": true}"#;
-        assert_eq!(Manifest::read(newer), Err(BackupProblem::NewerFormat(2)));
+        let newer = format!(r#"{{"format": {}, "anything": true}}"#, FORMAT + 1);
+        assert_eq!(
+            Manifest::read(newer.as_bytes()),
+            Err(BackupProblem::NewerFormat(FORMAT + 1))
+        );
         assert_eq!(Manifest::read(b"not json"), Err(BackupProblem::Unreadable));
         // A migration the program does not know, or one that differs.
         let known = [KnownMigration {

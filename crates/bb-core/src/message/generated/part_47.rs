@@ -335,6 +335,15 @@ pub fn issues_totals_over(values: IssuesTotalsOver<'_>) -> Message {
     )
 }
 
+/// The message `keys.drop-backup-running`.
+#[must_use]
+pub fn keys_drop_backup_running(key: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.drop-backup-running"),
+        vec![("key", Value::Text(key.to_string()))],
+    )
+}
+
 /// The message `keys.drop-unknown`.
 #[must_use]
 pub fn keys_drop_unknown(key: impl std::fmt::Display) -> Message {

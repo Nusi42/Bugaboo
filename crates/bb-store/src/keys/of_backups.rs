@@ -30,8 +30,8 @@ pub const KEYS_OF_BACKUPS_FILE: &str = "keys-of-backups.list";
 /// The file whose lock a change of the keys holds.
 const LOCK_FILE: &str = "keys-of-backups.lock";
 
-/// The file that every backup holds a shared lock on while it copies: while one is held, a rotation
-/// retires no key.
+/// The file that every backup holds a shared lock on from its start to its end: while one is held,
+/// a rotation retires no key and no key is dropped.
 const COPYING_FILE: &str = "keys-of-backups.copying";
 
 /// Makes the empty list that belongs to a new master key, which has wrapped nothing yet. It is
@@ -46,39 +46,35 @@ impl KeyRing {
         self.folder.join(KEYS_OF_BACKUPS_FILE)
     }
 
-    /// The lock on the changes of the keys, held until the file is dropped.
-    fn hold(&self) -> Result<File, StoreError> {
-        let lock = OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(self.folder.join(LOCK_FILE))
-            .map_err(StoreError::KeyFile)?;
-        lock.lock().map_err(StoreError::KeyFile)?;
-        Ok(lock)
-    }
-
-    fn copying_file(&self) -> Result<File, StoreError> {
+    /// The file `name` in the keys folder that a lock is taken on, made when it is not there.
+    fn lock_file(&self, name: &str) -> Result<File, StoreError> {
         OpenOptions::new()
             .write(true)
             .create(true)
             .truncate(false)
-            .open(self.folder.join(COPYING_FILE))
+            .open(self.folder.join(name))
             .map_err(StoreError::KeyFile)
     }
 
-    /// The shared lock a backup holds while it copies, until the file is dropped: a rotation in
-    /// this program or another retires no key meanwhile, so every key the copy may hold a secret
-    /// wrapped by is still there when the backup names them.
+    /// The lock on the changes of the keys, held until the file is dropped.
+    fn hold(&self) -> Result<File, StoreError> {
+        let lock = self.lock_file(LOCK_FILE)?;
+        lock.lock().map_err(StoreError::KeyFile)?;
+        Ok(lock)
+    }
+
+    /// The shared lock a backup holds from its start to its end, until the file is dropped: a
+    /// rotation in this program or another retires no key meanwhile, and no key is dropped, so
+    /// every key the copy may hold a secret wrapped by is still there when the backup names them.
     pub(crate) fn copying(&self) -> Result<File, StoreError> {
-        let file = self.copying_file()?;
+        let file = self.lock_file(COPYING_FILE)?;
         file.lock_shared().map_err(StoreError::KeyFile)?;
         Ok(file)
     }
 
-    /// Whether no backup copies now ([`Self::copying`]).
+    /// Whether no backup is being made now ([`Self::copying`]).
     fn nobody_copies(&self) -> Result<bool, StoreError> {
-        match self.copying_file()?.try_lock() {
+        match self.lock_file(COPYING_FILE)?.try_lock() {
             Ok(()) => Ok(true),
             Err(std::fs::TryLockError::WouldBlock) => Ok(false),
             Err(std::fs::TryLockError::Error(error)) => Err(StoreError::KeyFile(error)),
@@ -193,11 +189,13 @@ impl KeyRing {
 
     /// Removes the keys that nothing uses any more and saves the file: never the newest, never one
     /// of `in_use` (they wrap stored secrets), never one a backup needs, and none at all while a
-    /// backup copies.
+    /// backup is being made; then they stay until the next rotation.
     pub(crate) fn retire_unused(&self, in_use: &[TechnicalName]) -> Result<(), StoreError> {
         let _held = self.hold()?;
         if !self.nobody_copies()? {
-            tracing::info!("a backup copies the database now: no master key is retired this time");
+            tracing::info!(
+                "a backup is being created now: no master key is retired until the next rotation"
+            );
             return Ok(());
         }
         let keys = self.current()?;
@@ -216,9 +214,14 @@ impl KeyRing {
     }
 
     /// Removes the key `id` from the key file, and then from the list: a person asked for it. The
-    /// caller checked that it is neither the newest nor in use by a stored secret.
+    /// caller checked that it is neither the newest nor in use by a stored secret. Refused while a
+    /// backup is being made: its copy may hold secrets wrapped by the key, and the backup names it
+    /// only after the copy.
     pub(crate) fn drop_old(&self, id: &TechnicalName) -> Result<(), StoreError> {
         let _held = self.hold()?;
+        if !self.nobody_copies()? {
+            return Err(StoreError::BackupRunning);
+        }
         let keys = self.current()?;
         if self.newest()?.id() == id {
             return Err(StoreError::Secret(SecretProblem::KeyInUse));

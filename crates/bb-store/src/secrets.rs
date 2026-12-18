@@ -14,7 +14,7 @@
 use bb_core::secret::StoredSecret;
 use bb_core::technical::TechnicalName;
 use jiff::Timestamp;
-use sea_query::{Expr, ExprTrait as _, Order, Query};
+use sea_query::{Expr, ExprTrait as _, Order, Query, SelectStatement};
 use zeroize::Zeroizing;
 
 use crate::db::Transaction;
@@ -330,20 +330,29 @@ impl Database {
 
     /// The IDs of the master keys that wrapped a secret.
     pub(crate) async fn key_ids_in_use(&self) -> Result<Vec<TechnicalName>, StoreError> {
-        let mut select = Query::select();
-        select
-            .distinct()
-            .column(Columns::KeyId)
-            .from(Columns::Table);
-        self.fetch_all(&select)
-            .await?
-            .iter()
-            .map(|row| {
-                TechnicalName::new(&row.get::<String>(Columns::KeyId)?)
-                    .map_err(|_| StoreError::Corrupt("a key ID"))
-            })
-            .collect()
+        read_key_ids(&self.fetch_all(&key_ids_select()).await?)
     }
+}
+
+/// The query of the IDs of the master keys that wrapped a stored secret, each once: what a
+/// rotation keeps and what a backup names in its manifest.
+pub(crate) fn key_ids_select() -> SelectStatement {
+    let mut select = Query::select();
+    select
+        .distinct()
+        .column(Columns::KeyId)
+        .from(Columns::Table);
+    select
+}
+
+/// The IDs of the rows of [`key_ids_select`].
+pub(crate) fn read_key_ids(rows: &[Row]) -> Result<Vec<TechnicalName>, StoreError> {
+    rows.iter()
+        .map(|row| {
+            TechnicalName::new(&row.get::<String>(Columns::KeyId)?)
+                .map_err(|_| StoreError::Corrupt("a key ID"))
+        })
+        .collect()
 }
 
 /// `value` sealed as the secret `name`: encrypted with a fresh key of its own, which `master` wraps.

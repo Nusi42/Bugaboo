@@ -272,21 +272,26 @@ pub fn key_needed(path: &Path) -> Result<Option<TechnicalName>, StoreError> {
         .transpose()
 }
 
-/// Whether the backup `path` needs the master key `id`: an encrypted one when its open head names
-/// the key; one that is not encrypted when the key belonged to the installation that made it (its
-/// manifest holds a check value of the key), because the stored secrets in its copy of the
-/// database may be wrapped by it. Blocking.
+/// Whether the backup `path` needs the master key `id`, as its manifest names the keys it needs
+/// ([`bb_core::backup::manifest::Manifest::may_need_key`]): the one that wraps its key, and those
+/// that wrap the stored secrets in its copy of the database. An encrypted backup needs the key its
+/// open head names; its manifest is read with `keys` when they have that key, and when they do
+/// not, the head alone counts. Blocking.
 ///
 /// # Errors
 /// Fails when the file cannot be read, or its head or manifest is damaged.
-pub fn needs_key(path: &Path, id: &TechnicalName) -> Result<bool, StoreError> {
+pub fn needs_key(path: &Path, id: &TechnicalName, keys: &KeyRing) -> Result<bool, StoreError> {
     let mut file = BufReader::new(File::open(path).map_err(io)?);
-    match read_head(&mut file)? {
-        Some((head, _)) => Ok(key_id(&head)? == *id),
-        None => Ok(archive::manifest_of(file)?
-            .keys
-            .iter()
-            .any(|check| check.id == id.as_str())),
+    let Some((head, _)) = read_head(&mut file)? else {
+        return Ok(archive::manifest_of(file)?.may_need_key(id.as_str()));
+    };
+    if key_id(&head)? == *id {
+        return Ok(true);
+    }
+    match open_archive(path, keys) {
+        Ok(archive) => Ok(archive::manifest_of(archive)?.may_need_key(id.as_str())),
+        Err(StoreError::BackupKeyMissing(_)) => Ok(false),
+        Err(other) => Err(other),
     }
 }
 

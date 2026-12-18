@@ -599,5 +599,39 @@ async fn sec_20_keys_import_goes_on_when_the_database_cannot_be_reached() -> Tes
         std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?,
         std::fs::read(others.join(bb_store::MASTER_KEY_FILE))?
     );
+    // The exports are not forgotten yet, and the mark says so.
+    assert!(data.exports_to_forget().exists());
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_keys_import_forgets_the_exports_an_earlier_import_could_not() -> TestResult {
+    use bb_app::backups::BackupStore as _;
+    let folder = tempfile::tempdir()?;
+    let data = DataFolder::prepare(&folder.path().join("data"))?;
+    std::fs::write(data.database_file(), b"not a database")?;
+    let store = StoreArgs {
+        data_dir: Some(data.root().to_string_lossy().into_owned()),
+        ..StoreArgs::default()
+    };
+    let other = tempfile::tempdir()?;
+    let others = foreign_keys(other.path()).await?;
+    import_keys(&store, &others).await?;
+    // The database is back, and holds an export of a key of the same ID made elsewhere.
+    std::fs::remove_file(data.database_file())?;
+    let keys = KeyRing::open_or_create(&data.keys())?;
+    let database = bb_store::Database::connect_file(&data.database_file()).await?;
+    database.migrate(Timestamp::now()).await?;
+    database
+        .put_key_export_alone(keys.newest()?.id(), Timestamp::now())
+        .await?;
+    database.close().await;
+    // The same keys again: nothing to put in place, but the mark is still there.
+    import_keys(&store, &others).await?;
+    assert!(!data.exports_to_forget().exists());
+    let (_, opened) = open(&store, "keys import", None).await?;
+    let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
+    assert_eq!(storage.newest_key_exported_at().await?, None);
+    storage.database().clone().close().await;
     Ok(())
 }

@@ -13,6 +13,7 @@
 
 mod encryption;
 mod ports;
+mod room;
 mod schedule;
 
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -39,6 +40,7 @@ pub use encryption::{
 pub use ports::{
     BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease, NoBackupFiles, StoredFileCopies,
 };
+pub use room::{BackupSize, DiskRoom, FilesRoom, NoRoomForBackup};
 
 use crate::auth::{AppError, AuthStore, Ctx, SecurityEvent, Stops, by, change_failed, internal};
 use crate::jobs::JobKind;

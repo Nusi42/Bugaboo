@@ -187,7 +187,8 @@ pub(crate) fn read_hash(row: &Row) -> Result<Digest, StoreError> {
 struct Bytes;
 
 impl Database {
-    /// How many bytes the stored files the database names take together: what a backup fetches.
+    /// How many bytes the stored files the database names take together: what a backup writes of
+    /// them, besides their previews.
     ///
     /// # Errors
     /// Fails when the database fails.

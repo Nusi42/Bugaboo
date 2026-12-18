@@ -18,8 +18,8 @@ use bb_ai::HttpAiProvider;
 use bb_api::tls::ServedCertificate;
 use bb_api::{AuthHandle, FailureLimits, ProbeHandle};
 use bb_app::auth::{AuthServices, RequestInfo};
-use bb_app::backups::backup_form_of;
-use bb_app::context::SystemClock;
+use bb_app::backups::{KeysDone, backup_form_of, record_keys_done};
+use bb_app::context::{SystemClock, SystemIds};
 use bb_app::first_start::first_start;
 use bb_app::ports::SetupCodeFile;
 use bb_auth::{CsrfKey, Passkeys, PasswordHasher, RelyingParty};
@@ -144,6 +144,52 @@ pub(crate) struct Store {
     pub(crate) seal: LogSeal,
 }
 
+/// What a start settles once the database is up to date and the keys are open: the exports a `keys
+/// import` left to forget, and the file of the data folder that says whether backups are encrypted,
+/// now that the settings can be read (the next backup without them knows what they say).
+async fn settle_keys_and_backups(
+    storage: &AuthStorage,
+    keys: &bb_store::KeyRing,
+    data: &DataFolder,
+) -> anyhow::Result<()> {
+    forget_imported_exports(storage, keys, data).await?;
+    backup_form::follow_the_settings(data, backup_form_of(storage).await?);
+    Ok(())
+}
+
+/// Forgets the exports of the master keys when `keys import` put another master key in place and
+/// the database has not forgotten them yet ([`DataFolder::exports_to_forget`]): the new key was not
+/// exported from here, whatever its ID. The change has its event and its line in the security log,
+/// signed with the keys now in place; then the mark goes. A database from before the exports were
+/// remembered has none to forget.
+///
+/// # Errors
+/// When the database or the mark fails; the mark stays, for the next try.
+pub(crate) async fn forget_imported_exports(
+    storage: &AuthStorage,
+    keys: &bb_store::KeyRing,
+    data: &DataFolder,
+) -> anyhow::Result<()> {
+    let mark = data.exports_to_forget();
+    if !mark.exists() {
+        return Ok(());
+    }
+    if storage.database().asks_about_encryption().await? {
+        record_keys_done(
+            storage,
+            &mut SystemIds,
+            KeysDone::Imported(&keys.ids()?),
+            jiff::Timestamp::now(),
+        )
+        .await
+        .map_err(|error| anyhow!("{error:?}"))?;
+    }
+    match std::fs::remove_file(&mark) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
+        _ => Ok(()),
+    }
+}
+
 /// Opens the database and the keys of an installation that exists. It changes nothing: no
 /// migration, and no new keys for a database that has data (`Database::open_keys`).
 ///
@@ -218,8 +264,7 @@ pub(crate) async fn wire(
     let seal = LogSeal::new(&keys, data.security_log_anchor());
     let csrf = CsrfKey::from_bytes(keys.csrf_key().to_bytes());
     let storage = AuthStorage::new(database.clone(), Arc::clone(&keys), seal.clone());
-    // The settings can be read now: the next backup without them knows what they say.
-    backup_form::follow_the_settings(data, backup_form_of(&storage).await?);
+    settle_keys_and_backups(&storage, &keys, data).await?;
     let (files, preview_shut_in) = server_store(settings, data, &database, &keys).await?;
     if let Some(backup) = backup {
         // Like every backup, the one before the upgrade has its record and its line in the

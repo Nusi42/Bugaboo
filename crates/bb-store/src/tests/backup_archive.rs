@@ -17,6 +17,7 @@ fn manifest() -> Manifest {
         migrations: Vec::new(),
         security_log_head: None,
         keys: Vec::new(),
+        needed_keys: None,
         members: Vec::new(),
     }
 }

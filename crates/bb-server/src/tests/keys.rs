@@ -99,9 +99,10 @@ async fn sec_20_only_a_confirmed_command_drops_the_key_of_a_backup() -> TestResu
     );
     assert_eq!(ids(&store).await?, kept);
     let (_, opened) = open(&store, "keys drop", None).await?;
+    let keys = Arc::clone(&opened.keys);
     let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
     assert_eq!(
-        needing(&storage, &data, &key).await?,
+        needing(&storage, &keys, &data, &key).await?,
         std::slice::from_ref(&file)
     );
     storage.database().clone().close().await;
@@ -197,6 +198,16 @@ async fn sec_20_keys_drop_names_an_open_backup_whose_secrets_need_the_key() -> T
         bb_core::settings::SettingValue::Bool(false),
     )
     .await?;
+    // A stored secret, which the key wraps in the copy of the backup.
+    opened
+        .database
+        .put_secret(
+            &opened.keys,
+            &TechnicalName::new("mail.password")?,
+            b"hunter2-mail",
+            Timestamp::now(),
+        )
+        .await?;
     opened.database.close().await;
     backup(&backup_args(&store)).await?;
     let (_, file, _) = backups_in(&data.backups())?.pop().ok_or("no backup")?;
@@ -208,9 +219,10 @@ async fn sec_20_keys_drop_names_an_open_backup_whose_secrets_need_the_key() -> T
     let words = refused(&drop_args(&store, &key, false)).await?;
     assert!(words.contains("--confirm"), "{words}");
     let (_, opened) = open(&store, "keys drop", None).await?;
+    let keys = Arc::clone(&opened.keys);
     let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
     assert_eq!(
-        needing(&storage, &data, &key).await?,
+        needing(&storage, &keys, &data, &key).await?,
         std::slice::from_ref(&file)
     );
     storage.database().clone().close().await;

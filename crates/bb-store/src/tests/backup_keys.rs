@@ -43,6 +43,10 @@ impl StoredFileCopies for RotatingFiles {
         })
     }
 
+    fn room<'a>(&'a self, hashes: &'a [Digest]) -> BoxFuture<'a, std::io::Result<FilesRoom>> {
+        self.files.room(hashes)
+    }
+
     fn put_back<'a>(
         &'a self,
         path: &'a str,
@@ -297,6 +301,50 @@ async fn ops_07_a_backup_holds_no_keys() -> TestResult {
         }
         assert!(!bytes.windows(12).any(|window| window == b"hunter2-mail"));
         assert!(!bytes.windows(5).any(|window| window == b"keys/"));
+        Ok(())
+    })
+    .await
+}
+
+#[tokio::test]
+async fn sec_20_keys_drop_names_an_encrypted_backup_whose_secrets_need_the_key() -> TestResult {
+    each_database("sec_20_encrypted_backup_secret_keys", async |db| {
+        let mut installation = Installation::new(db)?;
+        installation.form = BackupForm::Encrypted;
+        let database = installation.open().await?;
+        let keys = installation.keys();
+        database
+            .put_secret(&keys, &mail(), b"hunter2-mail", at(2))
+            .await?;
+        // A new key that has wrapped no secret yet: the backup is wrapped by it, and its copy
+        // holds the secret the first key wraps.
+        keys.add_key()?;
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
+            .await?;
+        let (first, second) = (TechnicalName::new("k1")?, TechnicalName::new("k2")?);
+        assert_eq!(key_needed(&backup.path)?, Some(second.clone()));
+        database.rotate_master_key(&keys, at(11)).await?;
+        assert!(needs_key(&backup.path, &first, &keys)?);
+        assert!(needs_key(&backup.path, &second, &keys)?);
+        assert!(!needs_key(&backup.path, &TechnicalName::new("k3")?, &keys)?);
+        // Key files without the key of its head cannot read the list: the head alone counts.
+        let elsewhere = tempfile::tempdir()?;
+        let others = KeyRing::open_or_create(elsewhere.path())?;
+        assert!(needs_key(&backup.path, &second, &others)?);
+        assert!(!needs_key(&backup.path, &first, &others)?);
+        // An open backup names the keys of its secrets alone, not every key of the installation.
+        let open = database
+            .create_backup(
+                &installation.places,
+                BackupForm::Open,
+                Purpose::Regular,
+                at(12),
+            )
+            .await?;
+        assert!(needs_key(&open.path, &TechnicalName::new("k3")?, &keys)?);
+        assert!(!needs_key(&open.path, &first, &keys)?);
+        database.close().await;
         Ok(())
     })
     .await

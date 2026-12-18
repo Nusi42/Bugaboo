@@ -13,6 +13,7 @@ use std::task::Poll;
 
 use jiff::Timestamp;
 
+use super::FilesRoom;
 use crate::agent_work::Pause;
 use crate::ports::{BoxFuture, ChangeStore};
 use crate::store_macros::{reads, writes};
@@ -29,6 +30,11 @@ pub trait StoredFileCopies: Send + Sync {
         hash: Digest,
         work: &'a Path,
     ) -> BoxFuture<'a, std::io::Result<Vec<(String, PathBuf)>>>;
+
+    /// What the stored files with these hashes take in a backup beyond their sizes in the database:
+    /// their previews, and whether they are read where they lie or copied into the work folder
+    /// first (ADR-0046, "Room before the copy").
+    fn room<'a>(&'a self, hashes: &'a [Digest]) -> BoxFuture<'a, std::io::Result<FilesRoom>>;
 
     /// Puts the file at `local` back under its path inside the `files` member, into the store the
     /// settings name; one that is there already stays. `local` may be gone afterwards.

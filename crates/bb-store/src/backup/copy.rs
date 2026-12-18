@@ -16,6 +16,7 @@ use std::sync::Arc;
 
 use bb_core::migration::MigrationRecord;
 use bb_core::security_log::Digest;
+use bb_core::technical::TechnicalName;
 use futures_util::TryStreamExt as _;
 use sea_query::{Alias, Query, SelectStatement};
 use serde_json::{Value as Json, json};
@@ -26,6 +27,7 @@ use crate::db::{Database, Transaction};
 use crate::error::StoreError;
 use crate::files::{read_hash, stored_hashes};
 use crate::migrations::read_applied;
+use crate::secrets::{key_ids_select, read_key_ids};
 use crate::security_log::head_in;
 
 use super::archive::Counting;
@@ -42,6 +44,8 @@ pub(crate) struct Copied {
     pub(crate) log_head: Option<(i64, Digest)>,
     /// The files it points to.
     pub(crate) files: Vec<Digest>,
+    /// The master keys that wrap the stored secrets in it.
+    pub(crate) secret_keys: Vec<TechnicalName>,
     /// The size and SHA-256 of the copy, when its writer counted them.
     pub(crate) measured: Option<(u64, Digest)>,
 }
@@ -220,10 +224,12 @@ async fn facts_in(transaction: &mut Transaction) -> Result<Copied, StoreError> {
         .iter()
         .map(read_hash)
         .collect::<Result<_, _>>()?;
+    let secret_keys = read_key_ids(&transaction.fetch_all(&key_ids_select()).await?)?;
     Ok(Copied {
         migrations,
         log_head,
         files,
+        secret_keys,
         measured: None,
     })
 }

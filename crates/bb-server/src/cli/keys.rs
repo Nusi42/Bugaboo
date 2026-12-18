@@ -12,7 +12,7 @@ use bb_app::context::SystemIds;
 use bb_core::message::{self, Message};
 use bb_core::technical::TechnicalName;
 use bb_store::backup::{backups_of, needs_key};
-use bb_store::{AuthStorage, SecretProblem, StoreError};
+use bb_store::{AuthStorage, KeyRing, SecretProblem, StoreError};
 use clap::Args;
 use jiff::Timestamp;
 
@@ -69,6 +69,7 @@ pub(super) async fn rotate_key(args: &StoreArgs) -> anyhow::Result<()> {
 /// there holds none, and is not made.
 async fn needing(
     storage: &AuthStorage,
+    keys: &KeyRing,
     data: &DataFolder,
     id: &TechnicalName,
 ) -> anyhow::Result<Vec<PathBuf>> {
@@ -76,7 +77,7 @@ async fn needing(
         folder_of_the_settings_as_it_is(data, backups_folder_of(storage).await?.as_deref())?;
     let mut found = Vec::new();
     for (_, path) in backups_of(&folder, &data.backups())? {
-        let needed = needs_key(&path, id)
+        let needed = needs_key(&path, id, keys)
             .map_err(|_| anyhow!(message::keys_drop_unreadable_backup(path.display()).render()))?;
         if needed {
             found.push(path);
@@ -95,6 +96,9 @@ pub(super) async fn drop_key(args: &DropArgs) -> anyhow::Result<()> {
         StoreError::Secret(SecretProblem::KeyInUse) => {
             anyhow!(message::keys_drop_in_use(&args.key).render())
         }
+        StoreError::BackupRunning => {
+            anyhow!(message::keys_drop_backup_running(&args.key).render())
+        }
         other => anyhow!("{other}"),
     };
     let (settings, store) = open(&args.store, "keys drop", Some(Path::new(&args.key))).await?;
@@ -112,7 +116,7 @@ pub(super) async fn drop_key(args: &DropArgs) -> anyhow::Result<()> {
         Arc::clone(&store.keys),
         store.seal.clone(),
     );
-    let needing = needing(&storage, &data, &id).await?;
+    let needing = needing(&storage, &store.keys, &data, &id).await?;
     if needing.is_empty() {
         output::line(&message::keys_drop_none_here(&args.key).render());
     } else {

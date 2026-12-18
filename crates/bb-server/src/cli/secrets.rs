@@ -320,41 +320,45 @@ pub(super) async fn import_keys(args: &StoreArgs, folder: &Path) -> anyhow::Resu
     let new_master = changes
         .iter()
         .any(|(target, _)| target.ends_with(bb_store::MASTER_KEY_FILE));
-    place_together(&changes).map_err(failed)?;
+    // A new master key was not exported from here, whatever its ID: the mark says so until the
+    // database has forgotten the exports, here or at the next start, also when this run stops.
+    let mark = data.exports_to_forget();
+    let marked_now = new_master && database_there(&settings, &data) && !mark.exists();
+    if marked_now {
+        write_private(&mark, b"", Existing::Replace).map_err(failed)?;
+    }
+    if let Err(error) = place_together(&changes) {
+        if marked_now {
+            let _ = std::fs::remove_file(&mark);
+        }
+        return Err(failed(error));
+    }
     protect_key_files(&data.keys()).map_err(|reason| anyhow!(reason))?;
     output::line(&message::keys_imported(folder.display()).render());
-    // A new master key was not exported from here, whatever its ID: the database forgets the
-    // exports, as every change of them is recorded, with the keys now in place (the security log
-    // is signed with the imported log key). The keys are in place either way.
-    if new_master
-        && database_there(&settings, &data)
-        && let Err(error) = forget_exports(args).await
-    {
-        output::warning(&message::keys_import_exports_unknown(format!("{error:#}")).render());
+    if mark.exists() && database_there(&settings, &data) {
+        forget_exports(args, &data).await;
     }
     Ok(())
 }
 
-/// Forgets the exports of the master keys now in place, with its event and its line in the
-/// security log; nothing on a database from before the exports were remembered.
-async fn forget_exports(args: &StoreArgs) -> anyhow::Result<()> {
-    let (_, store) = open(args, "keys import", None).await?;
-    if !store.database.asks_about_encryption().await? {
-        store.database.close().await;
-        return Ok(());
-    }
-    let imported = store.keys.ids()?;
+/// Forgets the exports of the master keys now in place, as the mark asks
+/// ([`wiring::forget_imported_exports`]), with the keys now in place (the security log is signed
+/// with the imported log key). The keys are in place either way: a database that cannot be reached,
+/// or a change that fails, is a warning, and the next start does it.
+async fn forget_exports(args: &StoreArgs, data: &DataFolder) {
+    let (_, store) = match open(args, "keys import", None).await {
+        Ok(opened) => opened,
+        Err(error) => {
+            output::warning(&message::keys_import_exports_unknown(format!("{error:#}")).render());
+            return;
+        }
+    };
+    let keys = std::sync::Arc::clone(&store.keys);
     let storage = AuthStorage::new(store.database, store.keys, store.seal);
-    let recorded = record_keys_done(
-        &storage,
-        &mut SystemIds,
-        KeysDone::Imported(&imported),
-        Timestamp::now(),
-    )
-    .await
-    .map_err(|error| anyhow!("{error:?}"));
+    if let Err(error) = wiring::forget_imported_exports(&storage, &keys, data).await {
+        output::warning(&message::keys_import_exports_not_forgotten(format!("{error:#}")).render());
+    }
     storage.database().clone().close().await;
-    recorded
 }
 
 /// Whether the data of an installation needs the key files it has.

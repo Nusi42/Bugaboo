@@ -6,7 +6,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicI64, Ordering};
 
 use bb_app::auth::{AccessKeyRecord, AccountStore as _, AuthStore as _, SessionStore as _};
-use bb_app::backups::StoredFileCopies;
+use bb_app::backups::{FilesRoom, StoredFileCopies};
 use bb_app::ports::{BoxFuture, ChangeStore as _};
 use bb_core::access_key::{AccessKey, KeyChoice};
 use bb_core::backup::manifest::BackupProblem;
@@ -60,6 +60,15 @@ impl StoredFileCopies for FolderFiles {
                 vec![(path, local)]
             } else {
                 Vec::new()
+            })
+        })
+    }
+
+    fn room<'a>(&'a self, _hashes: &'a [Digest]) -> BoxFuture<'a, std::io::Result<FilesRoom>> {
+        Box::pin(async {
+            Ok(FilesRoom {
+                previews: 0,
+                in_place: true,
             })
         })
     }
@@ -132,7 +141,13 @@ impl Installation {
             }),
             keys,
             // Plenty: a test that needs the disk full gives a stand-in of its own.
-            free_room: |_| Ok(u64::MAX),
+            free_room: |_, _| {
+                Ok(DiskRoom {
+                    work: u64::MAX,
+                    folder: u64::MAX,
+                    one_disk: true,
+                })
+            },
         };
         Ok(Self {
             folder,

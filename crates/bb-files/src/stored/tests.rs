@@ -533,3 +533,34 @@ async fn att_06_a_backup_reads_the_files_from_either_store_and_a_restore_puts_th
         }
     }
 }
+
+#[tokio::test]
+async fn ops_07_a_backup_counts_the_previews_and_copies_only_what_lies_elsewhere() {
+    for rig in Rig::both().await {
+        let (upload, _) = upload_ids();
+        let hash = store(&rig.files, upload, b"a picture with a preview").await;
+        let preview = preview_key(&hash);
+        if let Some(folder) = object_path(rig.folder.path(), &preview).parent() {
+            std::fs::create_dir_all(folder).unwrap();
+        }
+        rig.replace(&preview, &[1; 300]);
+        let room = rig.files.room(&[hash]).await.unwrap();
+        assert_eq!(room.previews, 300);
+        assert_eq!(
+            room.in_place,
+            rig.fake.is_none(),
+            "only the disk is read in place"
+        );
+    }
+}
+
+#[test]
+fn ops_07_two_folders_of_one_disk_are_one_disk() {
+    let root = tempfile::tempdir().unwrap();
+    let (work, backups) = (root.path().join("work"), root.path().join("backups"));
+    std::fs::create_dir_all(&work).unwrap();
+    std::fs::create_dir_all(&backups).unwrap();
+    let disks = backup_room(&work, &backups).unwrap();
+    assert!(disks.one_disk);
+    assert_eq!(disks.work > 0, disks.folder > 0);
+}
