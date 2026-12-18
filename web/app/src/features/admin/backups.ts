@@ -1,5 +1,5 @@
 import type { Schema } from "@bugaboo/api-client";
-import { t, type MessageKey } from "@bugaboo/messages";
+import { isMessageKey, t, tFrom, type MessageKey } from "@bugaboo/messages";
 import type { SaveState } from "@bugaboo/ui";
 import { useQuery } from "@tanstack/react-query";
 
@@ -129,6 +129,21 @@ export function createState(asked: Asked | null, ask: AskState): SaveState {
     return "not-saved";
   }
   return ask.isSuccess ? "saved" : "idle";
+}
+
+/**
+ * Why the backup asked for failed, in words: the message the server names when the person can do something about it
+ * (no room on the disk), or that it failed; `null` while it runs or when none failed.
+ */
+export function failedWords(asked: Asked | null): string | null {
+  if (asked?.status !== "failed") {
+    return null;
+  }
+  // A message this version of the app does not know says that it failed, as one the server does not name.
+  const why = asked.failure_message_key;
+  return why !== null && why !== undefined && isMessageKey(why)
+    ? tFrom(why, {})
+    : t("backup-page.failed");
 }
 
 /** The step-by-step page of the user docs for a restore. */

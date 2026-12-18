@@ -111,6 +111,10 @@ pub(crate) struct AskedBackupBody {
     status: AskedBackupState,
     /// When it was asked for.
     asked_at: String,
+    /// The key of the message that says why it failed, when the person can do something about it
+    /// (`error.backup.no-room`); `null` while it runs, and for a failure only the log of the server
+    /// can explain.
+    failure_message_key: Option<String>,
 }
 
 impl From<&AskedBackup> for AskedBackupBody {
@@ -118,6 +122,7 @@ impl From<&AskedBackup> for AskedBackupBody {
         Self {
             status: asked.state,
             asked_at: asked.asked_at.to_string(),
+            failure_message_key: asked.failure.map(|code| code.message().as_str().to_owned()),
         }
     }
 }

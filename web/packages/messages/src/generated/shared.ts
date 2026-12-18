@@ -286,6 +286,8 @@ export const messages = {
   "error.setting.folder-not-local":
     "Choose a folder on a disk of the server itself, not a shared folder of another computer. To keep backups on another computer, copy them there, or run bugaboo backup --to on the server.",
   "error.setting.locked": "An administrator locked this setting, so it cannot be changed here.",
+  "error.backup.no-room":
+    "There is not enough room on the disk for the backup, so it was not created. The log of the server names the folder and how much room it needs. Free some room there, then try again.",
   "error.backup.running":
     "A backup is being created right now. Wait until it is done, then try again.",
   "error.backup.keys-not-exported":

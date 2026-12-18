@@ -7464,6 +7464,12 @@ export interface components {
        */
       asked_at: string;
       /**
+       * @description The key of the message that says why it failed, when the person can do something about it
+       *     (`error.backup.no-room`); `null` while it runs, and for a failure only the log of the server
+       *     can explain.
+       */
+      failure_message_key?: string | null;
+      /**
        * @description `running` while its job waits or works; `failed` when the job gave up and no backup was
        *     made since.
        */
@@ -9846,6 +9852,7 @@ export interface components {
       | "assignment.conflict"
       | "setting.locked"
       | "backup.running"
+      | "backup.no-room"
       | "backup.keys-not-exported"
       | "backup.export-not-confirmed"
       | "setting.hosts-not-bare"

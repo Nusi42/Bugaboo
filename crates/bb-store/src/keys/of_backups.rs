@@ -41,6 +41,15 @@ pub(super) fn begin(folder: &Path) -> Result<(), StoreError> {
     write_first(&folder.join(KEYS_OF_BACKUPS_FILE), "")
 }
 
+/// While it is held, no backup is being made and none starts ([`KeyRing::no_backup_running`]), in
+/// the keys folder it was taken in; a drop refuses one of another folder.
+#[derive(Debug)]
+pub struct NoBackupRunning {
+    _copying: File,
+    /// The keys folder whose backups it holds off.
+    folder: PathBuf,
+}
+
 impl KeyRing {
     fn list(&self) -> PathBuf {
         self.folder.join(KEYS_OF_BACKUPS_FILE)
@@ -72,12 +81,31 @@ impl KeyRing {
         Ok(file)
     }
 
+    /// The proof that no backup is being made ([`Self::copying`]), and that none starts while it
+    /// is held: a backup that starts meanwhile waits for it. A key is dropped under it, so no
+    /// backup copies secrets of the key between the check of the backups that need it and the
+    /// drop.
+    ///
+    /// # Errors
+    /// [`StoreError::BackupRunning`] while a backup is being made, and when the file fails.
+    pub fn no_backup_running(&self) -> Result<NoBackupRunning, StoreError> {
+        let file = self.lock_file(COPYING_FILE)?;
+        match file.try_lock() {
+            Ok(()) => Ok(NoBackupRunning {
+                _copying: file,
+                folder: self.folder.clone(),
+            }),
+            Err(std::fs::TryLockError::WouldBlock) => Err(StoreError::BackupRunning),
+            Err(std::fs::TryLockError::Error(error)) => Err(StoreError::KeyFile(error)),
+        }
+    }
+
     /// Whether no backup is being made now ([`Self::copying`]).
     fn nobody_copies(&self) -> Result<bool, StoreError> {
-        match self.lock_file(COPYING_FILE)?.try_lock() {
-            Ok(()) => Ok(true),
-            Err(std::fs::TryLockError::WouldBlock) => Ok(false),
-            Err(std::fs::TryLockError::Error(error)) => Err(StoreError::KeyFile(error)),
+        match self.no_backup_running() {
+            Ok(_) => Ok(true),
+            Err(StoreError::BackupRunning) => Ok(false),
+            Err(error) => Err(error),
         }
     }
 
@@ -194,7 +222,7 @@ impl KeyRing {
         let _held = self.hold()?;
         if !self.nobody_copies()? {
             tracing::info!(
-                "a backup is being created now: no master key is retired until the next rotation"
+                "a backup is being created, or a key is being dropped: no master key is retired until the next rotation"
             );
             return Ok(());
         }
@@ -214,14 +242,21 @@ impl KeyRing {
     }
 
     /// Removes the key `id` from the key file, and then from the list: a person asked for it. The
-    /// caller checked that it is neither the newest nor in use by a stored secret. Refused while a
-    /// backup is being made: its copy may hold secrets wrapped by the key, and the backup names it
-    /// only after the copy.
-    pub(crate) fn drop_old(&self, id: &TechnicalName) -> Result<(), StoreError> {
-        let _held = self.hold()?;
-        if !self.nobody_copies()? {
-            return Err(StoreError::BackupRunning);
+    /// caller checked that it is neither the newest nor in use by a stored secret, and holds the
+    /// proof that no backup is being made: its copy may hold secrets wrapped by the key, and the
+    /// backup names it only after the copy.
+    pub(crate) fn drop_old(
+        &self,
+        id: &TechnicalName,
+        no_backup: &NoBackupRunning,
+    ) -> Result<(), StoreError> {
+        if no_backup.folder != self.folder {
+            return Err(StoreError::KeyFile(std::io::Error::new(
+                std::io::ErrorKind::InvalidInput,
+                "the proof that no backup is being made is of another keys folder",
+            )));
         }
+        let _held = self.hold()?;
         let keys = self.current()?;
         if self.newest()?.id() == id {
             return Err(StoreError::Secret(SecretProblem::KeyInUse));

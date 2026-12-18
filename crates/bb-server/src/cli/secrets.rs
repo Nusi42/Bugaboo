@@ -319,17 +319,26 @@ pub(super) async fn import_keys(args: &StoreArgs, folder: &Path) -> anyhow::Resu
     }
     let new_master = changes
         .iter()
-        .any(|(target, _)| target.ends_with(bb_store::MASTER_KEY_FILE));
-    // A new master key was not exported from here, whatever its ID: the mark says so until the
-    // database has forgotten the exports, here or at the next start, also when this run stops.
+        .find(|(target, _)| target.ends_with(bb_store::MASTER_KEY_FILE));
+    // A new master key was not exported from here, whatever its ID: the mark names the file it
+    // replaces and its own until the database has forgotten the exports, here or at the next
+    // start, also when this run stops before the key is in place (then the start finds the
+    // replaced file in place and keeps them).
     let mark = data.exports_to_forget();
-    let marked_now = new_master && database_there(&settings, &data) && !mark.exists();
-    if marked_now {
-        write_private(&mark, b"", Existing::Replace).map_err(failed)?;
+    let earlier = std::fs::read(&mark).ok();
+    let marked_now = new_master.filter(|_| database_there(&settings, &data));
+    if let Some((target, master)) = marked_now {
+        let replaced = std::fs::read(target).ok();
+        let named = wiring::import_mark(replaced.as_deref(), master);
+        write_private(&mark, named.as_bytes(), Existing::Replace).map_err(failed)?;
     }
     if let Err(error) = place_together(&changes) {
-        if marked_now {
-            let _ = std::fs::remove_file(&mark);
+        if marked_now.is_some() {
+            // The master key in place stays: so does the mark of an earlier import, if any.
+            let _ = match &earlier {
+                Some(named) => write_private(&mark, named, Existing::Replace),
+                None => std::fs::remove_file(&mark),
+            };
         }
         return Err(failed(error));
     }
@@ -355,8 +364,9 @@ async fn forget_exports(args: &StoreArgs, data: &DataFolder) {
     };
     let keys = std::sync::Arc::clone(&store.keys);
     let storage = AuthStorage::new(store.database, store.keys, store.seal);
-    if let Err(error) = wiring::forget_imported_exports(&storage, &keys, data).await {
-        output::warning(&message::keys_import_exports_not_forgotten(format!("{error:#}")).render());
+    let found = wiring::forget_imported_exports(&storage, &keys, data).await;
+    if let Some(warning) = wiring::ImportMark::warning(&found) {
+        output::warning(&warning);
     }
     storage.database().clone().close().await;
 }

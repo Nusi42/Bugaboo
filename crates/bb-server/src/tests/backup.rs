@@ -582,56 +582,121 @@ async fn sec_20_keys_import_of_another_master_key_forgets_the_exports() -> TestR
     Ok(())
 }
 
+/// A data folder without keys whose built-in database cannot be read, and the keys exported from
+/// another installation, which `_folders` keep.
+struct Unreachable {
+    data: DataFolder,
+    store: StoreArgs,
+    others: PathBuf,
+    _folders: [tempfile::TempDir; 2],
+}
+
+impl Unreachable {
+    async fn new() -> Result<Self, bb_testing::Failure> {
+        let folder = tempfile::tempdir()?;
+        let data = DataFolder::prepare(&folder.path().join("data"))?;
+        std::fs::write(data.database_file(), b"not a database")?;
+        let store = StoreArgs {
+            data_dir: Some(data.root().to_string_lossy().into_owned()),
+            ..StoreArgs::default()
+        };
+        let other = tempfile::tempdir()?;
+        let others = foreign_keys(other.path()).await?;
+        Ok(Self {
+            data,
+            store,
+            others,
+            _folders: [folder, other],
+        })
+    }
+
+    /// The database is back, and holds an export of the newest key, made elsewhere when its ID
+    /// is that of the imported one.
+    async fn database_back(&self) -> Result<(KeyRing, bb_store::Database), bb_testing::Failure> {
+        std::fs::remove_file(self.data.database_file())?;
+        let keys = KeyRing::open_or_create(&self.data.keys())?;
+        let database = bb_store::Database::connect_file(&self.data.database_file()).await?;
+        database.migrate(Timestamp::now()).await?;
+        database
+            .put_key_export_alone(keys.newest()?.id(), Timestamp::now())
+            .await?;
+        Ok((keys, database))
+    }
+
+    /// Whether the database forgot the exports and the mark is gone.
+    async fn forgotten(&self) -> Result<bool, bb_testing::Failure> {
+        use bb_app::backups::BackupStore as _;
+        let (_, opened) = open(&self.store, "keys import", None).await?;
+        let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
+        let exported = storage.newest_key_exported_at().await?;
+        storage.database().clone().close().await;
+        Ok(exported.is_none() && !self.data.exports_to_forget().exists())
+    }
+}
+
 #[tokio::test]
 async fn sec_20_keys_import_goes_on_when_the_database_cannot_be_reached() -> TestResult {
-    let folder = tempfile::tempdir()?;
-    // A data folder without keys, whose built-in database cannot be read.
-    let data = DataFolder::prepare(&folder.path().join("data"))?;
-    std::fs::write(data.database_file(), b"not a database")?;
-    let store = StoreArgs {
-        data_dir: Some(data.root().to_string_lossy().into_owned()),
-        ..StoreArgs::default()
-    };
-    let other = tempfile::tempdir()?;
-    let others = foreign_keys(other.path()).await?;
-    import_keys(&store, &others).await?;
+    let at = Unreachable::new().await?;
+    import_keys(&at.store, &at.others).await?;
     assert_eq!(
-        std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?,
-        std::fs::read(others.join(bb_store::MASTER_KEY_FILE))?
+        std::fs::read(at.data.keys().join(bb_store::MASTER_KEY_FILE))?,
+        std::fs::read(at.others.join(bb_store::MASTER_KEY_FILE))?
     );
     // The exports are not forgotten yet, and the mark says so.
-    assert!(data.exports_to_forget().exists());
+    assert!(at.data.exports_to_forget().exists());
     Ok(())
 }
 
 #[tokio::test]
 async fn sec_20_keys_import_forgets_the_exports_an_earlier_import_could_not() -> TestResult {
-    use bb_app::backups::BackupStore as _;
-    let folder = tempfile::tempdir()?;
-    let data = DataFolder::prepare(&folder.path().join("data"))?;
-    std::fs::write(data.database_file(), b"not a database")?;
-    let store = StoreArgs {
-        data_dir: Some(data.root().to_string_lossy().into_owned()),
-        ..StoreArgs::default()
-    };
-    let other = tempfile::tempdir()?;
-    let others = foreign_keys(other.path()).await?;
-    import_keys(&store, &others).await?;
-    // The database is back, and holds an export of a key of the same ID made elsewhere.
-    std::fs::remove_file(data.database_file())?;
-    let keys = KeyRing::open_or_create(&data.keys())?;
-    let database = bb_store::Database::connect_file(&data.database_file()).await?;
-    database.migrate(Timestamp::now()).await?;
+    let at = Unreachable::new().await?;
+    import_keys(&at.store, &at.others).await?;
+    let (_, database) = at.database_back().await?;
+    database.close().await;
+    // The same keys again: nothing to put in place, but the mark is still there.
+    import_keys(&at.store, &at.others).await?;
+    assert!(at.forgotten().await?);
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_a_start_forgets_the_exports_when_the_imported_key_was_rotated_since() -> TestResult
+{
+    let at = Unreachable::new().await?;
+    import_keys(&at.store, &at.others).await?;
+    assert!(at.data.exports_to_forget().exists());
+    // A rotation changes the key file before the server starts, and its key is exported too.
+    let (keys, database) = at.database_back().await?;
+    database.rotate_master_key(&keys, Timestamp::now()).await?;
     database
         .put_key_export_alone(keys.newest()?.id(), Timestamp::now())
         .await?;
     database.close().await;
-    // The same keys again: nothing to put in place, but the mark is still there.
-    import_keys(&store, &others).await?;
-    assert!(!data.exports_to_forget().exists());
-    let (_, opened) = open(&store, "keys import", None).await?;
-    let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
-    assert_eq!(storage.newest_key_exported_at().await?, None);
-    storage.database().clone().close().await;
+    let settings = load_settings(at.store.config.as_deref(), &at.store.settings(), false)?;
+    drop(crate::wiring::wire(&settings, &at.data, crate::wiring::Serving::default()).await?);
+    assert!(at.forgotten().await?);
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_a_failed_placing_puts_the_earlier_mark_back() -> TestResult {
+    let at = Unreachable::new().await?;
+    // The mark of an earlier import, and a folder where the new key file is staged, so the
+    // placing fails.
+    std::fs::write(
+        at.data.exports_to_forget(),
+        b"the mark of an earlier import",
+    )?;
+    let staged = at
+        .data
+        .keys()
+        .join(format!("{}.importing", bb_store::MASTER_KEY_FILE));
+    std::fs::create_dir(&staged)?;
+    std::fs::write(staged.join("in the way"), b"")?;
+    assert!(import_keys(&at.store, &at.others).await.is_err());
+    assert_eq!(
+        std::fs::read(at.data.exports_to_forget())?,
+        b"the mark of an earlier import"
+    );
     Ok(())
 }

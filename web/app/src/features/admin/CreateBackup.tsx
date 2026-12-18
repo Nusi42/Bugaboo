@@ -4,16 +4,15 @@ import { useQueryClient } from "@tanstack/react-query";
 
 import { api } from "../../shared/api.ts";
 import { messageOf } from "../../shared/errors.ts";
-import { type Asked, backupsOptions, createState } from "./backups.ts";
+import { type Asked, backupsOptions, createState, failedWords } from "./backups.ts";
 
 /** Why the backup failed, in words: the refusal of the ask, or the backup the server could not make. */
 function Failure({ asked, refusal }: { readonly asked: Asked | null; readonly refusal: unknown }) {
   if (refusal !== null) {
     return <Alert tone={alertTone.danger}>{messageOf(refusal)}</Alert>;
   }
-  return asked?.status === "failed" ? (
-    <Alert tone={alertTone.danger}>{t("backup-page.failed")}</Alert>
-  ) : null;
+  const words = failedWords(asked);
+  return words === null ? null : <Alert tone={alertTone.danger}>{words}</Alert>;
 }
 
 /**

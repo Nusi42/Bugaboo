@@ -116,6 +116,12 @@ pub(super) async fn drop_key(args: &DropArgs) -> anyhow::Result<()> {
         Arc::clone(&store.keys),
         store.seal.clone(),
     );
+    // Held from before the backups that need the key are looked for until it is dropped: no
+    // backup copies a secret of the key meanwhile.
+    let no_backup = store
+        .keys
+        .no_backup_running()
+        .map_err(|error| refused(&error))?;
     let needing = needing(&storage, &store.keys, &data, &id).await?;
     if needing.is_empty() {
         output::line(&message::keys_drop_none_here(&args.key).render());
@@ -136,7 +142,7 @@ pub(super) async fn drop_key(args: &DropArgs) -> anyhow::Result<()> {
     }
     store
         .database
-        .drop_master_key(&store.keys, &id)
+        .drop_master_key(&store.keys, &id, &no_backup)
         .await
         .map_err(|error| refused(&error))?;
     protect_key_files(&data.keys()).map_err(|reason| anyhow!(reason))?;

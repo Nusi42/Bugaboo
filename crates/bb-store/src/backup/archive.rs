@@ -15,7 +15,7 @@ use sha2::{Digest as _, Sha256};
 use tar::{Archive, Builder, EntryType, Header};
 
 use super::encrypted::{self, Encrypting};
-use super::{seal, unreadable};
+use super::{NewPrivateFile, seal, unreadable};
 use crate::error::StoreError;
 use crate::keys::{KeyRing, MasterKey};
 
@@ -95,14 +95,22 @@ pub(crate) fn measure(path: &Path) -> Result<(u64, Digest), StoreError> {
 /// A new file for the owner only; it fails when the file is there already. On Windows the file
 /// takes the access list of its folder, which is the owner's only (the data folder, M1-F65).
 pub(crate) fn create_private(path: &Path) -> std::io::Result<File> {
+    private_new().create(path)
+}
+
+/// How [`create_private`] makes a file.
+pub(crate) fn private_new() -> NewPrivateFile {
     let mut options = std::fs::OpenOptions::new();
-    options.write(true).create_new(true);
+    options.write(true);
     #[cfg(unix)]
     {
         use std::os::unix::fs::OpenOptionsExt as _;
         options.mode(MEMBER_MODE);
     }
-    options.open(path)
+    NewPrivateFile {
+        options,
+        then: |_| {},
+    }
 }
 
 fn header(size: u64, moment: i64) -> Header {

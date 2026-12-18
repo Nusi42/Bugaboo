@@ -102,6 +102,9 @@ pub const ISSUES_GROUP_BY: MessageKey = MessageKey::new("issues.group-by");
 /// The message `keep-rules.periods`.
 pub const KEEP_RULES_PERIODS: MessageKey = MessageKey::new("keep-rules.periods");
 
+/// The message `keys.import-not-placed`.
+pub const KEYS_IMPORT_NOT_PLACED: MessageKey = MessageKey::new("keys.import-not-placed");
+
 /// The message `legal-basis.legitimate-interests`.
 pub const LEGAL_BASIS_LEGITIMATE_INTERESTS: MessageKey =
     MessageKey::new("legal-basis.legitimate-interests");

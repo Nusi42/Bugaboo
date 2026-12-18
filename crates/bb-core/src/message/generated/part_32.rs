@@ -53,6 +53,9 @@ pub const DOCUMENTS_TOP: MessageKey = MessageKey::new("documents.top");
 /// The message `editing.draft-drop`.
 pub const EDITING_DRAFT_DROP: MessageKey = MessageKey::new("editing.draft-drop");
 
+/// The message `error.backup.no-room`.
+pub const ERROR_BACKUP_NO_ROOM: MessageKey = MessageKey::new("error.backup.no-room");
+
 /// The message `error.group.restricts-documents`.
 pub const ERROR_GROUP_RESTRICTS_DOCUMENTS: MessageKey =
     MessageKey::new("error.group.restricts-documents");

@@ -29,6 +29,7 @@
 //! command line without a restart.
 
 mod of_backups;
+pub use of_backups::NoBackupRunning;
 
 use std::fs;
 use std::io::Write as _;

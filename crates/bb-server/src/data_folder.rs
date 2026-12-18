@@ -576,7 +576,9 @@ pub(crate) fn write_private_with(
     let placed = open_private(&staged)
         .and_then(|mut file| {
             write(&mut file)?;
-            std::io::Write::flush(&mut file)
+            std::io::Write::flush(&mut file)?;
+            // On the disk before it has its name: a stop right after the move finds it whole.
+            file.sync_all()
         })
         .and_then(|()| {
             place(&staged, path, existing, |from, to| {
@@ -603,9 +605,7 @@ fn place(
 ) -> std::io::Result<()> {
     match existing {
         Existing::Replace => std::fs::rename(staged, target),
-        Existing::Refuse => {
-            bb_store::backup::place_new(staged, target, link, open_new_where_allowed)
-        }
+        Existing::Refuse => bb_store::backup::place_new(staged, target, link, &new_where_allowed()),
     }
 }
 
@@ -675,42 +675,40 @@ fn create_owner_only_folder(folder: &Path) -> std::io::Result<()> {
     made
 }
 
-/// A new file in the target of an export on a drive without hard links: for the owner only where
-/// the drive can say so (on Windows a drive without access lists, such as FAT32, cannot).
-#[cfg(unix)]
-fn open_new_where_allowed(path: &Path) -> std::io::Result<std::fs::File> {
-    open_private(path)
+/// How a new file is made in the target of an export on a drive without hard links: for the owner
+/// only where the drive can say so (on Windows a drive without access lists, such as FAT32,
+/// cannot).
+fn new_where_allowed() -> bb_store::backup::NewPrivateFile {
+    bb_store::backup::NewPrivateFile {
+        options: owner_only(),
+        then: |path| {
+            #[cfg(windows)]
+            let _ = restrict_file(path);
+            #[cfg(unix)]
+            let _ = path;
+        },
+    }
 }
 
-#[cfg(windows)]
-fn open_new_where_allowed(path: &Path) -> std::io::Result<std::fs::File> {
-    let file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)?;
-    let _ = restrict_file(path);
-    Ok(file)
+/// How a file for its owner only is opened for writing: on Unix with the rights of the owner only
+/// (0o600) from the moment it exists; on Windows its access list is set once it is made.
+fn owner_only() -> std::fs::OpenOptions {
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt as _;
+        options.mode(0o600);
+    }
+    options
 }
 
 /// A new file for the owner only, in a folder that is for the owner only.
-#[cfg(unix)]
 fn open_private(path: &Path) -> std::io::Result<std::fs::File> {
-    use std::os::unix::fs::OpenOptionsExt as _;
-    std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .mode(0o600)
-        .open(path)
-}
-
-#[cfg(windows)]
-fn open_private(path: &Path) -> std::io::Result<std::fs::File> {
-    let file = std::fs::OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)?;
-    // The folder it is in grants the owner only. The access list that stays with the file when it
-    // is moved is the one set here: the owner, and the administrators for reading.
+    let file = owner_only().create_new(true).open(path)?;
+    // The folder it is in grants the owner only. On Windows the access list that stays with the
+    // file when it is moved is the one set here: the owner, and the administrators for reading.
+    #[cfg(windows)]
     restrict_file(path).map_err(std::io::Error::other)?;
     Ok(file)
 }

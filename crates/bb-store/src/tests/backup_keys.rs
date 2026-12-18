@@ -328,11 +328,15 @@ async fn sec_20_keys_drop_names_an_encrypted_backup_whose_secrets_need_the_key()
         assert!(needs_key(&backup.path, &first, &keys)?);
         assert!(needs_key(&backup.path, &second, &keys)?);
         assert!(!needs_key(&backup.path, &TechnicalName::new("k3")?, &keys)?);
-        // Key files without the key of its head cannot read the list: the head alone counts.
+        // Key files without the key of its head cannot read the list: the backup is named for
+        // every key, and the administrator decides.
         let elsewhere = tempfile::tempdir()?;
         let others = KeyRing::open_or_create(elsewhere.path())?;
         assert!(needs_key(&backup.path, &second, &others)?);
-        assert!(!needs_key(&backup.path, &first, &others)?);
+        assert!(needs_key(&backup.path, &first, &others)?);
+        // Nor can another key of the same ID as its head.
+        others.add_key()?;
+        assert!(needs_key(&backup.path, &first, &others)?);
         // An open backup names the keys of its secrets alone, not every key of the installation.
         let open = database
             .create_backup(

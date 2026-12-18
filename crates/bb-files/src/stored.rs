@@ -51,6 +51,11 @@ const ATTEMPT_NAME_BYTES: usize = 8;
 /// How many locks hold files apart: a hash is told by its first byte.
 const HOLDS: usize = 256;
 
+/// How many sizes of previews a backup asks the store for at a time
+/// ([`StoredFiles::room_of`]): enough to hide the time a request to S3-compatible storage takes,
+/// few enough not to flood it.
+pub(crate) const PREVIEW_SIZES_AT_ONCE: usize = 32;
+
 /// How many bytes a piece of a file holds when it is read.
 const CHUNK_BYTES: usize = 64 * 1024;
 
@@ -201,14 +206,23 @@ impl StoredFiles {
     }
 
     /// What the files with these hashes take in a backup beyond their sizes (ADR-0046): the sizes
-    /// of their previews, and whether [`Self::fetch_copies`] uses them where they lie.
+    /// of their previews, asked [`PREVIEW_SIZES_AT_ONCE`] at a time, and whether
+    /// [`Self::fetch_copies`] uses them where they lie. A preview whose size is not answered counts
+    /// as the biggest preview there can be ([`preview::MAX_OUTPUT_BYTES`]), so a lost request never
+    /// stops the backup here.
     async fn room_of(&self, hashes: &[Digest]) -> io::Result<FilesRoom> {
-        let mut previews: u64 = 0;
-        for hash in hashes {
-            if let Some(size) = self.objects.size(&preview_key(hash)).await? {
-                previews = previews.saturating_add(size);
-            }
-        }
+        use futures_util::StreamExt as _;
+        let keys: Vec<String> = hashes.iter().map(preview_key).collect();
+        let asked: Vec<_> = keys.iter().map(|key| self.objects.size(key)).collect();
+        let answers: Vec<io::Result<Option<u64>>> = futures_util::stream::iter(asked)
+            .buffer_unordered(PREVIEW_SIZES_AT_ONCE)
+            .collect()
+            .await;
+        let previews = answers.into_iter().fold(0_u64, |previews, answer| {
+            // Not answered: as big as a preview can be, so the room is never too small.
+            let size = answer.map_or(preview::MAX_OUTPUT_BYTES, Option::unwrap_or_default);
+            previews.saturating_add(size)
+        });
         let in_place = hashes
             .iter()
             .all(|hash| self.objects.local_path(&content_key(hash)).is_some());

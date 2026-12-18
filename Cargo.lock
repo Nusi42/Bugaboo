@@ -546,6 +546,7 @@ dependencies = [
  "bb-testing",
  "cap",
  "fs4",
+ "futures-util",
  "hayro",
  "image",
  "infer",

@@ -276,7 +276,7 @@ pub fn key_needed(path: &Path) -> Result<Option<TechnicalName>, StoreError> {
 /// ([`bb_core::backup::manifest::Manifest::may_need_key`]): the one that wraps its key, and those
 /// that wrap the stored secrets in its copy of the database. An encrypted backup needs the key its
 /// open head names; its manifest is read with `keys` when they have that key, and when they do
-/// not, the head alone counts. Blocking.
+/// not (or have another key of that ID), it may need any key and counts as needing `id`. Blocking.
 ///
 /// # Errors
 /// Fails when the file cannot be read, or its head or manifest is damaged.
@@ -290,7 +290,8 @@ pub fn needs_key(path: &Path, id: &TechnicalName, keys: &KeyRing) -> Result<bool
     }
     match open_archive(path, keys) {
         Ok(archive) => Ok(archive::manifest_of(archive)?.may_need_key(id.as_str())),
-        Err(StoreError::BackupKeyMissing(_)) => Ok(false),
+        // Unread, it may need any key: it is named, and the administrator decides.
+        Err(StoreError::BackupKeyMissing(_)) => Ok(true),
         Err(other) => Err(other),
     }
 }

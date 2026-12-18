@@ -152,29 +152,98 @@ async fn settle_keys_and_backups(
     keys: &bb_store::KeyRing,
     data: &DataFolder,
 ) -> anyhow::Result<()> {
-    forget_imported_exports(storage, keys, data).await?;
+    // The server starts either way: the mark stays for the next start when this one fails.
+    if let Some(warning) = ImportMark::warning(&forget_imported_exports(storage, keys, data).await)
+    {
+        tracing::warn!("{warning}");
+    }
     backup_form::follow_the_settings(data, backup_form_of(storage).await?);
     Ok(())
+}
+
+/// A check of a master key file, as the mark of `keys import` holds it
+/// ([`DataFolder::exports_to_forget`], [`import_mark`]), so a start knows whether the import stopped
+/// before it placed its file. One-way, and only the same file gives the same check.
+pub(crate) fn master_key_check(master_key_file: &[u8]) -> String {
+    use sha2::{Digest as _, Sha256};
+    bb_core::hex::encode(
+        &Sha256::new()
+            .chain_update(MARK_TEXT)
+            .chain_update(master_key_file)
+            .finalize(),
+    )
+}
+
+/// The mark of `keys import`: the check of the master key file it replaces (empty when there was
+/// none) and of the one it puts in place, one per line.
+pub(crate) fn import_mark(replaced: Option<&[u8]>, incoming: &[u8]) -> String {
+    format!(
+        "{}\n{}\n",
+        replaced.map(master_key_check).unwrap_or_default(),
+        master_key_check(incoming)
+    )
+}
+
+/// The check of the replaced master key file that the mark names, when it can be read as a mark
+/// and names one.
+fn replaced_by(mark: &[u8]) -> Option<&str> {
+    let mut lines = std::str::from_utf8(mark).ok()?.lines();
+    let (replaced, _incoming) = (lines.next()?, lines.next()?);
+    (lines.next().is_none() && !replaced.is_empty()).then_some(replaced)
+}
+
+/// What the check of the mark hashes before the master key file.
+const MARK_TEXT: &[u8] = b"bugaboo keys import mark\0";
+
+/// What became of the mark of `keys import` ([`DataFolder::exports_to_forget`]).
+pub(crate) enum ImportMark {
+    /// There was none.
+    None,
+    /// The exports are forgotten, and the mark is gone.
+    Forgotten,
+    /// The import stopped before its master key was placed: the exports stand, and the mark is
+    /// gone.
+    NotPlaced,
+}
+
+impl ImportMark {
+    /// What a person is told about it, if anything: on the command line or in the log of a start.
+    pub(crate) fn warning(found: &anyhow::Result<Self>) -> Option<String> {
+        match found {
+            Ok(Self::None | Self::Forgotten) => None,
+            Ok(Self::NotPlaced) => Some(Message::from(message::KEYS_IMPORT_NOT_PLACED).render()),
+            Err(error) => {
+                Some(message::keys_import_exports_not_forgotten(format!("{error:#}")).render())
+            }
+        }
+    }
 }
 
 /// Forgets the exports of the master keys when `keys import` put another master key in place and
 /// the database has not forgotten them yet ([`DataFolder::exports_to_forget`]): the new key was not
 /// exported from here, whatever its ID. The change has its event and its line in the security log,
-/// signed with the keys now in place; then the mark goes. A database from before the exports were
-/// remembered has none to forget.
+/// signed with the keys now in place; then the mark goes. When the master key file in place is the
+/// one the import replaced, it stopped before it placed its own: the exports stand, and the mark
+/// goes. A database from before the exports were remembered has none to forget.
 ///
 /// # Errors
-/// When the database or the mark fails; the mark stays, for the next try.
+/// When the database, the mark or the master key file fails; the mark stays, for the next try.
 pub(crate) async fn forget_imported_exports(
     storage: &AuthStorage,
     keys: &bb_store::KeyRing,
     data: &DataFolder,
-) -> anyhow::Result<()> {
+) -> anyhow::Result<ImportMark> {
     let mark = data.exports_to_forget();
-    if !mark.exists() {
-        return Ok(());
-    }
-    if storage.database().asks_about_encryption().await? {
+    let named = match std::fs::read(&mark) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(ImportMark::None),
+        named => named?,
+    };
+    let in_place = std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?;
+    // Only the file the import replaced, still in place, says it stopped before its key was
+    // placed; anything else (its key, a key rotated or dropped since, a mark that cannot be read)
+    // forgets the exports, the safe way.
+    let placed = replaced_by(&named) != Some(master_key_check(&in_place).as_str());
+    if placed && storage.database().asks_about_encryption().await? {
         record_keys_done(
             storage,
             &mut SystemIds,
@@ -182,12 +251,17 @@ pub(crate) async fn forget_imported_exports(
             jiff::Timestamp::now(),
         )
         .await
-        .map_err(|error| anyhow!("{error:?}"))?;
+        .map_err(|error| anyhow!("{error}"))?;
     }
     match std::fs::remove_file(&mark) {
-        Err(error) if error.kind() != std::io::ErrorKind::NotFound => Err(error.into()),
-        _ => Ok(()),
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => return Err(error.into()),
+        _ => {}
     }
+    Ok(if placed {
+        ImportMark::Forgotten
+    } else {
+        ImportMark::NotPlaced
+    })
 }
 
 /// Opens the database and the keys of an installation that exists. It changes nothing: no

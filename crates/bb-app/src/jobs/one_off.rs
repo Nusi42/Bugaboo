@@ -26,6 +26,11 @@ impl<S: AuthStore> Ctx<'_, S> {
             let failure = JobFailure::of(&error, FAILED, job);
             match error {
                 AppError::Refused(bb_core::ErrorCode::BackupRunning) => failure,
+                // Kept as the code of the failure, so the list tells the person why; a refusal is
+                // not tried again.
+                AppError::Refused(code @ bb_core::ErrorCode::BackupNoRoom) => {
+                    JobFailure::of(&error, code.code(), job)
+                }
                 _ => JobFailure {
                     kind: FailureKind::Permanent,
                     ..failure

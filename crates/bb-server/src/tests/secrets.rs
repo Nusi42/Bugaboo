@@ -12,7 +12,7 @@ use jiff::Timestamp;
 use super::super::keys::rotate_key;
 use super::*;
 use crate::config::{SettingName, Sources, resolve};
-use crate::wiring::{Serving, wire};
+use crate::wiring::{Serving, import_mark, wire};
 
 /// An installation with a built-in database and a security log with two entries.
 pub(crate) async fn installation(root: &Path) -> Result<(StoreArgs, DataFolder), Failure> {
@@ -407,7 +407,11 @@ async fn sec_20_a_start_forgets_the_exports_a_keys_import_left_to_forget() -> Te
     export_keys(&args, &folder.path().join("exported")).await?;
     // What a `keys import` that put another master key in place leaves when it could not reach
     // the database, or was stopped, before the exports were forgotten.
-    std::fs::write(data.exports_to_forget(), b"")?;
+    let in_place = std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?;
+    std::fs::write(
+        data.exports_to_forget(),
+        import_mark(Some(b"the master key file it replaced"), &in_place),
+    )?;
     let settings = load_settings(args.config.as_deref(), &args.settings(), false)?;
     drop(wire(&settings, &data, Serving::default()).await?);
     assert!(!data.exports_to_forget().exists());
@@ -420,6 +424,70 @@ async fn sec_20_a_start_forgets_the_exports_a_keys_import_left_to_forget() -> Te
             .iter()
             .any(|entry| entry.action.as_str() == SecurityAction::KeysImported.code())
     );
+    storage.database().clone().close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_a_start_keeps_the_exports_when_a_keys_import_stopped_before_its_key_was_placed()
+-> TestResult {
+    use bb_app::backups::BackupStore as _;
+    let folder = tempfile::tempdir()?;
+    let (args, data) = installation(folder.path()).await?;
+    export_keys(&args, &folder.path().join("exported")).await?;
+    // The mark of an import that stopped after it was written and before its key was placed:
+    // the master key here is still the one that was exported.
+    let in_place = std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?;
+    std::fs::write(
+        data.exports_to_forget(),
+        import_mark(
+            Some(&in_place),
+            b"the master key file of another installation",
+        ),
+    )?;
+    let settings = load_settings(args.config.as_deref(), &args.settings(), false)?;
+    drop(wire(&settings, &data, Serving::default()).await?);
+    assert!(!data.exports_to_forget().exists());
+    let (_, store) = open(&args, "keys export", None).await?;
+    let storage = AuthStorage::new(store.database, store.keys, store.seal);
+    assert!(storage.newest_key_exported_at().await?.is_some());
+    let logged = storage.database().security_log_entries(0, 100).await?;
+    assert!(
+        !logged
+            .iter()
+            .any(|entry| entry.action.as_str() == SecurityAction::KeysImported.code())
+    );
+    storage.database().clone().close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_a_start_whose_exports_cannot_be_forgotten_keeps_the_mark_and_starts() -> TestResult
+{
+    let folder = tempfile::tempdir()?;
+    let (args, data) = installation(folder.path()).await?;
+    // A mark that cannot be read: the start warns, keeps it for the next one, and goes on.
+    std::fs::create_dir(data.exports_to_forget())?;
+    let settings = load_settings(args.config.as_deref(), &args.settings(), false)?;
+    drop(wire(&settings, &data, Serving::default()).await?);
+    assert!(data.exports_to_forget().is_dir());
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_a_start_forgets_the_exports_when_the_mark_cannot_be_read_as_one() -> TestResult {
+    use bb_app::backups::BackupStore as _;
+    let folder = tempfile::tempdir()?;
+    let (args, data) = installation(folder.path()).await?;
+    export_keys(&args, &folder.path().join("exported")).await?;
+    // An empty mark says nothing of the key file in place: the exports are forgotten, to be safe.
+    std::fs::write(data.exports_to_forget(), b"")?;
+    let settings = load_settings(args.config.as_deref(), &args.settings(), false)?;
+    drop(wire(&settings, &data, Serving::default()).await?);
+    assert!(!data.exports_to_forget().exists());
+    let (_, store) = open(&args, "keys export", None).await?;
+    let storage = AuthStorage::new(store.database, store.keys, store.seal);
+    assert_eq!(storage.newest_key_exported_at().await?, None);
     storage.database().clone().close().await;
     Ok(())
 }

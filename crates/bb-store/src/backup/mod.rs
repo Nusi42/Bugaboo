@@ -184,18 +184,41 @@ fn new_partial(
             return Err(std::io::ErrorKind::AlreadyExists.into());
         }
         let partial = partial_of(&target);
-        held_new(&partial, archive::create_private).map(|file| (partial, file))
+        held_new(&partial, &archive::private_new()).map(|file| (partial, file))
     })?;
     Ok(taken)
 }
 
-/// The new file `path`, made with `create` and held while the returned file is open: a backup or
+/// How a new file of a backup or of [`place_new`] is made for its owner only: the options it is
+/// opened with (its mode on Unix), and what is done to it at once after it is made (its access
+/// list on Windows). The file is always made new: [`NewPrivateFile::create`] asks for that itself,
+/// whatever the options say.
+#[derive(Clone, Debug)]
+pub struct NewPrivateFile {
+    /// The options of the opening.
+    pub options: std::fs::OpenOptions,
+    /// Done to the file at once after it is made.
+    pub then: fn(&Path),
+}
+
+impl NewPrivateFile {
+    /// Makes the new file `path`; it fails when anything is there by that name.
+    fn create(&self, path: &Path) -> std::io::Result<std::fs::File> {
+        let file = self
+            .options
+            .clone()
+            .write(true)
+            .create_new(true)
+            .open(path)?;
+        (self.then)(path);
+        Ok(file)
+    }
+}
+
+/// The new file `path`, made as `new` says and held while the returned file is open: a backup or
 /// a copy writes it. A hold that cannot be taken counts as a name that is taken, and the file goes.
-fn held_new(
-    path: &Path,
-    create: impl FnOnce(&Path) -> std::io::Result<std::fs::File>,
-) -> std::io::Result<std::fs::File> {
-    let file = create(path)?;
+fn held_new(path: &Path, new: &NewPrivateFile) -> std::io::Result<std::fs::File> {
+    let file = new.create(path)?;
     if file.try_lock().is_ok() {
         return Ok(file);
     }
@@ -269,7 +292,7 @@ fn place_backup(staged: &Path, target: &Path) -> std::io::Result<()> {
         staged,
         target,
         |from, to| std::fs::hard_link(from, to),
-        archive::create_private,
+        &archive::private_new(),
     )
 }
 
@@ -280,9 +303,9 @@ fn place_backup(staged: &Path, target: &Path) -> std::io::Result<()> {
 ///
 /// `link` is tried first: a hard link fails when the name is taken, so two writers can never
 /// take one name. A drive without links (FAT32, exFAT, some network drives) makes it fail for
-/// another reason: then the name is taken by an empty file made new with `create` (which must
-/// fail with `AlreadyExists` when the name is taken, as the link does), the copy goes into
-/// `<target>.partial`, also made with `create`, and that file is renamed over the empty one
+/// another reason: then the name is taken by an empty file made new as `new` says (which fails
+/// with `AlreadyExists` when the name is taken, as the link does), the copy goes into
+/// `<target>.partial`, also made new so, and that file is renamed over the empty one
 /// (M9-F16). Until then the name holds an empty file, which [`backups_in`] does not list. A copy
 /// that fails takes both files back.
 ///
@@ -292,19 +315,18 @@ pub fn place_new(
     staged: &Path,
     target: &Path,
     link: impl FnOnce(&Path, &Path) -> std::io::Result<()>,
-    create: impl Fn(&Path) -> std::io::Result<std::fs::File>,
+    new: &NewPrivateFile,
 ) -> std::io::Result<()> {
     match link(staged, target) {
         Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => {
-            drop(create(target)?);
+            drop(new.create(target)?);
             let beside = partial_of(target);
             // A backup is written into that file itself (`new_partial`): it is only renamed.
             let copied = if staged == beside {
                 std::fs::rename(&beside, target)
             } else {
                 // Held until it has its name, so nobody takes it for one left behind.
-                copy_whole(staged, &beside, &create)
-                    .and_then(|_held| std::fs::rename(&beside, target))
+                copy_whole(staged, &beside, new).and_then(|_held| std::fs::rename(&beside, target))
             };
             if copied.is_err() {
                 let _ = std::fs::remove_file(&beside);
@@ -323,14 +345,10 @@ fn partial_of(target: &Path) -> PathBuf {
     PathBuf::from(beside)
 }
 
-/// Copies `staged` into the new file `copy` made by `create` and held ([`held_new`]), waits until
-/// it is on disk, and returns it, still held.
-fn copy_whole(
-    staged: &Path,
-    copy: &Path,
-    create: &impl Fn(&Path) -> std::io::Result<std::fs::File>,
-) -> std::io::Result<std::fs::File> {
-    let mut file = held_new(copy, create)?;
+/// Copies `staged` into the new file `copy` made as `new` says and held ([`held_new`]), waits
+/// until it is on disk, and returns it, still held.
+fn copy_whole(staged: &Path, copy: &Path, new: &NewPrivateFile) -> std::io::Result<std::fs::File> {
+    let mut file = held_new(copy, new)?;
     std::io::copy(&mut std::fs::File::open(staged)?, &mut file)?;
     file.sync_all()?;
     Ok(file)

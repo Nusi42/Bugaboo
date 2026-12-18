@@ -2939,6 +2939,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "The keys of this installation were not exported yet. Run \"bugaboo keys export\" on the server, then try again.",
     ),
     (
+        "error.backup.no-room",
+        "There is not enough room on the disk for the backup, so it was not created. The log of the server names the folder and how much room it needs. Free some room there, then try again.",
+    ),
+    (
         "error.backup.running",
         "A backup is being created right now. Wait until it is done, then try again.",
     ),
@@ -4945,6 +4949,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "keys.import-missing",
         "The folder {path} holds no {file}. Choose the folder that bugaboo keys export wrote.",
+    ),
+    (
+        "keys.import-not-placed",
+        "An earlier bugaboo keys import stopped before it put its master key in place, so the master key here is still the one that was exported. Bugaboo keeps the note of the export.",
     ),
     (
         "keys.import-server-running",

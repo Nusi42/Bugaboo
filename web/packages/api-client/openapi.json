@@ -26670,6 +26670,10 @@
             "description": "When it was asked for.",
             "format": "date-time"
           },
+          "failure_message_key": {
+            "type": ["string", "null"],
+            "description": "The key of the message that says why it failed, when the person can do something about it\n(`error.backup.no-room`); `null` while it runs, and for a failure only the log of the server\ncan explain."
+          },
           "status": {
             "$ref": "#/components/schemas/AskedBackupStatus",
             "description": "`running` while its job waits or works; `failed` when the job gave up and no backup was\nmade since."
@@ -31292,6 +31296,7 @@
           "assignment.conflict",
           "setting.locked",
           "backup.running",
+          "backup.no-room",
           "backup.keys-not-exported",
           "backup.export-not-confirmed",
           "setting.hosts-not-bare",

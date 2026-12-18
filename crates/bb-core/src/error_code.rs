@@ -120,6 +120,9 @@ error_codes! {
     SettingLocked => ("setting.locked", 409),
     /// A backup is being created already; one is created at a time (OPS-07).
     BackupRunning => ("backup.running", 409),
+    /// A backup was refused before it wrote anything: a disk it writes to has no room for it
+    /// (OPS-07). The log of the server names the folder and the room it needs.
+    BackupNoRoom => ("backup.no-room", 507),
     /// The encryption of backups is switched on only when the newest master key was exported
     /// (SEC-20).
     BackupKeysNotExported => ("backup.keys-not-exported", 409),

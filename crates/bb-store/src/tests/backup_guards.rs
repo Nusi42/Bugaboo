@@ -325,22 +325,25 @@ fn ops_07_a_partial_file_takes_no_name_that_a_backup_has() -> TestResult {
 #[test]
 fn ops_07_a_partial_file_whose_hold_a_cleanup_took_goes_and_the_name_is_passed_over() -> TestResult
 {
+    /// The file the cleanup holds for the moment.
+    static CLEANUP: std::sync::Mutex<Option<std::fs::File>> = std::sync::Mutex::new(None);
     let folder = tempfile::tempdir()?;
     let path = folder.path().join("made");
-    let mut cleanup = None;
     // Between the making of the file and its hold, the cleanup of another backup opens it to see
     // whether it is held, and holds it for that moment.
-    let refused = held_new(&path, |path| {
-        let made = archive::create_private(path)?;
-        let looking = std::fs::File::open(path)?;
-        looking.try_lock().map_err(std::io::Error::other)?;
-        cleanup = Some(looking);
-        Ok(made)
-    })
-    .err()
-    .ok_or("a file the cleanup held was taken")?;
+    let new = NewPrivateFile {
+        then: |path| {
+            let looking = std::fs::File::open(path).unwrap();
+            looking.try_lock().unwrap();
+            *CLEANUP.lock().unwrap() = Some(looking);
+        },
+        ..archive::private_new()
+    };
+    let refused = held_new(&path, &new)
+        .err()
+        .ok_or("a file the cleanup held was taken")?;
     assert_eq!(refused.kind(), std::io::ErrorKind::AlreadyExists);
-    drop(cleanup);
+    drop(CLEANUP.lock().map_err(|_| "the cleanup panicked")?.take());
     assert!(!path.exists(), "the file it made stays behind");
     Ok(())
 }
@@ -379,7 +382,7 @@ fn ops_07_a_partial_file_is_cleared_away_when_nobody_holds_it_for_a_while() -> T
     let staged = folder.path().join("staged");
     std::fs::write(&staged, b"a whole backup")?;
     let copy = partial_of(&folder.path().join(name(30)));
-    let _copying = copy_whole(&staged, &copy, &archive::create_private)?;
+    let _copying = copy_whole(&staged, &copy, &archive::private_new())?;
     for path in [&written, &copy] {
         aged(path, LEFTOVER_AFTER * 2)?;
     }
@@ -437,4 +440,27 @@ async fn ops_07_a_backup_of_the_server_without_room_says_why_in_the_words_of_the
         Ok(())
     })
     .await
+}
+
+#[test]
+fn ops_07_a_held_file_is_always_made_new() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    let path = folder.path().join("there");
+    std::fs::write(&path, b"somebody else's")?;
+    // Options that would open a file that is there: the hold makes it new all the same.
+    let mut options = std::fs::OpenOptions::new();
+    options.create(true).truncate(false);
+    let opened = held_new(
+        &path,
+        &NewPrivateFile {
+            options,
+            then: |_| {},
+        },
+    );
+    assert_eq!(
+        opened.err().map(|error| error.kind()),
+        Some(std::io::ErrorKind::AlreadyExists)
+    );
+    assert_eq!(std::fs::read(&path)?, b"somebody else's");
+    Ok(())
 }

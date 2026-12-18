@@ -564,3 +564,102 @@ fn ops_07_two_folders_of_one_disk_are_one_disk() {
     assert!(disks.one_disk);
     assert_eq!(disks.work > 0, disks.folder > 0);
 }
+
+/// A store that answers the sizes of previews, a few at a time, and fails the one of `failing`.
+struct PreviewSizes {
+    sizes: HashMap<String, u64>,
+    failing: String,
+    /// Whether every request fails.
+    failing_all: bool,
+    asking: std::sync::atomic::AtomicUsize,
+    most_at_once: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Objects for PreviewSizes {
+    fn size<'a>(&'a self, key: &'a str) -> BoxFuture<'a, io::Result<Option<u64>>> {
+        use std::sync::atomic::Ordering::SeqCst;
+        Box::pin(async move {
+            let now = self.asking.fetch_add(1, SeqCst) + 1;
+            self.most_at_once.fetch_max(now, SeqCst);
+            tokio::task::yield_now().await;
+            self.asking.fetch_sub(1, SeqCst);
+            if self.failing_all || key == self.failing {
+                return Err(io::Error::other("the storage did not answer"));
+            }
+            Ok(self.sizes.get(key).copied())
+        })
+    }
+
+    fn put_file<'a>(&'a self, _: &'a str, _: &'a Path) -> BoxFuture<'a, io::Result<()>> {
+        Box::pin(async { Err(io::Error::other("only sizes")) })
+    }
+
+    fn open<'a>(&'a self, _: &'a str) -> BoxFuture<'a, io::Result<Option<FileBody>>> {
+        Box::pin(async { Err(io::Error::other("only sizes")) })
+    }
+
+    fn local_path(&self, _: &str) -> Option<PathBuf> {
+        None
+    }
+
+    fn delete<'a>(&'a self, _: &'a str) -> BoxFuture<'a, io::Result<()>> {
+        Box::pin(async { Err(io::Error::other("only sizes")) })
+    }
+
+    fn place(&self) -> StorePlace {
+        StorePlace::ThisComputer
+    }
+}
+
+#[tokio::test]
+async fn ops_07_a_preview_whose_size_is_not_answered_counts_as_the_biggest_one_there_can_be() {
+    let hashes: Vec<Digest> = (0..100_u8).map(|byte| Digest::new([byte; 32])).collect();
+    let sizes = hashes
+        .iter()
+        .enumerate()
+        .map(|(at, hash)| (preview_key(hash), u64::try_from(at).unwrap() + 1))
+        .collect();
+    let objects = PreviewSizes {
+        sizes,
+        failing: preview_key(&hashes[3]),
+        failing_all: false,
+        asking: 0.into(),
+        most_at_once: Arc::default(),
+    };
+    let most_at_once = Arc::clone(&objects.most_at_once);
+    let folder = tempfile::tempdir().unwrap();
+    let files = StoredFiles::with_objects(
+        folder.path().to_path_buf(),
+        Box::new(objects),
+        PreviewCommand::in_process(),
+    );
+    let room = files.room(&hashes).await.unwrap();
+    // 1 to 100, the fourth (4 bytes) counted as the biggest preview there can be.
+    assert_eq!(room.previews, 5050 - 4 + preview::MAX_OUTPUT_BYTES);
+    assert!(!room.in_place);
+    let most_at_once = most_at_once.load(std::sync::atomic::Ordering::SeqCst);
+    assert!(
+        (2..=PREVIEW_SIZES_AT_ONCE).contains(&most_at_once),
+        "{most_at_once} at once"
+    );
+}
+
+#[tokio::test]
+async fn ops_07_previews_whose_sizes_are_never_answered_do_not_stop_the_backup() {
+    let hashes: Vec<Digest> = (0..3_u8).map(|byte| Digest::new([byte; 32])).collect();
+    let objects = PreviewSizes {
+        sizes: HashMap::new(),
+        failing: String::new(),
+        failing_all: true,
+        asking: 0.into(),
+        most_at_once: Arc::default(),
+    };
+    let folder = tempfile::tempdir().unwrap();
+    let files = StoredFiles::with_objects(
+        folder.path().to_path_buf(),
+        Box::new(objects),
+        PreviewCommand::in_process(),
+    );
+    let room = files.room(&hashes).await.unwrap();
+    assert_eq!(room.previews, 3 * preview::MAX_OUTPUT_BYTES);
+}

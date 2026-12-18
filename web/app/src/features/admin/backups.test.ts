@@ -2,7 +2,7 @@ import type { Schema } from "@bugaboo/api-client";
 import { t } from "@bugaboo/messages";
 import { describe, expect, it } from "vitest";
 
-import { backupRows, chosenName, createState, makerOf } from "./backups.ts";
+import { backupRows, chosenName, createState, failedWords, makerOf } from "./backups.ts";
 
 type File = Schema<"BackupFileBody">;
 type Run = Schema<"BackupRunBody">;
@@ -109,7 +109,11 @@ describe("the backup a restore command is shown for", () => {
 
 describe("the words beside Create a backup now", () => {
   const idle = { isPending: false, isError: false, isSuccess: false };
-  const running = { status: "running", asked_at: "2026-11-18T03:15:00Z" } as const;
+  const running = {
+    status: "running",
+    asked_at: "2026-11-18T03:15:00Z",
+    failure_message_key: null,
+  } as const;
   const failed = { ...running, status: "failed" } as const;
 
   it("say creating while the ask is sent and while the server makes the backup", () => {
@@ -128,6 +132,18 @@ describe("the words beside Create a backup now", () => {
     expect(createState(null, { ...idle, isError: true })).toBe("not-saved");
     expect(createState(failed, idle)).toBe("not-saved");
     expect(createState(failed, { ...idle, isSuccess: true })).toBe("not-saved");
+  });
+
+  it("say why the backup failed when the person can do something about it", () => {
+    expect(failedWords(running)).toBeNull();
+    expect(failedWords(failed)).toBe(t("backup-page.failed"));
+    expect(failedWords({ ...failed, failure_message_key: "error.backup.no-room" })).toBe(
+      t("error.backup.no-room"),
+    );
+    // A message this version does not know.
+    expect(failedWords({ ...failed, failure_message_key: "error.backup.not-known-here" })).toBe(
+      t("backup-page.failed"),
+    );
   });
 
   it("name the backup, as they stand alone beside the button", () => {

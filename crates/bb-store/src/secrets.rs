@@ -24,7 +24,7 @@ use crate::envelope::{
     wrap_key,
 };
 use crate::error::{SecretProblem, StoreError};
-use crate::keys::{KeyRing, MasterKey, OpenMode, random_bytes};
+use crate::keys::{KeyRing, MasterKey, NoBackupRunning, OpenMode, random_bytes};
 use crate::schema::{Secret as Columns, SecurityLog, SecurityLogCheckpoint};
 
 const VALUE_LABEL: &[u8] = b"bugaboo.secret.value.v1";
@@ -295,7 +295,8 @@ impl Database {
     }
 
     /// Drops the old master key `id`, which wrapped backups: they cannot be opened any more after
-    /// this, wherever their copies lie. A person asks for it on the command line.
+    /// this, wherever their copies lie. A person asks for it on the command line, and holds
+    /// `no_backup` from before the backups that need the key were looked for.
     ///
     /// # Errors
     /// [`SecretProblem::UnknownKey`] when the key file does not have the key,
@@ -305,9 +306,10 @@ impl Database {
         &self,
         keys: &KeyRing,
         id: &TechnicalName,
+        no_backup: &NoBackupRunning,
     ) -> Result<(), StoreError> {
         self.may_drop_master_key(keys, id).await?;
-        keys.drop_old(id)
+        keys.drop_old(id, no_backup)
     }
 
     /// Whether [`Self::drop_master_key`] may drop the key `id`; nothing is changed.

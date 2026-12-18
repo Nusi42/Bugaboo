@@ -1,6 +1,8 @@
 //! Which master keys wrapped a backup, and so are kept (SEC-20): through rotations, with the list
 //! missing, and until a person drops one.
 
+use std::time::Duration;
+
 use super::super::key_id;
 use super::*;
 
@@ -60,10 +62,11 @@ fn sec_20_a_key_dropped_while_a_backup_is_made_stops_the_backup() {
     ring.add_key().unwrap();
     assert!(ring.while_kept(key.id(), || Ok(())).is_ok());
     assert!(matches!(
-        ring.drop_old(&id(2)),
+        ring.drop_old(&id(2), &ring.no_backup_running().unwrap()),
         Err(StoreError::Secret(SecretProblem::KeyInUse))
     ));
-    ring.drop_old(key.id()).unwrap();
+    ring.drop_old(key.id(), &ring.no_backup_running().unwrap())
+        .unwrap();
     assert_eq!(ring.ids().unwrap(), [id(2)]);
     let placed = ring.while_kept(key.id(), || -> Result<(), StoreError> {
         panic!("a backup nobody can open is never put in its place")
@@ -89,12 +92,34 @@ fn sec_20_a_key_is_not_dropped_while_a_backup_is_made() {
     ring.add_key().unwrap();
     let copying = ring.copying().unwrap();
     assert!(matches!(
-        ring.drop_old(&id(1)),
+        ring.no_backup_running(),
         Err(StoreError::BackupRunning)
     ));
     assert_eq!(ring.ids().unwrap(), [id(1), id(2)]);
     drop(copying);
-    ring.drop_old(&id(1)).unwrap();
+    ring.drop_old(&id(1), &ring.no_backup_running().unwrap())
+        .unwrap();
+    assert_eq!(ring.ids().unwrap(), [id(2)]);
+}
+
+#[test]
+fn sec_20_no_backup_starts_while_a_key_is_dropped() {
+    let (_folder, ring) = ring();
+    ring.add_key().unwrap();
+    let no_backup = ring.no_backup_running().unwrap();
+    let (started, starts) = std::sync::mpsc::channel();
+    std::thread::scope(|scope| {
+        scope.spawn(|| {
+            let copying = ring.copying().unwrap();
+            started.send(()).unwrap();
+            drop(copying);
+        });
+        // The backup waits while the backups that need the key are looked for and it is dropped.
+        assert!(starts.recv_timeout(Duration::from_millis(500)).is_err());
+        ring.drop_old(&id(1), &no_backup).unwrap();
+        drop(no_backup);
+        starts.recv_timeout(Duration::from_secs(30)).unwrap();
+    });
     assert_eq!(ring.ids().unwrap(), [id(2)]);
 }
 
@@ -137,4 +162,14 @@ fn sec_20_the_keys_of_the_copied_secrets_are_named_with_the_newest() {
     ring.retire_unused(&[]).unwrap();
     assert_eq!(ring.ids().unwrap(), [id(1), id(2), id(3)]);
     assert_eq!(ring.kept_for_backups().unwrap(), [id(1), id(2)]);
+}
+
+#[test]
+fn sec_20_a_proof_of_another_folder_drops_no_key() {
+    let (_elsewhere, other) = ring();
+    let (_folder, ring) = ring();
+    ring.add_key().unwrap();
+    let theirs = other.no_backup_running().unwrap();
+    assert!(ring.drop_old(&id(1), &theirs).is_err());
+    assert_eq!(ring.ids().unwrap(), [id(1), id(2)]);
 }

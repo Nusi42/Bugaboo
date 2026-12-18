@@ -90,6 +90,9 @@ pub struct AskedBackup {
     pub state: AskedBackupState,
     /// When it was asked for.
     pub asked_at: Timestamp,
+    /// Why it failed, when the person can do something about it (`backup.no-room`); `None` while
+    /// it runs, and for a failure only the log of the server can explain.
+    pub failure: Option<ErrorCode>,
 }
 
 /// The backups and their records.
@@ -232,6 +235,7 @@ pub async fn create_backup<S: AuthStore>(
     Ok(access.authorize(AskedBackup {
         state: AskedBackupState::Running,
         asked_at: now,
+        failure: None,
     }))
 }
 
@@ -310,9 +314,16 @@ fn asked_of(newest: Option<Job>, runs: &[BackupRun]) -> Option<AskedBackup> {
             JobState::Dead if !made_since => AskedBackupState::Failed,
             JobState::Dead => return None,
         };
+        // The queue keeps the code of the failure: one of the API's is told to the person.
+        let failure = job
+            .last_failure
+            .as_ref()
+            .filter(|_| state == AskedBackupState::Failed)
+            .and_then(|code| ErrorCode::from_code(code.as_str()));
         Some(AskedBackup {
             state,
             asked_at: job.created_at,
+            failure,
         })
     })
 }
@@ -432,7 +443,15 @@ impl<S: AuthStore> Ctx<'_, S> {
             .backups
             .create(folder, form, maker.purpose(), now, keep)
             .await
-            .map_err(|error| AppError::Internal(error.to_string()))?;
+            .map_err(|error| {
+                if error.kind() != std::io::ErrorKind::StorageFull {
+                    return AppError::Internal(error.to_string());
+                }
+                // The words name the folder and the room it needs, for the log of the server; the
+                // person who pressed the button is told by the code (`Backups::asked`).
+                tracing::warn!("{error}");
+                AppError::Refused(ErrorCode::BackupNoRoom)
+            })?;
         let run = BackupRun::new(id, BackupEvent::Made, &created, maker, person, now);
         let entity = run
             .entity()

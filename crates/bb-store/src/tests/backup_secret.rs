@@ -140,19 +140,27 @@ async fn sec_20_a_rotation_keeps_every_key_that_wrapped_a_backup() -> TestResult
         let k1 = TechnicalName::new("k1")?;
         let k5 = TechnicalName::new("k5")?;
         // The newest, and a key nobody has, are not dropped; the old one only when asked.
-        let refused = database.drop_master_key(&keys, &k5).await;
+        let refused = database
+            .drop_master_key(&keys, &k5, &keys.no_backup_running()?)
+            .await;
         assert!(matches!(
             refused,
             Err(StoreError::Secret(SecretProblem::KeyInUse))
         ));
         let unknown = database
-            .drop_master_key(&keys, &TechnicalName::new("k9")?)
+            .drop_master_key(
+                &keys,
+                &TechnicalName::new("k9")?,
+                &keys.no_backup_running()?,
+            )
             .await;
         assert!(matches!(
             unknown,
             Err(StoreError::Secret(SecretProblem::UnknownKey))
         ));
-        database.drop_master_key(&keys, &k1).await?;
+        database
+            .drop_master_key(&keys, &k1, &keys.no_backup_running()?)
+            .await?;
         assert_eq!(names(keys.ids()?), ["k5"]);
         let value = database.get_secret(&keys, &secret).await?;
         assert_eq!(value.as_slice(), b"hunter2-mail");

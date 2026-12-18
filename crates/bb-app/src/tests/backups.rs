@@ -123,6 +123,8 @@ async fn ops_07_a_backup_now_that_failed_is_named_until_a_backup_is_made() -> Ou
         .asked
         .ok_or("the failure is not named")?;
     assert_eq!(failed.state, AskedBackupState::Failed);
+    // A failure a person cannot help is not named further: the log of the server has it.
+    assert_eq!(failed.failure, None);
     assert!(listed(&world).await?.files.is_empty());
     // They may ask again, and once a backup is made the failure is no longer named.
     world
@@ -554,28 +556,17 @@ async fn ops_07_a_backup_without_room_says_why_in_the_round_and_for_the_button()
         .no_room
         .lock()
         .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(no_room.clone());
-    let words = no_room.message().render();
-    // The daily round.
+    // The daily round: the log of the server has the words, with the folder and the room.
     let refused = world.ctx().backup_round(None).await;
-    assert!(
-        matches!(&refused, Err(AppError::Internal(said)) if *said == words),
-        "{refused:?}"
-    );
-    // The button: its job fails with the same words.
+    assert_eq!(refused, Err(AppError::Refused(ErrorCode::BackupNoRoom)));
+    // The button: the list tells the person who pressed it why their backup failed.
     create_backup_scenario(&world).await?;
-    let job = world
-        .store
-        .lock()
-        .state
-        .jobs
-        .iter()
-        .find(|job| job.kind.as_str() == JobKind::BackupNow.code())
-        .cloned()
-        .ok_or("no job makes the backup")?;
-    let refused = world.ctx().run_backup_now(&job).await;
-    assert!(
-        matches!(&refused, Err(AppError::Internal(said)) if *said == words),
-        "{refused:?}"
-    );
+    run_jobs(&world).await?;
+    let failed = listed(&world)
+        .await?
+        .asked
+        .ok_or("the failure is not named")?;
+    assert_eq!(failed.state, AskedBackupState::Failed);
+    assert_eq!(failed.failure, Some(ErrorCode::BackupNoRoom));
     Ok(())
 }

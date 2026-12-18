@@ -21,6 +21,9 @@ testing = []
 bb-app = { path = "../bb-app" }
 bb-core = { path = "../bb-core" }
 cap = "0.1.2"
+# Asks the store for the sizes of the previews a few at a time for the room of a backup
+# (`StreamExt::buffer_unordered`, ADR-0046).
+futures-util = { workspace = true, features = ["alloc"] }
 fs4 = { version = "1.1.0", default-features = false, features = ["sync"] }
 hayro = "0.8.0"
 image = { version = "0.25.10", default-features = false, features = ["gif", "jpeg", "png", "webp"] }
