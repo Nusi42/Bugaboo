@@ -56,7 +56,8 @@ fn read_head(line: &Json) -> Option<TableHead> {
     Some(TableHead { name, columns })
 }
 
-fn unreadable() -> StoreError {
+/// The refusal of a copy of a database that cannot be read, here and in a restore.
+pub(super) fn copy_unreadable() -> StoreError {
     StoreError::Corrupt("the copy of a database")
 }
 
@@ -80,7 +81,7 @@ impl Entries {
         };
         let line: Json = serde_json::from_str(&line.map_err(io)?)?;
         Ok(Some(if line.is_object() {
-            Entry::Head(read_head(&line).ok_or_else(unreadable)?)
+            Entry::Head(read_head(&line).ok_or_else(copy_unreadable)?)
         } else {
             Entry::Row(line)
         }))
@@ -100,7 +101,9 @@ fn each_row(
                 visit(&next, None)?;
                 current = Some(next);
             }
-            Entry::Row(values) => visit(current.as_ref().ok_or_else(unreadable)?, Some(values))?,
+            Entry::Row(values) => {
+                visit(current.as_ref().ok_or_else(copy_unreadable)?, Some(values))?;
+            }
         }
     }
     Ok(())
@@ -143,15 +146,15 @@ fn secret_of(head: &TableHead, row: &Json) -> Result<StoredSecret, StoreError> {
         updated_at,
     ] = all_columns().map(|column| {
         head.at(&sea_query::Iden::to_string(&column))
-            .ok_or_else(unreadable)
+            .ok_or_else(copy_unreadable)
     });
-    let cell = |index: Result<usize, StoreError>| row.get(index?).ok_or_else(unreadable);
+    let cell = |index: Result<usize, StoreError>| row.get(index?).ok_or_else(copy_unreadable);
     let word = |index| {
         text_of(cell(index)?)?
             .and_then(|text| TechnicalName::new(&text).ok())
-            .ok_or_else(unreadable)
+            .ok_or_else(copy_unreadable)
     };
-    let bytes = |index| bytes_of(cell(index)?)?.ok_or_else(unreadable);
+    let bytes = |index| bytes_of(cell(index)?)?.ok_or_else(copy_unreadable);
     Ok(StoredSecret {
         name: word(name)?,
         key_id: word(key_id)?,
@@ -159,7 +162,7 @@ fn secret_of(head: &TableHead, row: &Json) -> Result<StoredSecret, StoreError> {
         wrapped_nonce: bytes(wrapped_nonce)?,
         nonce: bytes(nonce)?,
         ciphertext: bytes(ciphertext)?,
-        updated_at: from_micros(cell(updated_at)?.as_i64().ok_or_else(unreadable)?)?,
+        updated_at: from_micros(cell(updated_at)?.as_i64().ok_or_else(copy_unreadable)?)?,
     })
 }
 
@@ -206,7 +209,7 @@ pub(super) async fn fill(
             Entry::Row(row) => {
                 table
                     .as_mut()
-                    .ok_or_else(unreadable)?
+                    .ok_or_else(copy_unreadable)?
                     .push(&mut transaction, row)
                     .await?;
             }
@@ -286,7 +289,7 @@ impl TableFill {
         for row in rows {
             insert
                 .values(json_to_values(row, &self.kinds)?.into_iter().map(Expr::val))
-                .map_err(|_| unreadable())?;
+                .map_err(|_| copy_unreadable())?;
         }
         transaction.execute(&insert).await.map(|_| ())
     }

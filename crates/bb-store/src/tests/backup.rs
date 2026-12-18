@@ -131,6 +131,8 @@ impl Installation {
                 std::fs::write(path, bytes)
             }),
             keys,
+            // Plenty: a test that needs the disk full gives a stand-in of its own.
+            free_room: |_| Ok(u64::MAX),
         };
         Ok(Self {
             folder,
@@ -595,7 +597,7 @@ async fn ops_07_a_wrong_master_key_stops_the_restore_before_anything_is_replaced
         let bare = installation
             .back_up(&database, Purpose::Regular, at(5))
             .await?;
-        let name = bb_core::technical::TechnicalName::new("mail.password")?;
+        let name = TechnicalName::new("mail.password")?;
         database
             .put_secret(&installation.keys(), &name, b"hunter2-mail", at(6))
             .await?;
@@ -707,7 +709,8 @@ fn ops_07_an_empty_file_is_a_name_being_taken_and_not_listed() -> TestResult {
 #[test]
 fn ops_07_a_backup_deletes_what_one_that_never_finished_left_behind() -> TestResult {
     // A program stopped while it copied a backup onto a drive without links leaves the empty
-    // name and the copy beside it; the next backup deletes them once they have stood an hour.
+    // name and the copy beside it; the next backup deletes the copy, which nobody holds, and the
+    // name once it has stood an hour.
     let folder = tempfile::tempdir()?;
     let named = |seconds| BackupName::new(Purpose::Regular, at(seconds), VERSION).to_string();
     let long_ago = std::time::SystemTime::now() - 2 * LEFTOVER_AFTER;
@@ -725,9 +728,12 @@ fn ops_07_a_backup_deletes_what_one_that_never_finished_left_behind() -> TestRes
     // Left behind: an old copy, and an old empty name with no copy.
     file(&format!("{}{PARTIAL}", named(1)), b"half", true)?;
     file(&named(2), b"", true)?;
-    // Still at work: an old empty name whose copy is written now, and a new empty name.
+    // Still at work: an old empty name whose copy is written now (and so held), and a new empty
+    // name.
     file(&named(3), b"", true)?;
-    file(&format!("{}{PARTIAL}", named(3)), b"half", false)?;
+    file(&format!("{}{PARTIAL}", named(3)), b"half", true)?;
+    let writing = std::fs::File::open(folder.path().join(format!("{}{PARTIAL}", named(3))))?;
+    writing.lock()?;
     file(&named(4), b"", false)?;
     // Not a backup's: an old finished backup, and an old file of another name.
     file(&named(5), b"a backup", true)?;
@@ -738,6 +744,7 @@ fn ops_07_a_backup_deletes_what_one_that_never_finished_left_behind() -> TestRes
         .map(|entry| Ok(entry?.file_name().to_string_lossy().into_owned()))
         .collect::<Result<_, std::io::Error>>()?;
     left.sort();
+    drop(writing);
     let mut kept = vec![
         named(3),
         format!("{}{PARTIAL}", named(3)),
@@ -762,5 +769,7 @@ mod large;
 #[path = "backup_secret.rs"]
 mod secret;
 
+#[path = "backup_guards.rs"]
+mod guards;
 #[path = "backup_keys.rs"]
 mod keys;

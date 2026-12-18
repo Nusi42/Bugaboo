@@ -11,7 +11,7 @@ use bb_app::backups::{KeysDone, backups_folder_of, record_keys_done};
 use bb_app::context::SystemIds;
 use bb_core::message::{self, Message};
 use bb_core::technical::TechnicalName;
-use bb_store::backup::{backups_of, key_needed};
+use bb_store::backup::{backups_of, needs_key};
 use bb_store::{AuthStorage, SecretProblem, StoreError};
 use clap::Args;
 use jiff::Timestamp;
@@ -63,7 +63,8 @@ pub(super) async fn rotate_key(args: &StoreArgs) -> anyhow::Result<()> {
     Ok(())
 }
 
-/// Every backup in the folder of the settings and in the data folder that the key `id` opens. A
+/// Every backup in the folder of the settings and in the data folder that needs the key `id`: an
+/// encrypted one it opens, or one that is not encrypted whose stored secrets it may have wrapped. A
 /// backup whose start cannot be read stops the command: it may need the key. A folder that is not
 /// there holds none, and is not made.
 async fn needing(
@@ -75,9 +76,9 @@ async fn needing(
         folder_of_the_settings_as_it_is(data, backups_folder_of(storage).await?.as_deref())?;
     let mut found = Vec::new();
     for (_, path) in backups_of(&folder, &data.backups())? {
-        let needed = key_needed(&path)
+        let needed = needs_key(&path, id)
             .map_err(|_| anyhow!(message::keys_drop_unreadable_backup(path.display()).render()))?;
-        if needed.as_ref() == Some(id) {
+        if needed {
             found.push(path);
         }
     }

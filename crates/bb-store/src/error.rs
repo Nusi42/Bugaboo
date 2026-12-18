@@ -73,6 +73,14 @@ pub enum StoreError {
     /// or have another key of that ID; a backup whose open head was changed looks the same
     /// (SEC-20). Nothing was changed.
     BackupKeyMissing(bb_core::technical::TechnicalName),
+    /// The disk of the folder a backup works in has no room for its copies of the database and
+    /// the stored files with the room that is always kept free besides; nothing was written.
+    BackupNoRoom {
+        /// How many bytes must be free there.
+        needed: u64,
+        /// The folder.
+        folder: std::path::PathBuf,
+    },
 }
 
 /// Why a setting value was refused.
@@ -158,6 +166,11 @@ impl fmt::Display for StoreError {
             Self::BackupKeyMissing(id) => write!(
                 formatter,
                 "the key files do not have the master key {id} that the backup is encrypted with"
+            ),
+            Self::BackupNoRoom { needed, folder } => write!(
+                formatter,
+                "the disk of {} has no room for the backup: it needs {needed} bytes free",
+                folder.display()
             ),
             Self::AnchorFile(error) => {
                 write!(formatter, "the security log anchor file failed: {error}")

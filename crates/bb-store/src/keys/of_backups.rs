@@ -30,6 +30,10 @@ pub const KEYS_OF_BACKUPS_FILE: &str = "keys-of-backups.list";
 /// The file whose lock a change of the keys holds.
 const LOCK_FILE: &str = "keys-of-backups.lock";
 
+/// The file that every backup holds a shared lock on while it copies: while one is held, a rotation
+/// retires no key.
+const COPYING_FILE: &str = "keys-of-backups.copying";
+
 /// Makes the empty list that belongs to a new master key, which has wrapped nothing yet. It is
 /// made before the key: a start that is cut off between the two has a list too early, never a key
 /// without one.
@@ -54,25 +58,55 @@ impl KeyRing {
         Ok(lock)
     }
 
+    fn copying_file(&self) -> Result<File, StoreError> {
+        OpenOptions::new()
+            .write(true)
+            .create(true)
+            .truncate(false)
+            .open(self.folder.join(COPYING_FILE))
+            .map_err(StoreError::KeyFile)
+    }
+
+    /// The shared lock a backup holds while it copies, until the file is dropped: a rotation in
+    /// this program or another retires no key meanwhile, so every key the copy may hold a secret
+    /// wrapped by is still there when the backup names them.
+    pub(crate) fn copying(&self) -> Result<File, StoreError> {
+        let file = self.copying_file()?;
+        file.lock_shared().map_err(StoreError::KeyFile)?;
+        Ok(file)
+    }
+
+    /// Whether no backup copies now ([`Self::copying`]).
+    fn nobody_copies(&self) -> Result<bool, StoreError> {
+        match self.copying_file()?.try_lock() {
+            Ok(()) => Ok(true),
+            Err(std::fs::TryLockError::WouldBlock) => Ok(false),
+            Err(std::fs::TryLockError::Error(error)) => Err(StoreError::KeyFile(error)),
+        }
+    }
+
     /// The keys the list names, or `None` when there is no list or one that cannot be read as a
-    /// list (it is logged): then every key counts.
+    /// list, not even as text (it is logged): then every key counts.
     fn listed(&self) -> Result<Option<Vec<TechnicalName>>, StoreError> {
-        let Some(text) = read_file(&self.list())? else {
-            return Ok(None);
+        let read = match read_file(&self.list()) {
+            Ok(Some(text)) => text
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .map(TechnicalName::new)
+                .collect::<Result<Vec<_>, _>>()
+                .ok(),
+            Ok(None) => return Ok(None),
+            Err(StoreError::Secret(SecretProblem::BadKeyFile)) => None,
+            Err(other) => return Err(other),
         };
-        let read: Result<Vec<TechnicalName>, _> = text
-            .lines()
-            .map(str::trim)
-            .filter(|line| !line.is_empty())
-            .map(TechnicalName::new)
-            .collect();
-        if read.is_err() {
+        if read.is_none() {
             tracing::warn!(
                 file = KEYS_OF_BACKUPS_FILE,
                 "the list of the keys of backups is damaged; every master key is kept"
             );
         }
-        Ok(read.ok())
+        Ok(read)
     }
 
     /// The keys the list names, held: without a list, or with a damaged one, every key there is,
@@ -108,19 +142,27 @@ impl KeyRing {
     }
 
     /// The newest master key, to wrap the key of a backup with, named in the list together with
-    /// `in_use` (the keys that wrap the stored secrets the backup copies) on the disk before this
-    /// returns, so a rotation in this program or another keeps them from now on. A key of `in_use`
-    /// that is not in the key file is not named.
+    /// `in_use` (the keys that wrap the stored secrets the backup copies) and, when `since` is
+    /// given, every key made after the key `since` (a rotation while the backup copied may have
+    /// wrapped secrets of the copy with it), on the disk before this returns, so a rotation in this
+    /// program or another keeps them from now on. A key that is not in the key file is not named.
     pub(crate) fn keep_for_backup(
         &self,
         in_use: &[TechnicalName],
+        since: Option<&TechnicalName>,
     ) -> Result<MasterKey, StoreError> {
         let _held = self.hold()?;
         let newest = self.newest()?;
         let present = self.ids()?;
+        let made_since = since.map_or(&[][..], |since| {
+            present
+                .iter()
+                .position(|id| id == since)
+                .map_or(&present[..], |at| &present[at + 1..])
+        });
         let mut ids = self.listed_or_all()?;
         let before = ids.len();
-        for id in in_use.iter().chain([newest.id()]) {
+        for id in in_use.iter().chain(made_since).chain([newest.id()]) {
             if present.contains(id) && !ids.contains(id) {
                 ids.push(id.clone());
             }
@@ -150,9 +192,14 @@ impl KeyRing {
     }
 
     /// Removes the keys that nothing uses any more and saves the file: never the newest, never one
-    /// of `in_use` (they wrap stored secrets), never one a backup needs.
+    /// of `in_use` (they wrap stored secrets), never one a backup needs, and none at all while a
+    /// backup copies.
     pub(crate) fn retire_unused(&self, in_use: &[TechnicalName]) -> Result<(), StoreError> {
         let _held = self.hold()?;
+        if !self.nobody_copies()? {
+            tracing::info!("a backup copies the database now: no master key is retired this time");
+            return Ok(());
+        }
         let keys = self.current()?;
         let newest = self.newest()?;
         let of_backups = self.listed_or_all()?;

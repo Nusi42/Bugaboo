@@ -1,6 +1,7 @@
 //! The statistics SQLite chooses its indexes by (`sqlite_stat1`), made again one table at a time
 //! by `Database::refresh_statistics`: why they must be exact, and how long a round holds the write
-//! lock, cold and warm, are in architecture §7 (*Performance*, the SQLite paragraph).
+//! lock, cold and warm, are in architecture §7 (*Performance*, the SQLite paragraph). Also the
+//! statements that measure the database, which a backup checks the room on the disk against.
 
 /// Reads the statistics into the connection again: a connection keeps those it read when it
 /// opened, and does not see what another one wrote since (`ANALYZE sqlite_schema` only reloads).
@@ -37,6 +38,13 @@ pub(super) fn tables_to_analyse(reported: Vec<String>) -> Vec<(String, String)> 
         })
         .collect()
 }
+
+/// How many bytes the SQLite database takes (`Database::size_in_bytes`).
+pub(super) const SQLITE_SIZE: &str =
+    "SELECT page_count * page_size FROM pragma_page_count(), pragma_page_size()";
+
+/// How many bytes the PostgreSQL database takes (`Database::size_in_bytes`).
+pub(super) const POSTGRES_SIZE: &str = "SELECT pg_database_size(current_database())";
 
 #[cfg(test)]
 mod tests {

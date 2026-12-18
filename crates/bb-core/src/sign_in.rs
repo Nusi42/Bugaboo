@@ -196,6 +196,9 @@ words! {
         /// An old master key was dropped with `bugaboo keys drop`: the backups it encrypted cannot
         /// be opened any more (SEC-20).
         KeyDropped => "keys.dropped",
+        /// Another master key was put in place with `bugaboo keys import`: the exports of the keys
+        /// of its IDs are forgotten, because they were not exported from here (SEC-20).
+        KeysImported => "keys.imported",
         /// The virus check found something harmful in a file and held it back; the entry points
         /// to the attachment and names the person who added it (ATT-05, ADR-0052, decision 5).
         FileHeldBack => "file.held_back",

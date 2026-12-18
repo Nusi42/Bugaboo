@@ -53,7 +53,10 @@ impl StoredFileCopies for RotatingFiles {
 }
 
 /// A stored file of the installation, in its files folder and named by the database.
-async fn stored_file(installation: &Installation, database: &Database) -> Result<(), Failure> {
+pub(super) async fn stored_file(
+    installation: &Installation,
+    database: &Database,
+) -> Result<(), Failure> {
     let bytes = b"a contract, kept in the files folder";
     let hash = Digest::new(Sha256::digest(bytes).into());
     let name = hex::encode(hash.as_bytes());
@@ -78,12 +81,12 @@ async fn stored_file(installation: &Installation, database: &Database) -> Result
 }
 
 /// The secret of the tests, stored with the first master key.
-fn mail() -> TechnicalName {
+pub(super) fn mail() -> TechnicalName {
     TechnicalName::new("mail.password").expect("a name")
 }
 
 /// Restores `backup` and reads the secret back.
-async fn restores_the_secret(installation: &Installation, backup: &Path) -> TestResult {
+pub(super) async fn restores_the_secret(installation: &Installation, backup: &Path) -> TestResult {
     installation
         .restore(backup, &[], at(20))
         .await

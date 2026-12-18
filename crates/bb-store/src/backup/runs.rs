@@ -108,21 +108,6 @@ impl Database {
             .any(|record| record.version == ENCRYPTION_MIGRATION))
     }
 
-    /// Forgets every export of the master keys: `bugaboo keys import` put another master key in
-    /// place, which was not exported from here although its ID may be the same. A database of
-    /// before migration 88 has none.
-    ///
-    /// # Errors
-    /// Fails when the database fails.
-    pub async fn forget_key_exports(&self) -> Result<(), StoreError> {
-        if !self.asks_about_encryption().await? {
-            return Ok(());
-        }
-        let mut delete = Query::delete();
-        delete.from_table(KeyExportRow::Table);
-        self.execute(&delete).await.map(|_| ())
-    }
-
     /// Writes down an export of the master key `key` without its event and its line in the security
     /// log: the tests of `bugaboo keys import` need one in a database that holds nothing else.
     ///

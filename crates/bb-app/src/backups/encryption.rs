@@ -31,6 +31,9 @@ const EXPORTED_FIELD: &str = "keys_exported";
 /// The field of the event that names the master key a person dropped.
 const DROPPED_FIELD: &str = "key_dropped";
 
+/// The field of the event that names the master keys put in place by an import.
+const IMPORTED_FIELD: &str = "keys_imported";
+
 /// Whether backups are encrypted, and whether the keys that open them are safe.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct BackupEncryption {
@@ -197,10 +200,14 @@ pub enum KeysDone<'a> {
     Exported(&'a [TechnicalName]),
     /// `bugaboo keys drop` dropped this one.
     Dropped(&'a TechnicalName),
+    /// `bugaboo keys import` put another master key file with these keys in place: none of them
+    /// was exported from here.
+    Imported(&'a [TechnicalName]),
 }
 
 /// Records what the command line did with the master keys, with its event and its line in the
-/// security log: the keys exported, or the one a person dropped, whose export is forgotten.
+/// security log: the keys exported, the one a person dropped, or the ones an import put in place;
+/// the exports of the last two are forgotten.
 ///
 /// # Errors
 /// When the event cannot be made, or the store fails.
@@ -219,6 +226,7 @@ pub async fn record_keys_done<S: AuthStore>(
             json!(key.as_str()),
             SecurityAction::KeyDropped,
         ),
+        KeysDone::Imported(keys) => (IMPORTED_FIELD, names(keys), SecurityAction::KeysImported),
     };
     let (entity, event) = system_change(
         ids,
@@ -229,9 +237,10 @@ pub async fn record_keys_done<S: AuthStore>(
         }],
         now,
     )?;
-    let (exported, dropped) = match done {
-        KeysDone::Exported(keys) => (keys.to_vec(), None),
-        KeysDone::Dropped(key) => (Vec::new(), Some(key.clone())),
+    let (exported, forgotten) = match done {
+        KeysDone::Exported(keys) => (keys.to_vec(), Vec::new()),
+        KeysDone::Dropped(key) => (Vec::new(), vec![key.clone()]),
+        KeysDone::Imported(keys) => (Vec::new(), keys.to_vec()),
     };
     store
         .record_change(&event, move |transaction| {
@@ -239,7 +248,7 @@ pub async fn record_keys_done<S: AuthStore>(
                 for key in &exported {
                     S::put_key_export(transaction, key, now).await?;
                 }
-                if let Some(key) = &dropped {
+                for key in &forgotten {
                     S::forget_key_export(transaction, key).await?;
                 }
                 Ok(())

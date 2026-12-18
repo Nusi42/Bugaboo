@@ -21,7 +21,7 @@ use bb_app::context::SystemIds;
 use bb_app::files::{ChunkReader, FileBody, FileHold, FileStore, Inspected, PartError, Sniffed};
 use bb_app::ports::BoxFuture;
 use bb_core::files::{
-    DISK_KEPT_FREE_BYTES, FileStoreKind, LinkTarget, PreviewKind, PreviewStatus, TextKind,
+    FileStoreKind, LinkTarget, PreviewKind, PreviewStatus, TextKind, leaves_room,
 };
 use bb_core::hex;
 use bb_core::id::{IdSource as _, UploadId};
@@ -386,6 +386,15 @@ impl StoredFileCopies for StoredFiles {
     }
 }
 
+/// How many bytes are free on the disk of `folder`, which must be there: for the room an upload
+/// or a backup needs ([`leaves_room`]).
+///
+/// # Errors
+/// When the system cannot tell.
+pub fn free_room(folder: &Path) -> io::Result<u64> {
+    fs4::available_space(folder)
+}
+
 impl FileStore for StoredFiles {
     fn sniff(&self, head: &[u8]) -> Sniffed {
         sniff(head)
@@ -400,12 +409,10 @@ impl FileStore for StoredFiles {
         Box::pin(async move {
             tokio::fs::create_dir_all(&self.root).await?;
             let root = self.root.clone();
-            let free = tokio::task::spawn_blocking(move || fs4::available_space(root))
+            let free = tokio::task::spawn_blocking(move || free_room(&root))
                 .await
                 .map_err(io::Error::other)??;
-            Ok(free
-                .checked_sub(DISK_KEPT_FREE_BYTES)
-                .is_some_and(|spare| spare >= bytes))
+            Ok(leaves_room(free, bytes))
         })
     }
 

@@ -270,6 +270,27 @@ pub fn assistant_card_new_issue(project: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The values of the message `backups.no-room`, by name.
+#[derive(Clone, Copy)]
+pub struct BackupsNoRoom<'a> {
+    /// The value of `{folder}`.
+    pub folder: &'a dyn std::fmt::Display,
+    /// The value of `{size}`.
+    pub size: &'a dyn std::fmt::Display,
+}
+
+/// The message `backups.no-room`.
+#[must_use]
+pub fn backups_no_room(values: BackupsNoRoom<'_>) -> Message {
+    Message::with_arguments(
+        MessageKey::new("backups.no-room"),
+        vec![
+            ("folder", Value::Text(values.folder.to_string())),
+            ("size", Value::Text(values.size.to_string())),
+        ],
+    )
+}
+
 /// The message `board.announce-picked`.
 #[must_use]
 pub fn board_announce_picked(key: impl std::fmt::Display) -> Message {

@@ -317,22 +317,44 @@ pub(super) async fn import_keys(args: &StoreArgs, folder: &Path) -> anyhow::Resu
             _ => {}
         }
     }
-    // A new master key was not exported from here, whatever its ID: the database forgets the
-    // exports first, so the page *Backups* never says it was.
-    if changes
+    let new_master = changes
         .iter()
-        .any(|(target, _)| target.ends_with(bb_store::MASTER_KEY_FILE))
-        && database_there(&settings, &data)
-    {
-        let database = wiring::connect(&settings, &data).await?;
-        let forgotten = database.forget_key_exports().await;
-        database.close().await;
-        forgotten.map_err(|error| wiring::database_failed(&error))?;
-    }
+        .any(|(target, _)| target.ends_with(bb_store::MASTER_KEY_FILE));
     place_together(&changes).map_err(failed)?;
     protect_key_files(&data.keys()).map_err(|reason| anyhow!(reason))?;
     output::line(&message::keys_imported(folder.display()).render());
+    // A new master key was not exported from here, whatever its ID: the database forgets the
+    // exports, as every change of them is recorded, with the keys now in place (the security log
+    // is signed with the imported log key). The keys are in place either way.
+    if new_master
+        && database_there(&settings, &data)
+        && let Err(error) = forget_exports(args).await
+    {
+        output::warning(&message::keys_import_exports_unknown(format!("{error:#}")).render());
+    }
     Ok(())
+}
+
+/// Forgets the exports of the master keys now in place, with its event and its line in the
+/// security log; nothing on a database from before the exports were remembered.
+async fn forget_exports(args: &StoreArgs) -> anyhow::Result<()> {
+    let (_, store) = open(args, "keys import", None).await?;
+    if !store.database.asks_about_encryption().await? {
+        store.database.close().await;
+        return Ok(());
+    }
+    let imported = store.keys.ids()?;
+    let storage = AuthStorage::new(store.database, store.keys, store.seal);
+    let recorded = record_keys_done(
+        &storage,
+        &mut SystemIds,
+        KeysDone::Imported(&imported),
+        Timestamp::now(),
+    )
+    .await
+    .map_err(|error| anyhow!("{error:?}"));
+    storage.database().clone().close().await;
+    recorded
 }
 
 /// Whether the data of an installation needs the key files it has.

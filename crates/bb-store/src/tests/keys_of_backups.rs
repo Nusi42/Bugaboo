@@ -26,7 +26,7 @@ fn sec_20_a_new_key_wrapped_no_backup_and_is_retired_when_unused() {
 #[test]
 fn sec_20_a_key_that_wrapped_a_backup_stays_through_every_rotation() {
     let (folder, ring) = ring();
-    assert_eq!(ring.keep_for_backup(&[]).unwrap().id(), &id(1));
+    assert_eq!(ring.keep_for_backup(&[], None).unwrap().id(), &id(1));
     for _ in 0..2 {
         ring.add_key().unwrap();
         ring.retire_unused(&[]).unwrap();
@@ -49,14 +49,14 @@ fn sec_20_without_the_list_every_key_counts_as_one_of_a_backup() {
     ring.retire_unused(&[]).unwrap();
     assert_eq!(ring.ids().unwrap(), [id(1), id(2), id(3)]);
     // The first backup writes the list, and forgets none of them.
-    ring.keep_for_backup(&[]).unwrap();
+    ring.keep_for_backup(&[], None).unwrap();
     assert_eq!(ring.kept_for_backups().unwrap(), [id(1), id(2), id(3)]);
 }
 
 #[test]
 fn sec_20_a_key_dropped_while_a_backup_is_made_stops_the_backup() {
     let (_folder, ring) = ring();
-    let key = ring.keep_for_backup(&[]).unwrap();
+    let key = ring.keep_for_backup(&[], None).unwrap();
     ring.add_key().unwrap();
     assert!(ring.while_kept(key.id(), || Ok(())).is_ok());
     assert!(matches!(
@@ -74,7 +74,7 @@ fn sec_20_a_key_dropped_while_a_backup_is_made_stops_the_backup() {
 #[test]
 fn sec_20_a_damaged_list_counts_as_a_missing_one_and_backups_go_on() {
     let (folder, ring) = ring();
-    ring.keep_for_backup(&[]).unwrap();
+    ring.keep_for_backup(&[], None).unwrap();
     ring.add_key().unwrap();
     let list = folder.path().join(KEYS_OF_BACKUPS_FILE);
     std::fs::write(&list, "k1 and more\n").unwrap();
@@ -85,7 +85,15 @@ fn sec_20_a_damaged_list_counts_as_a_missing_one_and_backups_go_on() {
     assert_eq!(ring.ids().unwrap(), [id(1), id(2), id(3)]);
     // The list was written again, naming them all, and a backup goes on.
     assert_eq!(std::fs::read_to_string(&list).unwrap(), "k1\nk2\nk3\n");
-    assert_eq!(ring.keep_for_backup(&[]).unwrap().id(), &id(3));
+    assert_eq!(ring.keep_for_backup(&[], None).unwrap().id(), &id(3));
+    // Bytes that are not text at all are a damaged list too.
+    std::fs::write(&list, [0xff, 0xfe]).unwrap();
+    assert_eq!(ring.kept_for_backups().unwrap(), [id(1), id(2), id(3)]);
+    ring.add_key().unwrap();
+    ring.retire_unused(&[]).unwrap();
+    assert_eq!(ring.ids().unwrap(), [id(1), id(2), id(3), id(4)]);
+    assert_eq!(std::fs::read_to_string(&list).unwrap(), "k1\nk2\nk3\nk4\n");
+    assert_eq!(ring.keep_for_backup(&[], None).unwrap().id(), &id(4));
 }
 
 #[test]
@@ -94,7 +102,10 @@ fn sec_20_the_keys_of_the_copied_secrets_are_named_with_the_newest() {
     ring.add_key().unwrap();
     ring.retire_unused(&[id(1)]).unwrap();
     // The secrets still wrapped by the first key are in the copy: both keys are needed.
-    assert_eq!(ring.keep_for_backup(&[id(1), id(9)]).unwrap().id(), &id(2));
+    assert_eq!(
+        ring.keep_for_backup(&[id(1), id(9)], None).unwrap().id(),
+        &id(2)
+    );
     ring.add_key().unwrap();
     ring.retire_unused(&[]).unwrap();
     assert_eq!(ring.ids().unwrap(), [id(1), id(2), id(3)]);

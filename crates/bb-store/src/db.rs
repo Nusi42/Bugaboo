@@ -135,6 +135,17 @@ impl Database {
         Ok(true)
     }
 
+    /// How many bytes the database takes: what a backup's copy of it needs at most on SQLite, and
+    /// about as much on PostgreSQL.
+    pub(crate) async fn size_in_bytes(&self) -> Result<u64, StoreError> {
+        use statistics::{POSTGRES_SIZE, SQLITE_SIZE};
+        let bytes: i64 = match &self.pool {
+            Pool::Sqlite(pool) => sqlx::query_scalar(SQLITE_SIZE).fetch_one(pool).await,
+            Pool::Postgres(pool) => sqlx::query_scalar(POSTGRES_SIZE).fetch_one(pool).await,
+        }?;
+        Ok(u64::try_from(bytes).unwrap_or(0))
+    }
+
     /// Folds the write-ahead log of SQLite back into the database and empties it
     /// (`wal_checkpoint(TRUNCATE)`), so no old page of a deleted row stays in it; nothing on
     /// PostgreSQL. A reader that holds an old page keeps the log from being emptied this time: that

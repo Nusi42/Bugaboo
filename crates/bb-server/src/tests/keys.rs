@@ -2,7 +2,7 @@
 //! `keys drop` gives it up, after naming the backups that need it.
 
 use bb_app::backups::BackupStore as _;
-use bb_store::backup::backups_in;
+use bb_store::backup::{backups_in, key_needed};
 use bb_testing::{Failure, TestResult};
 
 use super::super::backup::tests::{backup_args, restore_args};
@@ -181,5 +181,38 @@ async fn sec_20_keys_drop_without_confirm_makes_no_folder() -> TestResult {
     assert!(words.contains("--confirm"), "{words}");
     assert!(!named.exists());
     assert!(ids(&store).await?.contains(&key));
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_keys_drop_names_an_open_backup_whose_secrets_need_the_key() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    let (store, data) = installation(folder.path()).await?;
+    let key = ids(&store).await?.pop().ok_or("no key")?;
+    let (_, opened) = open(&store, "keys drop", None).await?;
+    crate::wiring::tests::put_setting(
+        &opened.database,
+        Timestamp::now(),
+        bb_core::settings::BACKUPS_ENCRYPTED.definition().key(),
+        bb_core::settings::SettingValue::Bool(false),
+    )
+    .await?;
+    opened.database.close().await;
+    backup(&backup_args(&store)).await?;
+    let (_, file, _) = backups_in(&data.backups())?.pop().ok_or("no backup")?;
+    assert_eq!(key_needed(&file)?, None, "the backup is not encrypted");
+    rotate_key(&store).await?;
+    assert!(ids(&store).await?.contains(&key), "the rotation kept it");
+
+    // Its copy of the database holds secrets that the key wrapped: the command names it.
+    let words = refused(&drop_args(&store, &key, false)).await?;
+    assert!(words.contains("--confirm"), "{words}");
+    let (_, opened) = open(&store, "keys drop", None).await?;
+    let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
+    assert_eq!(
+        needing(&storage, &data, &key).await?,
+        std::slice::from_ref(&file)
+    );
+    storage.database().clone().close().await;
     Ok(())
 }

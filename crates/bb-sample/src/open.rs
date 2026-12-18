@@ -78,6 +78,7 @@ fn backups(
             std::fs::write(path, bytes)
         }),
         keys,
+        free_room: bb_files::free_room,
     };
     let folder_of: FolderOf = Arc::new(move |_| Ok(folder.clone()));
     // The server that opens the sample writes the file for the backup before an upgrade itself.

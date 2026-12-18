@@ -26,7 +26,7 @@ use chacha20poly1305::{Key, XChaCha20Poly1305};
 use jiff::Timestamp;
 use zeroize::Zeroizing;
 
-use super::{io, unreadable};
+use super::{archive, io, unreadable};
 use crate::envelope::{self, ContentKey, KeyUse, WrappedKey, content_key, wrap_key};
 use crate::error::{SecretProblem, StoreError};
 use crate::keys::{KeyRing, MasterKey, random_bytes};
@@ -270,6 +270,24 @@ pub fn key_needed(path: &Path) -> Result<Option<TechnicalName>, StoreError> {
     read_head(&mut file)?
         .map(|(head, _)| key_id(&head))
         .transpose()
+}
+
+/// Whether the backup `path` needs the master key `id`: an encrypted one when its open head names
+/// the key; one that is not encrypted when the key belonged to the installation that made it (its
+/// manifest holds a check value of the key), because the stored secrets in its copy of the
+/// database may be wrapped by it. Blocking.
+///
+/// # Errors
+/// Fails when the file cannot be read, or its head or manifest is damaged.
+pub fn needs_key(path: &Path, id: &TechnicalName) -> Result<bool, StoreError> {
+    let mut file = BufReader::new(File::open(path).map_err(io)?);
+    match read_head(&mut file)? {
+        Some((head, _)) => Ok(key_id(&head)? == *id),
+        None => Ok(archive::manifest_of(file)?
+            .keys
+            .iter()
+            .any(|check| check.id == id.as_str())),
+    }
 }
 
 #[cfg(test)]

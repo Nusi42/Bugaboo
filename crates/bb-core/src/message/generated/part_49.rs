@@ -359,6 +359,15 @@ pub fn issues_total_left(length: impl std::fmt::Display) -> Message {
     )
 }
 
+/// The message `keys.import-exports-unknown`.
+#[must_use]
+pub fn keys_import_exports_unknown(reason: impl std::fmt::Display) -> Message {
+    Message::with_arguments(
+        MessageKey::new("keys.import-exports-unknown"),
+        vec![("reason", Value::Text(reason.to_string()))],
+    )
+}
+
 /// The message `notifications.document-renamed`.
 #[must_use]
 pub fn notifications_document_renamed(document: impl std::fmt::Display) -> Message {

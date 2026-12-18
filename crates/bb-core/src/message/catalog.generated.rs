@@ -1395,6 +1395,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "The folder {path} can be opened by other accounts on this computer. Choose a folder that only you can open, so the backup is not left where others can copy it.",
     ),
     ("backups.listed", "{path} ({size} bytes)"),
+    (
+        "backups.no-room",
+        "There is no room for the backup on the disk of {folder}: it needs {size} free there, for the copy of the database and the stored files, and for the room that is always kept free. Free up room, then try again. Nothing was written.",
+    ),
     ("backups.none", "There are no backups in {path}."),
     ("board.announce-can-go", "{key} can go here"),
     ("board.announce-column", "{column}: {note}"),
@@ -4927,6 +4931,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "On Windows that account is {owner}. It has no password, so you cannot sign in as it: stop the service, start a terminal as that account with a tool that can do this, and run: {command}",
     ),
     (
+        "keys.import-exports-unknown",
+        "The database could not be reached, so the Backups page may still say that the master key was exported. Export the keys again once Bugaboo runs. The reason: {reason}",
+    ),
+    (
         "keys.import-missing",
         "The folder {path} holds no {file}. Choose the folder that bugaboo keys export wrote.",
     ),
@@ -4948,7 +4956,7 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     ),
     (
         "keys.kept-for-backups",
-        "Kept for opening older encrypted backups: {keys}. To give one up, run bugaboo keys drop with its name.",
+        "Kept for older backups, which need them to be opened or to read the passwords and keys stored in them: {keys}. To give one up, run bugaboo keys drop with its name.",
     ),
     (
         "keys.no-access",

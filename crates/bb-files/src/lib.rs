@@ -29,7 +29,7 @@ pub use preview::{PreviewCommand, PreviewRefusal};
 pub use s3::S3Settings;
 pub use scan::ClamdScanner;
 pub use sniff::sniff;
-pub use stored::{Copied, StoredFiles};
+pub use stored::{Copied, StoredFiles, free_room};
 
 /// The folder of the data folder in which the files live. The server never serves it directly: a
 /// file is only sent through a signed link (ADR-0032, ATT-02).

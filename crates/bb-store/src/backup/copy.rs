@@ -172,7 +172,11 @@ impl Database {
         file: &Path,
         work: &Arc<WorkFolder>,
     ) -> Result<Copied, StoreError> {
+        #[cfg(test)]
+        during::copy(during::Moment::Before).await;
         if self.vacuum_into(file).await? {
+            #[cfg(test)]
+            during::copy(during::Moment::After).await;
             let copy = Self::open_copy(file).await?;
             let copied = copy.facts().await;
             copy.close().await;
@@ -193,6 +197,8 @@ impl Database {
         }
         copied.measured = Some(out.finish().await?);
         transaction.commit().await?;
+        #[cfg(test)]
+        during::copy(during::Moment::After).await;
         Ok(copied)
     }
 
@@ -220,4 +226,33 @@ async fn facts_in(transaction: &mut Transaction) -> Result<Copied, StoreError> {
         files,
         measured: None,
     })
+}
+
+/// What a test does while a backup copies: before the copy reads the database, and after it read
+/// all of it. Only the task that runs the test's backup sees it.
+#[cfg(test)]
+pub(crate) mod during {
+    use std::sync::Arc;
+
+    use bb_app::ports::BoxFuture;
+
+    /// A moment of the copy.
+    #[derive(Clone, Copy, Debug, PartialEq, Eq)]
+    pub(crate) enum Moment {
+        Before,
+        After,
+    }
+
+    /// What is done at a moment.
+    pub(crate) type Hook = Arc<dyn Fn(Moment) -> BoxFuture<'static, ()> + Send + Sync>;
+
+    tokio::task_local! {
+        pub(crate) static DURING_COPY: Hook;
+    }
+
+    pub(super) async fn copy(moment: Moment) {
+        if let Ok(hook) = DURING_COPY.try_with(Arc::clone) {
+            hook(moment).await;
+        }
+    }
 }

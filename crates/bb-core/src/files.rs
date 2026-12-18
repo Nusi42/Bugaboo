@@ -49,6 +49,14 @@ pub const OPEN_UPLOADS_BYTES_MAX: u64 = 4 * BIGGEST_FILE_BYTES;
 /// database and the logs down with it.
 pub const DISK_KEPT_FREE_BYTES: u64 = 1024 * MEGABYTE;
 
+/// Whether `bytes` more fit on a disk with `free` bytes free, with [`DISK_KEPT_FREE_BYTES`] left
+/// free after them: the one rule for an upload and for the copies of a backup.
+#[must_use]
+pub fn leaves_room(free: u64, bytes: u64) -> bool {
+    free.checked_sub(DISK_KEPT_FREE_BYTES)
+        .is_some_and(|spare| spare >= bytes)
+}
+
 /// How long an unfinished upload is kept after its last part (ADR-0032): then it is deleted.
 pub const UNFINISHED_KEPT: SignedDuration = SignedDuration::from_hours(24);
 

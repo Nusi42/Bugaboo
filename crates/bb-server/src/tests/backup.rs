@@ -566,8 +566,38 @@ async fn sec_20_keys_import_of_another_master_key_forgets_the_exports() -> TestR
         std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?,
         std::fs::read(others.join(bb_store::MASTER_KEY_FILE))?
     );
+    // Forgotten as every change of the exports is: with its line in the security log, which the
+    // imported log key signs.
+    let logged = opened.database.security_log_entries(0, 100).await?;
+    assert!(
+        logged.iter().any(|entry| entry.action.as_str()
+            == bb_core::sign_in::SecurityAction::KeysImported.code()
+            && entry.person.is_none()),
+        "{logged:?}"
+    );
     let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
     assert_eq!(storage.newest_key_exported_at().await?, None);
     storage.database().clone().close().await;
+    super::super::secrets::verify_security_log(&store).await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_keys_import_goes_on_when_the_database_cannot_be_reached() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    // A data folder without keys, whose built-in database cannot be read.
+    let data = DataFolder::prepare(&folder.path().join("data"))?;
+    std::fs::write(data.database_file(), b"not a database")?;
+    let store = StoreArgs {
+        data_dir: Some(data.root().to_string_lossy().into_owned()),
+        ..StoreArgs::default()
+    };
+    let other = tempfile::tempdir()?;
+    let others = foreign_keys(other.path()).await?;
+    import_keys(&store, &others).await?;
+    assert_eq!(
+        std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?,
+        std::fs::read(others.join(bb_store::MASTER_KEY_FILE))?
+    );
     Ok(())
 }

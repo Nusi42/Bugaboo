@@ -14,7 +14,7 @@ use bb_core::id::{
 };
 use bb_core::security_log::Digest;
 use jiff::Timestamp;
-use sea_query::{Condition, Expr, ExprTrait as _, Order, Query, SelectStatement};
+use sea_query::{Condition, Expr, ExprTrait as _, Func, Order, Query, SelectStatement};
 
 use crate::auth::AuthStorage;
 use crate::db::{Database, Row, StoredId, Transaction, to_micros};
@@ -22,6 +22,7 @@ use crate::error::StoreError;
 use crate::keeping::{events_about, forget_events, hold_trashed};
 use crate::locks::{LockClass, lock_key};
 use crate::schema::{AttachmentRow, DocumentVersionRow, StoredFileRow, UploadRow};
+use crate::search::bigint;
 
 fn digest(row: &Row, column: StoredFileRow) -> Result<Digest, StoreError> {
     Digest::from_slice(&row.get::<Vec<u8>>(column)?).ok_or(StoreError::Corrupt("a file hash"))
@@ -181,7 +182,37 @@ pub(crate) fn read_hash(row: &Row) -> Result<Digest, StoreError> {
     Digest::from_slice(&bytes).ok_or(StoreError::Corrupt("the hash of a file"))
 }
 
+/// The one column of the sum of the sizes of the stored files.
+#[derive(Clone, Copy, sea_query::Iden)]
+struct Bytes;
+
 impl Database {
+    /// How many bytes the stored files the database names take together: what a backup fetches.
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    pub(crate) async fn stored_bytes(&self) -> Result<u64, StoreError> {
+        let mut select = Query::select();
+        select
+            .expr_as(
+                bigint(
+                    Func::coalesce([
+                        Func::sum(Expr::col(StoredFileRow::Size)).into(),
+                        Expr::val(0_i64),
+                    ])
+                    .into(),
+                ),
+                Bytes,
+            )
+            .from(StoredFileRow::Table);
+        let row = self
+            .fetch_optional(&select)
+            .await?
+            .ok_or(StoreError::Corrupt("the sizes of the stored files"))?;
+        let bytes: i64 = row.get(Bytes)?;
+        Ok(u64::try_from(bytes).unwrap_or(0))
+    }
+
     /// The hashes of every stored file the database names: what `bugaboo files move` copies and
     /// what the start looks at before it trusts a store (ADR-0052, decision 11).
     ///

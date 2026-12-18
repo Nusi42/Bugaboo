@@ -74,6 +74,7 @@ pub(crate) fn places(
         replay_list: data.replay_list(),
         write_replay_list: Arc::new(crate::replay_list::write_list),
         keys,
+        free_room: bb_files::free_room,
     }
 }
 
@@ -179,7 +180,16 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
             now,
         )
         .await
-        .map_err(|error| anyhow!(message::backups_failed(error).render()))?;
+        .map_err(|error| match error {
+            StoreError::BackupNoRoom { needed, folder } => anyhow!(
+                message::backups_no_room(message::BackupsNoRoom {
+                    folder: &folder.display(),
+                    size: &size_of(needed),
+                })
+                .render()
+            ),
+            other => anyhow!(message::backups_failed(other).render()),
+        })?;
     record_made(&storage, &created.file, maker, now).await?;
     output::line(
         &message::backups_created(message::BackupsCreated {

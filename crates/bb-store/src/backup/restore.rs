@@ -42,6 +42,7 @@ use bb_policy::guards::ensure_a_manager_remains;
 use jiff::Timestamp;
 use sea_query::{Expr, ExprTrait as _, Query};
 
+use super::fill::copy_unreadable;
 use super::work::WorkFolder;
 use super::{BackupPlaces, CreatedBackup, archive, files_below, fill, io, seal};
 use crate::anchor::{Anchored, LogSeal};
@@ -383,10 +384,6 @@ async fn put_back_files(from: &Path, files: &dyn StoredFileCopies) -> Result<(),
     Ok(())
 }
 
-fn unreadable() -> StoreError {
-    StoreError::Corrupt("the copy of a database")
-}
-
 /// What the restore read from the present database before it replaced it.
 struct Present {
     /// The backup of the present.
@@ -494,7 +491,7 @@ async fn record(
     };
     let runs = [
         BackupRun::new(
-            BackupId::generate(ids).map_err(|_| unreadable())?,
+            BackupId::generate(ids).map_err(|_| copy_unreadable())?,
             BackupEvent::Made,
             &before.file,
             BackupMaker::CommandLine,
@@ -502,7 +499,7 @@ async fn record(
             input.now,
         ),
         BackupRun::new(
-            BackupId::generate(ids).map_err(|_| unreadable())?,
+            BackupId::generate(ids).map_err(|_| copy_unreadable())?,
             BackupEvent::Restored,
             &restored_file,
             BackupMaker::CommandLine,
@@ -519,11 +516,11 @@ async fn record(
     for run in &runs {
         let event = run
             .domain_event(
-                EventId::generate(ids).map_err(|_| unreadable())?,
+                EventId::generate(ids).map_err(|_| copy_unreadable())?,
                 Actor::System,
                 Channel::System,
             )
-            .map_err(|_| unreadable())?;
+            .map_err(|_| copy_unreadable())?;
         record_backup_run(&storage, run, &event, None)
             .await?
             .written?;

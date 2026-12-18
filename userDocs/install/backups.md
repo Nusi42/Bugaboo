@@ -23,7 +23,7 @@ A new installation encrypts every backup. Only a short start of the file can be 
 
 Backups from before stay as they are. A restore takes both kinds.
 
-**A new master key.** `bugaboo rotate-key` makes a new master key for the backups from now on, so export the keys again afterwards. The old keys stay in the key file as long as a backup may need them. A backup that is not encrypted needs the old keys too, for the passwords and keys stored in it. To give one up, run `bugaboo keys drop <key>`: it names the backups it finds that need the key and changes nothing yet. With `--confirm` it gives the key up, and nobody can open those backups any more, nor copies of them that lie somewhere else.
+**A new master key.** `bugaboo rotate-key` makes a new master key for the backups from now on, so export the keys again afterwards. The old keys stay in the key file as long as a backup may need them. A backup that is not encrypted needs the old keys too, for the passwords and keys stored in it. To give one up, run `bugaboo keys drop <key>`: it names the backups it finds that need the key, encrypted or not, and changes nothing yet. With `--confirm` it gives the key up, and nobody can open those backups any more, nor copies of them that lie somewhere else.
 
 **Before an upgrade**, Bugaboo creates a backup in the same way as the others. When backups are encrypted and the key files are missing, the upgrade stops before it changes anything. Put the key files back with `bugaboo keys import <folder>`, then start Bugaboo again.
 
@@ -106,4 +106,4 @@ Some things must stay done even after a restore of an older backup: a person who
 
 ## How much room a backup takes
 
-A backup is about as big as the database and the attached files together, encrypted or not. While it is created, the work folder in the data folder needs about as much room again. While the built-in database is copied, the file it writes its newest changes into grows by the changes saved during the copy, and shrinks again after it.
+A backup is about as big as the database and the attached files together, encrypted or not. While it is created, the work folder in the data folder needs about as much room again: before it copies anything, Bugaboo checks that the disk of the data folder has that room, and 1 GB left free besides, and otherwise refuses the backup and says how much room it needs. While the built-in database is copied, the file it writes its newest changes into grows by the changes saved during the copy, and shrinks again after it.

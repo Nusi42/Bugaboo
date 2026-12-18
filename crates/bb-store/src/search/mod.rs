@@ -39,6 +39,7 @@ mod source;
 pub(crate) mod spent;
 mod statements;
 
+pub(crate) use self::order::bigint;
 pub(crate) use self::statements::seen_by;
 mod text;
 mod time;

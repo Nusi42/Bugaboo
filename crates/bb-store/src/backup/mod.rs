@@ -28,15 +28,17 @@ use bb_core::backup::manifest::{AppliedMigration, BackupProblem, FORMAT, LogHead
 use bb_core::backup::member::{self, MemberName};
 use bb_core::backup::name::{BackupName, Purpose};
 use bb_core::backup::run::CreatedFile;
+use bb_core::files::{DISK_KEPT_FREE_BYTES, leaves_room};
 use bb_core::hex;
 use bb_core::security_log::Digest;
+use bb_core::technical::TechnicalName;
 use jiff::Timestamp;
 
 use crate::db::{Database, Dialect};
 use crate::error::StoreError;
 use crate::keys::{KeyRing, MasterKey};
 
-pub use encrypted::key_needed;
+pub use encrypted::{key_needed, needs_key};
 pub use folder::{Elsewhere, FolderBackups, FolderOf, RuntimePause, WriteForm, backups_of};
 pub(crate) use restore::put_back_before_upgrade;
 pub use restore::{RestoreFailure, RestoreInput, RestoreReport, RestoreTarget, restore};
@@ -72,7 +74,13 @@ pub struct BackupPlaces {
     /// The keys of the installation: a backup carries a seal and the check values of its master
     /// keys, and a restore checks both before anything changes.
     pub keys: Arc<KeyRing>,
+    /// How many bytes are free on the disk of a folder: a backup checks [`Self::work`] has room for
+    /// its copies before it begins.
+    pub free_room: FreeRoom,
 }
+
+/// How many bytes are free on the disk of a folder.
+pub type FreeRoom = fn(&Path) -> std::io::Result<u64>;
 
 /// A backup that was created.
 #[derive(Clone, Debug)]
@@ -164,51 +172,63 @@ fn place_under_free_name(
 }
 
 /// The new file `<name>.partial` in `folder` that a backup is written into, for the owner only and
-/// locked while it is written, so that [`remove_partials`] leaves it alone.
+/// held while it is written ([`held_new`]), so that [`left_behind`] leaves it alone. A name that
+/// is taken, by a backup or by the copy of one, is passed over for the next.
 fn new_partial(
     folder: &Path,
     purpose: Purpose,
     moment: Timestamp,
 ) -> Result<(PathBuf, std::fs::File), StoreError> {
     let (_, taken) = under_free_name(folder, purpose, moment, |_, target| {
-        let partial = partial_of(&target);
-        let file = archive::create_private(&partial)?;
-        match file.try_lock() {
-            Ok(()) => Ok((partial, file)),
-            Err(error) => {
-                drop(file);
-                let _ = std::fs::remove_file(&partial);
-                Err(std::io::Error::other(error.to_string()))
-            }
+        if std::fs::symlink_metadata(&target).is_ok() {
+            return Err(std::io::ErrorKind::AlreadyExists.into());
         }
+        let partial = partial_of(&target);
+        held_new(&partial, archive::create_private).map(|file| (partial, file))
     })?;
     Ok(taken)
 }
 
-/// Deletes from `folder` every `<name>.partial` that no backup holds: what a backup whose program
-/// was killed left there. Nothing in it can be read without the keys when the backup was
-/// encrypted, and none of it is listed; the next backup into the folder clears it away. A file
-/// that cannot be deleted is left for the next time.
+/// The new file `path`, made with `create` and held while the returned file is open: a backup or
+/// a copy writes it. A hold that cannot be taken counts as a name that is taken.
+fn held_new(
+    path: &Path,
+    create: impl FnOnce(&Path) -> std::io::Result<std::fs::File>,
+) -> std::io::Result<std::fs::File> {
+    let file = create(path)?;
+    match file.try_lock() {
+        Ok(()) => Ok(file),
+        // Somebody else holds a file that was just made: it is theirs.
+        Err(_) => Err(std::io::ErrorKind::AlreadyExists.into()),
+    }
+}
+
+/// Whether `path` is a `<name>.partial` of a backup that nobody holds: what a backup or a copy
+/// whose program was killed left. A file that is written now is held ([`held_new`]), in this
+/// program or another. The one rule by which a `.partial` is cleared away.
+fn left_behind(path: &Path) -> bool {
+    let ours = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .and_then(|name| name.strip_suffix(PARTIAL))
+        .and_then(BackupName::parse)
+        .is_some();
+    ours && std::fs::File::open(path).is_ok_and(|file| file.try_lock().is_ok())
+}
+
+/// Deletes from `folder` every `<name>.partial` that no backup holds ([`left_behind`]). Nothing
+/// in it can be read without the keys when the backup was encrypted, and none of it is listed; the
+/// next backup into the folder clears it away. A file that cannot be deleted is left for the next
+/// time.
 fn remove_partials(folder: &Path) {
     let Ok(entries) = std::fs::read_dir(folder) else {
         return;
     };
     for entry in entries.flatten() {
-        let ours = entry
-            .file_name()
-            .to_str()
-            .and_then(|name| name.strip_suffix(PARTIAL))
-            .and_then(BackupName::parse)
-            .is_some();
         let path = entry.path();
-        let Ok(file) = std::fs::File::open(&path) else {
-            continue;
-        };
-        // Held: a backup writes it now, in this program or another.
-        if !ours || file.try_lock().is_err() {
-            continue;
-        }
-        if let Err(error) = std::fs::remove_file(&path) {
+        if left_behind(&path)
+            && let Err(error) = std::fs::remove_file(&path)
+        {
             tracing::warn!(cause = %error, "a file left by a backup that never finished stays");
         }
     }
@@ -256,11 +276,12 @@ pub fn place_new(
             let beside = partial_of(target);
             // A backup is written into that file itself (`new_partial`): it is only renamed.
             let copied = if staged == beside {
-                Ok(())
+                std::fs::rename(&beside, target)
             } else {
+                // Held until it has its name, so nobody takes it for one left behind.
                 copy_whole(staged, &beside, &create)
-            }
-            .and_then(|()| std::fs::rename(&beside, target));
+                    .and_then(|_held| std::fs::rename(&beside, target))
+            };
             if copied.is_err() {
                 let _ = std::fs::remove_file(&beside);
                 let _ = std::fs::remove_file(target);
@@ -278,15 +299,17 @@ fn partial_of(target: &Path) -> PathBuf {
     PathBuf::from(beside)
 }
 
-/// Copies `staged` into the new file `copy` made by `create`, and waits until it is on disk.
+/// Copies `staged` into the new file `copy` made by `create` and held ([`held_new`]), waits until
+/// it is on disk, and returns it, still held.
 fn copy_whole(
     staged: &Path,
     copy: &Path,
     create: &impl Fn(&Path) -> std::io::Result<std::fs::File>,
-) -> std::io::Result<()> {
-    let mut file = create(copy)?;
+) -> std::io::Result<std::fs::File> {
+    let mut file = held_new(copy, create)?;
     std::io::copy(&mut std::fs::File::open(staged)?, &mut file)?;
-    file.sync_all()
+    file.sync_all()?;
+    Ok(file)
 }
 
 /// How long a copy beside a backup's name, or the empty file that holds the name, may stand
@@ -296,11 +319,10 @@ fn copy_whole(
 const LEFTOVER_AFTER: std::time::Duration = std::time::Duration::from_hours(1);
 
 /// Deletes from `folder` what a backup that never finished left there: a copy `<name>.partial`
-/// and the empty file that held its name, once they have not changed for [`LEFTOVER_AFTER`]. An
-/// empty name whose copy is still written stays; and the work folder of a backup whose program was
-/// killed, once nothing in it changed for as long. Nothing else is touched, and a file that cannot
-/// be deleted is left for the next time. Only the server's rounds of backups call it, so a backup
-/// made on the command line at the same time never loses its copy to another.
+/// that nobody holds ([`left_behind`]), and the empty file that held its name once it has not
+/// changed for [`LEFTOVER_AFTER`] and its copy is gone or left behind too; and the work folder of a
+/// backup whose program was killed, once nothing in it changed for as long. Nothing else is
+/// touched, and a file that cannot be deleted is left for the next time.
 pub fn remove_leftovers(folder: &Path) {
     work::remove_stale(folder, LEFTOVER_AFTER);
     let Ok(entries) = std::fs::read_dir(folder) else {
@@ -322,19 +344,13 @@ pub fn remove_leftovers(folder: &Path) {
         let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
             continue;
         };
-        let copy_of = name
-            .strip_suffix(PARTIAL)
-            .and_then(BackupName::parse)
-            .is_some();
         let empty_name = BackupName::parse(&name).is_some()
             && entry
                 .metadata()
                 .is_ok_and(|data| data.is_file() && data.len() == 0);
-        let left = if copy_of {
-            stale(&path)
-        } else {
+        let left = left_behind(&path) || {
             let copy = partial_of(&path);
-            empty_name && stale(&path) && (!copy.exists() || stale(&copy))
+            empty_name && stale(&path) && (!copy.exists() || left_behind(&copy))
         };
         if left && let Err(error) = std::fs::remove_file(&path) {
             tracing::warn!(cause = %error, "a file left by a backup that never finished stays");
@@ -367,7 +383,11 @@ impl Database {
         purpose: Purpose,
         now: Timestamp,
     ) -> Result<CreatedBackup, StoreError> {
-        let newest = self.keep_keys_for_backup(&places.keys).await?;
+        // While held, a rotation retires no master key: the copy may hold secrets wrapped by any
+        // key that is there while it is made.
+        let keys = Arc::clone(&places.keys);
+        let _copying = work::blocking(move || keys.copying()).await?;
+        let newest = self.keep_keys_for_backup(&places.keys, None).await?;
         let (near, target) = (places.work.clone(), places.folder.clone());
         let work = work::blocking(move || {
             remove_partials(&target);
@@ -376,11 +396,7 @@ impl Database {
         .await?;
         let made = {
             let _hold = OwnHold::of(&work);
-            let wrapped_by = match form {
-                BackupForm::Encrypted => Some(newest),
-                BackupForm::Open => None,
-            };
-            self.create_in(&work, places, wrapped_by, purpose, now)
+            self.create_in(&work, places, newest, form, purpose, now)
                 .await
         };
         // The folder goes with its last holder anyway; a failure to wait for that here is no
@@ -397,18 +413,43 @@ impl Database {
     }
 
     /// Names the newest master key and the keys of the stored secrets in the list of the keys of
-    /// backups, and returns the newest.
-    async fn keep_keys_for_backup(&self, keys: &Arc<KeyRing>) -> Result<MasterKey, StoreError> {
+    /// backups, and returns the newest. After the copy (`since` is the newest key before it) every
+    /// key made since is named too: the copy may hold secrets that a rotation wrapped with it.
+    async fn keep_keys_for_backup(
+        &self,
+        keys: &Arc<KeyRing>,
+        since: Option<TechnicalName>,
+    ) -> Result<MasterKey, StoreError> {
         let in_use = self.key_ids_in_use().await?;
         let keys = Arc::clone(keys);
-        work::blocking(move || keys.keep_for_backup(&in_use)).await
+        work::blocking(move || keys.keep_for_backup(&in_use, since.as_ref())).await
+    }
+
+    /// Refuses a backup when the disk of `folder` has no room for the copy of the database and the
+    /// stored files, with [`DISK_KEPT_FREE_BYTES`] left free besides.
+    async fn check_room(&self, places: &BackupPlaces, folder: &Path) -> Result<(), StoreError> {
+        let copies = self
+            .size_in_bytes()
+            .await?
+            .saturating_add(self.stored_bytes().await?);
+        let (free_room, at) = (places.free_room, folder.to_path_buf());
+        let free = work::blocking(move || free_room(&at).map_err(io)).await?;
+        if leaves_room(free, copies) {
+            Ok(())
+        } else {
+            Err(StoreError::BackupNoRoom {
+                needed: copies.saturating_add(DISK_KEPT_FREE_BYTES),
+                folder: folder.to_path_buf(),
+            })
+        }
     }
 
     async fn create_in(
         &self,
         work: &Arc<WorkFolder>,
         places: &BackupPlaces,
-        wrapped_by: Option<MasterKey>,
+        newest: MasterKey,
+        form: BackupForm,
         purpose: Purpose,
         now: Timestamp,
     ) -> Result<CreatedBackup, StoreError> {
@@ -416,8 +457,14 @@ impl Database {
         let name = BackupName::new(purpose, now, VERSION);
         let kind = kind_of(self.dialect());
         let copy = work.path().join(kind.member());
+        self.check_room(places, work.path()).await?;
         let copied = self.copy_into(&copy, work).await?;
-        self.keep_keys_for_backup(&places.keys).await?;
+        self.keep_keys_for_backup(&places.keys, Some(newest.id().clone()))
+            .await?;
+        let wrapped_by = match form {
+            BackupForm::Encrypted => Some(newest),
+            BackupForm::Open => None,
+        };
         let stored = fetch_files(places, &copied.files, &work.path().join(FETCHED)).await;
         let (work, places) = (Arc::clone(work), places.clone());
         work::blocking(move || {

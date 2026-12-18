@@ -265,6 +265,15 @@ fn next_bytes(
     Ok(bytes)
 }
 
+/// The manifest of the open archive `reader`, read from its first member alone: nothing is
+/// checked against the seal, so it only tells which keys the backup may need.
+pub(crate) fn manifest_of(reader: impl Read) -> Result<Manifest, StoreError> {
+    let mut archive = Archive::new(reader);
+    let mut entries = archive.entries().map_err(|_| unreadable())?;
+    let bytes = next_bytes(&mut entries, member::MANIFEST, MANIFEST_LIMIT)?;
+    Manifest::read(&bytes).map_err(refused)
+}
+
 /// Reads and checks the archive `archive`, putting its members into the empty folder `into`, and
 /// returns its manifest. The seal is checked under `keys` before any member is written: a backup
 /// this installation did not seal is refused with nothing written. Nothing outside `into` is
