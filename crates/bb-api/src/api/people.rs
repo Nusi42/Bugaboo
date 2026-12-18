@@ -179,7 +179,7 @@ async fn list_people(
     path = "/api/v1/people/{person}",
     operation_id = "getPerson",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     responses((status = 200, description = "The person.", body = PersonDetailBody), NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
 )]
 async fn get_person(
@@ -209,7 +209,7 @@ async fn get_person(
     path = "/api/v1/people/{person}/name",
     operation_id = "correctName",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     request_body = CorrectNameBody,
     responses((status = 200, description = "The person now.", body = PersonDetailBody), InvalidAnswer, NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer, OwnProfileAnswer)
 )]
@@ -244,7 +244,7 @@ async fn correct_name(
     path = "/api/v1/people/{person}/e-mail",
     operation_id = "correctEmail",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     request_body = CorrectEmailBody,
     responses((status = 200, description = "The person now.", body = PersonDetailBody), InvalidAnswer, NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer, AddressConflictAnswer)
 )]

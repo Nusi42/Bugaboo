@@ -77,6 +77,7 @@ pub(crate) struct ManyChangeBody {
     time_left: Option<SetTo<Minutes>>,
     /// The IDs of the people the issues are assigned to from now on: all of them, not the ones to
     /// add.
+    #[schema(value_type = Option<Vec<UserId>>)]
     assigned_to: Option<Vec<String>>,
     /// The IDs of the releases the issues were *Found in* from now on: all of them, not the ones to
     /// add. A release that is not offered where an issue is leaves that issue alone.
@@ -87,6 +88,7 @@ pub(crate) struct ManyChangeBody {
     planned_for_release: Option<SetTo<String>>,
     /// The values of own fields to set, by the key (ID) of the field; `null` takes a value away.
     #[serde(default)]
+    #[schema(value_type = bb_core::own_fields_value::OwnValues)]
     fields: BTreeMap<String, Value>,
 }
 

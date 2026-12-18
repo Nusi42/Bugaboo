@@ -32,7 +32,7 @@ use crate::errors::{ApiBytes, ApiError, ApiPath};
     path = "/api/v1/people/{person}/switch-off",
     operation_id = "switchPersonOff",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     responses(
         (status = 204, description = "The person is switched off."),
         InvalidAnswer,
@@ -68,7 +68,7 @@ async fn switch_person_off(
     path = "/api/v1/people/{person}/switch-on",
     operation_id = "switchPersonOn",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     responses(
         (status = 204, description = "The person may sign in again."),
         NotSignedInAnswer,
@@ -192,7 +192,7 @@ impl From<&RemovalPlan> for RemovalPlanBody {
     path = "/api/v1/people/{person}/removal-plan",
     operation_id = "getRemovalPlan",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     responses(
         (status = 200, description = "The plan.", body = RemovalPlanBody),
         NotSignedInAnswer,
@@ -242,7 +242,7 @@ pub(crate) struct RemoveBody {
     path = "/api/v1/people/{person}/remove",
     operation_id = "removePerson",
     tag = "people",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     request_body = RemoveBody,
     responses(
         (status = 204, description = "The person is removed."),

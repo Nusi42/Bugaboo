@@ -173,6 +173,7 @@ pub(crate) struct NewIssueBody {
     /// How important it is. *Normal* when left out.
     priority: Option<Priority>,
     /// The IDs of the people it is assigned to. Nobody when left out.
+    #[schema(value_type = Option<Vec<UserId>>)]
     assigned_to: Option<Vec<String>>,
     /// Its *Start date* (`2026-11-14`). None when left out.
     #[schema(value_type = Option<String>, format = Date)]
@@ -189,6 +190,7 @@ pub(crate) struct NewIssueBody {
     planned_for_release: Option<String>,
     /// The values of its own fields, by the key (ID) of the field. The defaults fill in the rest.
     #[serde(default)]
+    #[schema(value_type = bb_core::own_fields_value::OwnValues)]
     fields: BTreeMap<String, serde_json::Value>,
     /// The issue it is created under as a sub-issue (its ID as people write it), in the project of
     /// that issue. An issue of its own when left out.
@@ -231,6 +233,7 @@ pub(crate) struct ChangeIssueBody {
     #[schema(value_type = Option<u32>, nullable)]
     time_left: Option<SetTo<Minutes>>,
     /// The IDs of the people it is assigned to from now on: all of them, not the ones to add.
+    #[schema(value_type = Option<Vec<UserId>>)]
     assigned_to: Option<Vec<String>>,
     /// The IDs of the releases it was *Found in* from now on: all of them, not the ones to add. A
     /// release it names already stays; a new one has to be offered in its project and not retired.
@@ -242,6 +245,7 @@ pub(crate) struct ChangeIssueBody {
     /// The values of own fields to set, by the key (ID) of the field; `null` takes a value away.
     /// A long text is saved on its own route, under its edit lock.
     #[serde(default)]
+    #[schema(value_type = bb_core::own_fields_value::OwnValues)]
     fields: BTreeMap<String, serde_json::Value>,
 }
 

@@ -195,7 +195,7 @@ async fn my_data_export(
     path = "/api/v1/people/{person}/data-export",
     operation_id = "askForSomeonesData",
     tag = "privacy",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     request_body = AskSomeonesDataBody,
     responses(
         (status = 200, description = "The export, waiting for its file.", body = DataExportItem),

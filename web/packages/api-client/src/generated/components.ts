@@ -1362,9 +1362,7 @@ export interface components {
     /** @description What to change about a folder or a document: what is left out stays as it is. */
     ChangeDocumentBody: {
       /** @description The values of own fields of a page or a file to set, by the key (ID) of the field; `null` takes a value away. They are not versioned with a page. */
-      fields?: {
-        [key: string]: unknown;
-      };
+      fields?: components["schemas"]["OwnValues"];
       /** @description The address of the folder it moves into; `null` moves it to the top. */
       folder?: string | null;
       /** @description A new name. */
@@ -1420,7 +1418,7 @@ export interface components {
     /** @description What to change about an issue: what is left out stays as it is. The description is not here: it is saved under its edit lock (`saveIssueDescription`), and a body that names it is refused. */
     ChangeIssueBody: {
       /** @description The IDs of the people it is assigned to from now on: all of them, not the ones to add. */
-      assigned_to?: string[] | null;
+      assigned_to?: components["schemas"]["UserId"][] | null;
       /**
        * Format: date
        * @description A new *Due date* (`2026-11-14`); `null` takes it away. Refused when it is before the start date the issue has then.
@@ -1432,9 +1430,7 @@ export interface components {
        */
       estimated_time?: number | null;
       /** @description The values of own fields to set, by the key (ID) of the field; `null` takes a value away. A long text is saved on its own route, under its edit lock. */
-      fields?: {
-        [key: string]: unknown;
-      };
+      fields?: components["schemas"]["OwnValues"];
       /** @description The IDs of the releases it was *Found in* from now on: all of them, not the ones to add. A release it names already stays; a new one has to be offered in its project and not retired. */
       found_in_release?: string[] | null;
       /** @description A new issue type; a retired type is refused. */
@@ -1534,9 +1530,7 @@ export interface components {
     /** @description What to change about a project: what is left out stays as it is. */
     ChangeProjectBody: {
       /** @description The values of own fields to set, by the key (ID) of the field; `null` takes a value away. */
-      fields?: {
-        [key: string]: unknown;
-      };
+      fields?: components["schemas"]["OwnValues"];
       /** @description A new name. */
       name?: string | null;
       /** @description A new short name. The old one stays with the project. */
@@ -2641,9 +2635,7 @@ export interface components {
       /** @description Whether the time can be charged to a customer; taken only while the organization offers it. */
       billable?: boolean | null;
       /** @description The values of own fields of time entries, by the key (ID) of the field. */
-      fields?: {
-        [key: string]: unknown;
-      };
+      fields?: components["schemas"]["OwnValues"];
       /** @description The note, plain text, at most 2,000 characters. */
       note?: string | null;
     };
@@ -3270,7 +3262,7 @@ export interface components {
     /** @description An agent to hand to another person, who has to accept it. */
     HandAgentBody: {
       /** @description The ID of the person. */
-      to: string;
+      to: components["schemas"]["UserId"];
       /**
        * Format: int64
        * @description The version the person saw.
@@ -4295,7 +4287,7 @@ export interface components {
     /** @description What a person asks for in the fields of many issues: what is left out stays as it is. */
     ManyChangeBody: {
       /** @description The IDs of the people the issues are assigned to from now on: all of them, not the ones to add. */
-      assigned_to?: string[] | null;
+      assigned_to?: components["schemas"]["UserId"][] | null;
       /**
        * Format: date
        * @description A new *Due date* (`2026-11-14`); `null` takes it away. An issue that would then start after its due date is left alone.
@@ -4307,9 +4299,7 @@ export interface components {
        */
       estimated_time?: number | null;
       /** @description The values of own fields to set, by the key (ID) of the field; `null` takes a value away. */
-      fields?: {
-        [key: string]: unknown;
-      };
+      fields?: components["schemas"]["OwnValues"];
       /** @description The IDs of the releases the issues were *Found in* from now on: all of them, not the ones to add. A release that is not offered where an issue is leaves that issue alone. */
       found_in_release?: string[] | null;
       /** @description The ID of the release the issues are *Planned for*; `null` takes it away. */
@@ -4824,7 +4814,7 @@ export interface components {
     /** @description An issue to make. */
     NewIssueBody: {
       /** @description The IDs of the people it is assigned to. Nobody when left out. */
-      assigned_to?: string[] | null;
+      assigned_to?: components["schemas"]["UserId"][] | null;
       /** @description The long text, in Markdown. Empty when left out. */
       description?: string | null;
       /**
@@ -4838,9 +4828,7 @@ export interface components {
        */
       estimated_time?: number | null;
       /** @description The values of its own fields, by the key (ID) of the field. The defaults fill in the rest. */
-      fields?: {
-        [key: string]: unknown;
-      };
+      fields?: components["schemas"]["OwnValues"];
       /** @description The IDs of the releases it was *Found in*: each offered in its project and not retired. */
       found_in_release?: string[] | null;
       /** @description The ID of its issue type; a retired type takes no new issues. */
@@ -5348,7 +5336,7 @@ export interface components {
           /** @enum {string} */
           kind: "leave-group";
           /** @description The ID of the person. */
-          person: string;
+          person: components["schemas"]["UserId"];
         }
       | {
           /** @description The ID of the group. */
@@ -8941,6 +8929,8 @@ export interface components {
       /** @description The ID of the workflow the place uses from now on. Leave it out (or `null`) for the place to follow its parent again. */
       workflow?: string | null;
     };
+    /** @description The ID of a person. */
+    UserId: string;
     /** @description One weekday of the usual work days. */
     UsualDayBody: {
       /**
@@ -9129,8 +9119,7 @@ export interface components {
     WhoBody: {
       /** @description The ID of the group. */
       group?: string | null;
-      /** @description The ID of the person. */
-      person?: string | null;
+      person?: components["schemas"]["UserId"] | null;
     };
     /** @description *Who can do it*: the people who may make a status change. Naming nobody means everybody who may change the issue; a rule never gives a right *Change anybody's issues* does not. */
     WhoCanBody: {

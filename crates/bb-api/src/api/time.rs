@@ -44,6 +44,7 @@ pub(crate) struct EntryDetailsBody {
     billable: Option<bool>,
     /// The values of own fields of time entries, by the key (ID) of the field.
     #[serde(default)]
+    #[schema(value_type = bb_core::own_fields_value::OwnValues)]
     fields: BTreeMap<String, Value>,
 }
 

@@ -128,6 +128,16 @@ impl<S: AuthStore> Ctx<'_, S> {
         Ok(record.into())
     }
 
+    /// The person a change names, to one who may make it: `request.invalid` when they are not
+    /// there (nobody, or the account of an agent of the organization), which [`own_loss`] does
+    /// not take for a change the viewer may not make.
+    async fn person_in_change(&self, person: UserId) -> Result<(), AppError> {
+        match self.person_with_standing(person).await? {
+            Some(_) => Ok(()),
+            None => Err(AppError::Refused(ErrorCode::InvalidRequest)),
+        }
+    }
+
     /// The places to look at and the edit, for a change; the person must be allowed to make it.
     async fn edit_of(
         &self,
@@ -151,6 +161,10 @@ impl<S: AuthStore> Ctx<'_, S> {
                 let access = self
                     .require(actor, Permission::DecideRoles, Place::Project(*project))
                     .await?;
+                // Another person loses the viewer nothing, but has to be a person.
+                if let Subject::Person(who) = subject {
+                    self.person_in_change(*who).await?;
+                }
                 let who = match subject {
                     Subject::Person(who) if *who == person => Some(Who::Person),
                     Subject::Group(group) => self
@@ -183,6 +197,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                 let access = self
                     .require(actor, Permission::ManageGroups, Place::Organization)
                     .await?;
+                self.person_in_change(*leaving).await?;
                 let edit = if *leaving == person {
                     Edit::DropGroup(*group)
                 } else {
@@ -254,7 +269,8 @@ impl<S: AuthStore> Ctx<'_, S> {
 /// that it takes nothing: they could not make it, and nothing is said about what exists.
 ///
 /// # Errors
-/// The errors of the store, and `request.invalid` for a change that is not understood.
+/// The errors of the store, and `request.invalid` for a change that is not understood or that
+/// names a person who is not there (nobody, or the account of an agent of the organization).
 pub async fn own_loss<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: OwnLossQuery,

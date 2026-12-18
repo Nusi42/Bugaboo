@@ -15,8 +15,10 @@ use bb_api_words::versions::{CONFLICT_SCHEMA, VERSION};
 use bb_core::dashboard::HomeStart;
 use bb_core::fields::Field;
 use bb_core::history::HistoryTab;
+use bb_core::id::UserId;
 use bb_core::mail::MailServerReadiness;
 use bb_core::notification::{NotificationFilter, NotificationKind};
+use bb_core::own_fields_value::OwnValues;
 use bb_core::saved_search::{SearchSet, ShareKind};
 use bb_core::{ErrorCode, Problem, error_code::PROBLEM_CONTENT_TYPE};
 use utoipa::openapi::extensions::Extensions;
@@ -63,7 +65,8 @@ const ACCESS_KEY_SCHEME: &str = "accessKey";
         NotificationFilter,
         NotificationKind,
         SearchSet,
-        ShareKind
+        ShareKind,
+        UserId
     )),
     tags(
         (name = "server", description = "The server itself."),
@@ -225,6 +228,28 @@ fn mark_safe_html(openapi: &mut utoipa::openapi::OpenApi) -> Vec<(String, String
     missing
 }
 
+/// Puts `x-person` on the one schema of the ID of a person and `x-own-values` on the one schema of
+/// the values of own fields, which every request that names a person or sets own fields references
+/// (ADR-0029, amendment 2026-12-17): what takes a person is read from the description.
+fn mark_schemas(openapi: &mut utoipa::openapi::OpenApi) {
+    let components = openapi.components.get_or_insert_with(Default::default);
+    for (name, mark) in [
+        (<UserId as utoipa::ToSchema>::name(), marks::PERSON),
+        (<OwnValues as utoipa::ToSchema>::name(), marks::OWN_VALUES),
+    ] {
+        if let Some(RefOr::T(Schema::Object(schema))) = components.schemas.get_mut(name.as_ref()) {
+            schema
+                .extensions
+                .get_or_insert_with(Extensions::default)
+                .merge(
+                    Extensions::builder()
+                        .add(mark, serde_json::json!(true))
+                        .build(),
+                );
+        }
+    }
+}
+
 /// What every route has: the answers every request can get, and the security schemes.
 struct StandardParts;
 
@@ -250,6 +275,7 @@ impl Modify for StandardParts {
             .parameters
             .insert(WRITTEN_WITH_AI.to_owned(), RefOr::T(written_with_ai()));
         mark_safe_html(openapi);
+        mark_schemas(openapi);
         let components = openapi.components.clone().unwrap_or_default();
         for item in openapi.paths.paths.values_mut() {
             for (method, operation) in each_operation(item) {

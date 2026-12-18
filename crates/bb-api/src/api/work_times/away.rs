@@ -81,7 +81,7 @@ async fn enter_my_away_time(
     path = "/api/v1/people/{person}/away-times",
     operation_id = "enterAwayTimeForPerson",
     tag = "work-times",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     request_body = AwayDaysBody,
     responses(
         (status = 200, description = "The away time, without a note.", body = AwayBody),

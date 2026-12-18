@@ -42,6 +42,7 @@ pub(crate) enum OwnChangeBody {
         /// The ID of the group.
         group: String,
         /// The ID of the person.
+        #[schema(value_type = UserId)]
         person: String,
     },
     /// Delete a group.

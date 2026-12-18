@@ -263,6 +263,7 @@ pub(crate) struct ChangeProjectBody {
     short_name: Option<String>,
     /// The values of own fields to set, by the key (ID) of the field; `null` takes a value away.
     #[serde(default)]
+    #[schema(value_type = OwnValues)]
     fields: std::collections::BTreeMap<String, serde_json::Value>,
 }
 

@@ -368,7 +368,7 @@ pub(crate) struct PeopleSearch {
     path = "/api/v1/check-access/people/{person}",
     operation_id = "checkAccess",
     tag = "access",
-    params(("person" = String, Path, description = "The ID of the person to check."), TypeParams),
+    params(("person" = UserId, Path, description = "The ID of the person to check."), TypeParams),
     responses((status = 200, description = "What the person can do, and why.", body = CheckAccessBody), NotSignedInAnswer, ForbiddenAnswer, NotFoundAnswer)
 )]
 async fn check_access(

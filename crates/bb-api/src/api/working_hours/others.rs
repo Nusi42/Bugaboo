@@ -32,7 +32,7 @@ use crate::lean::{ListParams, Page};
     path = "/api/v1/people/{person}/work-days",
     operation_id = "listWorkDaysOfPerson",
     tag = "working-hours",
-    params(("person" = String, Path, description = "The ID of the person."), RangeParams),
+    params(("person" = UserId, Path, description = "The ID of the person."), RangeParams),
     responses(
         (status = 200, description = "The work days.", body = WorkDaysBody),
         InvalidAnswer,
@@ -72,7 +72,7 @@ async fn list_work_days_of_person(
     operation_id = "changeWorkDayOfPerson",
     tag = "working-hours",
     params(
-        ("person" = String, Path, description = "The ID of the person."),
+        ("person" = UserId, Path, description = "The ID of the person."),
         ("date" = String, Path, description = "The date of the day (`2026-10-05`).")
     ),
     request_body = ChangeWorkDayBody,
@@ -128,7 +128,7 @@ async fn change_work_day_of_person(
     operation_id = "getWorkDayHistoryOfPerson",
     tag = "working-hours",
     params(
-        ("person" = String, Path, description = "The ID of the person."),
+        ("person" = UserId, Path, description = "The ID of the person."),
         ("date" = String, Path, description = "The date of the day (`2026-10-05`).")
     ),
     responses(

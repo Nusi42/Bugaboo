@@ -64,7 +64,7 @@ async fn get_my_work_times(
     path = "/api/v1/people/{person}/work-times",
     operation_id = "getWorkTimesOfPerson",
     tag = "work-times",
-    params(("person" = String, Path, description = "The ID of the person."), RangeParams),
+    params(("person" = UserId, Path, description = "The ID of the person."), RangeParams),
     responses(
         (status = 200, description = "The work times.", body = WorkTimesBody),
         InvalidAnswer,
@@ -141,7 +141,7 @@ async fn change_my_usual_days(
     path = "/api/v1/people/{person}/work-times/usual-days",
     operation_id = "changeUsualDaysOfPerson",
     tag = "work-times",
-    params(("person" = String, Path, description = "The ID of the person.")),
+    params(("person" = UserId, Path, description = "The ID of the person.")),
     request_body = UsualDaysBody,
     responses(
         (status = 200, description = "The usual work days as they are now.", body = UsualDaysBody),

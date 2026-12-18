@@ -295,6 +295,18 @@ impl UserId {
     }
 }
 
+/// The one schema of an ID of a person in the API description, which `bb-api` marks.
+#[cfg(feature = "openapi")]
+impl utoipa::PartialSchema for UserId {
+    fn schema() -> utoipa::openapi::RefOr<utoipa::openapi::schema::Schema> {
+        let id = utoipa::openapi::schema::ObjectBuilder::new();
+        let id = id.schema_type(utoipa::openapi::schema::Type::String);
+        id.description(Some("The ID of a person.")).into()
+    }
+}
+#[cfg(feature = "openapi")]
+impl utoipa::ToSchema for UserId {}
+
 define_ordered_id! {
     /// The ID of a project.
     ProjectId

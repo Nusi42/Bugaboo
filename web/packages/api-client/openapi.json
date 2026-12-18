@@ -903,7 +903,7 @@
             "description": "One person, by ID; everybody's when left out.",
             "required": false,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -5374,7 +5374,7 @@
             "description": "The ID of the person to check.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -8880,7 +8880,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -8932,7 +8932,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -11214,7 +11214,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           }
         ],
@@ -16828,7 +16828,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           }
         ],
@@ -16886,7 +16886,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -16954,7 +16954,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17032,7 +17032,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17110,7 +17110,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17188,7 +17188,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           }
         ],
@@ -17246,7 +17246,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17310,7 +17310,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17361,7 +17361,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17409,7 +17409,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17485,7 +17485,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17565,7 +17565,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17635,7 +17635,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -17711,7 +17711,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -21254,7 +21254,7 @@
             "description": "The ID of the person.",
             "required": true,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -26110,7 +26110,7 @@
             "description": "One person, by ID; everybody's when left out.",
             "required": false,
             "schema": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             }
           },
           {
@@ -29766,12 +29766,8 @@
         "required": ["version"],
         "properties": {
           "fields": {
-            "type": "object",
-            "description": "The values of own fields of a page or a file to set, by the key (ID) of the field; `null`\ntakes a value away. They are not versioned with a page.",
-            "additionalProperties": {},
-            "propertyNames": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of own fields of a page or a file to set, by the key (ID) of the field; `null`\ntakes a value away. They are not versioned with a page."
           },
           "folder": {
             "type": ["string", "null"],
@@ -29900,7 +29896,7 @@
           "assigned_to": {
             "type": ["array", "null"],
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             },
             "description": "The IDs of the people it is assigned to from now on: all of them, not the ones to add."
           },
@@ -29916,12 +29912,8 @@
             "minimum": 0
           },
           "fields": {
-            "type": "object",
-            "description": "The values of own fields to set, by the key (ID) of the field; `null` takes a value away.\nA long text is saved on its own route, under its edit lock.",
-            "additionalProperties": {},
-            "propertyNames": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of own fields to set, by the key (ID) of the field; `null` takes a value away.\nA long text is saved on its own route, under its edit lock."
           },
           "found_in_release": {
             "type": ["array", "null"],
@@ -30132,12 +30124,8 @@
         "required": ["version"],
         "properties": {
           "fields": {
-            "type": "object",
-            "description": "The values of own fields to set, by the key (ID) of the field; `null` takes a value away.",
-            "additionalProperties": {},
-            "propertyNames": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of own fields to set, by the key (ID) of the field; `null` takes a value away."
           },
           "name": {
             "type": ["string", "null"],
@@ -32485,12 +32473,8 @@
             "description": "Whether the time can be charged to a customer; taken only while the organization offers\nit."
           },
           "fields": {
-            "type": "object",
-            "description": "The values of own fields of time entries, by the key (ID) of the field.",
-            "additionalProperties": {},
-            "propertyNames": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of own fields of time entries, by the key (ID) of the field."
           },
           "note": {
             "type": ["string", "null"],
@@ -33634,7 +33618,7 @@
         "required": ["to", "version"],
         "properties": {
           "to": {
-            "type": "string",
+            "$ref": "#/components/schemas/UserId",
             "description": "The ID of the person."
           },
           "version": {
@@ -35815,7 +35799,7 @@
           "assigned_to": {
             "type": ["array", "null"],
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             },
             "description": "The IDs of the people the issues are assigned to from now on: all of them, not the ones to\nadd."
           },
@@ -35831,12 +35815,8 @@
             "minimum": 0
           },
           "fields": {
-            "type": "object",
-            "description": "The values of own fields to set, by the key (ID) of the field; `null` takes a value away.",
-            "additionalProperties": {},
-            "propertyNames": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of own fields to set, by the key (ID) of the field; `null` takes a value away."
           },
           "found_in_release": {
             "type": ["array", "null"],
@@ -37052,7 +37032,7 @@
           "assigned_to": {
             "type": ["array", "null"],
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/UserId"
             },
             "description": "The IDs of the people it is assigned to. Nobody when left out."
           },
@@ -37072,12 +37052,8 @@
             "minimum": 0
           },
           "fields": {
-            "type": "object",
-            "description": "The values of its own fields, by the key (ID) of the field. The defaults fill in the rest.",
-            "additionalProperties": {},
-            "propertyNames": {
-              "type": "string"
-            }
+            "$ref": "#/components/schemas/OwnValues",
+            "description": "The values of its own fields, by the key (ID) of the field. The defaults fill in the rest."
           },
           "found_in_release": {
             "type": ["array", "null"],
@@ -38247,7 +38223,7 @@
                 "enum": ["leave-group"]
               },
               "person": {
-                "type": "string",
+                "$ref": "#/components/schemas/UserId",
                 "description": "The ID of the person."
               }
             }
@@ -38394,7 +38370,8 @@
       "OwnValues": {
         "type": "object",
         "description": "The values of the own fields, by the key (ID) of the field. A value has the form of its field's type.",
-        "additionalProperties": true
+        "additionalProperties": true,
+        "x-own-values": true
       },
       "Page_AccessKeyItem": {
         "type": "object",
@@ -45759,6 +45736,11 @@
           }
         }
       },
+      "UserId": {
+        "type": "string",
+        "description": "The ID of a person.",
+        "x-person": true
+      },
       "UsualDayBody": {
         "type": "object",
         "description": "One weekday of the usual work days.",
@@ -46125,8 +46107,15 @@
             "description": "The ID of the group."
           },
           "person": {
-            "type": ["string", "null"],
-            "description": "The ID of the person."
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/UserId",
+                "description": "The ID of the person."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         }
       },

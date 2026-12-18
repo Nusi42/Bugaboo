@@ -88,6 +88,7 @@ pub(crate) struct DeleteWorkflowParams {
 #[into_params(parameter_in = Query)]
 pub(crate) struct TryParams {
     /// The ID of the person.
+    #[param(value_type = UserId)]
     person: String,
 }
 

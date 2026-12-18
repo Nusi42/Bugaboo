@@ -623,6 +623,7 @@ pub(crate) struct ChangeDocumentBody {
     /// The values of own fields of a page or a file to set, by the key (ID) of the field; `null`
     /// takes a value away. They are not versioned with a page.
     #[serde(default)]
+    #[schema(value_type = OwnValues)]
     pub(super) fields: BTreeMap<String, serde_json::Value>,
 }
 

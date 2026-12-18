@@ -144,7 +144,7 @@ async fn list_project_shares(
     tag = "work-times",
     params(
         ("project" = String, Path, description = "The ID of the project."),
-        ("person" = String, Path, description = "The ID of the person.")
+        ("person" = UserId, Path, description = "The ID of the person.")
     ),
     request_body = ProjectShareBody,
     responses(

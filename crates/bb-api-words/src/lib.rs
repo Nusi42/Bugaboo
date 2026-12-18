@@ -28,6 +28,13 @@ pub mod marks {
     /// `markSafeHtml`; no other string is ever one (SEC-RICHTEXT). Written from the table
     /// `SAFE_HTML_PROPERTIES` in `bb-api`.
     pub const SAFE_HTML: &str = "x-safe-html";
+    /// The schema of the ID of a person (`UserId`): whatever references it takes or names a person,
+    /// never the account of an agent of the organization (ADR-0029, amendment 2026-12-17). Written
+    /// on the one schema, so the routes that take a person are read from the description.
+    pub const PERSON: &str = "x-person";
+    /// The schema of the values of own fields (`OwnValues`): a request that sets them may name a
+    /// person in an own field of a person or of people. Written on the one schema, like `x-person`.
+    pub const OWN_VALUES: &str = "x-own-values";
 }
 
 /// The words of a change that does not overwrite another one unseen (ADR-0019 amendment M3): the

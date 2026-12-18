@@ -140,6 +140,7 @@ pub(crate) struct ChoicesFilter {
 #[derive(Deserialize, ToSchema)]
 pub(crate) struct WhoBody {
     /// The ID of the person.
+    #[schema(value_type = Option<UserId>)]
     person: Option<String>,
     /// The ID of the group.
     group: Option<String>,

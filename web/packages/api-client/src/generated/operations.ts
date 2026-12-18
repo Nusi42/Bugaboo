@@ -531,7 +531,7 @@ export interface operations {
     parameters: {
       query: {
         /** @description One person, by ID; everybody's when left out. */
-        person?: string;
+        person?: components["schemas"]["UserId"];
         /** @description The date the count gave (`before` of its answer): the records before it are deleted, and only while the period still gives it (`keeping.past-changed` otherwise). */
         before: string;
         /** @description The ID or the short name of the project. */
@@ -3237,7 +3237,7 @@ export interface operations {
       header?: never;
       path: {
         /** @description The ID of the person to check. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -5148,7 +5148,7 @@ export interface operations {
         /** @description The ID of the group. */
         group: string;
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -5180,7 +5180,7 @@ export interface operations {
         /** @description The ID of the group. */
         group: string;
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -6414,7 +6414,7 @@ export interface operations {
     parameters: {
       query: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       header?: never;
       path: {
@@ -9632,7 +9632,7 @@ export interface operations {
       header?: never;
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9666,7 +9666,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9704,7 +9704,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9751,7 +9751,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9798,7 +9798,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9842,7 +9842,7 @@ export interface operations {
       header?: never;
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9876,7 +9876,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9913,7 +9913,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9945,7 +9945,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -9978,7 +9978,7 @@ export interface operations {
       header?: never;
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -10012,7 +10012,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
         /** @description The date of the day (`2026-10-05`). */
         date: string;
       };
@@ -10050,7 +10050,7 @@ export interface operations {
       header?: never;
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
         /** @description The date of the day (`2026-10-05`). */
         date: string;
       };
@@ -10089,7 +10089,7 @@ export interface operations {
       header?: never;
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -10123,7 +10123,7 @@ export interface operations {
       };
       path: {
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -11973,7 +11973,7 @@ export interface operations {
         /** @description The ID of the project. */
         project: string;
         /** @description The ID of the person. */
-        person: string;
+        person: components["schemas"]["UserId"];
       };
       cookie?: never;
     };
@@ -14685,7 +14685,7 @@ export interface operations {
     parameters: {
       query: {
         /** @description One person, by ID; everybody's when left out. */
-        person?: string;
+        person?: components["schemas"]["UserId"];
         /** @description The date the count gave (`before` of its answer): the records before it are deleted, and only while the period still gives it (`keeping.past-changed` otherwise). */
         before: string;
       };

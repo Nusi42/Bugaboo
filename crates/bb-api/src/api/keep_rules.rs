@@ -214,6 +214,7 @@ pub(crate) struct ProjectParam {
 #[into_params(parameter_in = Query)]
 pub(crate) struct DeleteParams {
     /// One person, by ID; everybody's when left out.
+    #[param(value_type = Option<UserId>)]
     person: Option<String>,
     /// The date the count gave (`before` of its answer): the records before it are deleted, and
     /// only while the period still gives it (`keeping.past-changed` otherwise).

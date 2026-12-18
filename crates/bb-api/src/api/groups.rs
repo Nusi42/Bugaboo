@@ -430,7 +430,7 @@ async fn list_group_members(
     tag = "groups",
     params(
         ("group" = String, Path, description = "The ID of the group."),
-        ("person" = String, Path, description = "The ID of the person.")
+        ("person" = UserId, Path, description = "The ID of the person.")
     ),
     responses(
         (status = 204, description = "The person is in the group."),
@@ -469,7 +469,7 @@ async fn add_group_member(
     tag = "groups",
     params(
         ("group" = String, Path, description = "The ID of the group."),
-        ("person" = String, Path, description = "The ID of the person.")
+        ("person" = UserId, Path, description = "The ID of the person.")
     ),
     responses(
         (status = 204, description = "The person is not in the group."),

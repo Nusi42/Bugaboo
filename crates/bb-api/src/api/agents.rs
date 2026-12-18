@@ -257,6 +257,7 @@ pub(crate) enum AgentActionBody {
 #[derive(Deserialize, ToSchema)]
 pub(crate) struct HandAgentBody {
     /// The ID of the person.
+    #[schema(value_type = UserId)]
     to: String,
     /// The version the person saw.
     version: i64,
