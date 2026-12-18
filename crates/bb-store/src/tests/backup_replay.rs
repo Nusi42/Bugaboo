@@ -342,8 +342,8 @@ async fn backed_up(
     database: &Database,
 ) -> Result<(CreatedBackup, Timestamp), Failure> {
     let moment: Timestamp = MOMENT.parse()?;
-    let backup = database
-        .create_backup(&installation.places, Purpose::Regular, moment)
+    let backup = installation
+        .back_up(database, Purpose::Regular, moment)
         .await?;
     Ok((backup, moment))
 }

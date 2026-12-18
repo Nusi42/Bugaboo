@@ -15,7 +15,7 @@ use sha2::{Digest as _, Sha256};
 use tar::{Archive, Builder, EntryType, Header};
 
 use super::encrypted::{self, Encrypting};
-use super::seal;
+use super::{seal, unreadable};
 use crate::error::StoreError;
 use crate::keys::{KeyRing, MasterKey};
 
@@ -116,12 +116,12 @@ fn header(size: u64, moment: i64) -> Header {
 
 /// The file an archive is written into, counted as it is on the disk: encrypted on its way there
 /// with the master key, or as it is.
-enum Target {
-    Encrypted(Box<Encrypting<Counting<BufWriter<File>>>>),
-    Open(Counting<BufWriter<File>>),
+enum Target<'a> {
+    Encrypted(Box<Encrypting<Counting<BufWriter<&'a File>>>>),
+    Open(Counting<BufWriter<&'a File>>),
 }
 
-impl Write for Target {
+impl Write for Target<'_> {
     fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
         match self {
             Self::Encrypted(writer) => writer.write(bytes),
@@ -137,12 +137,25 @@ impl Write for Target {
     }
 }
 
-/// Writes the archive `target` (a new file), encrypted with a key of its own that `wrapped_by`
-/// wraps, or open when there is none: the manifest first, with the size and checksum of every
-/// member counted into it, then its seal under `keys`, then the members. Returns the size and
-/// SHA-256 of the file.
+/// Writes the archive `target` (a new file) with [`write_to`].
+#[cfg(test)]
 pub(crate) fn write(
     target: &Path,
+    manifest: &mut Manifest,
+    sources: &[Source],
+    keys: &KeyRing,
+    wrapped_by: Option<&MasterKey>,
+) -> Result<(u64, Digest), StoreError> {
+    let file = create_private(target).map_err(io)?;
+    write_to(&file, manifest, sources, keys, wrapped_by)
+}
+
+/// Writes the archive into the new, empty file `target`, encrypted with a key of its own that
+/// `wrapped_by` wraps, or open when there is none: the manifest first, with the size and checksum
+/// of every member counted into it, then its seal under `keys`, then the members. Returns the size
+/// and SHA-256 of the file, once it is on the disk.
+pub(crate) fn write_to(
+    target: &File,
     manifest: &mut Manifest,
     sources: &[Source],
     keys: &KeyRing,
@@ -160,7 +173,7 @@ pub(crate) fn write(
         .collect::<Result<_, StoreError>>()?;
     let json = manifest.to_json().map_err(refused)?;
     let moment = manifest.moment.as_second();
-    let file = Counting::new(BufWriter::new(create_private(target).map_err(io)?));
+    let file = Counting::new(BufWriter::new(target));
     let mut builder = Builder::new(match wrapped_by {
         Some(master) => Target::Encrypted(Box::new(Encrypting::new(
             file,
@@ -209,8 +222,7 @@ fn entry_kind(kind: EntryType) -> EntryKind {
 }
 
 fn entry_name(entry: &tar::Entry<'_, impl Read>) -> Result<String, StoreError> {
-    String::from_utf8(entry.path_bytes().into_owned())
-        .map_err(|_| refused(BackupProblem::Unreadable))
+    String::from_utf8(entry.path_bytes().into_owned()).map_err(|_| unreadable())
 }
 
 /// The checked name of an entry.
@@ -240,7 +252,7 @@ fn next_bytes(
     let mut entry = entries
         .next()
         .ok_or_else(|| refused(BackupProblem::Missing(name.to_owned())))?
-        .map_err(|_| refused(BackupProblem::Unreadable))?;
+        .map_err(|_| unreadable())?;
     let (found, _) = checked(&entry)?;
     if found != name {
         return Err(refused(BackupProblem::Missing(name.to_owned())));
@@ -249,7 +261,7 @@ fn next_bytes(
     (&mut entry)
         .take(limit)
         .read_to_end(&mut bytes)
-        .map_err(|_| refused(BackupProblem::Unreadable))?;
+        .map_err(|_| unreadable())?;
     Ok(bytes)
 }
 
@@ -262,9 +274,7 @@ fn next_bytes(
 /// one that was cut off or added to behind its last member is refused too.
 pub(crate) fn read(archive: &Path, into: &Path, keys: &KeyRing) -> Result<Manifest, StoreError> {
     let mut archive = Archive::new(encrypted::open_archive(archive, keys)?);
-    let mut entries = archive
-        .entries()
-        .map_err(|_| refused(BackupProblem::Unreadable))?;
+    let mut entries = archive.entries().map_err(|_| unreadable())?;
     let bytes = next_bytes(&mut entries, member::MANIFEST, MANIFEST_LIMIT)?;
     let manifest = Manifest::read(&bytes).map_err(refused)?;
     let sealed = next_bytes(&mut entries, member::SEAL, SEAL_LIMIT)
@@ -274,7 +284,7 @@ pub(crate) fn read(archive: &Path, into: &Path, keys: &KeyRing) -> Result<Manife
     }
     let mut found: Vec<MemberName> = Vec::new();
     for entry in entries {
-        let mut entry = entry.map_err(|_| refused(BackupProblem::Unreadable))?;
+        let mut entry = entry.map_err(|_| unreadable())?;
         let (name, member) = checked(&entry)?;
         if found.contains(&member) || manifest.member(member.as_str()).is_none() {
             return Err(refused(BackupProblem::Extra(name)));
@@ -298,8 +308,7 @@ pub(crate) fn read(archive: &Path, into: &Path, keys: &KeyRing) -> Result<Manife
         found.push(member);
     }
     manifest.check_complete(&found).map_err(refused)?;
-    std::io::copy(&mut archive.into_inner(), &mut std::io::sink())
-        .map_err(|_| refused(BackupProblem::Unreadable))?;
+    std::io::copy(&mut archive.into_inner(), &mut std::io::sink()).map_err(|_| unreadable())?;
     Ok(manifest)
 }
 

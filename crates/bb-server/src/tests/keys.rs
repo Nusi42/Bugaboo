@@ -160,3 +160,26 @@ async fn sec_20_imported_keys_are_kept_whatever_this_installation_knew() -> Test
     assert!(ids.contains(&key));
     Ok(())
 }
+
+#[tokio::test]
+async fn sec_20_keys_drop_without_confirm_makes_no_folder() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    let (store, data) = installation(folder.path()).await?;
+    let (key, _) = backed_up(&store, &data).await?;
+    rotate_key(&store).await?;
+    let named = folder.path().join("named-but-not-there");
+    let (_, opened) = open(&store, "keys drop", None).await?;
+    crate::wiring::tests::put_setting(
+        &opened.database,
+        Timestamp::now(),
+        bb_core::settings::BACKUPS_FOLDER.definition().key(),
+        bb_core::settings::SettingValue::Text(named.to_string_lossy().into_owned()),
+    )
+    .await?;
+    opened.database.close().await;
+    let words = refused(&drop_args(&store, &key, false)).await?;
+    assert!(words.contains("--confirm"), "{words}");
+    assert!(!named.exists());
+    assert!(ids(&store).await?.contains(&key));
+    Ok(())
+}

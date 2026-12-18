@@ -116,6 +116,9 @@ pub const PROJECTS_PICKER_LIST: MessageKey = MessageKey::new("projects.picker-li
 /// The message `relation-kinds.nothing`.
 pub const RELATION_KINDS_NOTHING: MessageKey = MessageKey::new("relation-kinds.nothing");
 
+/// The message `restore.kept-encrypted`.
+pub const RESTORE_KEPT_ENCRYPTED: MessageKey = MessageKey::new("restore.kept-encrypted");
+
 /// The message `roles.actions-title`.
 pub const ROLES_ACTIONS_TITLE: MessageKey = MessageKey::new("roles.actions-title");
 

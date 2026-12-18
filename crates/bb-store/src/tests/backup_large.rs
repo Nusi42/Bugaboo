@@ -3,6 +3,7 @@
 //! still restores, and the work folder goes however the backup ends.
 
 use std::fmt::Write as _;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use sea_query::{Alias, Expr, Order, Query};
@@ -89,11 +90,11 @@ fn writing(folder: &Path) -> Result<bool, Failure> {
     Ok(work_folders(folder)?.iter().any(|work| copy(work)))
 }
 
-/// Whether a backup has begun to write its archive in its work folder in `folder`.
+/// Whether a backup has begun to write its archive into `folder`: its `<name>.partial` is there.
 fn archiving(folder: &Path) -> Result<bool, Failure> {
-    Ok(work_folders(folder)?
-        .iter()
-        .any(|work| staged_archive(work).exists()))
+    Ok(std::fs::read_dir(folder)?
+        .filter_map(Result::ok)
+        .any(|entry| entry.file_name().to_string_lossy().ends_with(PARTIAL)))
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 4)]
@@ -106,8 +107,8 @@ async fn ops_07_a_backup_of_thousands_of_rows_restores_every_row() -> TestResult
             save(&database, number).await?;
         }
         let expected = names(&database).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         assert!(work_folders(&installation.places.folder)?.is_empty());
         database.close().await;
@@ -128,10 +129,10 @@ async fn ops_07_a_backup_of_thousands_of_rows_restores_every_row() -> TestResult
 /// Whether a backup in `folder` has come to a stage of its work.
 type Stage = fn(&Path) -> Result<bool, Failure>;
 
-/// Waits until the work folders in `folder` are gone.
+/// Waits until the work folders and the archives being written in `folder` are gone.
 async fn let_go(folder: &Path) -> Result<(), Failure> {
     let started = Instant::now();
-    while !work_folders(folder)?.is_empty() {
+    while !work_folders(folder)?.is_empty() || archiving(folder)? {
         assert!(started.elapsed() < LET_GO_WITHIN, "the work folder stays");
         tokio::time::sleep(Duration::from_millis(10)).await;
     }
@@ -157,7 +158,7 @@ async fn ops_07_a_backup_stopped_half_way_leaves_no_work_folder() -> TestResult 
             };
             // The backup is dropped as a request that runs out of time drops it.
             tokio::select! {
-                made = database.create_backup(&installation.places, Purpose::Regular, at(10)) => {
+                made = installation.back_up(&database, Purpose::Regular, at(10)) => {
                     made?;
                     return Err(format!("the backup ended before stage {stage}").into());
                 }
@@ -251,8 +252,7 @@ async fn ops_07_a_time_limit_of_the_database_does_not_stop_a_backup() -> TestRes
         copy.without_time_limits().await?;
         copy.fetch_all(&longer_than_the_limit()).await?;
         copy.commit().await?;
-        database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        installation.back_up(&database, Purpose::Regular, at(10))
             .await?;
         database.close().await;
         Ok(())
@@ -312,8 +312,8 @@ async fn ops_07_a_copy_the_older_program_wrote_in_batches_still_restores() -> Te
             save(&database, number).await?;
         }
         let expected = names(&database).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         let older_copy = installation.folder.path().join("older-copy.jsonl");
         copy_in_the_order_of_places(&database, &older_copy).await?;
@@ -415,6 +415,97 @@ async fn adr_0017_a_backup_of_a_job_keeps_its_lease_and_stops_when_another_worke
         assert!(lost.is_err());
         let_go(&folder).await?;
         assert_eq!(backups_in(&folder)?.len(), 1);
+        database.close().await;
+        Ok(())
+    })
+    .await
+}
+
+/// Every file below `folder` that can be read and holds a byte of the data in the clear: the start
+/// of a SQLite file, a row of the copy of PostgreSQL, a name of a project or a member of the
+/// archive. A file the backup holds locked while it writes it cannot be read by others at all.
+fn plain_in(folder: &Path) -> Result<Vec<PathBuf>, Failure> {
+    let marks: [&[u8]; 4] = [
+        b"SQLite format 3",
+        b"{\"table\":",
+        b"Printer jams",
+        b"manifest.json",
+    ];
+    let mut plain = Vec::new();
+    for (_, path) in files_below(folder)? {
+        let Ok(bytes) = std::fs::read(&path) else {
+            continue;
+        };
+        if marks
+            .iter()
+            .any(|mark| bytes.windows(mark.len()).any(|window| window == *mark))
+        {
+            plain.push(path);
+        }
+    }
+    Ok(plain)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 4)]
+async fn sec_20_a_backup_into_another_folder_puts_no_readable_byte_there() -> TestResult {
+    each_database("sec_20_other_folder", async |db| {
+        let mut installation = Installation::new(db)?;
+        installation.form = BackupForm::Encrypted;
+        let target = tempfile::tempdir()?;
+        installation.places.folder = target.path().to_path_buf();
+        let database = installation.open().await?;
+        fill(&database).await?;
+        // The folder is looked at again and again while the backup is made.
+        let done = AtomicBool::new(false);
+        let watch = async {
+            let mut looks = 0_u32;
+            while !done.load(Ordering::SeqCst) {
+                assert_eq!(plain_in(target.path())?, Vec::<PathBuf>::new());
+                looks += 1;
+                tokio::time::sleep(Duration::from_millis(1)).await;
+            }
+            Ok::<_, Failure>(looks)
+        };
+        let made = async {
+            let made = installation
+                .back_up(&database, Purpose::Regular, at(10))
+                .await;
+            done.store(true, Ordering::SeqCst);
+            made
+        };
+        let (looks, made) = tokio::join!(watch, made);
+        assert!(looks? > 0);
+        let first = made?;
+        assert_eq!(plain_in(target.path())?, Vec::<PathBuf>::new());
+        // The work was done in the data folder, and nothing of it is left there.
+        assert!(work_folders(&installation.places.work)?.is_empty());
+
+        // A program killed while it wrote leaves its `.partial`, which nobody holds: it is not
+        // listed, and the next backup into the folder deletes it. One that is held stays.
+        let killed = target.path().join(format!(
+            "{}{PARTIAL}",
+            BackupName::new(Purpose::Regular, at(5), VERSION)
+        ));
+        std::fs::copy(&first.path, &killed)?;
+        let writing = target.path().join(format!(
+            "{}{PARTIAL}",
+            BackupName::new(Purpose::Regular, at(6), VERSION)
+        ));
+        let held = std::fs::File::create_new(&writing)?;
+        held.lock()?;
+        assert_eq!(backups_in(target.path())?.len(), 1);
+        let second = installation
+            .back_up(&database, Purpose::Regular, at(20))
+            .await?;
+        assert!(!killed.exists());
+        assert!(writing.exists());
+        drop(held);
+        let listed: Vec<PathBuf> = backups_in(target.path())?
+            .into_iter()
+            .map(|(_, path, _)| path)
+            .collect();
+        assert_eq!(listed, [second.path, first.path]);
+        assert_eq!(plain_in(target.path())?, Vec::<PathBuf>::new());
         database.close().await;
         Ok(())
     })

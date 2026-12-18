@@ -317,6 +317,18 @@ pub(super) async fn import_keys(args: &StoreArgs, folder: &Path) -> anyhow::Resu
             _ => {}
         }
     }
+    // A new master key was not exported from here, whatever its ID: the database forgets the
+    // exports first, so the page *Backups* never says it was.
+    if changes
+        .iter()
+        .any(|(target, _)| target.ends_with(bb_store::MASTER_KEY_FILE))
+        && database_there(&settings, &data)
+    {
+        let database = wiring::connect(&settings, &data).await?;
+        let forgotten = database.forget_key_exports().await;
+        database.close().await;
+        forgotten.map_err(|error| wiring::database_failed(&error))?;
+    }
     place_together(&changes).map_err(failed)?;
     protect_key_files(&data.keys()).map_err(|reason| anyhow!(reason))?;
     output::line(&message::keys_imported(folder.display()).render());
@@ -337,7 +349,7 @@ enum Need {
 /// database that is not there needs nothing; any database that cannot be reached or read (the
 /// server of the database is down, a wrong address, a damaged file) is [`Need::Unknown`].
 async fn keys_needed(settings: &Settings, data: &DataFolder) -> Need {
-    if settings.database_url.is_none() && !data.database_file().is_file() {
+    if !database_there(settings, data) {
         return Need::No;
     }
     let database = match wiring::connect(settings, data).await {
@@ -351,6 +363,11 @@ async fn keys_needed(settings: &Settings, data: &DataFolder) -> Need {
         Ok(false) => Need::No,
         Err(error) => Need::Unknown(error.to_string()),
     }
+}
+
+/// Whether the installation has a database: one the settings name, or the built-in one's file.
+fn database_there(settings: &Settings, data: &DataFolder) -> bool {
+    settings.database_url.is_some() || data.database_file().is_file()
 }
 
 /// What a file is called while it waits to be put in place.

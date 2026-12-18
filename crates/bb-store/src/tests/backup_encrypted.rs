@@ -2,7 +2,7 @@
 //! moved, doubled, left out or cut off is refused, as is a changed open head.
 
 use bb_core::backup::DatabaseKind;
-use bb_core::backup::manifest::{FORMAT, Manifest};
+use bb_core::backup::manifest::{BackupProblem, FORMAT, Manifest};
 use bb_core::backup::member::{self, MemberName};
 
 use super::*;
@@ -38,7 +38,7 @@ fn written(folder: &Path, keys: &KeyRing) -> (Vec<u8>, usize) {
         members: Vec::new(),
     };
     let target = folder.join("whole.backup");
-    let master = keys.key_for_backup().unwrap();
+    let master = keys.keep_for_backup(&[]).unwrap();
     archive::write(&target, &mut manifest, &sources, keys, Some(&master)).unwrap();
     let bytes = std::fs::read(&target).unwrap();
     let length = bytes[MAGIC.len()..][..size_of::<u32>()].try_into().unwrap();
@@ -171,7 +171,7 @@ fn sec_20_a_changed_head_opens_nothing() {
 fn sec_20_a_backup_that_stopped_before_its_last_piece_is_refused() {
     let folder = tempfile::tempdir().unwrap();
     let keys = keys(folder.path());
-    let master = keys.key_for_backup().unwrap();
+    let master = keys.keep_for_backup(&[]).unwrap();
     let file = folder.path().join("stopped.backup");
     let mut writer = Encrypting::new(
         File::create_new(&file).unwrap(),

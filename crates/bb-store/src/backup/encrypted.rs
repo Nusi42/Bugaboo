@@ -18,14 +18,15 @@ use std::path::Path;
 
 use aead_stream::{DecryptorBE32, EncryptorBE32};
 use bb_core::backup::head::{HEAD_FORMAT, HEAD_LIMIT, Head, MAGIC};
-use bb_core::backup::manifest::BackupProblem;
 use bb_core::hex;
 use bb_core::technical::TechnicalName;
+use chacha20poly1305::aead::AeadCore;
+use chacha20poly1305::aead::array::typenum::Unsigned;
 use chacha20poly1305::{Key, XChaCha20Poly1305};
 use jiff::Timestamp;
 use zeroize::Zeroizing;
 
-use super::io;
+use super::{io, unreadable};
 use crate::envelope::{self, ContentKey, KeyUse, WrappedKey, content_key, wrap_key};
 use crate::error::{SecretProblem, StoreError};
 use crate::keys::{KeyRing, MasterKey, random_bytes};
@@ -34,7 +35,7 @@ use crate::keys::{KeyRing, MasterKey, random_bytes};
 const PIECE: usize = 64 * 1024;
 
 /// The bytes the encryption adds to a piece, which show that nobody changed it.
-const TAG: usize = 16;
+const TAG: usize = <<XChaCha20Poly1305 as AeadCore>::TagSize as Unsigned>::USIZE;
 
 /// The random start of the nonce of every piece: the 24 bytes of XChaCha20-Poly1305 but the five
 /// the construction fills (the number of the piece and the mark of the last one).
@@ -42,10 +43,6 @@ const NONCE_START: usize = envelope::NONCE_LENGTH - 5;
 
 type Encryptor = EncryptorBE32<XChaCha20Poly1305>;
 type Decryptor = DecryptorBE32<XChaCha20Poly1305>;
-
-fn unreadable() -> StoreError {
-    StoreError::BackupRefused(BackupProblem::Unreadable)
-}
 
 /// What a piece that does not fit its place is refused with.
 fn refused_piece() -> std::io::Error {

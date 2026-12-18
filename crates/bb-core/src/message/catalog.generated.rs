@@ -8188,6 +8188,10 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
         "The restore stopped half way: {reason}. The data that was there before is in the backup {before}. To put it back, run: {command}",
     ),
     (
+        "restore.kept-encrypted",
+        "The restored settings did not encrypt backups. Backups stay encrypted, as they were before the restore; only an administrator can switch the encryption off, in Organization settings, Backups.",
+    ),
+    (
         "restore.key-missing",
         "The backup {path} was not restored, and nothing was changed: it is encrypted, and the key files of this installation do not have the key {key} that opens it, or the start of the file is damaged. Copy the key files that were exported with that key, then restore again: {command}",
     ),
@@ -8206,10 +8210,6 @@ pub(super) const CATALOG: &[(&str, &str)] = &[
     (
         "restore.nobody-decides-roles",
         "After the switch-offs and removals were done again, nobody can manage roles and decide who has which role. Setup is open again: start Bugaboo and enter the setup code it shows to create an administrator.",
-    ),
-    (
-        "restore.not-encrypted",
-        "The restored settings do not encrypt backups, so the next ones are not encrypted. An administrator can switch it on in Organization settings, Backups.",
     ),
     (
         "restore.not-replayed",

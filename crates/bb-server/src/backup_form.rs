@@ -40,16 +40,20 @@ pub(crate) fn follow_the_settings(data: &DataFolder, form: BackupForm) {
     }
 }
 
-/// The form of a backup of `database` made without its settings: what the file says. Without a
-/// file it is *encrypted*, except for a database whose people were never asked, which an older
-/// Bugaboo used and which has no such file yet. A database that does not answer (a
-/// damaged one, or a new one without tables, which a restore may both replace) is taken for one
-/// that was asked.
+/// The form of a backup of `database` made without its settings (before an upgrade, before a
+/// restore): the stricter of what the file says and what the stored setting says, read without the
+/// keys. Another server with a data folder of its own may have switched the encryption on in a
+/// shared database since this file was written. A database whose people were never asked, which
+/// an older Bugaboo used, has no setting: then the file counts, and without a file the backup is
+/// made as it always was. A database that does not answer (a damaged one, or a new one without
+/// tables, which a restore may both replace) counts as *encrypted*.
 pub(crate) async fn without_settings(data: &DataFolder, database: &Database) -> BackupForm {
-    if let Some(form) = remembered(data) {
-        return form;
+    let file = remembered(data);
+    match database.stored_backup_form().await {
+        Ok(Some(stored)) => file.map_or(stored, |file| file.stricter(stored)),
+        Ok(None) => file.unwrap_or(BackupForm::Open),
+        Err(_) => BackupForm::Encrypted,
     }
-    BackupForm::of_setting(database.asks_about_encryption().await.unwrap_or(true))
 }
 
 /// The form of a backup the command line makes now: the setting, or *not encrypted* for a

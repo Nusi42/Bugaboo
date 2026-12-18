@@ -8,7 +8,6 @@ use std::sync::Arc;
 use anyhow::anyhow;
 use bb_app::backups::{backups_folder_of, record_backup_run};
 use bb_app::context::SystemIds;
-use bb_core::backup::form::BackupForm;
 use bb_core::backup::manifest::BackupProblem;
 use bb_core::backup::run::{BackupEvent, BackupMaker, BackupRun, CreatedFile};
 use bb_core::event::{Actor, Channel};
@@ -59,23 +58,22 @@ pub(crate) struct RestoreArgs {
     replay_list: Option<PathBuf>,
 }
 
-/// Where the backups of an installation go, what they copy besides the database (the stored
-/// files, from the store the settings name), the keys that seal them and whether they are
-/// encrypted.
+/// Where the backups of an installation go, where they are made (the backups folder of the data
+/// folder), what they copy besides the database (the stored files, from the store the settings
+/// name) and the keys that seal them.
 pub(crate) fn places(
     data: &DataFolder,
     folder: PathBuf,
     keys: Arc<KeyRing>,
     files: Arc<StoredFiles>,
-    form: BackupForm,
 ) -> BackupPlaces {
     BackupPlaces {
         folder,
+        work: data.backups(),
         files,
         replay_list: data.replay_list(),
         write_replay_list: Arc::new(crate::replay_list::write_list),
         keys,
-        form,
     }
 }
 
@@ -101,13 +99,30 @@ pub(crate) fn folder_of_the_settings(
     data: &DataFolder,
     named: Option<&str>,
 ) -> anyhow::Result<PathBuf> {
+    refuse_another_computer(named)?;
+    backup_folder(data, named.map(Path::new))
+}
+
+/// The folder of the backups as [`folder_of_the_settings`] finds it, without making it: for the
+/// commands that only look (`backup list`, `keys drop` without `--confirm`), which change nothing.
+pub(crate) fn folder_of_the_settings_as_it_is(
+    data: &DataFolder,
+    named: Option<&str>,
+) -> anyhow::Result<PathBuf> {
+    refuse_another_computer(named)?;
+    Ok(named.map_or_else(|| data.backups(), PathBuf::from))
+}
+
+/// Refuses a folder of the backups on a share of another computer: the server would sign in there
+/// and copy the whole database there (ADR-0046).
+fn refuse_another_computer(named: Option<&str>) -> anyhow::Result<()> {
     if let Some(named) = named
         && (!bb_core::settings::is_local_folder(named)
             || crate::system::on_another_computer(Path::new(named)))
     {
         return Err(anyhow!(message::backups_folder_not_local(named).render()));
     }
-    backup_folder(data, named.map(Path::new))
+    Ok(())
 }
 
 /// `bugaboo backup` and `bugaboo backup list`.
@@ -120,13 +135,14 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
         Arc::clone(&store.keys),
         store.seal.clone(),
     );
-    let folder = match &args.to {
-        Some(to) => backup_folder(&data, Some(to))?,
-        None => folder_of_the_settings(&data, backups_folder_of(&storage).await?.as_deref())?,
-    };
+    let named = backups_folder_of(&storage).await?;
     if matches!(args.command, Some(BackupCommand::List)) {
-        // A folder given is listed alone; the folder of the settings with what lies in the data
-        // folder beside it.
+        // Looked at, not made. A folder given is listed alone; the folder of the settings with
+        // what lies in the data folder beside it.
+        let folder = match &args.to {
+            Some(to) => to.clone(),
+            None => folder_of_the_settings_as_it_is(&data, named.as_deref())?,
+        };
         let beside = args
             .to
             .as_ref()
@@ -146,6 +162,10 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
         }
         return Ok(());
     }
+    let folder = match &args.to {
+        Some(to) => backup_folder(&data, Some(to))?,
+        None => folder_of_the_settings(&data, named.as_deref())?,
+    };
     let now = Timestamp::now();
     let maker = BackupMaker::CommandLine;
     let files = open_files(&settings, &data, &store.database, &store.keys).await?;
@@ -153,7 +173,8 @@ pub(super) async fn backup(args: &BackupArgs) -> anyhow::Result<()> {
     let created = store
         .database
         .create_backup(
-            &places(&data, folder, Arc::clone(&store.keys), files, form),
+            &places(&data, folder, Arc::clone(&store.keys), files),
+            form,
             maker.purpose(),
             now,
         )
@@ -236,7 +257,8 @@ pub(super) async fn restore(args: &RestoreArgs) -> anyhow::Result<()> {
         RestoreInput {
             archive: &args.file,
             target: &target,
-            places: &places(&data, data.backups(), Arc::clone(&keys), files, form),
+            places: &places(&data, data.backups(), Arc::clone(&keys), files),
+            form,
             seal: &seal,
             more_replay_lists: &more,
             now: Timestamp::now(),
@@ -249,8 +271,8 @@ pub(super) async fn restore(args: &RestoreArgs) -> anyhow::Result<()> {
             write_mark(&data, &place)?;
             backup_form::follow_the_settings(&data, report.form);
             say(&report);
-            if (form, report.form) == (BackupForm::Encrypted, BackupForm::Open) {
-                output::warning(&text(message::RESTORE_NOT_ENCRYPTED));
+            if report.kept_encrypted {
+                output::warning(&text(message::RESTORE_KEPT_ENCRYPTED));
             }
             Ok(())
         }

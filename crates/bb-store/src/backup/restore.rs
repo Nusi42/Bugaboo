@@ -20,7 +20,7 @@ use std::sync::Arc;
 
 use bb_app::access::PolicyStore as _;
 use bb_app::auth::{AuthStore as _, OAuthStore as _, SecondStepStore as _, SecurityEvent};
-use bb_app::backups::{backup_form_of, record_backup_run};
+use bb_app::backups::{backup_form_of, keep_backups_encrypted, record_backup_run};
 use bb_app::people::switch_off_in;
 use bb_app::ports::ChangeStore;
 use bb_app::privacy::removal::{NotPrepared, prepare_removal, remove_in};
@@ -110,6 +110,9 @@ pub struct RestoreInput<'a> {
     pub target: &'a RestoreTarget,
     /// The backups folder, the files folder and the replay list of the installation.
     pub places: &'a BackupPlaces,
+    /// Whether backups are encrypted here before the restore: the backup of the present is made
+    /// so, and a restore never makes them less protected (SEC-20).
+    pub form: BackupForm,
     /// The seal of the security log of the installation.
     pub seal: &'a LogSeal,
     /// Copies of the replay list given besides the data folder's and the backup's (the one
@@ -146,6 +149,9 @@ pub struct RestoreReport {
     pub log: Verification,
     /// Whether the restored settings encrypt backups.
     pub form: BackupForm,
+    /// Whether the restored settings did not encrypt backups while they were encrypted before the
+    /// restore, and the setting was switched on again.
+    pub kept_encrypted: bool,
 }
 
 /// Why a restore failed, and the backup of the present it made, if it got that far: restoring
@@ -174,7 +180,7 @@ pub async fn restore(
     input: RestoreInput<'_>,
     ids: &mut impl IdSource,
 ) -> Result<RestoreReport, RestoreFailure> {
-    let work = WorkFolder::of_a_restore(&input.places.folder).map_err(early)?;
+    let work = WorkFolder::of_a_restore(&input.places.work).map_err(early)?;
     let result = run(&input, ids, work.path()).await;
     work.remove_now();
     result
@@ -193,7 +199,7 @@ async fn run(
     // read before the database that holds them is replaced (ADR-0044, decision 8).
     let waiting = waiting_lines_of_any_version(&present).await;
     let created = present
-        .create_backup(input.places, Purpose::BeforeRestore, input.now)
+        .create_backup(input.places, input.form, Purpose::BeforeRestore, input.now)
         .await;
     let present_head = match &created {
         Ok(_) => newest_known(&present, input.seal).await,
@@ -314,7 +320,7 @@ pub(crate) async fn put_back_before_upgrade(
     now: Timestamp,
 ) -> Result<(), StoreError> {
     let target = RestoreTarget::of(database.clone()).await;
-    let work = WorkFolder::of_a_restore(&places.folder)?;
+    let work = WorkFolder::of_a_restore(&places.work)?;
     let result = put_back_checked(archive, &target, places, now, work.path()).await;
     work.remove_now();
     result
@@ -435,6 +441,14 @@ async fn finish(
             })
             .await?;
     }
+    // A restore never makes backups less protected than they were before it.
+    let kept_encrypted = input.form == BackupForm::Encrypted
+        && keep_backups_encrypted(&storage, ids, input.now)
+            .await
+            .map_err(|error| {
+                tracing::error!(cause = ?error, "backups could not be kept encrypted");
+                StoreError::Corrupt("the setting that encrypts backups")
+            })?;
     let log = restored.verify_security_log(input.seal).await?;
     // The merged list replaces the data folder's only now that the restore went through.
     keep_merged(input, &replay.merged)?;
@@ -450,6 +464,7 @@ async fn finish(
         lost,
         log,
         form: backup_form_of(&storage).await?,
+        kept_encrypted,
     })
 }
 

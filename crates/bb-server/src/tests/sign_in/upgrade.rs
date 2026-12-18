@@ -9,7 +9,7 @@ use bb_core::id::UserId;
 use bb_core::settings::SettingValue;
 use bb_core::sign_in::SecurityAction;
 use bb_store::{Database, M1Person, M3Setting, Scopes};
-use bb_testing::{TestResult, each_database};
+use bb_testing::{Failure, TestResult, each_database};
 use jiff::Timestamp;
 use zeroize::Zeroizing;
 
@@ -108,6 +108,54 @@ async fn sec_08_m1_administrators_become_administrators_and_nobody_else_does() -
     .await
 }
 
+/// The theme settings of milestone 3 that the upgrade carries over: three people's themes, one of
+/// a person who is gone, another setting of a person, and the organization's locked theme.
+async fn seed_themes(old: &Database, id: &impl Fn(u8) -> UserId) -> Result<(), Failure> {
+    let person = |n: u8| id(n).to_bytes().to_vec();
+    let row = |key, level, scope, value, locked| M3Setting {
+        key,
+        level,
+        scope,
+        value,
+        locked,
+    };
+    old.seed_old_setting_rows(&[
+        row("appearance.theme", "person", person(1), "\"paper\"", false),
+        row(
+            "appearance.theme",
+            "person",
+            person(2),
+            "\"midnight\"",
+            false,
+        ),
+        row("appearance.theme", "person", person(3), "\"device\"", false),
+        // A person that is not there any more has nothing to carry over to.
+        row(
+            "appearance.theme",
+            "person",
+            id(9).to_bytes().to_vec(),
+            "\"dusk\"",
+            false,
+        ),
+        row(
+            "region.time-zone",
+            "person",
+            person(4),
+            "\"Europe/Berlin\"",
+            false,
+        ),
+        row(
+            "appearance.theme",
+            "organization",
+            Vec::new(),
+            "\"dusk\"",
+            true,
+        ),
+    ])
+    .await?;
+    Ok(())
+}
+
 /// The words a person's choice of theme had before the mode and the two themes replaced it.
 #[tokio::test]
 async fn cfg_04_the_theme_of_m1_becomes_the_mode_and_the_light_and_the_dark_theme() -> TestResult {
@@ -135,48 +183,7 @@ async fn cfg_04_the_theme_of_m1_becomes_the_mode_and_the_light_and_the_dark_them
             .collect();
         old.seed_m1_people(&people, Timestamp::UNIX_EPOCH).await?;
         old.migrate_up_to(3, Timestamp::UNIX_EPOCH).await?;
-        let person = |n: u8| id(n).to_bytes().to_vec();
-        let row = |key, level, scope, value, locked| M3Setting {
-            key,
-            level,
-            scope,
-            value,
-            locked,
-        };
-        old.seed_old_setting_rows(&[
-            row("appearance.theme", "person", person(1), "\"paper\"", false),
-            row(
-                "appearance.theme",
-                "person",
-                person(2),
-                "\"midnight\"",
-                false,
-            ),
-            row("appearance.theme", "person", person(3), "\"device\"", false),
-            // A person that is not there any more has nothing to carry over to.
-            row(
-                "appearance.theme",
-                "person",
-                id(9).to_bytes().to_vec(),
-                "\"dusk\"",
-                false,
-            ),
-            row(
-                "region.time-zone",
-                "person",
-                person(4),
-                "\"Europe/Berlin\"",
-                false,
-            ),
-            row(
-                "appearance.theme",
-                "organization",
-                Vec::new(),
-                "\"dusk\"",
-                true,
-            ),
-        ])
-        .await?;
+        seed_themes(&old, &id).await?;
         old.close().await;
 
         let rig = Rig::start_upgraded(db).await?;
@@ -211,7 +218,13 @@ async fn cfg_04_the_theme_of_m1_becomes_the_mode_and_the_light_and_the_dark_them
         assert!(organization["appearance.mode"].locked);
         assert_eq!(organization["appearance.dark-theme"].value, text("dusk"));
         assert!(organization["appearance.dark-theme"].locked);
-        // Nothing old is left behind (two rows keep AI on, migration 59; one backups as they were, 88).
+        // Backups stay as they were for the people who work there: not encrypted (migration 88).
+        assert_eq!(
+            organization["backups.encrypted"].value,
+            SettingValue::Bool(false)
+        );
+        // Nothing of the old setting is left behind (the two more rows keep AI on, migration 59,
+        // and one more keeps backups as they were, migration 88).
         assert_eq!(rig.database.setting_row_count().await?, 5);
         Ok(())
     })

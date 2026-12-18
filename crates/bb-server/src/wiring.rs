@@ -38,7 +38,6 @@ use crate::config::{Settings, TlsMode};
 use crate::data_folder::{DataFolder, protect_key_files};
 use crate::probe::{HostPaths, Probe, database_kind};
 use crate::upgrade::{UpToDate, bring_up_to_date};
-use bb_core::backup::form::BackupForm;
 use bb_core::backup::run::BackupMaker;
 
 /// The subcommand of the program that creates a preview, which the server starts as a child
@@ -122,7 +121,7 @@ pub(crate) fn server_backups(
     files: Arc<StoredFiles>,
 ) -> FolderBackups {
     // The folder and the form of each backup come with it, from the settings.
-    let places = places(&data, data.backups(), keys, files, BackupForm::Encrypted);
+    let places = places(&data, data.backups(), keys, files);
     let data = Arc::new(data);
     let write_form: WriteForm = {
         let data = Arc::clone(&data);

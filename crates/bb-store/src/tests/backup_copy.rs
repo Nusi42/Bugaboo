@@ -67,8 +67,8 @@ async fn ops_07_a_restore_that_fails_half_way_leaves_the_database_as_it_was() ->
         let installation = Installation::new(db)?;
         let database = installation.open().await?;
         save(&database, 1).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         save(&database, 2).await?;
         database.close().await;
@@ -165,8 +165,8 @@ async fn ops_07_a_table_whose_rows_point_into_itself_comes_back_whole() -> TestR
             transaction.execute(&update).await?;
         }
         transaction.commit().await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         database.close().await;
         installation
@@ -215,8 +215,8 @@ async fn ops_07_a_restore_touches_only_bugaboos_own_tables() -> TestResult {
         transaction.execute(&note).await?;
         transaction.commit().await?;
         save(&database, 1).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         database.close().await;
         installation

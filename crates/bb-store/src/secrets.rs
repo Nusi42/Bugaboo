@@ -44,6 +44,17 @@ fn key_of(keys: &KeyRing, secret: &StoredSecret) -> Result<ContentKey, StoreErro
     unwrap_key(keys, KeyUse::Secret(&secret.name), &wrapped)
 }
 
+/// The value of a stored secret, opened with the master key that wrapped its key.
+fn value_of(keys: &KeyRing, secret: &StoredSecret) -> Result<Zeroizing<Vec<u8>>, StoreError> {
+    let secret_key = key_of(keys, secret)?;
+    open(
+        &secret_key,
+        &secret.nonce,
+        &value_context(&secret.name),
+        &secret.ciphertext,
+    )
+}
+
 /// Whether `keys` opens every secret of `secrets`: what a restore checks before it replaces
 /// anything (ADR-0046, decision 1), since a backup holds no keys.
 pub(crate) fn keys_open(keys: &KeyRing, secrets: &[StoredSecret]) -> bool {
@@ -163,14 +174,7 @@ impl Database {
             .fetch_optional(&select)
             .await?
             .ok_or(StoreError::Secret(SecretProblem::Missing))?;
-        let secret = read_secret(&row)?;
-        let secret_key = key_of(keys, &secret)?;
-        open(
-            &secret_key,
-            &secret.nonce,
-            &value_context(&secret.name),
-            &secret.ciphertext,
-        )
+        value_of(keys, &read_secret(&row)?)
     }
 
     /// Deletes a secret. Returns `false` when there was none.
@@ -325,7 +329,7 @@ impl Database {
     }
 
     /// The IDs of the master keys that wrapped a secret.
-    async fn key_ids_in_use(&self) -> Result<Vec<TechnicalName>, StoreError> {
+    pub(crate) async fn key_ids_in_use(&self) -> Result<Vec<TechnicalName>, StoreError> {
         let mut select = Query::select();
         select
             .distinct()

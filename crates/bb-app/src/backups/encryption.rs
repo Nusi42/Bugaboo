@@ -11,7 +11,8 @@
 
 use bb_core::ErrorCode;
 use bb_core::backup::form::BackupForm;
-use bb_core::event::{FieldChange, RecordKind};
+use bb_core::event::{Actor, Channel, DomainEvent, EntityRef, FieldChange, RecordKind};
+use bb_core::id::{EventId, IdSource};
 use bb_core::settings::{BACKUPS_ENCRYPTED, Scope, SettingValue};
 use bb_core::sign_in::SecurityAction;
 use bb_core::technical::TechnicalName;
@@ -205,7 +206,7 @@ pub enum KeysDone<'a> {
 /// When the event cannot be made, or the store fails.
 pub async fn record_keys_done<S: AuthStore>(
     store: &S,
-    ids: &mut impl bb_core::id::IdSource,
+    ids: &mut impl IdSource,
     done: KeysDone<'_>,
     now: Timestamp,
 ) -> Result<(), AppError> {
@@ -219,22 +220,15 @@ pub async fn record_keys_done<S: AuthStore>(
             SecurityAction::KeyDropped,
         ),
     };
-    let entity = fixed_entity(RecordKind::Setting, BACKUPS_ENCRYPTED.definition().key())?;
-    let event = bb_core::event::DomainEvent {
-        id: bb_core::id::EventId::generate(ids)
-            .map_err(|error| AppError::Internal(error.to_string()))?,
-        time: now,
-        actor: bb_core::event::Actor::System,
-        channel: bb_core::event::Channel::System,
-        entity: entity.clone(),
-        changes: vec![FieldChange {
+    let (entity, event) = system_change(
+        ids,
+        vec![FieldChange {
             field: field.to_owned(),
             before: None,
             after: Some(after),
         }],
-        reason: None,
-        run: None,
-    };
+        now,
+    )?;
     let (exported, dropped) = match done {
         KeysDone::Exported(keys) => (keys.to_vec(), None),
         KeysDone::Dropped(key) => (Vec::new(), Some(key.clone())),
@@ -263,4 +257,87 @@ pub async fn record_keys_done<S: AuthStore>(
         })
         .await
         .map_err(|error| internal::<S>(&error))
+}
+
+/// A change of the system to the setting `backups.encrypted`: its subject and its event.
+fn system_change(
+    ids: &mut impl IdSource,
+    changes: Vec<FieldChange>,
+    now: Timestamp,
+) -> Result<(EntityRef, DomainEvent), AppError> {
+    let entity = fixed_entity(RecordKind::Setting, BACKUPS_ENCRYPTED.definition().key())?;
+    let event = DomainEvent {
+        id: EventId::generate(ids).map_err(|error| AppError::Internal(error.to_string()))?,
+        time: now,
+        actor: Actor::System,
+        channel: Channel::System,
+        entity: entity.clone(),
+        changes,
+        reason: None,
+        run: None,
+    };
+    Ok((entity, event))
+}
+
+/// Keeps backups encrypted after a restore brought back settings that do not encrypt them (an
+/// older backup, or one from before migration 88, which leaves an existing installation *off*): a
+/// restore never makes backups less protected (SEC-20). Switching it off stays a person's act on
+/// its own route ([`change_backup_encryption`]). A change of the system, with its event and its
+/// line in the security log. Returns whether it changed the setting.
+///
+/// # Errors
+/// When the event cannot be made, or the store fails.
+pub async fn keep_backups_encrypted<S: AuthStore>(
+    store: &S,
+    ids: &mut impl IdSource,
+    now: Timestamp,
+) -> Result<bool, AppError> {
+    let failed = |error: S::Error| internal::<S>(&error);
+    if backup_form_of(store).await.map_err(failed)? == BackupForm::Encrypted {
+        return Ok(false);
+    }
+    let version = store.backup_encryption_version().await.map_err(failed)?;
+    let (entity, event) = system_change(
+        ids,
+        vec![
+            FieldChange {
+                field: field_of(BACKUPS_ENCRYPTED.definition().key()),
+                before: Some(json!(false)),
+                after: Some(json!(true)),
+            },
+            counted_up(version),
+        ],
+        now,
+    )?;
+    let value = SettingValue::Bool(true);
+    store
+        .record_change(&event, move |transaction| {
+            Box::pin(async move {
+                S::put_setting_value(
+                    transaction,
+                    Scope::Organization,
+                    BACKUPS_ENCRYPTED.definition(),
+                    &value,
+                    now,
+                    None,
+                )
+                .await?;
+                // Nobody else changes it while the server is stopped for the restore.
+                S::count_backup_encryption_up(transaction, Version::new(version)).await?;
+                Ok(())
+            })
+        })
+        .await
+        .map_err(failed)?;
+    store
+        .append_security_log(&SecurityEvent {
+            time: now,
+            person: None,
+            action: SecurityAction::BackupEncryptionChanged,
+            subject: Some(entity),
+            network: None,
+        })
+        .await
+        .map_err(failed)?;
+    Ok(true)
 }

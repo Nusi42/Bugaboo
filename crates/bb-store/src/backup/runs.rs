@@ -3,6 +3,7 @@
 //! `bb_app::backups::record_backup_run`, writes each with its domain event and its line in the
 //! security log (ADR-0046, decisions 3 and 4).
 
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::key_export::ENCRYPTION_MIGRATION;
 use bb_core::backup::name::BackupName;
 use bb_core::backup::run::{BackupEvent, BackupMaker, BackupRun};
@@ -19,7 +20,7 @@ use crate::db::{Database, Row, StoredId as _, Transaction, to_micros};
 use crate::error::StoreError;
 use crate::locks::LockClass;
 use crate::schema::{BackupRunRow as Columns, KeyExportRow};
-use crate::settings::{count_policy_version_up, policy_version};
+use crate::settings::{Scopes, count_policy_version_up, policy_version};
 
 const COLUMNS: [Columns; 10] = [
     Columns::Id,
@@ -105,6 +106,57 @@ impl Database {
             .await?
             .iter()
             .any(|record| record.version == ENCRYPTION_MIGRATION))
+    }
+
+    /// Forgets every export of the master keys: `bugaboo keys import` put another master key in
+    /// place, which was not exported from here although its ID may be the same. A database of
+    /// before migration 88 has none.
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    pub async fn forget_key_exports(&self) -> Result<(), StoreError> {
+        if !self.asks_about_encryption().await? {
+            return Ok(());
+        }
+        let mut delete = Query::delete();
+        delete.from_table(KeyExportRow::Table);
+        self.execute(&delete).await.map(|_| ())
+    }
+
+    /// Writes down an export of the master key `key` without its event and its line in the security
+    /// log: the tests of `bugaboo keys import` need one in a database that holds nothing else.
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    #[cfg(any(test, feature = "testing"))]
+    pub async fn put_key_export_alone(
+        &self,
+        key: &TechnicalName,
+        at: Timestamp,
+    ) -> Result<(), StoreError> {
+        use bb_app::backups::BackupStore as _;
+        let mut transaction = self.begin().await?;
+        AuthStorage::put_key_export(&mut transaction, key, at).await?;
+        transaction.commit().await
+    }
+
+    /// The form the stored setting `backups.encrypted` gives a backup, read without the keys (the
+    /// settings are not encrypted): `None` for a database whose people were never asked
+    /// ([`Self::asks_about_encryption`]).
+    ///
+    /// # Errors
+    /// Fails when the database fails.
+    pub async fn stored_backup_form(&self) -> Result<Option<BackupForm>, StoreError> {
+        if !self.asks_about_encryption().await? {
+            return Ok(None);
+        }
+        let layers = self
+            .setting_layers(&Scopes {
+                project: None,
+                person: None,
+            })
+            .await?;
+        Ok(Some(BackupForm::of_setting(layers.yes(&BACKUPS_ENCRYPTED))))
     }
 }
 

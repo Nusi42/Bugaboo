@@ -36,7 +36,8 @@ pub type WriteForm = Arc<dyn Fn(BackupForm) -> std::io::Result<()> + Send + Sync
 pub struct FolderBackups {
     database: Database,
     /// Where everything but the folder of the backups is; the folder comes from `folder_of`, and
-    /// the form from whoever asks for a backup.
+    /// the form from whoever asks for a backup. Its `folder` is the backups folder of the data
+    /// folder, where a backup works and what [`BackupFiles::remove_leftovers`] clears first.
     places: BackupPlaces,
     folder_of: FolderOf,
     write_form: WriteForm,
@@ -81,7 +82,7 @@ impl FolderBackups {
 
 /// Every backup of an installation with its file, newest first: those in `of_the_settings`, the
 /// folder new backups go into, and those in `of_the_data_folder`, its backups folder, each file
-/// once when the two are one folder. Blocking.
+/// once when the two are one folder. A folder that is not there holds none. Blocking.
 ///
 /// # Errors
 /// Fails when one of the folders cannot be read.
@@ -89,14 +90,22 @@ pub fn backups_of(
     of_the_settings: &Path,
     of_the_data_folder: &Path,
 ) -> Result<Vec<(BackupFile, PathBuf)>, StoreError> {
-    let mut folders = vec![(BackupFolder::OfTheSettings, of_the_settings)];
-    if of_the_settings.canonicalize().map_err(io)?
-        != of_the_data_folder.canonicalize().map_err(io)?
-    {
-        folders.push((BackupFolder::OfTheDataFolder, of_the_data_folder));
+    let mut folders = Vec::new();
+    for (folder, path) in [
+        (BackupFolder::OfTheSettings, of_the_settings),
+        (BackupFolder::OfTheDataFolder, of_the_data_folder),
+    ] {
+        let found = match path.canonicalize() {
+            Ok(found) => found,
+            Err(error) if error.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(error) => return Err(io(error)),
+        };
+        if !folders.iter().any(|(_, _, seen)| *seen == found) {
+            folders.push((folder, path, found));
+        }
     }
     let mut found = Vec::new();
-    for (folder, path) in folders {
+    for (folder, path, _) in folders {
         let files = backups_in(path)?.into_iter();
         found.extend(files.map(|(name, path, size)| (BackupFile { name, size, folder }, path)));
     }
@@ -145,11 +154,10 @@ impl BackupFiles for FolderBackups {
         Box::pin(async move {
             let places = BackupPlaces {
                 folder: self.folder(folder).await?,
-                form,
                 ..self.places.clone()
             };
             // Boxed: the backup holds the state of the copy across many awaits.
-            let made = Box::pin(self.database.create_backup(&places, purpose, now));
+            let made = Box::pin(self.database.create_backup(&places, form, purpose, now));
             let made = match keep {
                 // Stopped (dropped, and with it its work folder) when another worker holds the
                 // job now.

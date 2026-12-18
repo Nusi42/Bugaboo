@@ -34,7 +34,7 @@ use serde_json::{Value, json};
 
 pub use encryption::{
     BackupEncryption, ChangeBackupEncryption, KeysDone, backup_form_of, change_backup_encryption,
-    record_keys_done,
+    keep_backups_encrypted, record_keys_done,
 };
 pub use ports::{
     BackupFile, BackupFiles, BackupFolder, BackupStore, KeepLease, NoBackupFiles, StoredFileCopies,

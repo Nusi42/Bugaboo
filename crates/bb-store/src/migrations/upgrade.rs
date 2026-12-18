@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::run::BackupMaker;
 use jiff::Timestamp;
 
@@ -108,10 +109,12 @@ impl Database {
     pub async fn upgrade(
         &self,
         places: &BackupPlaces,
+        form: BackupForm,
         now: Timestamp,
         before_migrating: impl FnOnce(&CreatedBackup) -> std::io::Result<()> + Send,
     ) -> Result<Upgrade, UpgradeError> {
-        self.upgrade_with(ALL, places, now, before_migrating).await
+        self.upgrade_with(ALL, places, form, now, before_migrating)
+            .await
     }
 
     /// [`Database::upgrade`] with the migrations `list`: the program's, or those of a test.
@@ -119,6 +122,7 @@ impl Database {
         &self,
         list: &[Definition],
         places: &BackupPlaces,
+        form: BackupForm,
         now: Timestamp,
         before_migrating: impl FnOnce(&CreatedBackup) -> std::io::Result<()> + Send,
     ) -> Result<Upgrade, UpgradeError> {
@@ -131,7 +135,7 @@ impl Database {
                 .map_err(UpgradeError::NotStarted),
             Due::Some => {
                 let backup = self
-                    .create_backup(places, BackupMaker::Upgrade.purpose(), now)
+                    .create_backup(places, form, BackupMaker::Upgrade.purpose(), now)
                     .await
                     .map_err(UpgradeError::BackupFailed)?;
                 tracing::info!("backup created before the upgrade");

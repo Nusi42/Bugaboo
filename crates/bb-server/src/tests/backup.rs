@@ -8,6 +8,7 @@ use super::super::files::tests::{add_file, installation_in_s3, objects_in, opene
 use super::super::secrets::tests::installation;
 use super::super::secrets::{export_keys, import_keys};
 use bb_app::files::FileStore as _;
+use bb_core::backup::form::BackupForm;
 use bb_core::backup::name::Purpose;
 use bb_core::files::FileStoreKind;
 use bb_testing::s3::FakeS3;
@@ -457,7 +458,8 @@ async fn sec_20_the_command_line_makes_a_backup_in_the_form_of_the_setting() -> 
     assert_eq!(key_needed(&open)?, None);
 
     // A restore takes the open one; the backup of the present it makes first is encrypted, as the
-    // file says, and afterwards the file says what the restored setting says.
+    // file says. The restored setting says *not encrypted*: a restore never lowers the protection,
+    // so backups stay encrypted, in the setting and in the file.
     restore(&restore_args(&store, &open)).await?;
     let before: Vec<_> = backups_in(&data.backups())?
         .into_iter()
@@ -467,8 +469,105 @@ async fn sec_20_the_command_line_makes_a_backup_in_the_form_of_the_setting() -> 
         return Err(format!("one more backup was expected: {before:?}").into());
     };
     assert!(key_needed(before)?.is_some());
-    assert_eq!(backup_form::remembered(&data), Some(BackupForm::Open));
+    assert_eq!(backup_form::remembered(&data), Some(BackupForm::Encrypted));
+    let database = opened(&store).await?.1.database;
+    assert_eq!(
+        database.stored_backup_form().await?,
+        Some(BackupForm::Encrypted)
+    );
+    database.close().await;
     // And the encrypted one is taken as well.
     restore(&restore_args(&store, before)).await?;
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_the_backup_before_an_upgrade_takes_the_stricter_of_the_file_and_the_setting()
+-> TestResult {
+    let folder = tempfile::tempdir()?;
+    let (store, data) = installation(folder.path()).await?;
+    let database = opened(&store).await?.1.database;
+    let key = bb_core::settings::BACKUPS_ENCRYPTED.definition().key();
+    // Another server with a data folder of its own switched it on in the shared database; this
+    // folder still says *not encrypted*.
+    backup_form::remember(&data, BackupForm::Open)?;
+    assert_eq!(
+        backup_form::without_settings(&data, &database).await,
+        BackupForm::Encrypted
+    );
+    put_setting(
+        &database,
+        Timestamp::now(),
+        key,
+        bb_core::settings::SettingValue::Bool(false),
+    )
+    .await?;
+    assert_eq!(
+        backup_form::without_settings(&data, &database).await,
+        BackupForm::Open
+    );
+    // And the other way round: the file asks for more than the setting.
+    backup_form::remember(&data, BackupForm::Encrypted)?;
+    assert_eq!(
+        backup_form::without_settings(&data, &database).await,
+        BackupForm::Encrypted
+    );
+    database.close().await;
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_listing_backups_makes_no_folder() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    let (store, data) = installation(folder.path()).await?;
+    let named = folder.path().join("named-but-not-there");
+    name_backups_folder(&store, &named).await?;
+    let given = folder.path().join("given-but-not-there");
+    for to in [None, Some(given.clone())] {
+        backup(&BackupArgs {
+            command: Some(BackupCommand::List),
+            to,
+            ..backup_args(&store)
+        })
+        .await?;
+    }
+    assert!(!named.exists());
+    assert!(!given.exists());
+    assert!(data.backups().exists());
+    Ok(())
+}
+
+#[tokio::test]
+async fn sec_20_keys_import_of_another_master_key_forgets_the_exports() -> TestResult {
+    use bb_app::backups::BackupStore as _;
+    let folder = tempfile::tempdir()?;
+    // A database that holds nothing the keys protect, with an export written down.
+    let data = DataFolder::prepare(&folder.path().join("data"))?;
+    let keys = KeyRing::open_or_create(&data.keys())?;
+    let database = bb_store::Database::connect_file(&data.database_file()).await?;
+    database.migrate(Timestamp::now()).await?;
+    assert!(!database.holds_key_bound_data().await?);
+    let newest = keys.newest()?;
+    database
+        .put_key_export_alone(newest.id(), Timestamp::now())
+        .await?;
+    database.close().await;
+    let store = StoreArgs {
+        data_dir: Some(data.root().to_string_lossy().into_owned()),
+        ..StoreArgs::default()
+    };
+    let other = tempfile::tempdir()?;
+    let others = foreign_keys(other.path()).await?;
+    import_keys(&store, &others).await?;
+    // The imported key has the same ID, and was not exported from here.
+    let (_, opened) = open(&store, "keys import", None).await?;
+    assert_eq!(opened.keys.newest()?.id(), newest.id());
+    assert_eq!(
+        std::fs::read(data.keys().join(bb_store::MASTER_KEY_FILE))?,
+        std::fs::read(others.join(bb_store::MASTER_KEY_FILE))?
+    );
+    let storage = AuthStorage::new(opened.database, opened.keys, opened.seal);
+    assert_eq!(storage.newest_key_exported_at().await?, None);
+    storage.database().clone().close().await;
     Ok(())
 }

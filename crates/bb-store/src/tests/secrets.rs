@@ -313,3 +313,42 @@ async fn sec_16_missing_keys_stop_the_start_when_the_database_needs_them() -> Te
     })
     .await
 }
+
+/// A stored secret as Bugaboo 0.7.0 wrote it, before the wrapping of keys was shared with the
+/// backups: the master key `k1` is 32 bytes of 7, the key of the secret 32 bytes of 9, the nonce
+/// of the value 24 bytes of 1 and the nonce of the wrapping 24 bytes of 2. The bytes were made
+/// once by the sealing of that version.
+const WRAPPED_BY_0_7_0: &str = "d3b809f581943e8e4f3e6c8838bd1efa4fbc1203034a992cb2987665d53473da8b87f9bee9a9d0e7bc3577fcb3d007f4";
+const SEALED_BY_0_7_0: &str = "c5042cd9e452674f21738b79f427c740f51c017d640ad599bd4e041d";
+
+#[test]
+fn sec_16_a_secret_stored_by_0_7_0_still_opens() -> TestResult {
+    let folder = tempfile::tempdir()?;
+    KeyRing::open_or_create(folder.path())?;
+    std::fs::write(
+        folder.path().join(crate::keys::MASTER_KEY_FILE),
+        format!("k1 {}\n", "07".repeat(32)),
+    )?;
+    let ring = KeyRing::open(folder.path(), OpenMode::ExistingOnly)?;
+    let secret = StoredSecret {
+        name: name("mail.password"),
+        key_id: name("k1"),
+        wrapped_key: bb_core::hex::decode::<48>(WRAPPED_BY_0_7_0)
+            .ok_or("not hexadecimal")?
+            .to_vec(),
+        wrapped_nonce: vec![2; 24],
+        nonce: vec![1; 24],
+        ciphertext: bb_core::hex::decode::<28>(SEALED_BY_0_7_0)
+            .ok_or("not hexadecimal")?
+            .to_vec(),
+        updated_at: at(1),
+    };
+    assert_eq!(value_of(&ring, &secret)?.as_slice(), b"hunter2-mail");
+    // Under another name it opens nothing: the name is part of what the wrapping authenticates.
+    let moved = StoredSecret {
+        name: name("ai.key"),
+        ..secret
+    };
+    assert!(value_of(&ring, &moved).is_err());
+    Ok(())
+}

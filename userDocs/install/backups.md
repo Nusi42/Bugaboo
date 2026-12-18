@@ -23,7 +23,7 @@ A new installation encrypts every backup. Only a short start of the file can be 
 
 Backups from before stay as they are. A restore takes both kinds.
 
-**A new master key.** `bugaboo rotate-key` makes a new master key for the backups from now on, so export the keys again afterwards. The old keys stay in the key file as long as a backup may need them. To give one up, run `bugaboo keys drop <key>`: it names the backups it finds that need the key and changes nothing yet. With `--confirm` it gives the key up, and nobody can open those backups any more, nor copies of them that lie somewhere else.
+**A new master key.** `bugaboo rotate-key` makes a new master key for the backups from now on, so export the keys again afterwards. The old keys stay in the key file as long as a backup may need them. A backup that is not encrypted needs the old keys too, for the passwords and keys stored in it. To give one up, run `bugaboo keys drop <key>`: it names the backups it finds that need the key and changes nothing yet. With `--confirm` it gives the key up, and nobody can open those backups any more, nor copies of them that lie somewhere else.
 
 **Before an upgrade**, Bugaboo creates a backup in the same way as the others. When backups are encrypted and the key files are missing, the upgrade stops before it changes anything. Put the key files back with `bugaboo keys import <folder>`, then start Bugaboo again.
 
@@ -34,6 +34,8 @@ The file is called `bugaboo-<moment>-<version>.backup`, for example `bugaboo-202
 Backups go into the `backups` folder of the data folder. An administrator can name another folder in *Organization settings › System › Backups* (*Folder of the backups*), and `bugaboo backup --to <folder>` puts one backup somewhere else. The folder must be one that only the account that runs Bugaboo can open: Bugaboo refuses a folder that other accounts can open. The folder of the settings must also be on a disk of the server itself: Bugaboo refuses a shared folder of another computer (`\\server\share`, `//server/share`, or a drive letter or a mount that leads to one, where the system tells), when it is saved and when a backup runs, because the server would sign in to the other computer with its own account and copy the whole database there. To keep backups on another computer, copy them there, or run `bugaboo backup --to <folder>` on the server, which is your choice as the person who runs the server. A change of the folder, like every setting of backups, is in the security log.
 
 Backups are as private as the data folder. Copy them to another disk or computer as well, so a broken disk does not take the data and the backups together.
+
+**While a backup is created**, Bugaboo copies the database, the attached files and the replay list into a work folder in the `backups` folder of the data folder, unencrypted, and deletes it when the backup is done. Only there, beside the data itself, is data unencrypted on the disk while a backup or a restore runs. The folder of the backups only gets the finished file, which is written as `<name>.partial` until it is whole: encrypted, when backups are encrypted. If the server stops in the middle, at most that file is left there; it is not listed, and the next backup into that folder deletes it.
 
 ## Backups every day
 
@@ -83,7 +85,7 @@ The restore:
 - creates a backup of what is there now, so you can go back to it the same way;
 - puts the data and the files back, and brings an older backup up to this version of Bugaboo;
 - signs everybody out;
-- takes the settings of the backup, also whether backups are encrypted: when an older backup switches that off, the restore says so;
+- takes the settings of the backup, but never makes backups less protected: when backups were encrypted before and the backup says they are not (an older backup, or one of Bugaboo 0.7 or older), they stay encrypted, the restore says so, and the security log names the change. Only an administrator can switch the encryption off, on the *Backups* page;
 - does again what the replay list says (see below);
 - checks the security log, writes into it what was restored and which entries are gone, and starts its anchor again from the restored log, so the status page stays green.
 
@@ -104,4 +106,4 @@ Some things must stay done even after a restore of an older backup: a person who
 
 ## How much room a backup takes
 
-A backup is about as big as the database and the attached files together, encrypted or not. While the built-in database is copied, the file it writes its newest changes into grows by the changes saved during the copy, and shrinks again after it.
+A backup is about as big as the database and the attached files together, encrypted or not. While it is created, the work folder in the data folder needs about as much room again. While the built-in database is copied, the file it writes its newest changes into grows by the changes saved during the copy, and shrinks again after it.

@@ -46,7 +46,7 @@ async fn ops_06_an_upgrade_makes_a_backup_before_the_first_migration() -> TestRe
         database.migrate_up_to(older, at(0)).await?;
         save(&database, 1).await?;
         let Upgrade::Upgraded { backup, migrations } = database
-            .upgrade(&installation.places, at(10), unmarked())
+            .upgrade(&installation.places, installation.form, at(10), unmarked())
             .await
             .map_err(|error| format!("{error:?}"))?
         else {
@@ -79,7 +79,7 @@ async fn ops_06_no_backup_is_made_when_no_migration_is_due() -> TestResult {
         let database = installation.open_unchecked().await?;
         // A new database gets every migration and needs no backup.
         let first = database
-            .upgrade(&installation.places, at(0), unmarked())
+            .upgrade(&installation.places, installation.form, at(0), unmarked())
             .await
             .map_err(|error| format!("{error:?}"))?;
         assert!(
@@ -88,7 +88,7 @@ async fn ops_06_no_backup_is_made_when_no_migration_is_due() -> TestResult {
         );
         // A database that has every migration gets nothing.
         let again = database
-            .upgrade(&installation.places, at(1), unmarked())
+            .upgrade(&installation.places, installation.form, at(1), unmarked())
             .await
             .map_err(|error| format!("{error:?}"))?;
         assert!(matches!(again, Upgrade::Current), "{again:?}");
@@ -117,7 +117,13 @@ async fn ops_06_a_failed_migration_restores_the_backup_and_stops_in_plain_words(
         let Err(UpgradeError::MigrationFailed {
             backup, put_back, ..
         }) = database
-            .upgrade_with(&program, &installation.places, at(10), unmarked())
+            .upgrade_with(
+                &program,
+                &installation.places,
+                installation.form,
+                at(10),
+                unmarked(),
+            )
             .await
         else {
             return Err("the failing migration did not stop the upgrade".into());
@@ -158,7 +164,9 @@ async fn ops_06_a_backup_that_fails_stops_the_start_before_any_migration() -> Te
         let mut places = installation.places.clone();
         places.folder = installation.places.folder.join("not-a-folder");
         std::fs::write(&places.folder, "a file")?;
-        let result = database.upgrade(&places, at(10), unmarked()).await;
+        let result = database
+            .upgrade(&places, installation.form, at(10), unmarked())
+            .await;
         assert!(
             matches!(result, Err(UpgradeError::BackupFailed(_))),
             "{result:?}"
@@ -183,7 +191,7 @@ async fn ops_06_an_upgrade_is_written_down_after_the_backup_and_before_the_first
         // What cannot be written down stops the start before any migration.
         let mut first = None;
         let result = database
-            .upgrade(&installation.places, at(10), |backup| {
+            .upgrade(&installation.places, installation.form, at(10), |backup| {
                 first = Some(backup.path.clone());
                 Err(std::io::ErrorKind::PermissionDenied.into())
             })
@@ -200,7 +208,7 @@ async fn ops_06_an_upgrade_is_written_down_after_the_backup_and_before_the_first
         // Written down once, with the backup that is there, and then the migrations run.
         let mut written = Vec::new();
         let upgraded = database
-            .upgrade(&installation.places, at(20), |backup| {
+            .upgrade(&installation.places, installation.form, at(20), |backup| {
                 written.push(backup.path.clone());
                 Ok(())
             })
@@ -223,7 +231,7 @@ async fn ops_06_a_newer_database_is_refused_with_its_version() -> TestResult {
         let database = installation.open().await?;
         database.record_newer_migration(at(1)).await?;
         let result = database
-            .upgrade(&installation.places, at(10), unmarked())
+            .upgrade(&installation.places, installation.form, at(10), unmarked())
             .await;
         assert!(
             matches!(
@@ -249,13 +257,13 @@ async fn ops_06_a_database_with_a_gap_in_its_migrations_is_migrated_and_one_with
         // A newer migration came first (as one given out beside another may).
         let newer_first = program_with(&[CHANGES_NOTHING]);
         database
-            .upgrade_with(&newer_first, &installation.places, at(1), unmarked())
+            .upgrade_with(&newer_first, &installation.places, installation.form, at(1), unmarked())
             .await
             .map_err(|error| format!("{error:?}"))?;
         // Its newest is the program's newest, but one is missing: it is due, by the set.
         let program = program_with(&[CHANGES_SAVED, CHANGES_NOTHING]);
         let upgraded = database
-            .upgrade_with(&program, &installation.places, at(2), unmarked())
+            .upgrade_with(&program, &installation.places, installation.form, at(2), unmarked())
             .await
             .map_err(|error| format!("{error:?}"))?;
         assert!(
@@ -265,7 +273,7 @@ async fn ops_06_a_database_with_a_gap_in_its_migrations_is_migrated_and_one_with
         // A program that lacks a migration the database has, older than its own newest, refuses it.
         let backups_before = backups(&installation)?.len();
         let result = database
-            .upgrade_with(&newer_first, &installation.places, at(3), unmarked())
+            .upgrade_with(&newer_first, &installation.places, installation.form, at(3), unmarked())
             .await;
         assert!(
             matches!(

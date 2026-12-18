@@ -28,6 +28,15 @@ impl BackupForm {
         }
     }
 
+    /// The stricter of the two: *encrypted* when either is.
+    #[must_use]
+    pub const fn stricter(self, other: Self) -> Self {
+        match (self, other) {
+            (Self::Open, Self::Open) => Self::Open,
+            _ => Self::Encrypted,
+        }
+    }
+
     /// What the file in the data folder holds for this form.
     #[must_use]
     pub const fn word(self) -> &'static str {
@@ -53,6 +62,15 @@ impl BackupForm {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn sec_20_the_stricter_form_is_encrypted_when_either_is() {
+        use BackupForm::{Encrypted, Open};
+        assert_eq!(Open.stricter(Open), Open);
+        for (one, other) in [(Encrypted, Open), (Open, Encrypted), (Encrypted, Encrypted)] {
+            assert_eq!(one.stricter(other), Encrypted);
+        }
+    }
 
     #[test]
     fn sec_20_only_the_whole_word_says_that_backups_are_not_encrypted() {

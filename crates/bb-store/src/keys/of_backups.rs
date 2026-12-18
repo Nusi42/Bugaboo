@@ -1,13 +1,15 @@
-//! Which master keys ever wrapped the key of an encrypted backup (SEC-20, ADR-0046, amendment
-//! "backups are encrypted"). Such a key is never dropped by itself, because copies of the backup
-//! may lie where Bugaboo cannot look; only [`Database::drop_master_key`] drops it, when a person
-//! asks for that.
+//! Which master keys a backup may need (SEC-20, ADR-0046, amendment "backups are encrypted"): the
+//! one that wrapped the key of an encrypted backup, and those that wrapped the stored secrets in
+//! the copy of the database of any backup, encrypted or not. Such a key is never dropped by itself,
+//! because copies of the backup may lie where Bugaboo cannot look; only
+//! [`Database::drop_master_key`] drops it, when a person asks for that.
 //!
 //! The file `keys-of-backups.list` beside the key files names them, one ID in a line. It holds no
-//! key. A key is written there before the first byte of a backup is, so a program that is killed
-//! at any moment keeps a key too many, never one too few. When the file is missing (the keys were
-//! made by an older Bugaboo, or copied here with `bugaboo keys import`), nobody knows, and every
-//! key there is counts as one that wrapped a backup.
+//! key. The keys are written there before the first byte of the database is copied, so a program
+//! that is killed at any moment keeps a key too many, never one too few. When the file is missing
+//! (the keys were made by an older Bugaboo, or copied here with `bugaboo keys import`) or damaged,
+//! nobody knows, and every key there is counts as one a backup needs; the next backup or rotation
+//! writes the list again with all of them.
 //!
 //! Changes of the two files that could cross each other (a backup takes the newest key while a
 //! rotation retires it, in two programs) hold the lock of `keys-of-backups.lock`.
@@ -52,22 +54,39 @@ impl KeyRing {
         Ok(lock)
     }
 
-    /// The keys the list names, or `None` when there is no list.
+    /// The keys the list names, or `None` when there is no list or one that cannot be read as a
+    /// list (it is logged): then every key counts.
     fn listed(&self) -> Result<Option<Vec<TechnicalName>>, StoreError> {
         let Some(text) = read_file(&self.list())? else {
             return Ok(None);
         };
-        text.lines()
+        let read: Result<Vec<TechnicalName>, _> = text
+            .lines()
             .map(str::trim)
             .filter(|line| !line.is_empty())
-            .map(|id| {
-                TechnicalName::new(id).map_err(|_| StoreError::Secret(SecretProblem::BadKeyFile))
-            })
-            .collect::<Result<_, _>>()
-            .map(Some)
+            .map(TechnicalName::new)
+            .collect();
+        if read.is_err() {
+            tracing::warn!(
+                file = KEYS_OF_BACKUPS_FILE,
+                "the list of the keys of backups is damaged; every master key is kept"
+            );
+        }
+        Ok(read.ok())
     }
 
-    /// The IDs of the keys in the key file that wrapped a backup, or may have, oldest first.
+    /// The keys the list names, held: without a list, or with a damaged one, every key there is,
+    /// and the list is written again with all of them. Called while the lock is held.
+    fn listed_or_all(&self) -> Result<Vec<TechnicalName>, StoreError> {
+        if let Some(listed) = self.listed()? {
+            return Ok(listed);
+        }
+        let all = self.ids()?;
+        self.write_list(&all)?;
+        Ok(all)
+    }
+
+    /// The IDs of the keys in the key file that a backup needs, or may need, oldest first.
     ///
     /// # Errors
     /// Fails when a file of the keys cannot be read.
@@ -88,24 +107,25 @@ impl KeyRing {
         replace_file(&self.folder, KEYS_OF_BACKUPS_FILE, &text)
     }
 
-    /// The newest master key, to wrap the key of a backup with. The list names it, on the disk,
-    /// before this returns, so a rotation in this program or another keeps it from now on.
-    pub(crate) fn key_for_backup(&self) -> Result<MasterKey, StoreError> {
+    /// The newest master key, to wrap the key of a backup with, named in the list together with
+    /// `in_use` (the keys that wrap the stored secrets the backup copies) on the disk before this
+    /// returns, so a rotation in this program or another keeps them from now on. A key of `in_use`
+    /// that is not in the key file is not named.
+    pub(crate) fn keep_for_backup(
+        &self,
+        in_use: &[TechnicalName],
+    ) -> Result<MasterKey, StoreError> {
         let _held = self.hold()?;
         let newest = self.newest()?;
-        let listed = self.listed()?;
-        let named = listed
-            .as_ref()
-            .is_some_and(|listed| listed.contains(newest.id()));
-        if !named {
-            // Without a list, every key there is may have wrapped a backup: they are all named.
-            let mut ids = match listed {
-                Some(listed) => listed,
-                None => self.ids()?,
-            };
-            if !ids.contains(newest.id()) {
-                ids.push(newest.id().clone());
+        let present = self.ids()?;
+        let mut ids = self.listed_or_all()?;
+        let before = ids.len();
+        for id in in_use.iter().chain([newest.id()]) {
+            if present.contains(id) && !ids.contains(id) {
+                ids.push(id.clone());
             }
+        }
+        if ids.len() != before {
             self.write_list(&ids)?;
         }
         Ok(newest)
@@ -130,12 +150,12 @@ impl KeyRing {
     }
 
     /// Removes the keys that nothing uses any more and saves the file: never the newest, never one
-    /// of `in_use` (they wrap stored secrets), never one that wrapped a backup.
+    /// of `in_use` (they wrap stored secrets), never one a backup needs.
     pub(crate) fn retire_unused(&self, in_use: &[TechnicalName]) -> Result<(), StoreError> {
         let _held = self.hold()?;
         let keys = self.current()?;
         let newest = self.newest()?;
-        let of_backups = self.kept_for_backups()?;
+        let of_backups = self.listed_or_all()?;
         let kept: Vec<MasterKey> = keys
             .iter()
             .filter(|key| {

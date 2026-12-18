@@ -87,10 +87,24 @@ pub(crate) struct Installation {
     folder: tempfile::TempDir,
     place: Place,
     pub(crate) places: BackupPlaces,
+    /// Whether its backups are encrypted.
+    pub(crate) form: BackupForm,
     pub(crate) seal: LogSeal,
 }
 
 impl Installation {
+    /// A backup of `database` in the form of this installation.
+    pub(crate) async fn back_up(
+        &self,
+        database: &Database,
+        purpose: Purpose,
+        now: Timestamp,
+    ) -> Result<CreatedBackup, StoreError> {
+        database
+            .create_backup(&self.places, self.form, purpose, now)
+            .await
+    }
+
     pub(crate) fn new(db: &TestDatabase) -> Result<Self, Failure> {
         let folder = tempfile::tempdir()?;
         for name in ["keys", "logs", "backups", "files", "privacy"] {
@@ -107,6 +121,7 @@ impl Installation {
         let files = Arc::new(FolderFiles(folder.path().join("files")));
         let places = BackupPlaces {
             folder: folder.path().join("backups"),
+            work: folder.path().join("backups"),
             files,
             replay_list: folder.path().join("privacy").join("replay.list"),
             write_replay_list: Arc::new(|path: &Path, bytes: &[u8]| {
@@ -116,12 +131,12 @@ impl Installation {
                 std::fs::write(path, bytes)
             }),
             keys,
-            form: BackupForm::Open,
         };
         Ok(Self {
             folder,
             place,
             places,
+            form: BackupForm::Open,
             seal,
         })
     }
@@ -162,6 +177,7 @@ impl Installation {
                 archive,
                 target: &target,
                 places: &places,
+                form: self.form,
                 seal: &self.seal,
                 more_replay_lists: more,
                 now,
@@ -259,8 +275,8 @@ async fn ops_07_a_backup_made_while_people_save_restores_every_saved_change_up_t
             })
         };
         let before = last.load(Ordering::SeqCst);
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, Timestamp::now())
+        let backup = installation
+            .back_up(&database, Purpose::Regular, Timestamp::now())
             .await?;
         let after = last.load(Ordering::SeqCst);
         stop.store(true, Ordering::SeqCst);
@@ -289,54 +305,18 @@ async fn ops_07_a_backup_made_while_people_save_restores_every_saved_change_up_t
 }
 
 #[tokio::test]
-async fn ops_07_a_backup_holds_no_keys() -> TestResult {
-    each_database("ops_07_no_keys", async |db| {
-        let installation = Installation::new(db)?;
-        let database = installation.open().await?;
-        let storage = installation.storage(&database);
-        let name = bb_core::technical::TechnicalName::new("mail.password")?;
-        database
-            .put_secret(&installation.keys(), &name, b"hunter2-mail", at(1))
-            .await?;
-        let _ = storage;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(2))
-            .await?;
-        database.close().await;
-        let bytes = std::fs::read(&backup.path)?;
-        let keys = installation.folder.path().join("keys");
-        for entry in std::fs::read_dir(keys)? {
-            let key = std::fs::read_to_string(entry?.path())?;
-            for line in key.lines() {
-                let secret = line.rsplit(' ').next().unwrap_or(line);
-                assert!(
-                    !bytes
-                        .windows(secret.len())
-                        .any(|window| window == secret.as_bytes()),
-                    "a key is in the backup"
-                );
-            }
-        }
-        assert!(!bytes.windows(12).any(|window| window == b"hunter2-mail"));
-        assert!(!bytes.windows(5).any(|window| window == b"keys/"));
-        Ok(())
-    })
-    .await
-}
-
-#[tokio::test]
 async fn ops_07_a_damaged_or_newer_backup_is_refused_and_nothing_changes() -> TestResult {
     each_database("ops_07_refused", async |db| {
         let installation = Installation::new(db)?;
         let database = installation.open().await?;
         save(&database, 1).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         // A newer Bugaboo: a migration this program does not know.
         database.record_newer_migration(at(11)).await?;
-        let newer = database
-            .create_backup(&installation.places, Purpose::Regular, at(12))
+        let newer = installation
+            .back_up(&database, Purpose::Regular, at(12))
             .await?;
         save(&database, 2).await?;
         database.close().await;
@@ -394,8 +374,8 @@ async fn ops_07_a_restore_keeps_a_backup_of_the_present_first() -> TestResult {
         let installation = Installation::new(db)?;
         let database = installation.open().await?;
         save(&database, 1).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         save(&database, 2).await?;
         database.close().await;
@@ -438,8 +418,8 @@ async fn ops_07_a_restore_of_an_older_backup_runs_its_migrations() -> TestResult
         let older = crate::latest_version() - 1;
         database.migrate_up_to(older, at(0)).await?;
         save(&database, 1).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         database.migrate(at(11)).await?;
         database.close().await;
@@ -518,13 +498,13 @@ async fn ops_07_every_restore_signs_everybody_out() -> TestResult {
         let installation = Installation::new(db)?;
         let database = installation.open().await?;
         let storage = installation.storage(&database);
-        let backup_before = database
-            .create_backup(&installation.places, Purpose::Regular, at(5))
+        let backup_before = installation
+            .back_up(&database, Purpose::Regular, at(5))
             .await?;
         a_key(&storage, &mut ids()).await?;
         // A backup that holds the session, restored: the session ends all the same.
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         database.close().await;
         let report = installation
@@ -552,8 +532,8 @@ async fn sec_15_after_a_restore_the_log_verifies_and_names_what_is_gone() -> Tes
         let database = installation.open().await?;
         let storage = installation.storage(&database);
         storage.append_security_log(&signed_in(1)).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         for seconds in 11..14 {
             storage.append_security_log(&signed_in(seconds)).await?;
@@ -612,15 +592,15 @@ async fn ops_07_a_wrong_master_key_stops_the_restore_before_anything_is_replaced
         let database = installation.open().await?;
         save(&database, 1).await?;
         // A backup with no stored secret: the check value of the master key shows a foreign one.
-        let bare = database
-            .create_backup(&installation.places, Purpose::Regular, at(5))
+        let bare = installation
+            .back_up(&database, Purpose::Regular, at(5))
             .await?;
         let name = bb_core::technical::TechnicalName::new("mail.password")?;
         database
             .put_secret(&installation.keys(), &name, b"hunter2-mail", at(6))
             .await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         save(&database, 2).await?;
         database.close().await;
@@ -665,7 +645,7 @@ async fn ops_07_a_backup_another_installation_sealed_is_refused_before_anything_
         };
         let database = installation.open().await?;
         let foreign = database
-            .create_backup(&elsewhere, Purpose::Regular, at(10))
+            .create_backup(&elsewhere, installation.form, Purpose::Regular, at(10))
             .await?;
         save(&database, 2).await?;
         database.close().await;
@@ -700,8 +680,8 @@ async fn ops_07_two_backups_made_at_the_same_moment_take_two_names() -> TestResu
         let installation = Installation::new(db)?;
         let database = installation.open().await?;
         let (first, second) = tokio::join!(
-            database.create_backup(&installation.places, Purpose::Regular, at(10)),
-            database.create_backup(&installation.places, Purpose::Regular, at(10)),
+            installation.back_up(&database, Purpose::Regular, at(10)),
+            installation.back_up(&database, Purpose::Regular, at(10)),
         );
         let mut moments = [first?.file.name.moment, second?.file.name.moment];
         moments.sort_unstable();
@@ -781,3 +761,6 @@ mod large;
 
 #[path = "backup_secret.rs"]
 mod secret;
+
+#[path = "backup_keys.rs"]
+mod keys;

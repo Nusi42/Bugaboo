@@ -24,9 +24,9 @@ use std::sync::Arc;
 use bb_app::backups::StoredFileCopies;
 use bb_core::backup::DatabaseKind;
 use bb_core::backup::form::BackupForm;
-use bb_core::backup::manifest::{AppliedMigration, FORMAT, LogHead, Manifest};
+use bb_core::backup::manifest::{AppliedMigration, BackupProblem, FORMAT, LogHead, Manifest};
 use bb_core::backup::member::{self, MemberName};
-use bb_core::backup::name::{BackupName, EXTENSION, Purpose};
+use bb_core::backup::name::{BackupName, Purpose};
 use bb_core::backup::run::CreatedFile;
 use bb_core::hex;
 use bb_core::security_log::Digest;
@@ -34,7 +34,7 @@ use jiff::Timestamp;
 
 use crate::db::{Database, Dialect};
 use crate::error::StoreError;
-use crate::keys::KeyRing;
+use crate::keys::{KeyRing, MasterKey};
 
 pub use encrypted::key_needed;
 pub use folder::{Elsewhere, FolderBackups, FolderOf, RuntimePause, WriteForm, backups_of};
@@ -54,8 +54,14 @@ pub type ReplayWriter = Arc<dyn Fn(&Path, &[u8]) -> std::io::Result<()> + Send +
 #[derive(Clone)]
 pub struct BackupPlaces {
     /// The folder of the backups (`backups/` of the data folder, or the one an administrator
-    /// named). It must be the owner's only.
+    /// named). It must be the owner's only. Only the finished file goes there, written as
+    /// `<name>.partial` until it is whole: encrypted when the backup is (SEC-20).
     pub folder: PathBuf,
+    /// The folder in the data folder, on the disk of the live data, that a backup and a restore
+    /// work in (`backups/` of the data folder): the copy of the database, the stored files and the
+    /// replay list lie there unencrypted while they are worked on, and never in [`Self::folder`]
+    /// when that is another disk.
+    pub work: PathBuf,
     /// The stored files, wherever they lie.
     pub files: Arc<dyn StoredFileCopies>,
     /// The replay list of the data folder (ADR-0044, decision 8). A list that is not there is an
@@ -66,9 +72,6 @@ pub struct BackupPlaces {
     /// The keys of the installation: a backup carries a seal and the check values of its master
     /// keys, and a restore checks both before anything changes.
     pub keys: Arc<KeyRing>,
-    /// Whether a backup made here is encrypted (SEC-20). What cannot be encrypted fails; nothing
-    /// falls back to the other form.
-    pub form: BackupForm,
 }
 
 /// A backup that was created.
@@ -84,6 +87,11 @@ pub struct CreatedBackup {
 
 fn io(error: std::io::Error) -> StoreError {
     StoreError::Backup(error)
+}
+
+/// What a file that is no backup of Bugaboo, or cannot be read as one, is refused with.
+fn unreadable() -> StoreError {
+    StoreError::BackupRefused(BackupProblem::Unreadable)
 }
 
 /// The kind of database a dialect is, as a backup names it.
@@ -117,30 +125,93 @@ pub fn backups_in(folder: &Path) -> Result<Vec<(BackupName, PathBuf, u64)>, Stor
 /// How many seconds back a name is looked for when backups follow each other within a second.
 const NAME_TRIES: i64 = 60;
 
-/// Puts the finished archive `staged` into `folder` under the first name that is free at `moment`
-/// or a few seconds before: an earlier moment keeps the promise of the name (every change saved
-/// before it is in the backup), a later one would not. A backup made at the same moment beside
-/// this one (the command line beside the server) that takes a name first makes this one take the
-/// next (M9-F17).
-fn place_under_free_name(
-    staged: &Path,
+/// Runs `take` with the names that are free at `moment` or a few seconds before, until one is not
+/// taken: an earlier moment keeps the promise of the name (every change saved before it is in the
+/// backup), a later one would not. A backup made at the same moment beside this one (the command
+/// line beside the server) that takes a name first makes this one take the next (M9-F17).
+fn under_free_name<T>(
     folder: &Path,
     purpose: Purpose,
     moment: Timestamp,
-) -> Result<(BackupName, PathBuf), StoreError> {
+    mut take: impl FnMut(&BackupName, PathBuf) -> std::io::Result<T>,
+) -> Result<(BackupName, T), StoreError> {
     for back in 0..NAME_TRIES {
         let earlier = moment
             .checked_sub(jiff::SignedDuration::from_secs(back))
             .map_err(|_| StoreError::Corrupt("the moment of a backup"))?;
         let name = BackupName::new(purpose, earlier, VERSION);
         let target = folder.join(name.to_string());
-        match place_backup(staged, &target) {
-            Ok(()) => return Ok((name, target)),
+        match take(&name, target) {
+            Ok(taken) => return Ok((name, taken)),
             Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => {}
             Err(error) => return Err(io(error)),
         }
     }
     Err(io(std::io::ErrorKind::AlreadyExists.into()))
+}
+
+/// Puts the finished archive `staged` into `folder` under the first name that is free
+/// ([`under_free_name`]).
+fn place_under_free_name(
+    staged: &Path,
+    folder: &Path,
+    purpose: Purpose,
+    moment: Timestamp,
+) -> Result<(BackupName, PathBuf), StoreError> {
+    under_free_name(folder, purpose, moment, |_, target| {
+        place_backup(staged, &target).map(|()| target)
+    })
+}
+
+/// The new file `<name>.partial` in `folder` that a backup is written into, for the owner only and
+/// locked while it is written, so that [`remove_partials`] leaves it alone.
+fn new_partial(
+    folder: &Path,
+    purpose: Purpose,
+    moment: Timestamp,
+) -> Result<(PathBuf, std::fs::File), StoreError> {
+    let (_, taken) = under_free_name(folder, purpose, moment, |_, target| {
+        let partial = partial_of(&target);
+        let file = archive::create_private(&partial)?;
+        match file.try_lock() {
+            Ok(()) => Ok((partial, file)),
+            Err(error) => {
+                drop(file);
+                let _ = std::fs::remove_file(&partial);
+                Err(std::io::Error::other(error.to_string()))
+            }
+        }
+    })?;
+    Ok(taken)
+}
+
+/// Deletes from `folder` every `<name>.partial` that no backup holds: what a backup whose program
+/// was killed left there. Nothing in it can be read without the keys when the backup was
+/// encrypted, and none of it is listed; the next backup into the folder clears it away. A file
+/// that cannot be deleted is left for the next time.
+fn remove_partials(folder: &Path) {
+    let Ok(entries) = std::fs::read_dir(folder) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let ours = entry
+            .file_name()
+            .to_str()
+            .and_then(|name| name.strip_suffix(PARTIAL))
+            .and_then(BackupName::parse)
+            .is_some();
+        let path = entry.path();
+        let Ok(file) = std::fs::File::open(&path) else {
+            continue;
+        };
+        // Held: a backup writes it now, in this program or another.
+        if !ours || file.try_lock().is_err() {
+            continue;
+        }
+        if let Err(error) = std::fs::remove_file(&path) {
+            tracing::warn!(cause = %error, "a file left by a backup that never finished stays");
+        }
+    }
 }
 
 /// What a file being copied under a name of its own carries after that name, until it is renamed
@@ -160,7 +231,8 @@ fn place_backup(staged: &Path, target: &Path) -> std::io::Result<()> {
 
 /// Puts the file `staged` at `target`, which must not be there, and never shows it half written
 /// under that name: the one way Bugaboo places a new file that must not replace one (a backup, a
-/// copy of the key files, the setup code).
+/// copy of the key files, the setup code). A `staged` that is `<target>.partial` already is renamed
+/// instead of copied.
 ///
 /// `link` is tried first: a hard link fails when the name is taken, so two writers can never
 /// take one name. A drive without links (FAT32, exFAT, some network drives) makes it fail for
@@ -182,8 +254,13 @@ pub fn place_new(
         Err(error) if error.kind() != std::io::ErrorKind::AlreadyExists => {
             drop(create(target)?);
             let beside = partial_of(target);
-            let copied = copy_whole(staged, &beside, &create)
-                .and_then(|()| std::fs::rename(&beside, target));
+            // A backup is written into that file itself (`new_partial`): it is only renamed.
+            let copied = if staged == beside {
+                Ok(())
+            } else {
+                copy_whole(staged, &beside, &create)
+            }
+            .and_then(|()| std::fs::rename(&beside, target));
             if copied.is_err() {
                 let _ = std::fs::remove_file(&beside);
                 let _ = std::fs::remove_file(target);
@@ -267,25 +344,44 @@ pub fn remove_leftovers(folder: &Path) {
 
 impl Database {
     /// Creates a backup in `places.folder` while people go on working (ADR-0046, decisions 1 and
-    /// 2), encrypted or not as `places` say: the copy of the database, then the files it points to
+    /// 2), encrypted or not as `form` says: the copy of the database, then the files it points to
     /// (a file uploaded after the copy is not in it, so nothing in the backup points to a missing
-    /// file), and a copy of the replay list. No key goes in. The file appears whole or not at all.
-    /// The files are written on blocking threads, never on a worker of the runtime.
+    /// file), and a copy of the replay list. No key goes in. The work is done in `places.work`; the
+    /// folder of the backups gets only the archive, as `<name>.partial` until it is whole. The file
+    /// appears whole or not at all. The files are written on blocking threads, never on a worker of
+    /// the runtime.
+    ///
+    /// Before the first byte is copied, the master keys the backup needs are named in the list of
+    /// the keys of backups ([`KeyRing::keep_for_backup`]): the newest, which wraps the key of an
+    /// encrypted backup, and those that wrap the stored secrets the copy takes. After the copy they
+    /// are named again, for a rotation that ran while it was made. A rotation never drops them.
     ///
     /// # Errors
     /// Fails when the database or a file cannot be read or the backup cannot be written; nothing
-    /// is left behind then, nor when the future is dropped before it is done.
+    /// is left behind then, nor when the future is dropped before it is done. What cannot be
+    /// encrypted fails; nothing falls back to the other form.
     pub async fn create_backup(
         &self,
         places: &BackupPlaces,
+        form: BackupForm,
         purpose: Purpose,
         now: Timestamp,
     ) -> Result<CreatedBackup, StoreError> {
-        let near = places.folder.clone();
-        let work = work::blocking(move || WorkFolder::new(&near)).await?;
+        let newest = self.keep_keys_for_backup(&places.keys).await?;
+        let (near, target) = (places.work.clone(), places.folder.clone());
+        let work = work::blocking(move || {
+            remove_partials(&target);
+            WorkFolder::new(&near)
+        })
+        .await?;
         let made = {
             let _hold = OwnHold::of(&work);
-            self.create_in(&work, places, purpose, now).await
+            let wrapped_by = match form {
+                BackupForm::Encrypted => Some(newest),
+                BackupForm::Open => None,
+            };
+            self.create_in(&work, places, wrapped_by, purpose, now)
+                .await
         };
         // The folder goes with its last holder anyway; a failure to wait for that here is no
         // failure of the backup.
@@ -300,10 +396,19 @@ impl Database {
         made
     }
 
+    /// Names the newest master key and the keys of the stored secrets in the list of the keys of
+    /// backups, and returns the newest.
+    async fn keep_keys_for_backup(&self, keys: &Arc<KeyRing>) -> Result<MasterKey, StoreError> {
+        let in_use = self.key_ids_in_use().await?;
+        let keys = Arc::clone(keys);
+        work::blocking(move || keys.keep_for_backup(&in_use)).await
+    }
+
     async fn create_in(
         &self,
         work: &Arc<WorkFolder>,
         places: &BackupPlaces,
+        wrapped_by: Option<MasterKey>,
         purpose: Purpose,
         now: Timestamp,
     ) -> Result<CreatedBackup, StoreError> {
@@ -312,10 +417,19 @@ impl Database {
         let kind = kind_of(self.dialect());
         let copy = work.path().join(kind.member());
         let copied = self.copy_into(&copy, work).await?;
+        self.keep_keys_for_backup(&places.keys).await?;
         let stored = fetch_files(places, &copied.files, &work.path().join(FETCHED)).await;
         let (work, places) = (Arc::clone(work), places.clone());
-        work::blocking(move || archive_and_place(&work, &places, &copied, &stored, &name, kind))
-            .await
+        work::blocking(move || {
+            let made = Made {
+                copied: &copied,
+                stored: &stored,
+                name: &name,
+                kind,
+            };
+            archive_and_place(&work, &places, wrapped_by.as_ref(), &made)
+        })
+        .await
     }
 }
 
@@ -375,22 +489,70 @@ pub(super) fn files_below(folder: &Path) -> Result<Vec<(String, PathBuf)>, Store
     Ok(found)
 }
 
-/// The archive in the work folder `work`, while it is written and until it is placed.
-fn staged_archive(work: &Path) -> PathBuf {
-    work.join(format!("archive{EXTENSION}"))
+/// What a backup has made in its work folder before its archive is written.
+struct Made<'a> {
+    copied: &'a copy::Copied,
+    stored: &'a [(String, PathBuf)],
+    name: &'a BackupName,
+    kind: DatabaseKind,
 }
 
 /// The rest of a backup once its copy of the database is in `work`: the replay list and the files
-/// beside it, the archive with its manifest, and the archive moved into the folder of the backups.
-/// Blocking.
+/// beside it, then the archive with its manifest, written into `<name>.partial` in the folder of
+/// the backups (encrypted with a key that `wrapped_by` wraps, or open when there is none) and
+/// renamed onto its name once it is whole, while nobody can drop that key. Blocking.
 fn archive_and_place(
     work: &WorkFolder,
     places: &BackupPlaces,
-    copied: &copy::Copied,
-    stored: &[(String, PathBuf)],
-    name: &BackupName,
-    kind: DatabaseKind,
+    wrapped_by: Option<&MasterKey>,
+    made: &Made<'_>,
 ) -> Result<CreatedBackup, StoreError> {
+    let (sources, mut manifest) = sources_and_manifest(work, places, made)?;
+    let name = made.name;
+    let (partial, file) = new_partial(&places.folder, name.purpose, name.moment)?;
+    let written = archive::write_to(&file, &mut manifest, &sources, &places.keys, wrapped_by);
+    let place = || {
+        let (size, checksum) = written?;
+        if work.let_go() {
+            // Stopped while the archive was written: nobody records it, and a second backup may
+            // be under way for the same job.
+            return Err(io(std::io::Error::other("the backup was stopped")));
+        }
+        let put = || place_under_free_name(&partial, &places.folder, name.purpose, name.moment);
+        let named = match wrapped_by {
+            Some(master) => places.keys.while_kept(master.id(), put)?,
+            None => put()?,
+        };
+        Ok((named, size, checksum))
+    };
+    let outcome = place();
+    // The name holds the archive now (a link), or the file was renamed onto it; what is left under
+    // the name of the copy goes, as it goes after a failure.
+    drop(file);
+    if let Err(error) = std::fs::remove_file(&partial)
+        && error.kind() != std::io::ErrorKind::NotFound
+    {
+        tracing::warn!(cause = %error, "the copy of a backup stays beside it; the next backup deletes it");
+    }
+    let ((name, target), size, checksum) = outcome?;
+    Ok(CreatedBackup {
+        file: CreatedFile {
+            name,
+            size,
+            checksum,
+        },
+        path: target,
+        log_head: made.copied.log_head,
+    })
+}
+
+/// The members of a backup (the copy of the database, the replay list copied into `work` and the
+/// stored files) and its manifest, without their sizes and checksums yet.
+fn sources_and_manifest(
+    work: &WorkFolder,
+    places: &BackupPlaces,
+    made: &Made<'_>,
+) -> Result<(Vec<archive::Source>, Manifest), StoreError> {
     let member_name =
         |text: &str| MemberName::parse(text).map_err(|_| StoreError::Corrupt("a member"));
     let replay = work.path().join(member::REPLAY_LIST);
@@ -402,6 +564,7 @@ fn archive_and_place(
             other.map_err(io)?;
         }
     }
+    let (copied, kind, name) = (made.copied, made.kind, made.name);
     let mut sources = vec![
         archive::Source {
             name: member_name(kind.member())?,
@@ -414,7 +577,7 @@ fn archive_and_place(
             measured: None,
         },
     ];
-    for (path, source) in stored {
+    for (path, source) in made.stored {
         sources.push(archive::Source {
             name: MemberName::of_file(path)
                 .map_err(|_| StoreError::Corrupt("the path of a stored file"))?,
@@ -422,7 +585,7 @@ fn archive_and_place(
             measured: None,
         });
     }
-    let mut manifest = Manifest {
+    let manifest = Manifest {
         format: FORMAT,
         version: name.version.clone(),
         database: kind,
@@ -440,38 +603,7 @@ fn archive_and_place(
         keys: seal::key_checks(&places.keys)?,
         members: Vec::new(),
     };
-    let wrapped_by = match places.form {
-        BackupForm::Encrypted => Some(places.keys.key_for_backup()?),
-        BackupForm::Open => None,
-    };
-    let partial = staged_archive(work.path());
-    let (size, checksum) = archive::write(
-        &partial,
-        &mut manifest,
-        &sources,
-        &places.keys,
-        wrapped_by.as_ref(),
-    )?;
-    if work.let_go() {
-        // Stopped while the archive was written: nobody records it, and a second backup may be
-        // under way for the same job.
-        return Err(io(std::io::Error::other("the backup was stopped")));
-    }
-    let purpose = name.purpose;
-    let place = || place_under_free_name(&partial, &places.folder, purpose, name.moment);
-    let (name, target) = match &wrapped_by {
-        Some(master) => places.keys.while_kept(master.id(), place)?,
-        None => place()?,
-    };
-    Ok(CreatedBackup {
-        file: CreatedFile {
-            name,
-            size,
-            checksum,
-        },
-        path: target,
-        log_head: copied.log_head,
-    })
+    Ok((sources, manifest))
 }
 
 #[cfg(test)]

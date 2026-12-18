@@ -130,15 +130,16 @@ pub(crate) async fn bring_up_to_date(
         .map_err(|error| refused(error, &written))?;
     let up_to_date = if due == Due::Some {
         let form = backup_form::without_settings(data, database).await;
-        let keys = match backup_form::remembered(data) {
-            Some(BackupForm::Encrypted) => keys_of_encrypted_backups(data)?,
-            _ => open_keys(database, data).await?,
+        let keys = match form {
+            BackupForm::Encrypted => keys_of_encrypted_backups(data)?,
+            BackupForm::Open => open_keys(database, data).await?,
         };
         // The backup before the upgrade holds the files too, from the store the settings name.
         let files = open_files(settings, data, database, &keys).await?;
         let upgraded = database
             .upgrade(
-                &places(data, data.backups(), Arc::clone(&keys), files, form),
+                &places(data, data.backups(), Arc::clone(&keys), files),
+                form,
                 now,
                 |backup| begin_upgrade(&written, backup, data),
             )

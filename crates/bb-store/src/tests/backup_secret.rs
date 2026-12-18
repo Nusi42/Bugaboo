@@ -11,7 +11,7 @@ const MARK: &str = "a-sentence-only-the-organization-knows";
 /// An installation whose backups are encrypted, with two changes and the mark saved.
 async fn encrypted(db: &TestDatabase) -> Result<(Installation, Database), Failure> {
     let mut installation = Installation::new(db)?;
-    installation.places.form = BackupForm::Encrypted;
+    installation.form = BackupForm::Encrypted;
     let database = installation.open().await?;
     save(&database, 1).await?;
     let mut marked = event(&mut bb_app::context::SystemIds, 2);
@@ -41,8 +41,8 @@ async fn sec_20_an_encrypted_backup_restores_on_both_databases() -> TestResult {
         database
             .put_secret(&installation.keys(), &secret, b"hunter2-mail", at(3))
             .await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         assert_eq!(
             key_needed(&backup.path)?
@@ -83,8 +83,8 @@ async fn sec_20_an_encrypted_backup_restores_on_both_databases() -> TestResult {
 async fn sec_20_without_its_key_a_restore_names_the_key_and_changes_nothing() -> TestResult {
     each_database("sec_20_without_key", async |db| {
         let (installation, database) = encrypted(db).await?;
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         save(&database, 3).await?;
         database.close().await;
@@ -124,8 +124,8 @@ async fn sec_20_a_rotation_keeps_every_key_that_wrapped_a_backup() -> TestResult
         database
             .put_secret(&keys, &secret, b"hunter2-mail", at(3))
             .await?;
-        let first = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let first = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         for round in 11..14 {
             database.rotate_master_key(&keys, at(round)).await?;
@@ -167,8 +167,8 @@ async fn sec_20_nothing_readable_is_left_on_the_disk() -> TestResult {
     each_database("sec_20_nothing_readable", async |db| {
         let (installation, database) = encrypted(db).await?;
         let folder = installation.places.folder.clone();
-        let backup = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let backup = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         // One file, encrypted: the copy of the database went with its folder.
         assert_eq!(every_file(&folder)?.len(), 1);
@@ -182,7 +182,7 @@ async fn sec_20_nothing_readable_is_left_on_the_disk() -> TestResult {
         };
         assert!(
             database
-                .create_backup(&broken, Purpose::Regular, at(11))
+                .create_backup(&broken, installation.form, Purpose::Regular, at(11))
                 .await
                 .is_err()
         );
@@ -218,14 +218,14 @@ async fn sec_20_nothing_readable_is_left_on_the_disk() -> TestResult {
 async fn sec_20_a_backup_that_cannot_be_encrypted_is_not_made_at_all() -> TestResult {
     each_database("sec_20_no_fallback", async |db| {
         let (installation, database) = encrypted(db).await?;
-        let good = database
-            .create_backup(&installation.places, Purpose::Regular, at(10))
+        let good = installation
+            .back_up(&database, Purpose::Regular, at(10))
             .await?;
         // The key file is gone while the server runs.
         std::fs::remove_file(installation.folder.path().join("keys").join("master.key"))?;
         assert!(
-            database
-                .create_backup(&installation.places, Purpose::Regular, at(11))
+            installation
+                .back_up(&database, Purpose::Regular, at(11))
                 .await
                 .is_err()
         );

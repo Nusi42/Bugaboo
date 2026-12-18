@@ -16,7 +16,7 @@ use bb_store::{AuthStorage, SecretProblem, StoreError};
 use clap::Args;
 use jiff::Timestamp;
 
-use super::backup::folder_of_the_settings;
+use super::backup::folder_of_the_settings_as_it_is;
 use super::secrets::{command_line, open};
 use super::{StoreArgs, text};
 use crate::data_folder::{DataFolder, protect_key_files};
@@ -64,13 +64,15 @@ pub(super) async fn rotate_key(args: &StoreArgs) -> anyhow::Result<()> {
 }
 
 /// Every backup in the folder of the settings and in the data folder that the key `id` opens. A
-/// backup whose start cannot be read stops the command: it may need the key.
+/// backup whose start cannot be read stops the command: it may need the key. A folder that is not
+/// there holds none, and is not made.
 async fn needing(
     storage: &AuthStorage,
     data: &DataFolder,
     id: &TechnicalName,
 ) -> anyhow::Result<Vec<PathBuf>> {
-    let folder = folder_of_the_settings(data, backups_folder_of(storage).await?.as_deref())?;
+    let folder =
+        folder_of_the_settings_as_it_is(data, backups_folder_of(storage).await?.as_deref())?;
     let mut found = Vec::new();
     for (_, path) in backups_of(&folder, &data.backups())? {
         let needed = key_needed(&path)
