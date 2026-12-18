@@ -73,7 +73,8 @@ pub(crate) struct OrganizationAgentBody {
     name: String,
     /// What it is for, in a few words.
     purpose: String,
-    /// The ID of its role: one that the person asking could give to a person in each of the projects.
+    /// The ID of its role: one that the person asking could give to a person in each of the
+    /// projects.
     role: String,
     /// The IDs of the projects its role counts in, each with its sub-projects; at least one.
     projects: Vec<String>,

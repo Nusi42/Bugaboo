@@ -138,8 +138,13 @@ words! {
         AgentStopped => "agent.stopped",
         /// An administrator made an agent of the organization, with its role.
         OrganizationAgentCreated => "agent.organization_created",
-        /// An administrator changed an agent of the organization: what it may do, where, or a limit.
+        /// An administrator changed an agent of the organization: what it may do, where, or a
+        /// limit.
         OrganizationAgentChanged => "agent.organization_changed",
+        /// An administrator paused an agent of the organization.
+        OrganizationAgentPaused => "agent.organization_paused",
+        /// An administrator let an agent of the organization work again.
+        OrganizationAgentResumed => "agent.organization_resumed",
         /// An access key was turned away: it does not work, or it was used where no key may go.
         AccessKeyRefused => "access_key.refused",
         /// A project got another name.

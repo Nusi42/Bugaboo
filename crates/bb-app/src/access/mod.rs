@@ -123,13 +123,12 @@ impl Actor {
     /// was given (its hand-overs and standing rules). None for a person and for an agent of the
     /// organization, which is bound to no hand-over: its role in its projects decides (ADR-0029).
     pub(crate) fn agent_at_work(&self) -> Option<AgentId> {
-        self.agent()
-            .filter(|_| AgentOwner::of_account(self.person.id) != AgentOwner::Organization)
+        self.agent().filter(|_| !self.acts_for_the_organization())
     }
 
     /// Whether an agent of the organization is behind the request.
-    pub(crate) fn is_of_the_organization(&self) -> bool {
-        self.person.id.agent().is_some()
+    pub(crate) fn acts_for_the_organization(&self) -> bool {
+        AgentOwner::acts_for_the_organization(self.person.id)
     }
 
     /// What the credential is counted under: the grant of an app, the access key, or the person
@@ -549,12 +548,12 @@ impl<S: AuthStore> Ctx<'_, S> {
         context: PeopleContext,
         person: UserId,
     ) -> Result<PersonRef, AppError> {
-        let Some(found) = self.person_with_standing(person).await? else {
+        let Some(found) = self.account_with_standing(person).await? else {
             return Ok(PersonRef::Someone);
         };
         let name = &found.person.display_name;
         // An agent of the organization is no person: *Who sees people* does not hide its name.
-        if person.agent().is_some() {
+        if AgentOwner::acts_for_the_organization(person) {
             return Ok(PersonRef::Name {
                 id: person,
                 name: name.clone(),

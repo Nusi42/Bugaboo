@@ -46,7 +46,7 @@ use super::types::{
 };
 use crate::access::{Actor, CredentialSource, KeyInUse};
 use crate::agent_work::queue;
-use crate::agents::ensure_may_create_a_key_in;
+use crate::agents::ensure_may_give_what_it_holds_in;
 use crate::input::{clean_name, cursor_or_invalid};
 use crate::privacy::replay::taken_back_in;
 use crate::walk::{Walk, fill_past_hidden};
@@ -151,11 +151,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         let Some(agent) = agent else {
             return Ok((AgentOwner::Person(person), person));
         };
-        let responsible = self.owner_of_keys(person, agent).await?;
-        let account = responsible
-            .person()
-            .unwrap_or_else(|| UserId::of_agent(agent));
-        Ok((responsible, account))
+        let found = self.agent_whose_keys(person, agent).await?;
+        Ok((found.owner(), found.account()))
     }
 
     /// A person has at most `MOST_KEYS` keys.
@@ -197,11 +194,11 @@ impl<S: AuthStore> Ctx<'_, S> {
         {
             return Ok(None);
         }
-        // The key of an agent of the organization belongs to no person: it works with the account of
-        // the agent, whose state `agent_narrowing` asks.
+        // The key of an agent of the organization belongs to no person: it works with the account
+        // of the agent, whose state `agent_narrowing` asks.
         let owner = match AgentOwner::of_account(record.key.owner) {
             AgentOwner::Person(person) => self.active_person(person).await?,
-            AgentOwner::Organization => Box::pin(self.person_known(record.key.owner)).await?,
+            AgentOwner::Organization => Box::pin(self.account_known(record.key.owner)).await?,
         };
         let Some(owner) = owner else {
             return Ok(None);
@@ -349,8 +346,8 @@ fn clean_choice(
 /// A try at making the key: a new secret, the key made from `draft` with it, and the event that
 /// names what the key may do and when it runs out; never the secret or its hash. The public
 /// prefix is 8 symbols and unique, so two keys can (very rarely) draw the same one: the store
-/// refuses the second, and the key is made once more with a new secret. `maker` is who makes it: the
-/// owner of the key, or an administrator for an agent of the organization.
+/// refuses the second, and the key is made once more with a new secret. `maker` is who makes it:
+/// the owner of the key, or an administrator for an agent of the organization.
 pub(crate) fn a_try_at_the_key<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     draft: &AccessKeyRecord,
@@ -478,7 +475,7 @@ pub async fn create_access_key<S: AuthStore>(
             .record_change(&event, move |transaction| {
                 Box::pin(async move {
                     if let Some(agent) = agent {
-                        ensure_may_create_a_key_in::<S>(transaction, person, agent).await?;
+                        ensure_may_give_what_it_holds_in::<S>(transaction, person, agent).await?;
                     }
                     insert_key::<S>(transaction, &to_store, agent, renews).await?;
                     match notice {

@@ -29,7 +29,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             .ok_or(AppError::Refused(ErrorCode::NotFound))?;
         let own = match actor.agent() {
             Some(agent) => found.agent == Some(agent),
-            None if found.person.agent().is_some() => {
+            None if bb_core::agent::AgentOwner::acts_for_the_organization(found.person) => {
                 actor.key.is_none() && self.administers_agents(actor.person.id).await?
             }
             None => found.person == actor.person.id,

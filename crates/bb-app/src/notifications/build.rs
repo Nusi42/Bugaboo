@@ -622,7 +622,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         self.preload_layers(round, &everyone).await?;
         for hear in hears {
             // Nobody reads what an agent of the organization would be told.
-            if Some(hear.person) == by || hear.person.agent().is_some() {
+            if Some(hear.person) == by
+                || bb_core::agent::AgentOwner::acts_for_the_organization(hear.person)
+            {
                 continue;
             }
             // What the person wants is decided before their rights are looked at: most followers

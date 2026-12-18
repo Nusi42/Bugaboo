@@ -10,6 +10,7 @@ use bb_core::agent::{AgentState, MOST_PROJECTS_OF_AN_AGENT};
 use bb_core::event::{Actor, Channel};
 use bb_core::id::{AgentId, IssueId, ProjectId, RoleId, UserId};
 use bb_core::settings::{AGENTS_OF_THE_ORGANIZATION_ENABLED, Scope, SettingValue};
+use bb_core::sign_in::SecurityAction;
 use bb_policy::{Permission, StartingRole};
 
 use super::agents::{an_agent, key_of, list, refused};
@@ -257,6 +258,26 @@ async fn auth_08_an_administrator_pauses_resumes_and_stops_it() -> Outcome {
     assert!(projects(&world.ctx(), list(&given.key)).await.is_err());
     change_agent(&world.ctx(), to(AgentAction::Resume, 2)).await?;
     assert!(projects(&world.ctx(), list(&given.key)).await.is_ok());
+    // Pausing and resuming are written with who did it, and neither is a stop.
+    let logged: Vec<(SecurityAction, Option<UserId>)> = world
+        .store
+        .lock()
+        .log
+        .iter()
+        .filter(|entry| {
+            entry.subject.as_ref().map(|subject| subject.id) == Some(given.importer.id.into())
+        })
+        .map(|entry| (entry.action, entry.person))
+        .collect();
+    let admin = Some(world.admin.person.id);
+    assert_eq!(
+        logged,
+        vec![
+            (SecurityAction::OrganizationAgentCreated, admin),
+            (SecurityAction::OrganizationAgentPaused, admin),
+            (SecurityAction::OrganizationAgentResumed, admin),
+        ]
+    );
     // A team member may do none of it: the agent is not there for them.
     let team = member(
         world,
@@ -274,7 +295,16 @@ async fn auth_08_an_administrator_pauses_resumes_and_stops_it() -> Outcome {
     )
     .await;
     assert!(refused(&error.unwrap_err(), ErrorCode::NotFound));
-    let stopped = change_agent(&world.ctx(), to(AgentAction::Stop, 3))
+    // Whoever may pause it, but could not give its role, does not let it work again.
+    let settings = a_settings_person(world).await?;
+    let by_settings = |action, version| ChangeAgent {
+        session_token: settings.session_token.clone(),
+        ..to(action, version)
+    };
+    change_agent(&world.ctx(), by_settings(AgentAction::Pause, 3)).await?;
+    let error = change_agent(&world.ctx(), by_settings(AgentAction::Resume, 4)).await;
+    assert!(refused(&error.unwrap_err(), ErrorCode::TooMuch));
+    let stopped = change_agent(&world.ctx(), to(AgentAction::Stop, 4))
         .await?
         .into_value();
     assert_eq!(stopped.state, AgentState::Stopped);

@@ -5,9 +5,11 @@
 //! The rules that hold here:
 //! - only a person with *Change organization settings*, in a session, makes or changes one;
 //! - its role is held to the rule of a row of *Who has which role*: nobody gives it a role they
-//!   could not give to a person in the same projects (ADR-0025, decision 6), and whoever makes a key
-//!   of it must hold the role there too, because the key lets its holder do what the role allows;
-//! - putting it into a group is held to the rule of putting a person there.
+//!   could not give to a person in the same projects (ADR-0025, decision 6), and whoever makes a
+//!   key of it must hold the role there too, because the key lets its holder do what the role
+//!   allows;
+//! - putting it into a group is held to the rule of putting a person there, and so is whatever
+//!   lets it do more while it is in a group: a wider role, more projects, a key, a resume.
 
 use std::collections::BTreeSet;
 
@@ -18,8 +20,9 @@ use bb_core::agent::{
     MOST_CHANGES_OF_AN_IMPORT, MOST_GROUPS_OF_AN_AGENT, MOST_PROJECTS_OF_AN_AGENT,
 };
 use bb_core::event::{FieldChange, RecordKind};
-use bb_core::id::{AgentId, ProjectId, RoleId, UserId};
+use bb_core::id::{AgentId, GroupId, ProjectId, RoleId, UserId};
 use bb_core::sign_in::SecurityAction;
+use bb_policy::guards::Refusal;
 use bb_policy::{Authorized, PeopleContext, Permission, Place};
 use serde_json::{Value, json};
 
@@ -30,7 +33,7 @@ use super::types::{
     AgentQuery, AgentView, ChangeAgentOfTheOrganization, CreateAgentOfTheOrganization,
     OrganizationPart, WantedAgent,
 };
-use crate::access::{Actor, ensure_may_give_in};
+use crate::access::{Actor, ensure_may_give_in, held_in};
 use crate::auth::{AppError, AuthStore, Ctx, Stops, change_failed, entity, internal, set_to};
 use crate::input::{clean_name, clean_text};
 use crate::member::agent as member;
@@ -81,28 +84,69 @@ pub(crate) async fn ensure_may_give_to_agent_in<S: AuthStore>(
     ensure_may_give_at::<S>(transaction, giver, agent, role, &places.projects).await
 }
 
-/// Refuses, inside a change, a new key of `agent` by a person who could not give the agent its role
-/// as it is stored now: nothing is asked for the agent of a person.
+/// Refuses, inside a change and after the policy lock, groups that `giver` could not put a person
+/// into: they need *Manage groups* and the right to give each row of each group.
+async fn ensure_may_give_groups_in<S: AuthStore>(
+    transaction: &mut S::Transaction,
+    giver: UserId,
+    groups: Vec<GroupId>,
+) -> Result<(), S::Error> {
+    if groups.is_empty() {
+        return Ok(());
+    }
+    let held = held_in::<S>(transaction, giver, Place::Organization).await?;
+    if !held.allows(Permission::ManageGroups) {
+        return Err(S::refused(Refusal::TooMuch));
+    }
+    for group in groups {
+        for row in S::assignments_of_group_in(transaction, group).await? {
+            ensure_may_give_in::<S>(transaction, giver, &row).await?;
+        }
+    }
+    Ok(())
+}
+
+/// Refuses, inside a change, a new key of `agent`, or letting it work again, by a person who could
+/// not give it all it holds as it is stored now: its role in its projects and its groups. Nothing
+/// is asked for the agent of a person.
 ///
 /// # Errors
 /// As [`ensure_may_give_to_agent_in`].
-pub(crate) async fn ensure_may_create_a_key_in<S: AuthStore>(
+pub(crate) async fn ensure_may_give_what_it_holds_in<S: AuthStore>(
     transaction: &mut S::Transaction,
-    maker: UserId,
+    giver: UserId,
     agent: AgentId,
 ) -> Result<(), S::Error> {
     let Some(found) = S::agent_in(transaction, agent).await? else {
         return Err(S::aborted());
     };
-    if let (AgentOwner::Organization, Some(role)) = (found.owner(), found.role) {
-        S::lock_policy(transaction).await?;
-        ensure_may_give_to_agent_in::<S>(transaction, maker, agent, role).await?;
+    if found.owner() != AgentOwner::Organization {
+        return Ok(());
     }
-    Ok(())
+    S::lock_policy(transaction).await?;
+    let places = S::agent_places_in(transaction, vec![agent])
+        .await?
+        .remove(&agent)
+        .unwrap_or_default();
+    if let Some(role) = found.role {
+        ensure_may_give_at::<S>(transaction, giver, agent, role, &places.projects).await?;
+    }
+    ensure_may_give_groups_in::<S>(transaction, giver, places.groups.into_iter().collect()).await
+}
+
+/// Whether an agent does more than before: a new one, another role, or a project it did not have.
+/// In a group, that is like putting it into the group again.
+fn widens(
+    before: Option<(&Agent, &AgentPlaces)>,
+    role: Option<RoleId>,
+    places: &AgentPlaces,
+) -> bool {
+    before.is_none_or(|(was, at)| was.role != role || !places.projects.is_subset(&at.projects))
 }
 
 /// Refuses, inside a change, what the giver may not give: the role in the projects when either
-/// changed, and the groups that are new, as for a person who is put there.
+/// changed, and the groups that are new, as for a person who is put there; all its groups when it
+/// does more than before.
 async fn ensure_may_give_all<S: AuthStore>(
     transaction: &mut S::Transaction,
     giver: UserId,
@@ -111,20 +155,17 @@ async fn ensure_may_give_all<S: AuthStore>(
     before: Option<(&Agent, &AgentPlaces)>,
 ) -> Result<(), S::Error> {
     S::lock_policy(transaction).await?;
-    let gives_the_role = before
-        .is_none_or(|(was, at)| was.role != agent.role || !places.projects.is_subset(&at.projects));
-    if let (true, Some(role)) = (gives_the_role, agent.role) {
+    let wider = widens(before, agent.role, places);
+    if let (true, Some(role)) = (wider, agent.role) {
         ensure_may_give_at::<S>(transaction, giver, agent.id, role, &places.projects).await?;
     }
-    for group in &places.groups {
-        if before.is_some_and(|(_, at)| at.groups.contains(group)) {
-            continue;
-        }
-        for row in S::assignments_of_group_in(transaction, *group).await? {
-            ensure_may_give_in::<S>(transaction, giver, &row).await?;
-        }
-    }
-    Ok(())
+    let groups = places
+        .groups
+        .iter()
+        .filter(|group| wider || !before.is_some_and(|(_, at)| at.groups.contains(group)))
+        .copied()
+        .collect();
+    ensure_may_give_groups_in::<S>(transaction, giver, groups).await
 }
 
 /// The IDs of a set as an event writes them.
@@ -166,7 +207,8 @@ impl<S: AuthStore> Ctx<'_, S> {
 
     /// Checks what an administrator asks of an agent: a role, projects and groups that are there
     /// and that they may know, and numbers within what the organization allows. `before` is the
-    /// agent and where it works now: *Manage groups* is needed only when its groups change.
+    /// agent and where it works now: *Manage groups* is needed when its groups change, and when an
+    /// agent in a group does more than before.
     async fn check_agent(
         &self,
         actor: &Actor,
@@ -206,7 +248,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         self.ensure_projects_known(actor, &projects).await?;
         let none = BTreeSet::new();
         let held = before.map_or(&none, |(_, at)| &at.groups);
-        if places.groups != *held {
+        let wider = widens(before, Some(role), &places);
+        if places.groups != *held || (wider && !places.groups.is_empty()) {
             self.require(actor, Permission::ManageGroups, Place::Organization)
                 .await?;
             for group in places.groups.difference(held) {
@@ -265,10 +308,7 @@ impl<S: AuthStore> Ctx<'_, S> {
                         .permissions
                         .iter()
                         .copied()
-                        .filter(|permission| {
-                            !permission.agents_may_hold(AgentOwner::Organization)
-                                || !permission.keys_may_hold()
-                        })
+                        .filter(|permission| !permission.kept_by_agent_of(AgentOwner::Organization))
                         .collect()
                 }),
                 projects,

@@ -5,8 +5,8 @@
 //! makes. An agent key reads the agent's own record (`getAgent`) and nothing else; every other
 //! route starts at a session. Making an agent is judged by the use case: the person holds *Create
 //! agents that work for you* in at least one project (M7-Q1), and the route names no project. The
-//! same routes serve an agent of the organization, for the people who may change the settings of the
-//! organization: the use case asks.
+//! same routes serve an agent of the organization, for the people who may change the settings of
+//! the organization: the use case asks.
 
 use bb_policy::Permission;
 

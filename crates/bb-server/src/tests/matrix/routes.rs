@@ -105,9 +105,9 @@ fn is_refused_as_the_persons_undo(actor: Actor, route: &Operation) -> bool {
     route.id == "undoRun" && (actor == Actor::KeySeeOnly || actor.is_an_agent())
 }
 
-/// What no agent does on the API whatever its role allows: the length of a bar and an accepted warning
-/// are a person's judgement of people's time. And an agent of the organization sees no project to
-/// move to but its own.
+/// What no agent does on the API whatever its role allows: the length of a bar and an accepted
+/// warning are a person's judgement of people's time. And an agent of the organization sees no
+/// project to move to but its own.
 fn never_for_an_agent(actor: Actor, route: &Operation) -> Option<Expect> {
     if actor != Actor::AgentOfTheOrganization {
         return None;
@@ -314,9 +314,17 @@ pub(super) struct Fixture<'a> {
     /// The roles by their starting key, for the routes that name a role.
     roles: BTreeMap<String, RoleId>,
     numbers: Cell<u32>,
+    /// Whether an agent of the organization is asked in this run: it reads documents as AI, so
+    /// the example of *Never sent to AI* does not mark the project it works in then.
+    agent_reads: bool,
 }
 
 impl<'a> Fixture<'a> {
+    /// Whether an agent of the organization is asked in this run.
+    pub(super) fn agent_reads(&self) -> bool {
+        self.agent_reads
+    }
+
     /// The rig behind the fixture.
     pub(super) fn rig(&self) -> &Rig {
         self.org.rig
@@ -359,7 +367,7 @@ impl<'a> Fixture<'a> {
     }
 
     /// The projects of the matrix, the person of every actor, and what they hold.
-    async fn start(rig: &'a Rig) -> Result<Self, Failure> {
+    pub(super) async fn start(rig: &'a Rig) -> Result<Self, Failure> {
         let org = Org::start(rig).await?;
         let new_project = async |parent: Option<ProjectId>, project: Project| {
             org.project(parent, short_name(project))
@@ -425,11 +433,12 @@ impl<'a> Fixture<'a> {
             keys,
             roles,
             numbers: Cell::new(0),
+            agent_reads: false,
         })
     }
 
     /// A browser of the actor, signed in (nobody's is not).
-    async fn browser(&self, actor: Actor) -> Result<Browser, Failure> {
+    pub(super) async fn browser(&self, actor: Actor) -> Result<Browser, Failure> {
         let mut browser = Browser::new(&self.app, &called());
         if let Some((_, secret)) = self.keys.iter().find(|(known, _)| *known == actor) {
             // A script: no cookie, the key in the header.
@@ -658,7 +667,8 @@ pub(super) async fn run(rig: &Rig, actors: &[Actor]) -> Result<Record, Failure> 
         .await?;
     rig.set_organization_switch(AGENTS_ENABLED.definition().key(), true)
         .await?;
-    let fixture = Fixture::start(rig).await?;
+    let mut fixture = Fixture::start(rig).await?;
+    fixture.agent_reads = actors.contains(&Actor::AgentOfTheOrganization);
     let routes = operations();
     // Besides the actors of the list, each route is run by the person who holds exactly the
     // permission it declares.

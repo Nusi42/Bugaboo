@@ -162,7 +162,10 @@ impl Policy {
         let groups: BTreeSet<GroupId> = self
             .members
             .iter()
-            .filter(|member| member.person == person && person.agent().is_none())
+            .filter(|member| {
+                member.person == person
+                    && !bb_core::agent::AgentOwner::acts_for_the_organization(person)
+            })
             .map(|member| member.group)
             .collect();
         self.assignments

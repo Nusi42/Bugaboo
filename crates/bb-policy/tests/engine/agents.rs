@@ -1,7 +1,7 @@
 //! An agent never does more than its person (AI-30, ADR-0029, decision 2): its evaluation is the
 //! person's, intersected with its work, without a permission of `NOT_FOR_AGENTS`, and only where
-//! the person holds *Create agents that work for you*. An agent of the organization does what its one
-//! role allows in its projects, less the same permissions (AUTH-08, ADR-0029).
+//! the person holds *Create agents that work for you*. An agent of the organization does what its
+//! one role allows in its projects, less the same permissions (AUTH-08, ADR-0029).
 
 use std::collections::BTreeSet;
 
@@ -190,6 +190,12 @@ fn auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds() {
             permission.code()
         );
         assert!(permission.keys_may_hold(), "{}", permission.code());
+        // The one rule of what an agent keeps of its role says so too.
+        assert!(
+            permission.kept_by_agent_of(AgentOwner::Organization),
+            "{}",
+            permission.code()
+        );
     }
     // The one difference between the two owners is the list that names it.
     let person = AgentOwner::Person(world.person);
@@ -206,7 +212,8 @@ fn auth_08_an_agent_of_the_organization_never_holds_what_no_agent_holds() {
 
 #[test]
 fn auth_08_it_counts_only_in_its_projects() {
-    // Its role does not hold *Create agents that work for you*: that is the rule of a person's agent.
+    // Its role does not hold *Create agents that work for you*: that is the rule of a person's
+    // agent.
     let (world, _) = world_of_an_agent(BTreeSet::from([
         Permission::SeeProjects,
         Permission::Comment,

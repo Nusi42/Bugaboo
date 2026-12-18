@@ -5,9 +5,9 @@
 //! The actors are nobody, a person with each starting role (who calls with a key that may do all
 //! they may), a person signed in through an app, and the agents: one with no work, one handed the
 //! issue, one handed another issue, one under a standing rule that found the issue, one handed an
-//! issue of a project where AI is switched off, and one of the organization. The rows of the routes are written by
-//! `routes`/`record`; this test writes and compares its own lines and keeps the others as they are.
-//! The check SEC-MATRIX holds the lines against the registry.
+//! issue of a project where AI is switched off, and one of the organization. The rows of the routes
+//! are written by `routes`/`record`; this test writes and compares its own lines and keeps the
+//! others as they are. The check SEC-MATRIX holds the lines against the registry.
 //!
 //! An answer is `allowed` only when the tool did its work. A refusal that is not `forbidden` or
 //! `not-found` is no answer of the matrix: the test fails with it, so an example that does not reach

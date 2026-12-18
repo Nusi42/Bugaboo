@@ -122,6 +122,14 @@ macro_rules! permissions {
                     && (matches!(owner, AgentOwner::Organization)
                         || !ONLY_FOR_AGENTS_OF_THE_ORGANIZATION.contains(&self))
             }
+
+            /// Whether an agent with this owner keeps the permission of its role: the one rule of
+            /// what an agent holds (ADR-0029). It holds it through its key, so it is a permission
+            /// a key may hold and an agent with this owner may hold.
+            #[must_use]
+            pub fn kept_by_agent_of(self, owner: AgentOwner) -> bool {
+                self.keys_may_hold() && self.agents_may_hold(owner)
+            }
         }
     };
 }

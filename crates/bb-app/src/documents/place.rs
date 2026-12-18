@@ -387,8 +387,8 @@ impl<S: AuthStore> Ctx<'_, S> {
             .collect())
     }
 
-    /// The groups the person, or an agent of the organization, is in: what a restriction lets in. It
-    /// is the only thing the groups of an agent are read for (ADR-0029).
+    /// The groups the person, or an agent of the organization, is in: what a restriction lets in.
+    /// It is the only thing the groups of an agent are read for (ADR-0029).
     ///
     /// # Errors
     /// An internal error when the store fails.

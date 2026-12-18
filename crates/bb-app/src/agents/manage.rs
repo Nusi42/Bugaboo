@@ -385,7 +385,8 @@ pub async fn rename_agent<S: AuthStore>(
 ///
 /// # Errors
 /// `resource.not-found`, `request.invalid` for a change the state does not allow (resuming an agent
-/// that is not paused), `edit.version-changed` when the agent changed meanwhile.
+/// that is not paused), `edit.version-changed` when the agent changed meanwhile, `access.too-much`
+/// for resuming an agent of the organization whose role or groups the person could not give.
 pub async fn change_agent<S: AuthStore>(
     ctx: &Ctx<'_, S>,
     input: ChangeAgent,
@@ -410,7 +411,7 @@ pub async fn change_agent<S: AuthStore>(
         return Err(stale_agent(person, found.id));
     }
     let mut changes = vec![bb_core::event::FieldChange {
-        field: "state".to_owned(),
+        field: crate::member::agent::STATE.to_owned(),
         before: Some(json!(found.state.code())),
         after: Some(json!(to.code())),
     }];
@@ -427,6 +428,11 @@ pub async fn change_agent<S: AuthStore>(
     ctx.store()
         .record_change(&event, move |transaction| {
             Box::pin(async move {
+                // An agent of the organization that works again gives its holders its role and
+                // its groups: only somebody who could give them lets it.
+                if to == AgentState::Active {
+                    super::ensure_may_give_what_it_holds_in::<S>(transaction, person, id).await?;
+                }
                 if !S::set_agent_state(transaction, id, to, None, version).await? {
                     return Err(S::aborted());
                 }
@@ -454,9 +460,15 @@ pub async fn change_agent<S: AuthStore>(
         // A paused or stopped agent gets no work: its wait for work answers now.
         ctx.wait_ends_for(found.id);
     }
+    // Only a stop is a stop; an administrator pauses and resumes only an agent of the organization.
+    let action = match input.action {
+        AgentAction::Stop => SecurityAction::AgentStopped,
+        AgentAction::Pause => SecurityAction::OrganizationAgentPaused,
+        AgentAction::Resume => SecurityAction::OrganizationAgentResumed,
+    };
     if !own {
         ctx.note(
-            SecurityAction::AgentStopped,
+            action,
             Some(person),
             Some(entity(RecordKind::Agent, found.id)),
         )

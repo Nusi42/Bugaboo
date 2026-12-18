@@ -1,7 +1,8 @@
 //! Agents of the organization over HTTP and over `/mcp`, on both databases (AUTH-08, ADR-0029,
 //! ADR-0025): what one holds is the evaluation of its role in its projects less what no agent
 //! holds; it outlives the administrator who made it; a restriction lets it in only through a group;
-//! the administrators hear before its key runs out. And several agent keys with one password (AI-37).
+//! the administrators hear before its key runs out. And several agent keys with one password
+//! (AI-37).
 
 use std::collections::BTreeSet;
 
@@ -341,6 +342,29 @@ async fn auth_08_nobody_gives_it_a_role_they_could_not_give_a_person() -> TestRe
         grouped["groups"] = json!([design.to_string()]);
         let grouped = sam.send("POST", ORGANIZATION_AGENTS, Some(grouped)).await?;
         assert_eq!(grouped.status, StatusCode::FORBIDDEN, "{}", grouped.body);
+        // An agent in a group gives that group to whoever holds its key, and a wider role or more
+        // projects let it do more there: both need *Manage groups* and the right to give the
+        // group's rows, which Sam, who is not in Design, does not have.
+        let mut in_design = asked("Designer", &viewer, &[&site.acme]);
+        in_design["groups"] = json!([design.to_string()]);
+        let in_design = text_in(&made(&mut ada, in_design).await?, "id")?;
+        let keyed = key(&mut sam, &in_design, None).await?;
+        assert_eq!(keyed.code(), "access.too-much", "{}", keyed.body);
+        let mut wider = asked(
+            "Designer",
+            &site.role_id(StartingRole::Viewer),
+            &[&site.acme],
+        );
+        wider["groups"] = json!([design.to_string()]);
+        wider["version"] = json!(1);
+        let wider = sam
+            .send(
+                "PUT",
+                &format!("{ORGANIZATION_AGENTS}/{in_design}"),
+                Some(wider),
+            )
+            .await?;
+        assert_eq!(wider.status, StatusCode::FORBIDDEN, "{}", wider.body);
         // Without the settings of the organization, nobody makes one, not even a project lead.
         let (mut lea, _) = site
             .person_in_acme(StartingRole::ProjectLead, "lea")

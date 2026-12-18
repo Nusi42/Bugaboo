@@ -82,7 +82,8 @@ impl Sessions {
     ) -> Result<Option<RunId>, AppError> {
         // The calls of a person's agent belong to the run of its attempt; an agent of the
         // organization has no attempts, so its session is a run.
-        if who.agent.is_some() && who.person.agent().is_none() {
+        if who.agent.is_some() && !bb_core::agent::AgentOwner::acts_for_the_organization(who.person)
+        {
             return Ok(None);
         }
         let slot = self.slot_of(&who.credential);

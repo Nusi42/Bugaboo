@@ -176,9 +176,18 @@ impl Assignment {
         role: RoleId,
         project: ProjectId,
     ) -> Result<Self, crate::id::IdError> {
-        // The ID only tells the rows of one evaluation apart: it is made from the project.
+        // The ID tells the rows apart: it is made from all the bytes of the project and of the
+        // agent, so the rows of two agents in one project, and of one agent in two projects made
+        // in the same moment, are two rows.
         let mut random = [0; 10];
-        random.copy_from_slice(&project.to_bytes()[6..]);
+        for (at, byte) in project
+            .to_bytes()
+            .into_iter()
+            .chain(agent.to_bytes())
+            .enumerate()
+        {
+            random[at % 10] ^= byte;
+        }
         Ok(Self {
             id: AssignmentId::from_parts(Timestamp::UNIX_EPOCH, random)?,
             person: Some(UserId::of_agent(agent)),
@@ -343,6 +352,19 @@ mod tests {
         assert!(PeopleLevel::RoleOnly < PeopleLevel::Names);
         assert_eq!(FieldLevel::ALL.len(), 3);
         assert_eq!(PeopleLevel::ALL.len(), 3);
+    }
+
+    #[test]
+    fn auth_08_the_row_of_an_agent_is_its_own_in_each_project() -> Result<(), crate::id::IdError> {
+        let ids = &mut crate::id::SequentialIds::default();
+        let (first, second) = (AgentId::generate(ids), AgentId::generate(ids));
+        let (one, other) = (ProjectId::generate(ids)?, ProjectId::generate(ids)?);
+        let role = RoleId::generate(ids)?;
+        let id = |agent, project| Assignment::of_agent(agent, role, project).map(|row| row.id);
+        assert_ne!(id(first, one)?, id(second, one)?);
+        assert_ne!(id(first, one)?, id(first, other)?);
+        assert_eq!(id(first, one)?, id(first, one)?);
+        Ok(())
     }
 
     #[test]

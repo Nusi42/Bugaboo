@@ -392,12 +392,16 @@ routes = ["POST /api/v1/people/{person}/remove"]
 reason = "*Remove a person* changes only the standing of a switched-off person, once and for good (ADR-0044, decision 6), with no text to overwrite; it is refused (person.not-switched-off) unless the person is switched off, and (edit.version-changed) only when somebody switched them on meanwhile, and a removed person is not found, so two administrators cannot overwrite each other unseen."
 
 [[exempt]]
-routes = [
-  "POST /api/v1/agents/several",
-  "POST /api/v1/agents/keys",
-  "POST /api/v1/organization/agents",
-]
+routes = ["POST /api/v1/agents/several"]
 reason = "It makes new agents and keys: there is no version to read before them. Two lists at the same moment are counted one after the other under the lock of the person's agents (ADR-0029, amendment M9)."
+
+[[exempt]]
+routes = ["POST /api/v1/agents/keys"]
+reason = "It makes one more key for each of the person's own agents of the list: there is no version to read before a new key, and no agent changes. Two lists at the same moment are counted one after the other under the lock of the person's agents, so no agent passes its most keys (ADR-0029, amendment M9)."
+
+[[exempt]]
+routes = ["POST /api/v1/organization/agents"]
+reason = "It makes a new agent of the organization: there is no version to read before it. Two at the same moment are counted one after the other under the lock of the organization's agents, so they never pass the most agents of the organization, and the second of two with one name is refused (name.taken) (ADR-0029, amendment of 2026-12-17)."
 
 [[exempt]]
 routes = ["POST /api/v1/agents/requests/approve", "POST /api/v1/agents/requests/{request}/decline"]

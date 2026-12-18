@@ -154,14 +154,13 @@ impl Narrowing {
     /// Whether the key keeps the permission: never one that keys do not hold (`NOT_FOR_KEYS`),
     /// whatever the choice, and otherwise what the choice says.
     fn keeps(&self, permission: Permission) -> bool {
-        permission.keys_may_hold()
-            && self
-                .agent
-                .is_none_or(|owner| permission.agents_may_hold(owner))
-            && match &self.choice {
-                Choice::Kinds(kinds) => kinds.contains(&permission.kind()),
-                Choice::Permissions(permissions) => permissions.contains(&permission),
-            }
+        self.agent.map_or_else(
+            || permission.keys_may_hold(),
+            |owner| permission.kept_by_agent_of(owner),
+        ) && match &self.choice {
+            Choice::Kinds(kinds) => kinds.contains(&permission.kind()),
+            Choice::Permissions(permissions) => permissions.contains(&permission),
+        }
     }
 
     /// Whether the key can change anything: if not, every field is at most *Can see*, and a use
@@ -207,7 +206,8 @@ impl Evaluation {
     /// field above *Can see* for a key that may only see.
     #[must_use]
     pub fn narrowed(&self, key: &Narrowing) -> Self {
-        // The agent of a person counts only where its person holds *Create agents that work for you*.
+        // The agent of a person counts only where its person holds *Create agents that work for
+        // you*.
         let outside_projects = !key.counts_at(self.place, &self.chain)
             || (matches!(key.agent, Some(AgentOwner::Person(_)))
                 && !self.permissions.contains(&Permission::CreateAgents));

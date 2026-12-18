@@ -78,7 +78,8 @@ pub(crate) struct AgentItem {
     /// an agent of the organization.
     #[serde(skip_serializing_if = "Option::is_none")]
     person: Option<PersonRef>,
-    /// What an agent of the organization is for and what it may do. Left out for the agent of a person.
+    /// What an agent of the organization is for and what it may do. Left out for the agent of a
+    /// person.
     #[serde(skip_serializing_if = "Option::is_none")]
     organization: Option<OrganizationAgentRef>,
     /// Changes it may make in one minute, at most.

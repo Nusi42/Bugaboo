@@ -233,6 +233,11 @@
         "tags": ["access-keys"],
         "summary": "Creates an access key. The key is shown once. The password is asked again.",
         "operationId": "createAccessKey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -408,6 +413,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -483,6 +491,11 @@
         "tags": ["admin"],
         "summary": "Asks for a backup now, which is made in the background while people go on working; the answer\ncomes at once. The list of backups says while it runs (`asked`), and shows the backup when it is\nmade, or that it failed. Needs *Change organization settings*, from a session.",
         "operationId": "createBackup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "202": {
             "description": "The backup is asked for and being made.",
@@ -528,6 +541,11 @@
         "tags": ["admin"],
         "summary": "Switches the encryption of backups on or off; backups made before stay as they are. It is\nswitched on only when the newest master key was exported (`backup.keys-not-exported`) and\n`export_kept_elsewhere` confirms that the export is kept somewhere else\n(`backup.export-not-confirmed`). A change made on another version than the one read is refused\n(`edit.version-changed`). Needs *Change organization settings*, from a session.",
         "operationId": "changeBackupEncryption",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -786,6 +804,11 @@
         "tags": ["admin"],
         "summary": "*Check now*: writes, reads and deletes a small object in the store. Changes nothing else.",
         "operationId": "checkFileStorage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "200": {
             "description": "Whether the store works.",
@@ -900,6 +923,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -1179,6 +1205,11 @@
         "tags": ["admin"],
         "summary": "Switches the virus check on with the address of its scanner, changes the address, or switches\nit off. A new address is saved only when the scanner there answered; switching off while files\nwait needs their number in `let_through` (else `virus-check.files-waiting`), and a change made\non another version than the one read is refused (`edit.version-changed`).",
         "operationId": "changeVirusCheck",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1243,6 +1274,11 @@
         "tags": ["admin"],
         "summary": "*Check now*: asks the scanner at the address for its version. Changes nothing.",
         "operationId": "checkVirusScanner",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1303,6 +1339,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -1371,6 +1410,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -1439,6 +1481,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -1488,6 +1533,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -1612,6 +1660,11 @@
         "tags": ["agents"],
         "summary": "Makes an agent. The person must hold *Create agents that work for you* in at least one project.",
         "operationId": "createAgent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1661,8 +1714,13 @@
     "/api/v1/agents/keys": {
       "post": {
         "tags": ["agents"],
-        "summary": "Makes one more key for each of several agents of the person, after the password once. When one key\ncannot be made, none is, and the answer names the row (`agents/<row>/agent` or\n`agents/<row>/expires_at`).",
+        "summary": "Makes one more key for each of several agents of the person, after the password once. When one\nkey cannot be made, none is, and the answer names the row (`agents/<row>/agent` or\n`agents/<row>/expires_at`).",
         "operationId": "createKeysOfAgents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1762,6 +1820,11 @@
         "tags": ["agents"],
         "summary": "Approves requests for agents with the password once: every agent of them is made in one change,\nand their keys wait for the program that asked. When one cannot be made, none is.",
         "operationId": "approveAgentRequests",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1825,6 +1888,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -1868,6 +1934,11 @@
         "tags": ["agents"],
         "summary": "Makes several agents, each with one key, after the password once. When one row cannot be made,\nnone is, and the answer names the row (`agents/<row>/name` or `agents/<row>/expires_at`).",
         "operationId": "createSeveralAgents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -1985,6 +2056,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -2053,6 +2127,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -2095,6 +2172,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -2154,6 +2234,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -2275,6 +2358,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -2350,6 +2436,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -2401,6 +2490,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -2579,6 +2671,11 @@
         "tags": ["ai"],
         "summary": "Changes the settings of AI of the organization. AI is off until it is switched on here. An\noutside provider needs the agreement first, and changing the provider or the address needs the\npassword again.",
         "operationId": "changeAiSetup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2640,6 +2737,11 @@
         "tags": ["ai"],
         "summary": "Confirms that a data processing agreement with the provider is in place. It is kept with who\nconfirmed it and when; a change of the provider asks again.",
         "operationId": "confirmAiAgreement",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2691,6 +2793,11 @@
         "tags": ["ai"],
         "summary": "Enters, changes or removes the key of the provider. It is stored encrypted like other secrets and\nnever sent back. Needs the password again.",
         "operationId": "setAiKey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -2735,6 +2842,11 @@
         "tags": ["ai"],
         "summary": "Tries the provider with one short call that holds no data of the organization. It works while AI\nis still off, but never before the agreement of an outside provider is confirmed.",
         "operationId": "tryAiProvider",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "204": {
             "description": "The provider answered."
@@ -2979,6 +3091,11 @@
         "tags": ["roles"],
         "summary": "Gives a role to a person or a group for the whole organization. Needs the permission *Decide\nwho has which role* for the whole organization; nobody gives a role with more than they hold\nthemselves.",
         "operationId": "createAssignment",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3045,6 +3162,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -3136,6 +3256,11 @@
         "tags": ["ai"],
         "summary": "Saves a change the assistant proposed, exactly as it was shown, as the person and with the\nmark that the assistant wrote it. A version that moved on is refused with the newer value, as for\na person.",
         "operationId": "applyAssistantProposal",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3193,6 +3318,11 @@
         "tags": ["ai"],
         "summary": "Asks the assistant a question about what the person looks at. It reads as the person, may\npropose changes, and saves nothing. While AI does not count at the place it answers *AI is off*\nand sends nothing.",
         "operationId": "askAssistant",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3273,6 +3403,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -3315,6 +3448,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -3355,6 +3491,11 @@
         "tags": ["auth"],
         "summary": "Opens the link to a new e-mail address: from now on it is the address of the account, and the\nold address is told. It is a `POST` so the secret is in the body, not in an address that logs\nand browser history keep.",
         "operationId": "confirmEmailChange",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3458,6 +3599,11 @@
         "tags": ["auth"],
         "summary": "Creates an invitation. The link is shown once. Needs the permission *Invite people*.",
         "operationId": "createInvitation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3510,6 +3656,11 @@
         "tags": ["auth"],
         "summary": "Creates an account from an invitation link, and signs the person in.",
         "operationId": "acceptInvitation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3555,6 +3706,11 @@
         "tags": ["auth"],
         "summary": "Shows which address an invitation is for. It is a `POST` so the secret is in the body, not in\nan address that logs and browser history keep.",
         "operationId": "lookUpInvitation",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3609,6 +3765,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -3683,6 +3842,11 @@
         "tags": ["auth"],
         "summary": "Signs in with a passkey alone.",
         "operationId": "signInWithPasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3728,6 +3892,11 @@
         "tags": ["auth"],
         "summary": "Starts signing in with a passkey alone: the device offers its passkeys for this server.",
         "operationId": "startPasskeySignIn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The challenge for the device.",
@@ -3757,6 +3926,11 @@
         "tags": ["auth"],
         "summary": "Adds a passkey.",
         "operationId": "addPasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3808,6 +3982,11 @@
         "tags": ["auth"],
         "summary": "Starts adding a passkey. The password is typed again, so a stolen session cannot add a way\nto sign in.",
         "operationId": "startAddPasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3865,6 +4044,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -3911,6 +4093,11 @@
         "tags": ["auth"],
         "summary": "Changes the password. Other sessions end and the session of the request gets a new secret.",
         "operationId": "changePassword",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -3962,6 +4149,11 @@
         "tags": ["auth"],
         "summary": "Finishes signing in with a code from the code app or a backup code.",
         "operationId": "finishSignInWithCode",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4017,6 +4209,11 @@
         "tags": ["auth"],
         "summary": "Finishes signing in with a passkey after the password.",
         "operationId": "finishSignInWithPasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4068,6 +4265,11 @@
         "tags": ["auth"],
         "summary": "Starts checking a passkey as the second step of signing in.",
         "operationId": "startSecondStepWithPasskey",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The challenge for the device.",
@@ -4142,6 +4344,11 @@
         "tags": ["auth"],
         "summary": "Ends every session of the person, the one of the request included (\"sign out everywhere\").",
         "operationId": "signOutEverywhere",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Every session ended."
@@ -4179,6 +4386,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -4212,6 +4422,11 @@
         "tags": ["auth"],
         "summary": "Creates the first administrator with the setup code, and signs them in. Setup is closed for\ngood afterwards.",
         "operationId": "completeSetup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4267,6 +4482,11 @@
         "tags": ["auth"],
         "summary": "Signs in with e-mail address and password. An unknown address and a wrong password get the\nsame answer. When the person has a second step, the session can only finish it.",
         "operationId": "signIn",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4322,6 +4542,11 @@
         "tags": ["auth"],
         "summary": "Ends the session of the request and clears both cookies.",
         "operationId": "signOut",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Signed out."
@@ -4350,6 +4575,11 @@
         "tags": ["auth"],
         "summary": "Asks for an account without an invitation, when an administrator allows it and e-mail is on.\nNothing is made yet: the answer is `202` for every address, and a link goes to the address\n(24 hours, once) that opens the invitation page.",
         "operationId": "signUp",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4446,6 +4676,11 @@
         "tags": ["auth"],
         "summary": "Changes who may sign up on their own. Needs the permission *Change organization settings*.",
         "operationId": "changeSignUpPolicy",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4578,6 +4813,11 @@
         "tags": ["auth"],
         "summary": "Creates new backup codes; the old ones stop working. The password is typed again.",
         "operationId": "renewBackupCodes",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4630,6 +4870,11 @@
         "tags": ["auth"],
         "summary": "Starts setting up the code app. It is not asked for until the first code is confirmed. The\npassword is typed again, so a stolen session cannot add a way to sign in.",
         "operationId": "startCodeApp",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4682,6 +4927,11 @@
         "tags": ["auth"],
         "summary": "Finishes setting up the code app with its first code, and makes the backup codes.",
         "operationId": "confirmCodeApp",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4741,6 +4991,11 @@
         "tags": ["auth"],
         "summary": "Switches the code app off. The password is typed again.",
         "operationId": "removeCodeApp",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4801,6 +5056,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -4847,6 +5105,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -4906,6 +5167,11 @@
         "tags": ["board"],
         "summary": "A board of a search: a column for each status (statuses of the same name merged across the\nworkflows of the issues found), status group or choice, with how many issues the reader sees in\neach and its card limit (`over` when the count is above it, nothing refused); the rows; and the\nfirst cards of each cell, in the order of the search, each with the fields of its layout *Card*\nand where it may go (`moves`, from what its own workflow allows the reader). Restricted issues\nare in no column and no count. With `more`, the next cards of one cell. It reads and counts\nagainst the searches of the person; an access key reads it as its person may.",
         "operationId": "getBoard",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -4957,6 +5223,11 @@
         "tags": ["calendar"],
         "summary": "The issues of a search whose date field (*Dates from*: *Due date* unless the options name\n*Start date* or an own date field) lies in a window of at most six weeks, each on its day, at\nmost 200 (`more` says when there are more), and the due dates of their goals as marks. Restricted\nissues and dates the reader may not read are on no day. It reads and counts against the\nsearches of the person; an access key reads it as its person may.",
         "operationId": "getCalendar",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5181,6 +5452,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -5258,6 +5532,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -5303,6 +5580,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -5530,6 +5810,11 @@
         "tags": ["dashboards"],
         "summary": "Creates a dashboard. It is private and the person's own; every box must check for them.",
         "operationId": "createDashboard",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5581,6 +5866,11 @@
         "tags": ["dashboards"],
         "summary": "What a box would answer before it is added (*Add box*): the same reads as the box itself.",
         "operationId": "previewDashboardBox",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -5886,6 +6176,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -5926,6 +6219,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -6061,6 +6357,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -6123,6 +6422,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -6169,6 +6471,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -6252,6 +6557,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -6548,6 +6856,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -6696,6 +7007,11 @@
         "tags": ["editing"],
         "summary": "Keeps a text as the draft of the person, in place of the older one for the same target. Only the\nperson can read it, until it is saved, thrown away, or 30 days old.",
         "operationId": "saveDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -6750,6 +7066,11 @@
         "tags": ["editing"],
         "summary": "Throws the draft of the person away (*Throw away*).",
         "operationId": "throwAwayDraft",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -6868,6 +7189,11 @@
         "tags": ["editing"],
         "summary": "Takes the lock on a long text, on the first keystroke, or says who is editing it. The lock is a\nlease of a minute that the heartbeat renews; closing the page lets it run out.",
         "operationId": "takeEditLock",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -6923,6 +7249,11 @@
         "tags": ["editing"],
         "summary": "Asks the person who is editing to finish (*Ask … to finish*). They read it at their next\nheartbeat.",
         "operationId": "askToFinish",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -6970,6 +7301,11 @@
         "tags": ["editing"],
         "summary": "Takes the editing over (*Edit anyway*). Needs the permission *Take over text somebody else is\nediting*. The person who was editing keeps their text as their draft and reads at their next\nheartbeat that it was taken over.",
         "operationId": "editAnyway",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7025,6 +7361,11 @@
         "tags": ["editing"],
         "summary": "Lets go of a lock: the text was saved, or the editor was closed.",
         "operationId": "letGoOfEditLock",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7066,6 +7407,11 @@
         "tags": ["editing"],
         "summary": "Releases a lock that is stuck, whoever holds it. Needs the permission *Take over text somebody\nelse is editing*; it is written to the security log.",
         "operationId": "letGoOfStuckEditLock",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7113,6 +7459,11 @@
         "tags": ["editing"],
         "summary": "Renews the lease of a lock, keeps the text so far as the draft of the person (also when the lock\nis gone), and hands over what others did since the last heartbeat: somebody asked to finish, or\ntook the editing over.",
         "operationId": "renewEditLock",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7270,6 +7621,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -7450,6 +7804,11 @@
         "tags": ["fields"],
         "summary": "Creates an own field. Needs the permission *Manage fields*.",
         "operationId": "createField",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -7565,6 +7924,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -7633,6 +7995,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -7701,6 +8066,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -7778,6 +8146,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -7855,6 +8226,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -8091,6 +8465,11 @@
         "tags": ["groups"],
         "summary": "Creates a group. Needs the permission *Create, rename and delete groups and change who is in them*.",
         "operationId": "createGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8210,6 +8589,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -8253,6 +8635,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -8497,6 +8882,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -8546,6 +8934,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -8582,6 +8973,11 @@
         "tags": ["agent-work"],
         "summary": "Hands one or several issues over to one of the person's agents. The person needs *Change\nissues* (or *Change the issues they reported*) on each issue and *Create agents that work for\nyou* in its project.",
         "operationId": "handOver",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8749,6 +9145,11 @@
         "tags": ["issue-types"],
         "summary": "Creates an issue type for the whole organization or in a project. Needs the permission *Manage\nissue types, kinds of relation and layouts* where it is made.",
         "operationId": "createIssueType",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -8812,6 +9213,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -8953,6 +9357,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -9012,6 +9419,11 @@
         "tags": ["issues"],
         "summary": "Moves the dates of several issues in one run. Every issue is judged as a single change first (a\ndate field the person may not change, a start date after the due date, a version that is not the\none stored): when any is refused nothing is written. The run it makes is undone in one step.",
         "operationId": "moveDates",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -9141,6 +9553,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -9184,6 +9599,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -9310,6 +9728,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -9375,6 +9796,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -9528,6 +9952,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -9781,6 +10208,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -9818,6 +10248,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -10018,6 +10451,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -10150,6 +10586,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -10374,6 +10813,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -10442,6 +10884,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -10639,6 +11084,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -10707,6 +11155,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -10902,6 +11353,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -10979,6 +11433,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -11270,6 +11727,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -11338,6 +11798,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -11473,6 +11936,11 @@
         "tags": ["tags"],
         "summary": "Creates a group of labels for the whole organization or in a project. Needs *Manage labels and\ntags* where it is made.",
         "operationId": "createLabelGroup",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -11536,6 +12004,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -11677,6 +12148,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -11809,6 +12283,11 @@
         "tags": ["tags"],
         "summary": "Creates a label. Needs *Manage labels and tags*.",
         "operationId": "createLabel",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -11875,6 +12354,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -11943,6 +12425,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -12011,6 +12496,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -12070,6 +12558,11 @@
         "tags": ["layouts"],
         "summary": "Creates the layout of a place as a copy of the one that counts there (*Customize this form*).\nNeeds the permission *Manage issue types, kinds of relation and layouts*.",
         "operationId": "createLayout",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12288,6 +12781,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -12364,6 +12860,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -12444,6 +12943,11 @@
         "tags": ["notifications"],
         "summary": "Enters, changes or removes the password of the mail server. It is stored encrypted like other\nsecrets and never sent back.",
         "operationId": "setMailPassword",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12488,6 +12992,11 @@
         "tags": ["notifications"],
         "summary": "Sends a test e-mail to the person who asks, through the mail server as it is entered, even\nwhile e-mail is still off.",
         "operationId": "sendTestEmail",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "204": {
             "description": "The mail server took the e-mail."
@@ -12536,6 +13045,11 @@
         "tags": ["many-changes"],
         "summary": "Changes many issues at once, each on the version the preview read. Each issue is judged again,\nand one that changed since the preview is named and left alone. More than 1,000 issues run in\nthe background: the answer holds the run, and `getManyChangeRun` says how far it is. A script with an\naccess key sends at most 1,000 issues at a time.",
         "operationId": "applyManyChanges",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12593,6 +13107,11 @@
         "tags": ["many-changes"],
         "summary": "Says what a change to many issues would do to each issue: what will change, what is left alone\nand why, and the version of each issue, which the change takes back. Nothing is changed.",
         "operationId": "previewManyChanges",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12708,6 +13227,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -12745,6 +13267,11 @@
         "tags": ["relations"],
         "summary": "The map of a search: its results (at most the issues a map holds, `MAP_ISSUES_MOST`, in its\norder), in a project and the projects inside it when one is named, and the relations between\nthem, with no walk beyond them. It reads and changes nothing.",
         "operationId": "getSearchMap",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12796,6 +13323,11 @@
         "tags": ["agents"],
         "summary": "*Stop all my agents*: every agent of the person that is not stopped yet.",
         "operationId": "stopAllMyAgents",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "204": {
             "description": "Stopped."
@@ -12868,6 +13400,11 @@
         "tags": ["work-times"],
         "summary": "Enters an away time for the person themselves.",
         "operationId": "enterMyAwayTime",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -12958,6 +13495,11 @@
         "tags": ["privacy"],
         "summary": "Asks for the file of the person's own data. A job creates it; the person is told when it is\nready. Only a session asks, never an access key.",
         "operationId": "askForMyData",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "responses": {
           "200": {
             "description": "The export, waiting for its file.",
@@ -13003,6 +13545,11 @@
         "tags": ["people"],
         "summary": "Asks for a new e-mail address: a link goes to it (one hour, once). The answer is `202` for\nevery address, whether another account has it or not; the old address works until the link is\nopened. While e-mail is off, the answer is `e-mail-change.mail-off`: an administrator changes\nthe address then.",
         "operationId": "askEmailChange",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13093,6 +13640,11 @@
         "tags": ["people"],
         "summary": "Changes the handle of the person who asks, once in a while (`handle.changed-lately` otherwise).\nThe one they had stays theirs: nobody else can take it, and the texts written before still name\nthem, but a new text that uses it names nobody.",
         "operationId": "changeMyHandle",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13144,6 +13696,11 @@
         "tags": ["people"],
         "summary": "Changes the name of the person who asks, at once. The history keeps the change.",
         "operationId": "changeMyName",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13231,6 +13788,11 @@
         "tags": ["pins"],
         "summary": "Pins a project or a saved search that the person may open to the end of their pins. Pinning\nwhat is pinned changes nothing.",
         "operationId": "createPin",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13303,6 +13865,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -13333,6 +13898,11 @@
         "tags": ["pins"],
         "summary": "Puts the pins named in the order given. The pins the person does not see keep their places.",
         "operationId": "orderPins",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13468,6 +14038,11 @@
         "tags": ["recently-opened"],
         "summary": "Records that the person opened an issue or a document they see. Opening it again moves it to the\nfront; what is not there or not seen is answered as not found and nothing is recorded.",
         "operationId": "openRecently",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13585,6 +14160,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -13658,6 +14236,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -13781,6 +14362,11 @@
         "tags": ["time"],
         "summary": "Books time on an issue by hand (*Add time*): a date and a length; the own fields left out take\nthe defaults of the issue, then of its projects. Needs *Book time*.",
         "operationId": "addTimeEntry",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -13857,6 +14443,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -13900,6 +14489,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -13998,6 +14590,11 @@
         "tags": ["time"],
         "summary": "Starts the person's timer on an issue they see. Needs *Book time*; a timer that runs already,\nalso on another device, is a conflict.",
         "operationId": "startTimer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14055,6 +14652,11 @@
         "tags": ["time"],
         "summary": "Moves the start of the running timer.",
         "operationId": "changeTimerStart",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14109,6 +14711,11 @@
         "tags": ["time"],
         "summary": "Stops the timer and saves the time as an entry, in whole minutes; under a minute nothing is\nsaved. A timer that ran longer than one entry can be is refused until its start time changes.",
         "operationId": "stopTimer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14166,6 +14773,11 @@
         "tags": ["time"],
         "summary": "Saves the time so far with the defaults of its issue and starts the timer on another issue.\nA required field without a default on the issue is refused at that field, so the screen asks\nfor it and switches again with the value.",
         "operationId": "switchTimer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14223,6 +14835,11 @@
         "tags": ["time"],
         "summary": "Stops the timer and saves nothing.",
         "operationId": "throwAwayTimer",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14393,6 +15010,11 @@
         "tags": ["working-hours"],
         "summary": "*End break*.",
         "operationId": "endBreak",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14444,6 +15066,11 @@
         "tags": ["working-hours"],
         "summary": "*Start break*.",
         "operationId": "startBreak",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14495,6 +15122,11 @@
         "tags": ["working-hours"],
         "summary": "*End work day*: ends the break that runs too.",
         "operationId": "endWorkDay",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14546,6 +15178,11 @@
         "tags": ["working-hours"],
         "summary": "*Start work day*: records the moment of the tap as the start of the person's day, or of a new\nperiod of it. A day left open on another date is never ended here: the answer\n`working-hours.day-left-open` names it (`open_day`), and the person says when it ended first.",
         "operationId": "startWorkDay",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14606,6 +15243,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -14781,6 +15421,11 @@
         "tags": ["work-times"],
         "summary": "New usual work days and work hours for the person: the seven days, Monday first, each ticked or\nnot, with the work hours of each in minutes.",
         "operationId": "changeMyUsualDays",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -14881,6 +15526,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -14949,6 +15597,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -15081,6 +15732,11 @@
         "tags": ["notifications"],
         "summary": "Marks notifications of the person as read: the ones named, or all of them.",
         "operationId": "markNotificationsRead",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -15239,6 +15895,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -15394,6 +16053,11 @@
         "tags": ["oauth"],
         "summary": "*Allow* or *Cancel*: makes the grant and a code, or sends the app away. The answer is where the\nbrowser goes next.",
         "operationId": "decideAuthorization",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -15558,6 +16222,11 @@
         "tags": ["oauth"],
         "summary": "Allows a web address for AI apps.",
         "operationId": "addAppAddress",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -15602,6 +16271,11 @@
         "tags": ["oauth"],
         "summary": "Takes a web address away: apps that registered with it are refused at their next sign-in.",
         "operationId": "removeAppAddress",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -15751,6 +16425,11 @@
         "tags": ["agents"],
         "summary": "Makes an agent of the organization. It starts working with its first key.",
         "operationId": "createOrganizationAgent",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -15814,6 +16493,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -15873,6 +16555,11 @@
         "tags": ["roles"],
         "summary": "Says what a change would take away from the person who is about to make it. A person who may\nnot make the change is told that it takes nothing. Nothing is changed.",
         "operationId": "checkOwnAccessChange",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -16082,6 +16769,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16198,6 +16888,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16263,6 +16956,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16338,6 +17034,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16413,6 +17112,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16546,6 +17248,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16607,6 +17312,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -16655,6 +17363,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -16785,6 +17496,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -16999,6 +17713,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -17203,6 +17920,11 @@
         "tags": ["projects"],
         "summary": "Creates a project at the top level. Needs the permission *Create projects at the top level*.",
         "operationId": "createProject",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -17319,6 +18041,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -17443,6 +18168,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -17799,6 +18527,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -17952,6 +18683,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -18099,6 +18833,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -18241,6 +18978,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18300,6 +19040,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -18467,6 +19210,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18516,6 +19262,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18663,6 +19412,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18721,6 +19473,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18772,6 +19527,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -18847,6 +19605,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18911,6 +19672,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -18965,6 +19729,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19043,6 +19810,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -19104,6 +19874,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19279,6 +20052,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -19350,6 +20126,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19492,6 +20271,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19613,6 +20395,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19678,6 +20463,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19746,6 +20534,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19887,6 +20678,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -19964,6 +20758,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -20023,6 +20820,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -20100,6 +20900,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -20228,6 +21031,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -20310,6 +21116,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -20447,6 +21256,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -20566,6 +21378,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -20834,6 +21649,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -20952,6 +21770,11 @@
         "tags": ["documents"],
         "summary": "Adds a ready-made page at the end of the list. Needs *Change organization settings*.",
         "operationId": "createReadyMadePage",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -21078,6 +21901,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -21121,6 +21947,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -21189,6 +22018,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -21310,6 +22142,11 @@
         "tags": ["relations"],
         "summary": "Creates a kind of relation. Needs the permission *Manage issue types, kinds of relation and\nlayouts*.",
         "operationId": "createRelationKind",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -21373,6 +22210,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -21441,6 +22281,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -21548,6 +22391,11 @@
         "tags": ["roles"],
         "summary": "Creates a role. Needs the permission *Create, change and delete roles*; nobody gives a role a\npermission they do not hold themselves.",
         "operationId": "createRole",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -21676,6 +22524,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -21722,6 +22573,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -21790,6 +22644,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -21858,6 +22715,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -22168,6 +23028,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -22298,6 +23161,11 @@
         "tags": ["saved-searches"],
         "summary": "Saves a search under a name. It is private and the person's own.",
         "operationId": "createSavedSearch",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -22481,6 +23349,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -22521,6 +23392,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -22589,6 +23463,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -22651,6 +23528,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -22714,6 +23594,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -22753,6 +23636,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -22799,6 +23685,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -22882,6 +23771,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -23431,6 +24323,11 @@
         "tags": ["search"],
         "summary": "The totals of a search: the count and the sums asked for, of each group of one field and of all\nthe issues together. A total counts only the issues the person may read and a value only where\nthey may read its field; people stand in the order of their names, never of their size.",
         "operationId": "totalSearchedIssues",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -23546,6 +24443,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -23609,6 +24509,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -23661,6 +24564,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -23711,6 +24617,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -23754,6 +24663,11 @@
         "tags": ["agent-work"],
         "summary": "Makes a standing rule for one of the person's agents over a saved search.",
         "operationId": "createStandingRule",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -23817,6 +24731,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -23989,6 +24906,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24057,6 +24977,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24125,6 +25048,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24222,6 +25148,11 @@
         "tags": ["themes"],
         "summary": "Makes a new own theme that extends a built-in theme. It cannot be chosen until its first save.\nA theme for everyone needs *Change organization settings*.",
         "operationId": "createTheme",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -24285,6 +25216,9 @@
             "schema": {
               "$ref": "#/components/schemas/ThemeKind"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24402,6 +25336,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24478,6 +25415,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -24523,6 +25463,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24636,6 +25579,11 @@
         "tags": ["timeline"],
         "summary": "A page of the timeline of a search: the issues with a date the person may read, each with its\nbar (its days, the done part, the person on the bar, the hatched days), the dependencies between\nthem, their plan warnings and the count of *Not scheduled yet* (whose issues the same route\nanswers with `part: not-scheduled`). Restricted issues are left out entirely. It reads and\nchanges nothing.",
         "operationId": "getTimeline",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -24687,6 +25635,11 @@
         "tags": ["timeline"],
         "summary": "*Keep and accept*: keeps the plan as it is and the warning of this kind on the issue, faded for\neverybody who sees the issue, until the dates of the issue change. The person on the bar and\nwhoever may change the issue may accept it.",
         "operationId": "acceptWarning",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -24744,6 +25697,11 @@
         "tags": ["timeline"],
         "summary": "The preview of *Move it after*: the issue starts on the day after `after`, and the issues that\nwait for it in turn each start on the day after the one before ends. It names every issue that\nmoves with its new dates and saves nothing; the move is one run of\n`POST /api/v1/issues/move-dates`, which *Undo the run* takes back in one step.",
         "operationId": "previewMoveAfter",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -24871,6 +25829,9 @@
               "format": "int64",
               "minimum": 0
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -24950,6 +25911,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -24989,6 +25953,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -25038,6 +26005,11 @@
         "tags": ["editing"],
         "summary": "The versions of the records on the screen, in one small request: what the browser asks every 30\nseconds and when it returns to a tab, to offer *Show changes* where somebody else changed\nsomething.",
         "operationId": "checkVersions",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -25149,6 +26121,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -25352,6 +26327,11 @@
         "tags": ["workflows"],
         "summary": "Creates the workflow of a place as a copy of the one that counts there (*Customize*). Needs the\npermission *Manage workflows* at the place.",
         "operationId": "createWorkflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -25479,6 +26459,11 @@
         "tags": ["workflows"],
         "summary": "Says which workflow a place uses, or that it follows its parent again. Needs the permission\n*Manage workflows* at the place.",
         "operationId": "useWorkflow",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
+          }
+        ],
         "requestBody": {
           "content": {
             "application/json": {
@@ -25542,6 +26527,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -25618,6 +26606,9 @@
               "type": "integer",
               "format": "int64"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "responses": {
@@ -25663,6 +26654,9 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "$ref": "#/components/parameters/writtenWithAi"
           }
         ],
         "requestBody": {
@@ -26332,7 +27326,7 @@
             "oneOf": [
               {
                 "$ref": "#/components/schemas/OrganizationAgentRef",
-                "description": "What an agent of the organization is for and what it may do. Left out for the agent of a person."
+                "description": "What an agent of the organization is for and what it may do. Left out for the agent of a\nperson."
               },
               {
                 "type": "null"
@@ -37125,7 +38119,7 @@
           },
           "role": {
             "type": "string",
-            "description": "The ID of its role: one that the person asking could give to a person in each of the projects."
+            "description": "The ID of its role: one that the person asking could give to a person in each of the\nprojects."
           }
         }
       },
@@ -45734,6 +46728,35 @@
         "enum": ["day", "week", "month", "quarter"]
       }
     },
+    "parameters": {
+      "writtenWithAi": {
+        "name": "x-written-with-ai",
+        "in": "header",
+        "description": "Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored.",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Fields": {
+        "name": "fields",
+        "in": "query",
+        "description": "The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used.",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      },
+      "Cursor": {
+        "name": "cursor",
+        "in": "query",
+        "description": "Where the page starts: the `next_cursor` of the page before.",
+        "required": false,
+        "schema": {
+          "type": "string"
+        }
+      }
+    },
     "securitySchemes": {
       "accessKey": {
         "type": "http",
@@ -45764,26 +46787,6 @@
           "type": "integer"
         },
         "description": "Seconds to wait before trying again."
-      }
-    },
-    "parameters": {
-      "Fields": {
-        "name": "fields",
-        "in": "query",
-        "description": "The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used.",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
-      },
-      "Cursor": {
-        "name": "cursor",
-        "in": "query",
-        "description": "Where the page starts: the `next_cursor` of the page before.",
-        "required": false,
-        "schema": {
-          "type": "string"
-        }
       }
     },
     "responses": {

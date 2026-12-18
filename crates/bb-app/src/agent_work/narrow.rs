@@ -286,7 +286,7 @@ impl<S: AuthStore> Ctx<'_, S> {
         actor: &Actor,
         members: &[String],
     ) -> Result<(), AppError> {
-        if actor.is_of_the_organization() {
+        if actor.acts_for_the_organization() {
             self.ensure_no_people(members).await
         } else {
             Ok(())

@@ -1,7 +1,7 @@
 //! *Create several agents* (AI-30, ADR-0029 amendment M9): `POST /api/v1/agents/several` makes every
 //! agent of a list with one key each, in one change, after the password once. It starts at a session:
-//! a key of any kind never makes agents or keys. The keys are answered once. One more key for each of
-//! several agents that are there is the same step at `POST /api/v1/agents/keys` (AI-37).
+//! a key of any kind never makes agents or keys. The keys are answered once. One more key for each
+//! of several agents that are there is the same step at `POST /api/v1/agents/keys` (AI-37).
 
 use axum::extract::State;
 use axum::response::Response;
@@ -173,8 +173,8 @@ async fn create_several_agents(
     answer_authorized(&made.map(CreatedAgentsBody::from))
 }
 
-/// Makes one more key for each of several agents of the person, after the password once. When one key
-/// cannot be made, none is, and the answer names the row (`agents/<row>/agent` or
+/// Makes one more key for each of several agents of the person, after the password once. When one
+/// key cannot be made, none is, and the answer names the row (`agents/<row>/agent` or
 /// `agents/<row>/expires_at`).
 #[utoipa::path(
     post,

@@ -29,7 +29,7 @@ pub(crate) fn started_following(
     who_starts_following(reporter, assigned, commenter)
         .into_iter()
         // Nobody reads the news of an agent of the organization: it follows nothing.
-        .filter(|(person, _)| person.agent().is_none())
+        .filter(|(person, _)| !bb_core::agent::AgentOwner::acts_for_the_organization(*person))
         .map(|(person, reason)| Follower {
             issue,
             person,

@@ -100,7 +100,7 @@ impl<S: AuthStore> Ctx<'_, S> {
     /// Whether the request comes from an agent of the organization, once its key was read.
     pub(crate) fn acts_for_the_organization(&self) -> bool {
         crate::auth::locked(&self.acting_agent)
-            .is_some_and(|(_, account)| account.agent().is_some())
+            .is_some_and(|(_, account)| AgentOwner::acts_for_the_organization(account))
     }
 
     /// Whether agents of the organization may work at all: a switch of its own.
@@ -114,16 +114,16 @@ impl<S: AuthStore> Ctx<'_, S> {
             .yes(&AGENTS_OF_THE_ORGANIZATION_ENABLED))
     }
 
-    /// Who is responsible for an agent whose keys `person` may make and delete: the person, for
-    /// their own agent, and the organization, for an administrator.
+    /// The agent whose keys `person` may make and delete: their own agent, or, for an
+    /// administrator, an agent of the organization.
     ///
     /// # Errors
     /// `resource.not-found` for anybody else's agent.
-    pub(crate) async fn owner_of_keys(
+    pub(crate) async fn agent_whose_keys(
         &self,
         person: UserId,
         agent: AgentId,
-    ) -> Result<AgentOwner, AppError> {
+    ) -> Result<Agent, AppError> {
         let found = self
             .store()
             .agent(agent)
@@ -135,7 +135,7 @@ impl<S: AuthStore> Ctx<'_, S> {
             AgentOwner::Organization => self.administers_agents(person).await?,
         };
         if may {
-            Ok(found.owner())
+            Ok(found)
         } else {
             Err(AppError::Refused(ErrorCode::NotFound))
         }

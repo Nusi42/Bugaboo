@@ -99,7 +99,8 @@ impl<S: AuthStore> Ctx<'_, S> {
         // somebody else holds it (ADR-0029, decision 9).
         let by_agent = locked(&self.acting_agent).is_some();
         // The holder of a lock is a person. An agent of the organization saves in this one change
-        // without a lock, and never while somebody holds one; the version decides between two saves.
+        // without a lock, and never while somebody holds one; the version decides between two
+        // saves.
         let without_a_lock = self.acts_for_the_organization();
         let token = if without_a_lock {
             save.token

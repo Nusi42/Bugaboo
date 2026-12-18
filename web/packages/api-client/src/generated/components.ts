@@ -9522,6 +9522,8 @@ export interface components {
     };
   };
   parameters: {
+    /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+    writtenWithAi: string;
     /** @description The fields each item holds, separated by commas. The answer schema names every field that can be asked for; when this is left out the route's own small default is used. */
     Fields: string;
     /** @description Where the page starts: the `next_cursor` of the page before. */

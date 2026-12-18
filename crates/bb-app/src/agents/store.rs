@@ -132,15 +132,16 @@ pub trait AgentStore: ChangeStore + AgentWorkStore + 'static {
     }
 
     writes! {
-        /// Takes the lock of the agents of one person, or of the organization, so that two changes at
-        /// the same moment cannot both pass the most agents; does nothing where writes cannot
+        /// Takes the lock of the agents of one person, or of the organization, so that two changes
+        /// at the same moment cannot both pass the most agents; does nothing where writes cannot
         /// overlap.
         fn lock_agents_of(owner: AgentOwner) -> ();
         /// Adds an agent.
         fn insert_agent(agent: &Agent) -> ();
-        /// Writes what the administrators choose of an agent of the organization (its name, what it is
-        /// for, its role, its limit of changes a minute, the most changes of an import and who changed
-        /// it), counts the version up and says whether the agent was at the version of `agent`.
+        /// Writes what the administrators choose of an agent of the organization (its name, what it
+        /// is for, its role, its limit of changes a minute, the most changes of an import and who
+        /// changed it), counts the version up and says whether the agent was at the version of
+        /// `agent`.
         fn change_agent_of_the_organization(agent: &Agent) -> bool;
         /// Writes where an agent of the organization works, in place of what it had.
         fn set_agent_places(agent: AgentId, places: &AgentPlaces) -> ();

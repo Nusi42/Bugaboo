@@ -131,7 +131,10 @@ export interface operations {
   createAccessKey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -225,7 +228,10 @@ export interface operations {
   deleteAccessKey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the key. */
         access_key: string;
@@ -279,7 +285,10 @@ export interface operations {
   createBackup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -313,7 +322,10 @@ export interface operations {
   changeBackupEncryption: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -463,7 +475,10 @@ export interface operations {
   checkFileStorage: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -522,7 +537,10 @@ export interface operations {
         /** @description The ID or the short name of the project. */
         project?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The kind of records, like time-entries. */
         kind: string;
@@ -685,7 +703,10 @@ export interface operations {
   changeVirusCheck: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -726,7 +747,10 @@ export interface operations {
   checkVirusScanner: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -757,7 +781,10 @@ export interface operations {
   answerAgentQuestion: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the work. */
         work: string;
@@ -793,7 +820,10 @@ export interface operations {
   approveAgentPlan: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the work. */
         work: string;
@@ -829,7 +859,10 @@ export interface operations {
   lookAtAgentWork: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the work. */
         work: string;
@@ -858,7 +891,10 @@ export interface operations {
   reviewAgentWork: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the work. */
         work: string;
@@ -929,7 +965,10 @@ export interface operations {
   createAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -960,7 +999,10 @@ export interface operations {
   createKeysOfAgents: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1019,7 +1061,10 @@ export interface operations {
   approveAgentRequests: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1051,7 +1096,10 @@ export interface operations {
   declineAgentRequest: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the request. */
         request: string;
@@ -1081,7 +1129,10 @@ export interface operations {
   createSeveralAgents: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1143,7 +1194,10 @@ export interface operations {
   changeAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1179,7 +1233,10 @@ export interface operations {
   acceptAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1206,7 +1263,10 @@ export interface operations {
   handAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1240,7 +1300,10 @@ export interface operations {
   takeBackAgentOffer: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1306,7 +1369,10 @@ export interface operations {
   createAgentKey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1341,7 +1407,10 @@ export interface operations {
   deleteAgentKey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1370,7 +1439,10 @@ export interface operations {
   renewAgentKey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -1473,7 +1545,10 @@ export interface operations {
   changeAiSetup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1513,7 +1588,10 @@ export interface operations {
   confirmAiAgreement: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1544,7 +1622,10 @@ export interface operations {
   setAiKey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1573,7 +1654,10 @@ export interface operations {
   tryAiProvider: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1715,7 +1799,10 @@ export interface operations {
   createAssignment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1748,7 +1835,10 @@ export interface operations {
   removeAssignment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the row. */
         assignment: string;
@@ -1806,7 +1896,10 @@ export interface operations {
   applyAssistantProposal: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1839,7 +1932,10 @@ export interface operations {
   askAssistant: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -1888,7 +1984,10 @@ export interface operations {
   deleteAttachment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the attachment. */
         attachment: string;
@@ -1915,7 +2014,10 @@ export interface operations {
   restoreAttachment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the attachment. */
         attachment: string;
@@ -1944,7 +2046,10 @@ export interface operations {
   confirmEmailChange: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2006,7 +2111,10 @@ export interface operations {
   createInvitation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2037,7 +2145,10 @@ export interface operations {
   acceptInvitation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2066,7 +2177,10 @@ export interface operations {
   lookUpInvitation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2095,7 +2209,10 @@ export interface operations {
   takeBackInvitation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the invitation. */
         invitation: string;
@@ -2148,7 +2265,10 @@ export interface operations {
   signInWithPasskey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2177,7 +2297,10 @@ export interface operations {
   startPasskeySignIn: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2200,7 +2323,10 @@ export interface operations {
   addPasskey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2231,7 +2357,10 @@ export interface operations {
   startAddPasskey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2261,7 +2390,10 @@ export interface operations {
   removePasskey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the passkey. */
         passkey: string;
@@ -2293,7 +2425,10 @@ export interface operations {
   changePassword: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2324,7 +2459,10 @@ export interface operations {
   finishSignInWithCode: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2362,7 +2500,10 @@ export interface operations {
   finishSignInWithPasskey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2393,7 +2534,10 @@ export interface operations {
   startSecondStepWithPasskey: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2444,7 +2588,10 @@ export interface operations {
   signOutEverywhere: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2467,7 +2614,10 @@ export interface operations {
   endSession: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the session. */
         session: string;
@@ -2494,7 +2644,10 @@ export interface operations {
   completeSetup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2532,7 +2685,10 @@ export interface operations {
   signIn: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2570,7 +2726,10 @@ export interface operations {
   signOut: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2593,7 +2752,10 @@ export interface operations {
   signUp: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2658,7 +2820,10 @@ export interface operations {
   changeSignUpPolicy: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2741,7 +2906,10 @@ export interface operations {
   renewBackupCodes: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2772,7 +2940,10 @@ export interface operations {
   startCodeApp: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2803,7 +2974,10 @@ export interface operations {
   confirmCodeApp: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2842,7 +3016,10 @@ export interface operations {
   removeCodeApp: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2873,7 +3050,10 @@ export interface operations {
         /** @description The version the person looked at. */
         version: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the away time. */
         id: string;
@@ -2902,7 +3082,10 @@ export interface operations {
   changeAwayTime: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the away time. */
         id: string;
@@ -2938,7 +3121,10 @@ export interface operations {
   getBoard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -2969,7 +3155,10 @@ export interface operations {
   getCalendar: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -3076,7 +3265,10 @@ export interface operations {
   saveComment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the comment. */
         comment: string;
@@ -3115,7 +3307,10 @@ export interface operations {
         /** @description The version of the record the person looked at; a change made meanwhile stops this one. Without it, the record is removed whatever its version. */
         version?: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the comment. */
         comment: string;
@@ -3143,7 +3338,10 @@ export interface operations {
   restoreComment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the comment. */
         comment: string;
@@ -3272,7 +3470,10 @@ export interface operations {
   createDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -3303,7 +3504,10 @@ export interface operations {
   previewDashboardBox: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -3462,7 +3666,10 @@ export interface operations {
   deleteDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the dashboard. */
         dashboard: string;
@@ -3489,7 +3696,10 @@ export interface operations {
   changeDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the dashboard. */
         dashboard: string;
@@ -3558,7 +3768,10 @@ export interface operations {
   copyDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the dashboard. */
         dashboard: string;
@@ -3592,7 +3805,10 @@ export interface operations {
   restoreDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the dashboard. */
         dashboard: string;
@@ -3620,7 +3836,10 @@ export interface operations {
   shareDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the dashboard. */
         dashboard: string;
@@ -3655,7 +3874,10 @@ export interface operations {
   stopSharingDashboard: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the dashboard. */
         dashboard: string;
@@ -3817,7 +4039,10 @@ export interface operations {
   finishDocumentUpload: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the upload. */
         upload: string;
@@ -3892,7 +4117,10 @@ export interface operations {
   saveDraft: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -3924,7 +4152,10 @@ export interface operations {
   throwAwayDraft: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -3988,7 +4219,10 @@ export interface operations {
   takeEditLock: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4020,7 +4254,10 @@ export interface operations {
   askToFinish: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4050,7 +4287,10 @@ export interface operations {
   editAnyway: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4082,7 +4322,10 @@ export interface operations {
   letGoOfEditLock: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4110,7 +4353,10 @@ export interface operations {
   letGoOfStuckEditLock: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4140,7 +4386,10 @@ export interface operations {
   renewEditLock: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4210,7 +4459,10 @@ export interface operations {
         /** @description The ID of an issue type: the levels that count for issues of this type. Without it the answer is about all issue types. */
         issue_type?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the role. */
         role: string;
@@ -4312,7 +4564,10 @@ export interface operations {
   createField: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4374,7 +4629,10 @@ export interface operations {
   changeField: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the field. */
         field: string;
@@ -4410,7 +4668,10 @@ export interface operations {
   addChoice: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the field. */
         field: string;
@@ -4446,7 +4707,10 @@ export interface operations {
   reorderChoices: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the field. */
         field: string;
@@ -4482,7 +4746,10 @@ export interface operations {
   changeChoice: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the field. */
         field: string;
@@ -4520,7 +4787,10 @@ export interface operations {
   combineChoices: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the field. */
         field: string;
@@ -4654,7 +4924,10 @@ export interface operations {
   createGroup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -4717,7 +4990,10 @@ export interface operations {
   deleteGroup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the group. */
         group: string;
@@ -4745,7 +5021,10 @@ export interface operations {
   changeGroup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the group. */
         group: string;
@@ -4861,7 +5140,10 @@ export interface operations {
   addGroupMember: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the group. */
         group: string;
@@ -4890,7 +5172,10 @@ export interface operations {
   removeGroupMember: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the group. */
         group: string;
@@ -4920,7 +5205,10 @@ export interface operations {
   handOver: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -5015,7 +5303,10 @@ export interface operations {
   createIssueType: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -5047,7 +5338,10 @@ export interface operations {
   changeIssueType: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the issue type. */
         issue_type: string;
@@ -5121,7 +5415,10 @@ export interface operations {
   changeIssueTypeOffers: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the issue type. */
         issue_type: string;
@@ -5157,7 +5454,10 @@ export interface operations {
   moveDates: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -5223,7 +5523,10 @@ export interface operations {
         /** @description The version of the record the person looked at; a change made meanwhile stops this one. Without it, the record is removed whatever its version. */
         version?: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5251,7 +5554,10 @@ export interface operations {
   changeIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5318,7 +5624,10 @@ export interface operations {
   addComment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5353,7 +5662,10 @@ export interface operations {
   saveIssueDescription: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5427,7 +5739,10 @@ export interface operations {
   saveIssueFieldText: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5563,7 +5878,10 @@ export interface operations {
   followIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5589,7 +5907,10 @@ export interface operations {
   unfollowIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5693,7 +6014,10 @@ export interface operations {
   addLabel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5759,7 +6083,10 @@ export interface operations {
   removeLabel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5869,7 +6196,10 @@ export interface operations {
   moveIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -5905,7 +6235,10 @@ export interface operations {
   setIssueParent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the sub-issue. */
         issue: string;
@@ -6009,7 +6342,10 @@ export interface operations {
   addRelation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -6045,7 +6381,10 @@ export interface operations {
   restoreIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -6147,7 +6486,10 @@ export interface operations {
   addTag: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -6183,7 +6525,10 @@ export interface operations {
   removeTag: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -6343,7 +6688,10 @@ export interface operations {
   setTimeFactor: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -6379,7 +6727,10 @@ export interface operations {
   startUpload: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The readable ID (WEB-142) or the internal ID of the issue. */
         issue: string;
@@ -6453,7 +6804,10 @@ export interface operations {
   createLabelGroup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -6485,7 +6839,10 @@ export interface operations {
   changeLabelGroup: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the label group. */
         label_group: string;
@@ -6559,7 +6916,10 @@ export interface operations {
   changeLabelGroupOffers: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the label group. */
         label_group: string;
@@ -6632,7 +6992,10 @@ export interface operations {
   createLabel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -6665,7 +7028,10 @@ export interface operations {
   changeLabel: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the label. */
         label: string;
@@ -6701,7 +7067,10 @@ export interface operations {
   combineLabels: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the label that goes away. */
         label: string;
@@ -6737,7 +7106,10 @@ export interface operations {
   previewLabelChange: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the label. */
         label: string;
@@ -6773,7 +7145,10 @@ export interface operations {
   createLayout: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -6876,7 +7251,10 @@ export interface operations {
   saveLayout: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the layout. */
         layout: string;
@@ -6915,7 +7293,10 @@ export interface operations {
         /** @description The version the person looked at. */
         version: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the layout. */
         layout: string;
@@ -6970,7 +7351,10 @@ export interface operations {
   setMailPassword: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -6999,7 +7383,10 @@ export interface operations {
   sendTestEmail: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7040,7 +7427,10 @@ export interface operations {
   applyManyChanges: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7073,7 +7463,10 @@ export interface operations {
   previewManyChanges: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7134,7 +7527,10 @@ export interface operations {
   stopManyChangeRun: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the run. */
         run: string;
@@ -7162,7 +7558,10 @@ export interface operations {
   getSearchMap: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7193,7 +7592,10 @@ export interface operations {
   stopAllMyAgents: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7243,7 +7645,10 @@ export interface operations {
   enterMyAwayTime: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7300,7 +7705,10 @@ export interface operations {
   askForMyData: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7334,7 +7742,10 @@ export interface operations {
   askEmailChange: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7397,7 +7808,10 @@ export interface operations {
   changeMyHandle: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7428,7 +7842,10 @@ export interface operations {
   changeMyName: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7484,7 +7901,10 @@ export interface operations {
   createPin: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7521,7 +7941,10 @@ export interface operations {
         /** @description The project of a page, file or folder. */
         project?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7544,7 +7967,10 @@ export interface operations {
   orderPins: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7628,7 +8054,10 @@ export interface operations {
   openRecently: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7692,7 +8121,10 @@ export interface operations {
   changeMySetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the setting. */
         key: string;
@@ -7736,7 +8168,10 @@ export interface operations {
   resetMySetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the setting. */
         key: string;
@@ -7804,7 +8239,10 @@ export interface operations {
   addTimeEntry: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7840,7 +8278,10 @@ export interface operations {
         /** @description The version of the record the person looked at; a change made meanwhile stops this one. */
         version: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the entry. */
         entry: string;
@@ -7868,7 +8309,10 @@ export interface operations {
   changeTimeEntry: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the entry. */
         entry: string;
@@ -7930,7 +8374,10 @@ export interface operations {
   startTimer: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7963,7 +8410,10 @@ export interface operations {
   changeTimerStart: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -7995,7 +8445,10 @@ export interface operations {
   stopTimer: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8028,7 +8481,10 @@ export interface operations {
   switchTimer: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8061,7 +8517,10 @@ export interface operations {
   throwAwayTimer: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8154,7 +8613,10 @@ export interface operations {
   endBreak: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8185,7 +8647,10 @@ export interface operations {
   startBreak: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8216,7 +8681,10 @@ export interface operations {
   endWorkDay: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8247,7 +8715,10 @@ export interface operations {
   startWorkDay: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8278,7 +8749,10 @@ export interface operations {
   changeMyWorkDay: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The date of the day (`2026-10-05`). */
         date: string;
@@ -8375,7 +8849,10 @@ export interface operations {
   changeMyUsualDays: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8432,7 +8909,10 @@ export interface operations {
   setFieldNeverSentToAi: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the built-in field, like `description`. */
         field: string;
@@ -8468,7 +8948,10 @@ export interface operations {
   setProjectNeverSentToAi: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or short name of the project. */
         project: string;
@@ -8540,7 +9023,10 @@ export interface operations {
   markNotificationsRead: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8629,7 +9115,10 @@ export interface operations {
   takeBackApp: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the app, as the list of connected apps gives it. */
         app: string;
@@ -8702,7 +9191,10 @@ export interface operations {
   decideAuthorization: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8796,7 +9288,10 @@ export interface operations {
   addAppAddress: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8825,7 +9320,10 @@ export interface operations {
   removeAppAddress: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8915,7 +9413,10 @@ export interface operations {
   createOrganizationAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -8947,7 +9448,10 @@ export interface operations {
   changeOrganizationAgent: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the agent. */
         agent: string;
@@ -8983,7 +9487,10 @@ export interface operations {
   checkOwnAccessChange: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -9084,7 +9591,10 @@ export interface operations {
         /** @description The ID of the project. Without it the answer is about the whole organization: the level each role has of its own. */
         project?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the role. */
         role: string;
@@ -9150,7 +9660,10 @@ export interface operations {
   enterAwayTimeForPerson: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9185,7 +9698,10 @@ export interface operations {
   askForSomeonesData: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9229,7 +9745,10 @@ export interface operations {
   correctEmail: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9273,7 +9792,10 @@ export interface operations {
   correctName: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9348,7 +9870,10 @@ export interface operations {
   removePerson: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9382,7 +9907,10 @@ export interface operations {
   switchPersonOff: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9411,7 +9939,10 @@ export interface operations {
   switchPersonOn: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9475,7 +10006,10 @@ export interface operations {
   changeWorkDayOfPerson: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9583,7 +10117,10 @@ export interface operations {
   changeUsualDaysOfPerson: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the person. */
         person: string;
@@ -9689,7 +10226,10 @@ export interface operations {
   createProject: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -9751,7 +10291,10 @@ export interface operations {
   changeProject: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project. */
         project: string;
@@ -9818,7 +10361,10 @@ export interface operations {
   changeProjectAi: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -9982,7 +10528,10 @@ export interface operations {
   createProjectAssignment: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project. */
         project: string;
@@ -10059,7 +10608,10 @@ export interface operations {
   createDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10134,7 +10686,10 @@ export interface operations {
   startDocumentUpload: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10203,7 +10758,10 @@ export interface operations {
   deleteDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10235,7 +10793,10 @@ export interface operations {
   changeDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10312,7 +10873,10 @@ export interface operations {
   followDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10341,7 +10905,10 @@ export interface operations {
   unfollowDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10411,7 +10978,10 @@ export interface operations {
   linkDocumentIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10442,7 +11012,10 @@ export interface operations {
   unlinkDocumentIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10473,7 +11046,10 @@ export interface operations {
   lockDocumentFile: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10511,7 +11087,10 @@ export interface operations {
   unlockDocumentFile: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10544,7 +11123,10 @@ export interface operations {
   askToFinishDocumentFile: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10574,7 +11156,10 @@ export interface operations {
   savePage: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10612,7 +11197,10 @@ export interface operations {
   restoreDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10644,7 +11232,10 @@ export interface operations {
   restrictDocument: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10723,7 +11314,10 @@ export interface operations {
   deleteDocumentVersion: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10757,7 +11351,10 @@ export interface operations {
   restoreDocumentVersion: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10835,7 +11432,10 @@ export interface operations {
   createIssue: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project, or its short name. */
         project: string;
@@ -10901,7 +11501,10 @@ export interface operations {
   setProjectList: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -10936,7 +11539,10 @@ export interface operations {
   moveProject: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project that moves. */
         project: string;
@@ -10972,7 +11578,10 @@ export interface operations {
   previewProjectMove: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project that would move. */
         project: string;
@@ -11046,7 +11655,10 @@ export interface operations {
   createRelease: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -11082,7 +11694,10 @@ export interface operations {
   deleteRelease: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project it was made in. */
         project: string;
@@ -11114,7 +11729,10 @@ export interface operations {
   changeRelease: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project it was made in. */
         project: string;
@@ -11152,7 +11770,10 @@ export interface operations {
   restoreRelease: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project it was made in. */
         project: string;
@@ -11222,7 +11843,10 @@ export interface operations {
   changeProjectSetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -11268,7 +11892,10 @@ export interface operations {
   resetProjectSetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID or the short name of the project. */
         project: string;
@@ -11338,7 +11965,10 @@ export interface operations {
   setShare: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project. */
         project: string;
@@ -11405,7 +12035,10 @@ export interface operations {
   createSubProject: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the project it goes into. */
         project: string;
@@ -11541,7 +12174,10 @@ export interface operations {
   decideProposal: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the proposal. */
         proposal: string;
@@ -11610,7 +12246,10 @@ export interface operations {
   createReadyMadePage: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -11675,7 +12314,10 @@ export interface operations {
         /** @description The version the person looked at. */
         version: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the ready-made page. */
         page: string;
@@ -11703,7 +12345,10 @@ export interface operations {
   changeReadyMadePage: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the ready-made page. */
         page: string;
@@ -11739,7 +12384,10 @@ export interface operations {
   saveReadyMadePage: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the ready-made page. */
         page: string;
@@ -11809,7 +12457,10 @@ export interface operations {
   createRelationKind: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -11841,7 +12492,10 @@ export interface operations {
   changeRelationKind: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the kind of relation. */
         relation_kind: string;
@@ -11877,7 +12531,10 @@ export interface operations {
   removeRelation: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the relation. */
         relation: string;
@@ -11941,7 +12598,10 @@ export interface operations {
   createRole: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -12007,7 +12667,10 @@ export interface operations {
         /** @description The role that takes the place of the deleted one in every row that gave it. A role that somebody has is not deleted without one. */
         replacement?: string;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the role. */
         role: string;
@@ -12036,7 +12699,10 @@ export interface operations {
   changeRole: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the role. */
         role: string;
@@ -12072,7 +12738,10 @@ export interface operations {
   copyRole: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the role to copy. */
         role: string;
@@ -12108,7 +12777,10 @@ export interface operations {
   resetRole: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the role. */
         role: string;
@@ -12273,7 +12945,10 @@ export interface operations {
   undoRun: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the run. */
         run: string;
@@ -12345,7 +13020,10 @@ export interface operations {
   createSavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -12441,7 +13119,10 @@ export interface operations {
   deleteSavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12468,7 +13149,10 @@ export interface operations {
   changeSavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12504,7 +13188,10 @@ export interface operations {
   copySavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12538,7 +13225,10 @@ export interface operations {
   setSearchMail: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12573,7 +13263,10 @@ export interface operations {
   stopSearchMail: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12599,7 +13292,10 @@ export interface operations {
   restoreSavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12627,7 +13323,10 @@ export interface operations {
   shareSavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12662,7 +13361,10 @@ export interface operations {
   stopSharingSavedSearch: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the saved search. */
         search: string;
@@ -12937,7 +13639,10 @@ export interface operations {
   totalSearchedIssues: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13002,7 +13707,10 @@ export interface operations {
   changeOrganizationSetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the setting. */
         key: string;
@@ -13037,7 +13745,10 @@ export interface operations {
   resetOrganizationSetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the setting. */
         key: string;
@@ -13067,7 +13778,10 @@ export interface operations {
   lockOrganizationSetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the setting. */
         key: string;
@@ -13097,7 +13811,10 @@ export interface operations {
   unlockOrganizationSetting: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The key of the setting. */
         key: string;
@@ -13127,7 +13844,10 @@ export interface operations {
   createStandingRule: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13159,7 +13879,10 @@ export interface operations {
   changeStandingRule: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the rule. */
         rule: string;
@@ -13255,7 +13978,10 @@ export interface operations {
   changeTag: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the tag. */
         tag: string;
@@ -13291,7 +14017,10 @@ export interface operations {
   combineTags: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the tag that goes away. */
         tag: string;
@@ -13327,7 +14056,10 @@ export interface operations {
   previewTagChange: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the tag. */
         tag: string;
@@ -13389,7 +14121,10 @@ export interface operations {
   createTheme: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13424,7 +14159,10 @@ export interface operations {
         /** @description For everyone (needs *Change organization settings*) or personal. */
         kind: components["schemas"]["ThemeKind"];
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13492,7 +14230,10 @@ export interface operations {
   saveTheme: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the theme. */
         theme: string;
@@ -13531,7 +14272,10 @@ export interface operations {
         /** @description The version the person looked at. */
         version: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the theme. */
         theme: string;
@@ -13559,7 +14303,10 @@ export interface operations {
   copyTheme: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the theme that is copied. */
         theme: string;
@@ -13625,7 +14372,10 @@ export interface operations {
   getTimeline: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13656,7 +14406,10 @@ export interface operations {
   acceptWarning: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13689,7 +14442,10 @@ export interface operations {
   previewMoveAfter: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13754,7 +14510,10 @@ export interface operations {
         /** @description The number of bytes the server has: the part starts there. The answer of the upload says it. */
         offset: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the upload. */
         upload: string;
@@ -13800,7 +14559,10 @@ export interface operations {
   cancelUpload: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the upload. */
         upload: string;
@@ -13826,7 +14588,10 @@ export interface operations {
   finishUpload: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the upload. */
         upload: string;
@@ -13858,7 +14623,10 @@ export interface operations {
   checkVersions: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -13921,7 +14689,10 @@ export interface operations {
         /** @description The date the count gave (`before` of its answer): the records before it are deleted, and only while the period still gives it (`keeping.past-changed` otherwise). */
         before: string;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -14031,7 +14802,10 @@ export interface operations {
   createWorkflow: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -14098,7 +14872,10 @@ export interface operations {
   useWorkflow: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path?: never;
       cookie?: never;
     };
@@ -14130,7 +14907,10 @@ export interface operations {
   publishWorkflow: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the workflow. */
         workflow: string;
@@ -14169,7 +14949,10 @@ export interface operations {
         /** @description The version the person looked at. */
         version: number;
       };
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the workflow. */
         workflow: string;
@@ -14197,7 +14980,10 @@ export interface operations {
   previewPublishWorkflow: {
     parameters: {
       query?: never;
-      header?: never;
+      header?: {
+        /** @description Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored. */
+        "x-written-with-ai"?: components["parameters"]["writtenWithAi"];
+      };
       path: {
         /** @description The ID of the workflow. */
         workflow: string;

@@ -71,8 +71,8 @@ pub(super) fn new_agent<S: AuthStore>(
 }
 
 /// Inside the change that makes them: adds new agents of one person, or of the organization. The
-/// agents of one owner are counted one change at a time, so two requests at the same moment cannot both pass the most;
-/// past it the change stops (`S::aborted`).
+/// agents of one owner are counted one change at a time, so two requests at the same moment cannot
+/// both pass the most; past it the change stops (`S::aborted`).
 pub(super) async fn insert_agents<S: AuthStore>(
     transaction: &mut S::Transaction,
     owner: AgentOwner,

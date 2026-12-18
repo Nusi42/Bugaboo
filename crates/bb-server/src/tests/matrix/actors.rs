@@ -229,9 +229,9 @@ const NOT_FOR_KEYS: [Permission; 19] = [
     Permission::RemovePeople,
 ];
 
-/// What an agent of the organization does not get in a project from the role *Administrator*, beside
-/// what no key keeps: the settings of the project (kind *Manage*) and agents of its own (ADR-0029;
-/// ADR-0025, amendment 2026-12-17).
+/// What an agent of the organization does not get in a project from the role *Administrator*,
+/// beside what no key keeps: the settings of the project (kind *Manage*) and agents of its own
+/// (ADR-0029; ADR-0025, amendment 2026-12-17).
 const NOT_FOR_AGENTS_OF_THE_ORGANIZATION: [Permission; 4] = [
     Permission::ChangeProjectSettings,
     Permission::CreateAgents,

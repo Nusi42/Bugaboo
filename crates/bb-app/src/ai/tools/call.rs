@@ -276,7 +276,7 @@ fn offered_to(actor: &Actor, tool: bb_core::ai::Tool) -> bool {
         actor.key.is_some() && actor.agent().is_none()
     } else if actor.agent_at_work().is_some() {
         !tool.is_for_people()
-    } else if actor.is_of_the_organization() {
+    } else if actor.acts_for_the_organization() {
         // It has no hand-overs, standing rules or questions, and no time or agents of its own.
         !tool.is_for_people() && !tool.is_for_agents()
     } else {

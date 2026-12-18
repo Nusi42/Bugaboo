@@ -3,7 +3,7 @@
 //! user* through the one tombstone of `bb-policy`.
 
 use bb_core::ErrorCode;
-use bb_core::agent::Agent;
+use bb_core::agent::{Agent, AgentOwner};
 use bb_core::id::UserId;
 use bb_core::person::{KnownPerson, Person};
 use bb_policy::FormerUser;
@@ -56,18 +56,40 @@ impl<S: AuthStore> Ctx<'_, S> {
     }
 
     /// The person with this ID when they are active: who may act, be offered or be told. A
-    /// switched-off or removed person is nobody here (ADR-0044, decision 5), and neither is an agent
-    /// of the organization.
+    /// switched-off or removed person is nobody here (ADR-0044, decision 5), and neither is an
+    /// agent of the organization.
     pub(crate) async fn active_person(&self, id: UserId) -> Result<Option<Person>, AppError> {
         Ok(self
             .person_with_standing(id)
             .await?
-            .filter(|known| known.active() && known.person.id.agent().is_none())
+            .filter(KnownPerson::active)
             .map(|known| known.person))
     }
 
-    /// The person with this ID and their standing, looked up once for the request.
+    /// The account with this ID, as [`Self::account_with_standing`] finds it.
+    pub(crate) async fn account_known(&self, id: UserId) -> Result<Option<Person>, AppError> {
+        Ok(self
+            .account_with_standing(id)
+            .await?
+            .map(|known| known.person))
+    }
+
+    /// The person with this ID and their standing, looked up once for the request. The account of
+    /// an agent of the organization is no person: nobody here.
     pub(crate) async fn person_with_standing(
+        &self,
+        id: UserId,
+    ) -> Result<Option<KnownPerson>, AppError> {
+        if AgentOwner::acts_for_the_organization(id) {
+            return Ok(None);
+        }
+        self.account_with_standing(id).await
+    }
+
+    /// The account with this ID: a person, or the account of an agent of the organization, which
+    /// has no standing. Only for naming who wrote a record and for the holder of a key; everything
+    /// that wants a person asks [`Self::person_with_standing`].
+    pub(crate) async fn account_with_standing(
         &self,
         id: UserId,
     ) -> Result<Option<KnownPerson>, AppError> {
@@ -93,8 +115,9 @@ impl<S: AuthStore> Ctx<'_, S> {
         if wanted.is_empty() {
             return Ok(());
         }
-        let (accounts, people): (Vec<UserId>, Vec<UserId>) =
-            wanted.iter().partition(|id| id.agent().is_some());
+        let (accounts, people): (Vec<UserId>, Vec<UserId>) = wanted
+            .iter()
+            .partition(|id| AgentOwner::acts_for_the_organization(**id));
         let mut found = if people.is_empty() {
             Vec::new()
         } else {

@@ -72,6 +72,13 @@ impl AgentOwner {
     pub fn of_account(account: UserId) -> Self {
         account.person().map_or(Self::Organization, Self::Person)
     }
+
+    /// Whether whoever acts with this account acts for the organization: the one rule that tells an
+    /// agent of the organization from a person and from a person's agent (ADR-0029).
+    #[must_use]
+    pub fn acts_for_the_organization(account: UserId) -> bool {
+        Self::of_account(account) == Self::Organization
+    }
 }
 
 /// The most issues one request of an agent key can start a change to (M3-F121).

@@ -698,8 +698,9 @@ pub(crate) fn event_columns() -> [Event; 10] {
 /// The two columns that hold the actor of an event: the kind and the ID. The one function that
 /// writes them, with [`actor_of`], which reads them: a person is `person` with their ID, the
 /// system `system` with no ID, and an agent `agent:` and the agent's ID, with the person
-/// responsible for it in the ID column (empty for an agent of the organization), so what is kept and erased about a person finds the changes
-/// of their agents too (documented with the events in architecture §4, M7-F37).
+/// responsible for it in the ID column (empty for an agent of the organization), so what is kept
+/// and erased about a person finds the changes of their agents too (documented with the events in
+/// architecture §4, M7-F37).
 pub(crate) fn actor_columns(actor: Actor) -> (String, Option<Vec<u8>>) {
     match actor {
         Actor::Person(person) => (ACTOR_PERSON.to_owned(), Some(person.stored())),

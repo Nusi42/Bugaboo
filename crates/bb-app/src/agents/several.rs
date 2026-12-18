@@ -316,10 +316,10 @@ pub async fn create_several_agents<S: AuthStore>(
         .authorize(CreatedAgents { items }))
 }
 
-/// Makes one more key for each agent of the list, all of them the person's own, in one change, after
-/// the password once: the person approves them together, and each key has its own event and its own
-/// entry in the security log. When one key cannot be made, none is. The keys of an agent of the
-/// organization are made one at a time, by an administrator.
+/// Makes one more key for each agent of the list, all of them the person's own, in one change,
+/// after the password once: the person approves them together, and each key has its own event and
+/// its own entry in the security log. When one key cannot be made, none is. The keys of an agent of
+/// the organization are made one at a time, by an administrator.
 ///
 /// # Errors
 /// `auth.wrong-credentials` for a wrong password, `request.invalid` for an empty or too long list,

@@ -46,8 +46,8 @@ impl Actor {
     }
 
     /// The person who answers for the change: the person, or the person responsible for the
-    /// agent; none for an agent of the organization and for Bugaboo itself. The one place that reads
-    /// a person out of an actor.
+    /// agent; none for an agent of the organization and for Bugaboo itself. The one place that
+    /// reads a person out of an actor.
     #[must_use]
     pub const fn person(self) -> Option<UserId> {
         match self {
@@ -57,8 +57,8 @@ impl Actor {
         }
     }
 
-    /// The account a reader is told did it: the person who answers for the change, or the account of
-    /// an agent of the organization; none for Bugaboo itself.
+    /// The account a reader is told did it: the person who answers for the change, or the account
+    /// of an agent of the organization; none for Bugaboo itself.
     #[must_use]
     pub fn account(self) -> Option<UserId> {
         match self {

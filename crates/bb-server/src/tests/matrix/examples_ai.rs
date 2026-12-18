@@ -73,9 +73,9 @@ pub(super) async fn ai_request(
         "setProjectNeverSentToAi" => (
             "PUT",
             format!("/api/v1/never-sent-to-ai/projects/{target}"),
-            // Not marked: the mark would keep the documents of the project from the agents whose
-            // rights the routes that follow are asked about.
-            Some(json!({"marked": false, "version": versions(fixture).await?.0})),
+            // Marked, except in the run of an agent of the organization: there the mark would keep
+            // the documents of its project from it on the routes that follow.
+            Some(json!({"marked": !fixture.agent_reads(), "version": versions(fixture).await?.0})),
         ),
         // The sign-in of AI apps (AI-22). AI is off in the matrix, so an actor who is let in is told
         // that apps are off (`ai.off`), which is no refusal of a permission.

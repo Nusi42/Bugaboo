@@ -20,16 +20,16 @@ use bb_core::notification::{NotificationFilter, NotificationKind};
 use bb_core::saved_search::{SearchSet, ShareKind};
 use bb_core::{ErrorCode, Problem, error_code::PROBLEM_CONTENT_TYPE};
 use utoipa::openapi::extensions::Extensions;
-use utoipa::openapi::path::{Operation as OperationSpec, ParameterIn, PathItem};
+use utoipa::openapi::path::{Operation as OperationSpec, ParameterBuilder, ParameterIn, PathItem};
 use utoipa::openapi::response::{ResponseBuilder, ResponsesBuilder};
 use utoipa::openapi::schema::{ArrayItems, Components, Object, Schema};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, Http, HttpAuthScheme, SecurityScheme};
-use utoipa::openapi::{ContentBuilder, HeaderBuilder, ObjectBuilder, Ref, RefOr, Type};
+use utoipa::openapi::{ContentBuilder, HeaderBuilder, ObjectBuilder, Ref, RefOr, Required, Type};
 use utoipa::{Modify, OpenApi};
 
 use crate::api::{AuthHandle, ProbeHandle};
 use crate::conflict::ConflictProblem;
-use crate::cookies::{CSRF_HEADER, Cookie};
+use crate::cookies::{CSRF_HEADER, Cookie, WRITTEN_WITH_AI_HEADER};
 use crate::permissions::{Answer, Declared};
 
 mod ordered;
@@ -246,10 +246,21 @@ impl Modify for StandardParts {
             CSRF_SCHEME,
             SecurityScheme::ApiKey(ApiKey::Header(ApiKeyValue::new(CSRF_HEADER))),
         );
+        components
+            .parameters
+            .insert(WRITTEN_WITH_AI.to_owned(), RefOr::T(written_with_ai()));
         mark_safe_html(openapi);
         let components = openapi.components.clone().unwrap_or_default();
         for item in openapi.paths.paths.values_mut() {
-            for (_, operation) in each_operation(item) {
+            for (method, operation) in each_operation(item) {
+                if method != Method::GET {
+                    operation
+                        .parameters
+                        .get_or_insert_with(Vec::new)
+                        .push(RefOr::Ref(Ref::new(format!(
+                            "#/components/parameters/{WRITTEN_WITH_AI}"
+                        ))));
+                }
                 add_standard_answers(operation);
                 add_marks(operation);
                 add_conflict_answer(&components, operation);
@@ -262,6 +273,23 @@ impl Modify for StandardParts {
             }
         }
     }
+}
+
+/// The name of the parameter of every change that says AI wrote its text.
+const WRITTEN_WITH_AI: &str = "writtenWithAi";
+
+/// The header with which the program of an agent of the organization says that AI wrote the text
+/// of a change (AUTH-08): it may come with every change, and only such an agent's text is marked.
+fn written_with_ai() -> utoipa::openapi::path::Parameter {
+    ParameterBuilder::new()
+        .name(WRITTEN_WITH_AI_HEADER)
+        .parameter_in(ParameterIn::Header)
+        .required(Required::False)
+        .description(Some(
+            "Sent by the program of an agent of the organization when AI wrote the text of the change: the text is then marked as written with AI. Any value counts; for anybody else it is ignored.",
+        ))
+        .schema(Some(ObjectBuilder::new().schema_type(Type::String)))
+        .build()
 }
 
 /// What the route needs and what kind of answer it gives, as `x-permission`, `x-never-stored` and
@@ -632,6 +660,31 @@ fn add_standard_answers(operation: &mut OperationSpec) {
 mod tests {
     use super::ordered::steady_text;
     use super::*;
+
+    #[test]
+    fn auth_08_every_change_may_say_that_ai_wrote_its_text() {
+        let value = serde_json::to_value(document()).unwrap();
+        let header = &value["components"]["parameters"][WRITTEN_WITH_AI];
+        assert_eq!(header["name"], WRITTEN_WITH_AI_HEADER);
+        assert_eq!(header["in"], "header");
+        assert_eq!(header["required"], false);
+        let named =
+            serde_json::json!({"$ref": format!("#/components/parameters/{WRITTEN_WITH_AI}")});
+        for route in operations() {
+            let method = route.method.as_str().to_lowercase();
+            let parameters = &value["paths"][route.path.as_str()][method.as_str()]["parameters"];
+            let has = parameters
+                .as_array()
+                .is_some_and(|all| all.contains(&named));
+            assert_eq!(
+                has,
+                route.method != Method::GET,
+                "{} {}",
+                route.method,
+                route.path
+            );
+        }
+    }
 
     #[test]
     fn sec_01_every_route_of_the_description_has_a_row_in_the_table() {
