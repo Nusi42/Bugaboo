@@ -11,6 +11,7 @@
 use std::sync::Arc;
 
 use bb_core::ErrorCode;
+use bb_core::agent::AgentOwner;
 use bb_core::document_restriction::DocumentSight;
 use bb_core::event::RecordKind;
 use bb_core::id::UserId;
@@ -385,13 +386,23 @@ async fn clear_hold_after_last_day<S: AuthStore>(
     Ok(())
 }
 
+/// Refuses the account of an agent of the organization as the person whose records go: it is no
+/// person, so it is not there.
+fn no_agent_account(person: Option<UserId>) -> Result<(), AppError> {
+    if person.is_some_and(AgentOwner::acts_for_the_organization) {
+        return Err(ErrorCode::NotFound.into());
+    }
+    Ok(())
+}
+
 /// *Delete them*: deletes the records of a kind of the group *by an administrator* that are past
 /// the keep period, of everybody or of one person, with everything that tells about them, and
 /// writes each person's deletion to the security log.
 ///
 /// # Errors
 /// `access.forbidden` without *Change organization settings*, `resource.not-found` for a kind that
-/// Bugaboo deletes by itself, `request.invalid` for a `before` that is no date,
+/// Bugaboo deletes by itself or for the account of an agent of the organization, which is no
+/// person, `request.invalid` for a `before` that is no date,
 /// `keeping.past-changed` when it is not the date of the period now: the period changed, or a day
 /// passed, since the count; for documents, as for the documents of the project the person names:
 /// only what the person sees of them is deleted.
@@ -400,6 +411,7 @@ pub async fn delete_old_records<S: AuthStore>(
     input: DeleteOldRecords,
 ) -> Result<Authorized<DeletedRecords>, AppError> {
     let (actor, evaluation) = ctx.keeper(&input.session_token).await?;
+    no_agent_account(input.person)?;
     let (row, written) = deleted_by_an_administrator(input.kind)?;
     let asked: Date = input
         .before

@@ -12,6 +12,7 @@
 //! they use.
 
 mod actors;
+mod agent_account;
 mod agent_actor;
 mod agent_switches;
 mod ai_documents;

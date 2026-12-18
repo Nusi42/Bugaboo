@@ -431,7 +431,7 @@ pub async fn change_agent<S: AuthStore>(
                 // An agent of the organization that works again gives its holders its role and
                 // its groups: only somebody who could give them lets it.
                 if to == AgentState::Active {
-                    super::ensure_may_give_what_it_holds_in::<S>(transaction, person, id).await?;
+                    super::ensure_may_give_agent_in::<S>(transaction, person, id, None).await?;
                 }
                 if !S::set_agent_state(transaction, id, to, None, version).await? {
                     return Err(S::aborted());

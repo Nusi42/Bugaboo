@@ -10,7 +10,10 @@ use axum::Router;
 use axum::http::StatusCode;
 use bb_api::cookies::WRITTEN_WITH_AI_HEADER;
 use bb_app::access::{Permission, StartingRole};
+use bb_app::roles::{Given, Subject};
+use bb_core::access::AppliesTo;
 use bb_core::agent::{AgentOwner, KEY_NOTICE_DAYS};
+use bb_core::id::{GroupId, RoleId};
 use bb_core::run::RunKind;
 use bb_core::settings::{AGENTS_ENABLED, AGENTS_OF_THE_ORGANIZATION_ENABLED, AI_APPS_ENABLED};
 use bb_core::sign_in::SecurityAction;
@@ -365,6 +368,12 @@ async fn auth_08_nobody_gives_it_a_role_they_could_not_give_a_person() -> TestRe
             )
             .await?;
         assert_eq!(wider.status, StatusCode::FORBIDDEN, "{}", wider.body);
+        let designer = Designer {
+            id: &in_design,
+            design,
+            role: settings.id,
+        };
+        manage_groups_alone_does_not_do(&site, &mut ada, &designer).await?;
         // Without the settings of the organization, nobody makes one, not even a project lead.
         let (mut lea, _) = site
             .person_in_acme(StartingRole::ProjectLead, "lea")
@@ -383,6 +392,66 @@ async fn auth_08_nobody_gives_it_a_role_they_could_not_give_a_person() -> TestRe
         Ok::<(), Failure>(())
     })
     .await
+}
+
+/// An agent of the organization in a group, made by the administrator.
+struct Designer<'a> {
+    id: &'a str,
+    design: GroupId,
+    role: RoleId,
+}
+
+/// *Manage groups* alone does not do: whoever also cannot give a row of the agent's group makes no
+/// key of it, does not let it work again and gives it no more projects.
+async fn manage_groups_alone_does_not_do(
+    site: &Site<'_>,
+    ada: &mut Browser,
+    designer: &Designer<'_>,
+) -> Result<(), Failure> {
+    // Design now gives the project lead's role in ACME, which Gus, who holds the agent's role
+    // everywhere and *Manage groups*, cannot give.
+    let design_lead = site
+        .org
+        .assign(
+            &site.org.admin,
+            Subject::Group(designer.design),
+            Given::Role(site.role_id(StartingRole::ProjectLead).parse()?),
+            Some(site.acme.parse()?),
+            AppliesTo::ProjectAndSubProjects,
+        )
+        .await;
+    design_lead.map_err(|error| error.to_string())?;
+    let grouper = site
+        .org
+        .role("Grouper", &[Permission::ManageGroups])
+        .await?;
+    let (mut gus, gus_id) = site.person_in_acme(StartingRole::Viewer, "gus").await?;
+    let gus_member = super::policy_rig::Member {
+        id: gus_id,
+        session: String::new(),
+    };
+    site.org.give_everywhere(&gus_member, designer.role).await?;
+    site.org.give_everywhere(&gus_member, grouper.id).await?;
+    let keyed = key(&mut gus, designer.id, None).await?;
+    assert_eq!(keyed.code(), "access.too-much", "{}", keyed.body);
+    let agent_path = format!("/api/v1/agents/{}", designer.id);
+    let paused = json!({"action": "pause", "version": 1});
+    ok(&ada.send("PATCH", &agent_path, Some(paused)).await?)?;
+    let resumed = json!({"action": "resume", "version": 2});
+    let resumed = gus.send("PATCH", &agent_path, Some(resumed)).await?;
+    assert_eq!(resumed.code(), "access.too-much", "{}", resumed.body);
+    let elsewhere = project(ada, "ELSE", None).await?;
+    let mut wider = asked(
+        "Designer",
+        &designer.role.to_string(),
+        &[&site.acme, &elsewhere],
+    );
+    wider["groups"] = json!([designer.design.to_string()]);
+    wider["version"] = json!(2);
+    let path = format!("{ORGANIZATION_AGENTS}/{}", designer.id);
+    let refused = gus.send("PUT", &path, Some(wider)).await?;
+    assert_eq!(refused.code(), "access.too-much", "{}", refused.body);
+    Ok(())
 }
 
 /// The kinds of the notifications `browser` has.

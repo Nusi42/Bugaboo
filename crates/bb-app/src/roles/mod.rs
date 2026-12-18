@@ -42,7 +42,7 @@ pub use screens::{
 pub use types::*;
 
 use crate::access::{RoleRecord, held_in};
-use crate::agents::ensure_may_give_to_agent_in;
+use crate::agents::ensure_may_give_agent_in;
 use crate::auth::{
     AppError, AuthStore, Ctx, Done, Stops, by, change_failed, changed, entity, internal, set_to,
 };
@@ -349,8 +349,9 @@ pub async fn delete_role<S: AuthStore>(
                     let Some(replacement) = replacement else {
                         return Err(S::refused(Refusal::InUse));
                     };
-                    ensure_may_give_to_agent_in::<S>(transaction, giver, agent.id, replacement)
-                        .await?;
+                    // What the agent holds afterwards, in its groups too.
+                    let instead = Some(replacement);
+                    ensure_may_give_agent_in::<S>(transaction, giver, agent.id, instead).await?;
                 }
                 let takes_its_place = replacement.filter(|_| held_by_an_agent);
                 S::replace_role_of_agents(transaction, id, takes_its_place).await?;

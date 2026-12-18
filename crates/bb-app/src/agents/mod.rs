@@ -28,8 +28,8 @@ pub use manage::{
 };
 pub(crate) use manage::{agents_stopped, stop_agents_in};
 pub(crate) use names::AgentNames;
+pub(crate) use organization::ensure_may_give_agent_in;
 pub use organization::{change_agent_of_the_organization, create_agent_of_the_organization};
-pub(crate) use organization::{ensure_may_give_to_agent_in, ensure_may_give_what_it_holds_in};
 pub use request_store::AgentRequestStore;
 pub use several::requests::{
     agent_requests, approve_agent_requests, ask_for_agents, collect_agent_keys,

@@ -66,24 +66,6 @@ async fn ensure_may_give_at<S: AuthStore>(
     Ok(())
 }
 
-/// The same in the projects where the agent works now: for a role that takes the place of a deleted
-/// one, and for a new key.
-///
-/// # Errors
-/// [`bb_policy::guards::Refusal::TooMuch`] (as the error of the store), or the error of the store.
-pub(crate) async fn ensure_may_give_to_agent_in<S: AuthStore>(
-    transaction: &mut S::Transaction,
-    giver: UserId,
-    agent: AgentId,
-    role: RoleId,
-) -> Result<(), S::Error> {
-    let places = S::agent_places_in(transaction, vec![agent])
-        .await?
-        .remove(&agent)
-        .unwrap_or_default();
-    ensure_may_give_at::<S>(transaction, giver, agent, role, &places.projects).await
-}
-
 /// Refuses, inside a change and after the policy lock, groups that `giver` could not put a person
 /// into: they need *Manage groups* and the right to give each row of each group.
 async fn ensure_may_give_groups_in<S: AuthStore>(
@@ -106,16 +88,18 @@ async fn ensure_may_give_groups_in<S: AuthStore>(
     Ok(())
 }
 
-/// Refuses, inside a change, a new key of `agent`, or letting it work again, by a person who could
-/// not give it all it holds as it is stored now: its role in its projects and its groups. Nothing
-/// is asked for the agent of a person.
+/// Refuses, inside a change, what lets `agent` do something afterwards, by a person who could not
+/// give it all it would then hold: `role` (the stored role when `None`, the replacement of a
+/// deleted role otherwise) in its projects, and its groups. A new key, letting it work again and
+/// deleting its role ask this. Nothing is asked for the agent of a person.
 ///
 /// # Errors
-/// As [`ensure_may_give_to_agent_in`].
-pub(crate) async fn ensure_may_give_what_it_holds_in<S: AuthStore>(
+/// [`bb_policy::guards::Refusal::TooMuch`] (as the error of the store), or the error of the store.
+pub(crate) async fn ensure_may_give_agent_in<S: AuthStore>(
     transaction: &mut S::Transaction,
     giver: UserId,
     agent: AgentId,
+    role: Option<RoleId>,
 ) -> Result<(), S::Error> {
     let Some(found) = S::agent_in(transaction, agent).await? else {
         return Err(S::aborted());
@@ -128,7 +112,7 @@ pub(crate) async fn ensure_may_give_what_it_holds_in<S: AuthStore>(
         .await?
         .remove(&agent)
         .unwrap_or_default();
-    if let Some(role) = found.role {
+    if let Some(role) = role.or(found.role) {
         ensure_may_give_at::<S>(transaction, giver, agent, role, &places.projects).await?;
     }
     ensure_may_give_groups_in::<S>(transaction, giver, places.groups.into_iter().collect()).await

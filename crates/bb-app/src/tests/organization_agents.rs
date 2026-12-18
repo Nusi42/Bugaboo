@@ -27,6 +27,7 @@ use crate::agents::{
 };
 use crate::auth::{AppError, RequestInfo, Started};
 use crate::issues::{ChangeIssue, ChangedIssue, change_issue};
+use crate::people::{CreateGroup, create_group};
 use crate::projects::projects;
 use crate::roles::{
     AssignRole, CreateRole, DeleteRole, Given, Subject, assign_role, create_role, delete_role,
@@ -148,34 +149,53 @@ async fn retitled(
 
 /// A person who may change the settings of the organization and see projects, and nothing more.
 async fn a_settings_person(world: &World) -> Result<Started, AppError> {
+    let person = world.person("settings@example.test").await?;
+    let settings = [
+        Permission::ChangeOrganizationSettings,
+        Permission::SeeProjects,
+    ];
+    given_everywhere(
+        world,
+        Subject::Person(person.person.id),
+        "Settings",
+        &settings,
+    )
+    .await?;
+    Ok(person)
+}
+
+/// A new role with these permissions, given by the administrator to the subject for the whole
+/// organization.
+async fn given_everywhere(
+    world: &World,
+    subject: Subject,
+    name: &str,
+    permissions: &[Permission],
+) -> Result<RoleId, AppError> {
     let role = create_role(
         &world.ctx(),
         CreateRole {
             session_token: token(world),
-            name: "Settings".to_owned(),
-            permissions: vec![
-                Permission::ChangeOrganizationSettings,
-                Permission::SeeProjects,
-            ],
+            name: name.to_owned(),
+            permissions: permissions.to_vec(),
             two_step: false,
         },
     )
     .await?
     .into_value()
     .id;
-    let person = world.person("settings@example.test").await?;
     assign_role(
         &world.ctx(),
         AssignRole {
             session_token: token(world),
-            subject: Subject::Person(person.person.id),
+            subject,
             given: Given::Role(role),
             project: None,
             applies_to: AppliesTo::Organization,
         },
     )
     .await?;
-    Ok(person)
+    Ok(role)
 }
 
 #[tokio::test]
@@ -411,6 +431,55 @@ async fn auth_08_a_role_an_agent_has_is_deleted_only_with_one_in_its_place() -> 
     delete_role(&world.ctx(), delete(Some(viewer))).await?;
     let held = world.store.lock().state.agents[0].role;
     assert_eq!(held, Some(viewer));
+    Ok(())
+}
+
+/// The replacement of a deleted role is what an agent in a group holds there afterwards: only
+/// somebody who could put it into its groups deletes the role, as for a key or a resume.
+#[tokio::test]
+async fn auth_08_a_role_is_deleted_only_by_who_could_put_its_agents_into_their_groups() -> Outcome {
+    let given = an_importer().await?;
+    let world = &given.world;
+    let role = starting_role(world, StartingRole::TeamMember).await?;
+    let viewer = starting_role(world, StartingRole::Viewer).await?;
+    let design = create_group(
+        &world.ctx(),
+        CreateGroup {
+            session_token: token(world),
+            name: "Design".to_owned(),
+        },
+    )
+    .await?
+    .into_value()
+    .id;
+    // Design gives its people a role that nobody but the administrator may give here.
+    given_everywhere(
+        world,
+        Subject::Group(design),
+        "Design work",
+        &[Permission::ChangeOrganizationSettings],
+    )
+    .await?;
+    let mut in_design = wanted("Designer", role, &[given.web]);
+    in_design.groups = vec![design];
+    made(world, &token(world), in_design).await?;
+    // Rita manages the roles and may give the replacement in WEB, but not Design's row.
+    let rita = member(world, "rita@example.test", StartingRole::Viewer, given.web).await?;
+    let rita_id = Subject::Person(rita.person.id);
+    given_everywhere(world, rita_id, "Roles", &[Permission::ManageRoles]).await?;
+    let delete = |session_token: &str| DeleteRole {
+        session_token: session_token.to_owned(),
+        role,
+        replacement: Some(viewer),
+    };
+    let error = delete_role(&world.ctx(), delete(&rita.session_token)).await;
+    assert!(refused(&error.unwrap_err(), ErrorCode::TooMuch));
+    // *Manage groups* alone does not do: Design's row is still out of her reach.
+    let rita_id = Subject::Person(rita.person.id);
+    given_everywhere(world, rita_id, "Groups", &[Permission::ManageGroups]).await?;
+    let error = delete_role(&world.ctx(), delete(&rita.session_token)).await;
+    assert!(refused(&error.unwrap_err(), ErrorCode::TooMuch));
+    delete_role(&world.ctx(), delete(&token(world))).await?;
     Ok(())
 }
 

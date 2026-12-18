@@ -2,21 +2,17 @@
 //! person is an *Administrator*, is refused on every route the way a person with nothing is, except
 //! that it reads its own record. It runs apart from the record of the matrix: it adds nothing to
 //! the file, and one more actor in that run would use up the room for fields and issue types that
-//! the examples make. And no route that names a person takes the account of an agent of the
-//! organization for one.
+//! the examples make.
 
-use bb_api::openapi::operations;
-use bb_app::access::StartingRole;
 use bb_app::agents::{CreateAgent, CreateAgentOfTheOrganization, WantedAgent};
 use bb_app::auth::CreateAccessKey;
 use bb_core::access_key::KeyChoice;
-use bb_core::id::{AgentId, ProjectId, RoleId, UserId};
+use bb_core::id::{AgentId, ProjectId, RoleId};
 use bb_core::settings::{AGENTS_MAXIMUM_CHANGES_A_MINUTE, AGENTS_OF_THE_ORGANIZATION_ENABLED};
 use bb_testing::{Failure, TestResult, each_database};
 
-use super::actors::{Actor, Project};
-use super::examples::{EXAMPLES, request};
-use super::routes::{Fixture, run};
+use super::actors::Actor;
+use super::routes::run;
 use crate::sign_in_tests::policy_rig::Member;
 use crate::sign_in_tests::rig::{PASSWORD, Rig, Tries};
 
@@ -53,7 +49,7 @@ pub(super) async fn organization_agents_key(
 
 /// A new agent of the organization with the name and with the role in the project, made by the
 /// administrator.
-async fn an_organization_agent(
+pub(super) async fn an_organization_agent(
     rig: &Rig,
     administrator: &Member,
     name: &str,
@@ -137,79 +133,6 @@ async fn sec_01_an_agent_of_the_organization_holds_its_role_in_its_project_on_ev
         rig.set_organization_switch(AGENTS_OF_THE_ORGANIZATION_ENABLED.definition().key(), true)
             .await?;
         run(&rig, &[Actor::AgentOfTheOrganization]).await?;
-        Ok(())
-    })
-    .await
-}
-
-/// The account of an agent of the organization is no person (AUTH-08): every route that names a
-/// person in its address answers `resource.not-found` for it, as for a person who is not there.
-/// The routes come from the description of the API, so a new one is asked too; each is asked with
-/// its example of the matrix, the person in its address taken for the account.
-#[tokio::test]
-async fn auth_08_no_route_takes_the_account_of_an_agent_for_a_person() -> TestResult {
-    each_database("auth_08_account_is_no_person", async |db| {
-        let rig = Rig::start_with(db, Tries::Unreached).await?;
-        rig.set_organization_switch(AGENTS_OF_THE_ORGANIZATION_ENABLED.definition().key(), true)
-            .await?;
-        let fixture = Fixture::start(&rig).await?;
-        let administrator = Member {
-            id: fixture.admin_id(),
-            session: fixture.admin_session().to_owned(),
-        };
-        let role = fixture.a_role()?;
-        // Another name than the agent the fixture may have made already.
-        let target = fixture.project(Project::Target);
-        let agent =
-            an_organization_agent(&rig, &administrator, "Agent of no person", role, target).await?;
-        let account = UserId::of_agent(agent).to_string();
-        let actor = Actor::Role(StartingRole::Administrator);
-        let mut browser = fixture.browser(actor).await?;
-        let mut asked = 0;
-        for route in operations()
-            .iter()
-            .filter(|route| route.path.contains("{person}"))
-        {
-            let example = EXAMPLES
-                .iter()
-                .find(|example| example.operation == route.id)
-                .ok_or_else(|| format!("{} has no example", route.id))?;
-            let (method, address, body) = request(&fixture, example, actor, &mut browser).await?;
-            let (path, query) = address
-                .split_once('?')
-                .map_or((address.as_str(), None), |(path, query)| {
-                    (path, Some(query))
-                });
-            let mut parts: Vec<&str> = path.split('/').collect();
-            let template: Vec<&str> = route.path.split('/').collect();
-            assert_eq!(
-                parts.len(),
-                template.len(),
-                "{address} is not {}",
-                route.path
-            );
-            for (part, wanted) in parts.iter_mut().zip(&template) {
-                if *wanted == "{person}" {
-                    *part = &account;
-                }
-            }
-            let address = query.map_or_else(
-                || parts.join("/"),
-                |query| format!("{}?{query}", parts.join("/")),
-            );
-            let reply = browser.send(method, &address, body).await?;
-            assert_eq!(
-                reply.code(),
-                "resource.not-found",
-                "{} {}: {} {}",
-                route.method,
-                route.path,
-                reply.status,
-                reply.body
-            );
-            asked += 1;
-        }
-        assert!(asked > 0, "no route names a person");
         Ok(())
     })
     .await
