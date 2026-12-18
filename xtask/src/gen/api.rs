@@ -7,7 +7,9 @@
 //! - the OpenAPI document comes from the program itself (`bugaboo openapi`, built and run with
 //!   cargo), and is written to `web/packages/api-client/openapi.json`;
 //! - the TypeScript types are made from that document by `openapi-typescript` (a small script
-//!   in the client package, run with Node) into `web/packages/api-client/src/schema.ts`;
+//!   in the client package, run with Node) into three parts in
+//!   `web/packages/api-client/src/generated/` (the addresses, the shapes and the operations: one
+//!   file would be too large), which `src/schema.ts` puts together again;
 //! - the cookie table (`crates/bb-api/src/cookies.rs`) is read as Rust source, like the
 //!   personal-data marks, and written as the browser client's constants
 //!   (`src/protocol.ts`) and as the user docs page "Cookies we use" (`userDocs/cookies.md`);
@@ -86,8 +88,20 @@ mod web_constants;
 
 /// The OpenAPI document, relative to the repository root.
 pub(crate) const SPEC_PATH: &str = "web/packages/api-client/openapi.json";
-/// The TypeScript types made from the document.
+/// The TypeScript types made from the document, put together from their parts.
 pub(crate) const SCHEMA_PATH: &str = "web/packages/api-client/src/schema.ts";
+/// The parts of the types, by the name the script gives each, and the file it goes into.
+const SCHEMA_PARTS: [(&str, &str); 3] = [
+    ("paths", "web/packages/api-client/src/generated/paths.ts"),
+    (
+        "components",
+        "web/packages/api-client/src/generated/components.ts",
+    ),
+    (
+        "operations",
+        "web/packages/api-client/src/generated/operations.ts",
+    ),
+];
 /// Names the browser client needs from the server code.
 pub(crate) const PROTOCOL_PATH: &str = "web/packages/api-client/src/protocol.ts";
 /// The keys, choices and defaults of the settings of the registry, for the browser app
@@ -155,6 +169,9 @@ pub(crate) fn output_paths() -> Vec<&'static str> {
     vec![
         SPEC_PATH,
         SCHEMA_PATH,
+        SCHEMA_PARTS[0].1,
+        SCHEMA_PARTS[1].1,
+        SCHEMA_PARTS[2].1,
         PROTOCOL_PATH,
         SETTING_KEYS_PATH,
         PAGING_PATH,
@@ -250,14 +267,14 @@ pub(crate) fn generate(repo: &Repo) -> anyhow::Result<Vec<Generated>> {
     let sources = read_sources(repo, None, Kind::Rust)?;
     let cookies = read_cookies(&sources)?;
     let purposes = purposes(&source_pairs(repo)?);
-    let types = openapi_types(repo, &spec)?;
+    let types = schema_files(repo, &openapi_types(repo, &spec)?)?;
     let protocol = protocol(&cookies)?;
-    let mut files = vec![
-        Generated::new(SPEC_PATH, format_with_oxfmt(repo, SPEC_PATH, &spec)?),
-        Generated::new(
-            SCHEMA_PATH,
-            format_with_oxfmt(repo, SCHEMA_PATH, &format!("{TS_HEADER}{types}"))?,
-        ),
+    let mut files = vec![Generated::new(
+        SPEC_PATH,
+        format_with_oxfmt(repo, SPEC_PATH, &spec)?,
+    )];
+    files.extend(types);
+    files.extend([
         Generated::new(
             PROTOCOL_PATH,
             format_with_oxfmt(repo, PROTOCOL_PATH, &protocol)?,
@@ -328,7 +345,7 @@ pub(crate) fn generate(repo: &Repo) -> anyhow::Result<Vec<Generated>> {
         ),
         time_zones::generated(repo)?,
         Generated::new(COOKIES_PAGE, cookies_page(&cookies.cookies, &purposes)?),
-    ];
+    ]);
     files.extend(words_of_linked_crates(repo)?);
     // The user pages whose numbers come from the code.
     for (path, text) in [
@@ -401,6 +418,37 @@ pub(crate) fn format_with_oxfmt(repo: &Repo, path: &str, text: &str) -> anyhow::
         repo.root(),
         text,
     )
+}
+
+/// The files of the types: each part as the script made it, and `schema.ts`, which exports the
+/// three, so the client and the screens import the types from one place.
+fn schema_files(repo: &Repo, made: &str) -> anyhow::Result<Vec<Generated>> {
+    use std::fmt::Write as _;
+
+    let mut parts: BTreeMap<String, String> = serde_json::from_str(made)?;
+    let mut files = Vec::with_capacity(SCHEMA_PARTS.len() + 1);
+    let mut together = String::from(TS_HEADER);
+    for (name, path) in SCHEMA_PARTS {
+        let text = parts
+            .remove(name)
+            .ok_or_else(|| anyhow::anyhow!("the types have no part `{name}`"))?;
+        files.push(Generated::new(
+            path,
+            format_with_oxfmt(repo, path, &format!("{TS_HEADER}{text}"))?,
+        ));
+        writeln!(
+            together,
+            "export type {{ {name} }} from \"./generated/{name}.ts\";"
+        )?;
+    }
+    if let Some(name) = parts.keys().next() {
+        anyhow::bail!("the types have a part that has no file: `{name}`");
+    }
+    files.push(Generated::new(
+        SCHEMA_PATH,
+        format_with_oxfmt(repo, SCHEMA_PATH, &together)?,
+    ));
+    Ok(files)
 }
 
 fn openapi_types(repo: &Repo, spec: &str) -> anyhow::Result<String> {

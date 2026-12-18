@@ -35,10 +35,10 @@
       }
     },
     {
-      // `cargo xtask gen api` writes the types of the whole API into this one file, longer with
-      // every route. Nobody edits it, and a file over about 400 lines needs a reason
+      // `cargo xtask gen api` writes the types of the whole API into these three files, longer
+      // with every route. Nobody edits them, and a file over about 400 lines needs a reason
       // (coding-standards section 2): this is it.
-      "files": ["web/packages/api-client/src/schema.ts"],
+      "files": ["web/packages/api-client/src/generated/*.ts"],
       "rules": { "max-lines": "off" }
     },
     {

@@ -1,7 +1,12 @@
-// Turns the OpenAPI document on standard input into TypeScript types on standard output.
-// `cargo xtask gen api` runs this; nobody calls it by hand. Its one argument is the name of the
-// mark of a string that the server rendered as HTML (from `bb-api-words`, so it is written once):
-// such a property gets the type `SafeHtml`.
+// Turns the OpenAPI document on standard input into TypeScript types. `cargo xtask gen api` runs
+// this; nobody calls it by hand. Its one argument is the name of the mark of a string that the
+// server rendered as HTML (from `bb-api-words`, so it is written once): such a property gets the
+// type `SafeHtml`.
+//
+// The types of the whole API are too long for one file, so they come in parts: the addresses
+// (`paths`), the shapes (`components`) and the operations (`operations`). Standard output is one
+// JSON object with the text of each part by its name; each part imports what it names of the
+// others. `schema.ts` puts them together again, so users import from one place.
 import openapiTS, { astToString } from "openapi-typescript";
 import ts from "typescript";
 
@@ -35,7 +40,6 @@ const syntaxTree = await openapiTS(document, {
   // openapi-fetch cannot read (it turns such a list into an object without `map`). Screens take
   // answers as read-only parameters instead (lint: prefer-readonly-parameter-types).
   immutable: false,
-  inject: 'import type { SafeHtml } from "./safe-html.ts";',
   transform(schemaObject) {
     if (schemaObject[safeHtmlMark] === true) {
       return ts.factory.createTypeReferenceNode("SafeHtml");
@@ -47,4 +51,34 @@ const syntaxTree = await openapiTS(document, {
     return open ? openObject : undefined;
   },
 });
-process.stdout.write(astToString(syntaxTree));
+
+// The part of each declaration, by its name; `webhooks` and `$defs` are empty and stay with the
+// part they belong to.
+const partOf = {
+  paths: "paths",
+  webhooks: "paths",
+  components: "components",
+  $defs: "components",
+  operations: "operations",
+};
+const nodes = { paths: [], components: [], operations: [] };
+for (const node of syntaxTree) {
+  const part = partOf[node.name?.text];
+  if (part === undefined) {
+    throw new Error(`a declaration of no part: ${node.name?.text ?? ts.SyntaxKind[node.kind]}`);
+  }
+  nodes[part].push(node);
+}
+const parts = {};
+for (const [part, declared] of Object.entries(nodes)) {
+  const text = astToString(declared);
+  // What the part names of the others, and the type of the server's HTML.
+  const imports = Object.keys(nodes)
+    .filter((other) => other !== part && text.includes(`${other}[`))
+    .map((other) => `import type { ${other} } from "./${other}.ts";`);
+  if (text.includes("SafeHtml")) {
+    imports.push('import type { SafeHtml } from "../safe-html.ts";');
+  }
+  parts[part] = `${imports.join("\n")}\n\n${text}`;
+}
+process.stdout.write(JSON.stringify(parts));
